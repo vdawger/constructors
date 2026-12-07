@@ -7,4 +7,4 @@ Seeded from `~/code/rokenbox-video` on this Mac (the `.venv` was not copied).
 - `make_video.py`, `vtkrender.py`, `params.py` — renderer and parameters
 - `parts/` — STLs in assembly coordinates from the v0.3 model
 
-This animation still shows the bent aluminum skateboard. It will need a new pass once the laser-cut wood frame and attachments are modeled. Do not commit rendered MP4s or frame directories (see the root `.gitignore`).
+This animation still shows the bent aluminum skateboard. The laser-cut wood frame and the loader and dump add-ons are now modeled in `../cad/` (v0.4), and the animation has not been updated to match. Do not commit rendered MP4s or frame directories (see the root `.gitignore`).

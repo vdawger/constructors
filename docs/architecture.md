@@ -23,8 +23,10 @@ swing-arm tensioner and wheel hubs stay printed because those spots
 carry belt tension and motor torque, and plywood would crack or wear
 there.
 
-Until the wood parts are modeled, the recovered STLs and `cad/params.py`
-still describe the v0.3 aluminum tray and printed deck.
+The wood default is now modeled as v0.4, together with the front loader
+and dump bed add-ons: see [`v0.4-wood.md`](v0.4-wood.md). `cad/params.py`
+holds both the v0.3 drivetrain values and the v0.4 wood values. The
+STLs in `video/parts/` still show the v0.3 aluminum tray.
 
 ## What changed in v0.3
 
@@ -185,8 +187,10 @@ Stall protection: DRV8833 current limit on ISEN (about 0.2 V threshold,
 so an ISEN resistor near 0.33 Ω for about 0.6 A; verify), plus a
 firmware timeout of about 1.5 s of continuous maximum command, then
 neutral before restart. Each add-on port is limited to about 0.6 A.
-Use a worm-gear N20 (self-locking) on actuators, with a limit switch or
-travel timeout.
+v0.4 add-ons use an N20 10:1 on a self-locking M3 leadscrew instead of
+a worm-gear N20, with series limit switches and Schottky bypass diodes
+at both ends of travel (peak 0.085 A loader, 0.164 A dump; see
+`v0.4-wood.md`).
 
 v0.3 belt drive: 20T printed GT2 pulleys, 200 mm / 100-tooth 6 mm belt
 per side at 1:1, printed swing-arm tensioner on a 623ZZ bearing, so all
@@ -218,7 +222,7 @@ JST-PH connector:
 | --- | --- |
 | MOT_A, MOT_B | Add-on motor output from the second DRV8833 (U3) |
 | GND, 3V3 | Power |
-| ID | ID resistor so the vehicle can tell which add-on is attached |
+| ID | ID resistor to GND in the add-on, 10 kΩ pull-up on the vehicle (v0.4: loader 4.7 kΩ, dump 10 kΩ; table in `v0.4-wood.md`) |
 | AUX | Spare signal for a limit switch, LED or servo |
 
 U2 drives the wheels; U3 drives the front and rear add-on ports, each
@@ -287,9 +291,9 @@ pulleys and arms), and formerly the bent aluminum chassis.
 ## Roadmap
 
 0. **Architecture (v0.2/v0.3 done; wood change recorded 2026-12-06).**
-   Model the plywood skateboard and at least two add-ons (front loader
-   and dump bed) against the same auxiliary-motor interface before
-   freezing the base.
+   v0.4 models the plywood skateboard plus the front loader and dump bed
+   against the same auxiliary-motor interface (`v0.4-wood.md`). Next is a
+   cut-and-print test of the base and one add-on before freezing it.
 1. **Breadboard (1–2 weeks).** Two nRF54L-series dev boards plus
    DRV8833 breakouts; advertising, scanning, channel match, failsafe,
    two-remote lock; measure latency, current and alkaline sag.
@@ -297,8 +301,9 @@ pulleys and arms), and formerly the bent aluminum chassis.
    wood frame (aluminum remains an optional upgrade); printed motor
    mounts, pulleys, tensioner and hubs; PCB rev A with the real
    modules and SWD pads; printed or wood remote shell as decided.
-3. **Add-ons.** Dump bed (worm-gear N20, limit switch), front loader
-   arm, then forklift or crane.
+3. **Add-ons.** Dump bed and front loader (modeled in v0.4: shared N20
+   10:1 leadscrew actuator, series limit switches), then forklift or
+   crane.
 4. **Certification and release.** Confirm module FCC ID / host-label
    text, book host testing, pick a Bluetooth company ID, open-source
    release and kit pricing.
