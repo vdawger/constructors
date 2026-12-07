@@ -1,0 +1,360 @@
+{
+ "static": {
+  "skateboard, door shut": {
+   "count": 0,
+   "checked": 78,
+   "pairs_intersected": 86,
+   "pairs_excluded": 24,
+   "unchecked": 0,
+   "hits": []
+  },
+  "skateboard, door open (screw out, slid back 3 mm, dropped 20 mm)": {
+   "count": 0,
+   "checked": 78,
+   "pairs_intersected": 82,
+   "pairs_excluded": 24,
+   "unchecked": 0,
+   "hits": []
+  },
+  "loader lowered": {
+   "count": 0,
+   "checked": 109,
+   "pairs_intersected": 113,
+   "pairs_excluded": 24,
+   "unchecked": 0,
+   "hits": []
+  },
+  "loader raised": {
+   "count": 0,
+   "checked": 109,
+   "pairs_intersected": 113,
+   "pairs_excluded": 24,
+   "unchecked": 0,
+   "hits": []
+  },
+  "dump stowed": {
+   "count": 0,
+   "checked": 109,
+   "pairs_intersected": 116,
+   "pairs_excluded": 24,
+   "unchecked": 0,
+   "hits": []
+  },
+  "dump tipped 50 deg": {
+   "count": 0,
+   "checked": 109,
+   "pairs_intersected": 114,
+   "pairs_excluded": 24,
+   "unchecked": 0,
+   "hits": []
+  }
+ },
+ "motion": {
+  "loader": {
+   "moving vs vehicle and frame": {
+    "clear": true,
+    "pairs": 120,
+    "samples": 21,
+    "truncated": false,
+    "stopped_at": null,
+    "collisions": []
+   },
+   "moving vs moving": {
+    "clear": true,
+    "pairs": 10,
+    "samples": 21,
+    "truncated": false,
+    "stopped_at": null,
+    "collisions": []
+   }
+  },
+  "dump": {
+   "moving vs vehicle and frame": {
+    "clear": true,
+    "pairs": 96,
+    "samples": 21,
+    "truncated": false,
+    "stopped_at": null,
+    "collisions": []
+   },
+   "moving vs moving": {
+    "clear": true,
+    "pairs": 6,
+    "samples": 21,
+    "truncated": false,
+    "stopped_at": null,
+    "collisions": []
+   }
+  },
+  "battery door open travel": {
+   "clear": true,
+   "pairs": 42,
+   "samples": 13,
+   "truncated": false,
+   "collisions": []
+  }
+ },
+ "ground": {
+  "skateboard, door shut": {
+   "min_z": 4.293525,
+   "body": "gear20_left",
+   "next": [
+    [
+     4.294,
+     "gear20_right"
+    ],
+    [
+     6.5,
+     "bulkhead_front"
+    ],
+    [
+     7.2,
+     "pulley_front_left"
+    ]
+   ]
+  },
+  "skateboard, door open (screw out, slid back 3 mm, dropped 20 mm)": {
+   "min_z": -32.65,
+   "body": "door_screw_head",
+   "next": [
+    [
+     -30.98,
+     "door_screw_m3"
+    ],
+    [
+     -11.0,
+     "battery_door"
+    ],
+    [
+     4.294,
+     "gear20_left"
+    ]
+   ]
+  },
+  "loader lowered": {
+   "min_z": 1.0,
+   "body": "loader_bucket_floor",
+   "next": [
+    [
+     1.0,
+     "loader_bucket_side_left"
+    ],
+    [
+     1.0,
+     "loader_bucket_side_right"
+    ],
+    [
+     4.0,
+     "loader_bucket_back"
+    ]
+   ]
+  },
+  "loader raised": {
+   "min_z": 4.293525,
+   "body": "gear20_left",
+   "next": [
+    [
+     4.294,
+     "gear20_right"
+    ],
+    [
+     6.5,
+     "bulkhead_front"
+    ],
+    [
+     7.2,
+     "pulley_front_left"
+    ]
+   ]
+  },
+  "dump stowed": {
+   "min_z": 4.293525,
+   "body": "gear20_left",
+   "next": [
+    [
+     4.294,
+     "gear20_right"
+    ],
+    [
+     6.5,
+     "bulkhead_front"
+    ],
+    [
+     7.2,
+     "pulley_front_left"
+    ]
+   ]
+  },
+  "dump tipped 50 deg": {
+   "min_z": 4.293525,
+   "body": "gear20_left",
+   "next": [
+    [
+     4.294,
+     "gear20_right"
+    ],
+    [
+     6.5,
+     "bulkhead_front"
+    ],
+    [
+     7.2,
+     "pulley_front_left"
+    ]
+   ]
+  }
+ },
+ "near": {
+  "side controls vs dump bed (stowed)": {
+   "overlaps": 0,
+   "nearest": [
+    [
+     3.25,
+     "ch_plunger",
+     "dump_rail_left"
+    ],
+    [
+     3.5,
+     "switch_knob",
+     "dump_rail_left"
+    ],
+    [
+     5.23,
+     "light_pipe_0",
+     "dump_rail_left"
+    ],
+    [
+     5.23,
+     "light_pipe_3",
+     "dump_rail_left"
+    ]
+   ]
+  },
+  "side controls vs loader (lowered)": {
+   "overlaps": 0,
+   "nearest": [
+    [
+     12.49,
+     "light_pipe_0",
+     "loader_saddle"
+    ],
+    [
+     17.85,
+     "switch_knob",
+     "loader_saddle"
+    ],
+    [
+     18.49,
+     "ch_plunger",
+     "loader_saddle"
+    ],
+    [
+     18.94,
+     "light_pipe_3",
+     "loader_saddle"
+    ]
+   ]
+  },
+  "side controls vs loader (raised)": {
+   "overlaps": 0,
+   "nearest": [
+    [
+     12.49,
+     "light_pipe_0",
+     "loader_saddle"
+    ],
+    [
+     17.85,
+     "switch_knob",
+     "loader_saddle"
+    ],
+    [
+     18.49,
+     "ch_plunger",
+     "loader_saddle"
+    ],
+    [
+     18.94,
+     "light_pipe_3",
+     "loader_saddle"
+    ]
+   ]
+  },
+  "battery door (shut) vs drivetrain": {
+   "overlaps": 0,
+   "nearest": [
+    [
+     0.5,
+     "battery_door",
+     "front_bearing_block_left"
+    ],
+    [
+     7.22,
+     "door_screw_head",
+     "n20_left"
+    ]
+   ]
+  },
+  "battery door (open) vs drivetrain": {
+   "overlaps": 0,
+   "nearest": [
+    [
+     14.51,
+     "battery_door",
+     "bulkhead_front"
+    ],
+    [
+     40.68,
+     "door_screw_head",
+     "drive_pod_left"
+    ]
+   ]
+  },
+  "battery cradle vs drivetrain and PCB": {
+   "overlaps": 0,
+   "nearest": [
+    [
+     0.0,
+     "battery_cradle",
+     "lower_wall_left"
+    ]
+   ]
+  }
+ },
+ "door_drive": {
+  "moved": true,
+  "values": [
+   {
+    "dynamics": null,
+    "limits": [
+     -4.0,
+     0.5
+    ],
+    "name": "x",
+    "unit": "mm",
+    "value": -3.0
+   },
+   {
+    "dynamics": null,
+    "limits": [
+     -0.5,
+     60.0
+    ],
+    "name": "y",
+    "unit": "mm",
+    "value": 20.0
+   },
+   {
+    "dynamics": null,
+    "limits": [
+     -0.1,
+     0.1
+    ],
+    "name": "angle",
+    "unit": "deg",
+    "value": 0.0
+   }
+  ],
+  "held": null
+ }
+}
