@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="87.750mm" height="25.950mm" viewBox="0 0 87.750 25.950">
+<g fill="none" stroke="#ff0000" stroke-width="0.1" id="cut">
+<path d="M 85.750,23.950 L 2.000,23.950 L 2.000,2.000 L 85.750,2.000 L 85.750,23.950 Z"/>
+</g>
+<g fill="#0000ff" stroke="none" font-family="Helvetica, Arial, sans-serif" id="engrave">
+<text x="43.88" y="14.03" font-size="3.00" text-anchor="middle">DB-GATE</text>
+</g></svg>

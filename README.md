@@ -7,11 +7,11 @@ Constructors is an open-source, modular RC construction-vehicle system inspired 
 | Path | What belongs there |
 | --- | --- |
 | `docs/` | Architecture and design notes |
-| `cad/` | Parametric / 3D-printed part sources |
+| `cad/` | Parametric CadQuery sources, printed-part STLs, renders, generated reports |
 | `pcb/` | KiCad schematics, boards, and fabrication outputs |
 | `firmware/` | Zephyr firmware for the vehicle and remote |
 | `video/` | Assembly-animation scripts and reference STLs |
-| `laser/` | SVG and DXF cut files for 3 mm birch plywood parts |
+| `laser/` | Generated SVG and DXF cut files (per part and nested 300 × 300 sheets) for 3 mm birch plywood |
 
 ## Licenses
 
@@ -20,4 +20,6 @@ Constructors is an open-source, modular RC construction-vehicle system inspired 
 
 ## Status
 
-v0.3 electronics are specified and were routed (vehicle: NORA-B226, 2× DRV8833, 6-pin JST-PH add-on port; remote: Raytac AN54LQ-P05, power LED plus three channel LEDs). The mechanical design is moving from a bent SendCutSend aluminum chassis to laser-cut wood; that conversion is not modeled yet. CAD generator scripts, KiCad sources, gerbers, and firmware were not recovered onto this Mac and still need to be regenerated. Nothing has been pushed, ordered, or uploaded.
+- **Mechanical v0.4 (modeled 2026-12-06):** laser-cut birch skateboard, front loader and dump bed, all parametric CadQuery under `cad/`, with laser files in `laser/` (one 300 × 300 sheet per kit), renders in `cad/renders/`, and interference, actuator-current and BOM reports in `cad/reports/`. Summary and open risks: [`docs/v0.4-wood.md`](docs/v0.4-wood.md). Rebuild everything with `bash cad/ci.sh` (see [`cad/README.md`](cad/README.md)). Nothing has been cut or printed yet.
+- **Electronics v0.3:** specified and routed (vehicle: NORA-B226, 2× DRV8833, 6-pin JST-PH add-on ports; remote: Raytac AN54LQ-P05, power LED plus three channel LEDs). KiCad sources, gerbers and firmware were not recovered onto this Mac and still need to be regenerated.
+- Nothing has been pushed, ordered, or uploaded.

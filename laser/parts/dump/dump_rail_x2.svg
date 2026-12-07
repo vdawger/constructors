@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="123.150mm" height="29.150mm" viewBox="0 0 123.150 29.150">
+<g fill="none" stroke="#ff0000" stroke-width="0.1" id="cut">
+<path d="M 5.000,23.000 L 5.000,2.000 L 121.150,2.000 L 121.150,14.100 L 118.100,14.100 L 118.100,20.050 L 121.150,20.050 L 121.150,24.150 L 113.150,24.150 L 113.150,27.150 L 15.000,27.150 L 15.000,24.150 L 7.150,24.150 L 7.150,27.150 L 5.000,27.150 L 5.000,26.150 L 2.000,26.150 L 2.000,23.000 L 5.000,23.000 Z"/>
+<path d="M 94.000,8.150 L 28.150,8.150 L 28.150,18.000 L 94.000,18.000 L 94.000,8.150 Z"/>
+</g>
+<g fill="#0000ff" stroke="none" font-family="Helvetica, Arial, sans-serif" id="engrave">
+<text x="106.05" y="17.10" font-size="3.00" text-anchor="middle">DB-RAIL</text>
+</g></svg>

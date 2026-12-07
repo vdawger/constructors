@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="63.150mm" height="21.150mm" viewBox="0 0 63.150 21.150">
+<g fill="none" stroke="#ff0000" stroke-width="0.1" id="cut">
+<path d="M 5.000,16.150 L 5.000,12.150 L 2.000,12.150 L 2.000,6.000 L 5.000,6.000 L 5.000,2.000 L 58.150,2.000 L 58.150,6.000 L 61.150,6.000 L 61.150,12.150 L 58.150,12.150 L 58.150,16.150 L 39.650,16.150 L 39.650,19.150 L 33.500,19.150 L 33.500,16.150 L 29.650,16.150 L 29.650,19.150 L 23.500,19.150 L 23.500,16.150 L 5.000,16.150 Z"/>
+<path d="M 47.500,6.150 L 15.650,6.150 L 15.650,12.000 L 47.500,12.000 L 47.500,6.150 Z"/>
+</g>
+<g fill="#0000ff" stroke="none" font-family="Helvetica, Arial, sans-serif" id="engrave">
+<text x="8.82" y="9.85" font-size="2.20" text-anchor="middle">DB-FRONT</text>
+</g></svg>
