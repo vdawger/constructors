@@ -7,4 +7,6 @@ Seeded from `~/code/rokenbox-video` on this Mac (the `.venv` was not copied).
 - `make_video.py`, `vtkrender.py`, `params.py` — renderer and parameters
 - `parts/` — STLs in assembly coordinates from the v0.3 model
 
-This animation still shows the bent aluminum skateboard. The laser-cut wood frame and the loader and dump add-ons are now modeled in `../cad/` (v0.4), and the animation has not been updated to match. Do not commit rendered MP4s or frame directories (see the root `.gitignore`).
+v0.4.1 assembly videos rendered from SolidCraft: `constructors_v041_assembly.mp4` (all chapters) and the three chapter clips `constructors_v041_1_skateboard_assembly.mp4`, `_2_front_loader.mp4`, `_3_dump_bed.mp4`. How they were made: `../docs/v0.4.1-wood.md`; rebuild with `cad/solidcraft/build.py video`.
+
+The older `make_video.py` animation still shows the bent aluminum skateboard. The laser-cut wood frame and the loader and dump add-ons are now modeled in `../cad/` (v0.4), and the animation has not been updated to match. Do not commit frame directories or other rendered MP4s; only the four `constructors_v041_*.mp4` files are tracked (see the root `.gitignore`).

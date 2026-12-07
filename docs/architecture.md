@@ -5,6 +5,17 @@ This document is a written record of the v0.3 architecture Page
 with a new mechanical direction recorded at the top. Cost figures are
 estimates from that Page, not live quotes.
 
+## Change 2026-12-07: v0.4.1 layout, SolidCraft
+
+SolidCraft is now the CAD tool; the CadQuery pipeline is reference only.
+The power switch, CH button, power LED and three channel LEDs moved
+from the deck to the left side wall, on the main PCB's +y edge with
+light pipes and printed actuators (no daughterboard), so neither add-on
+covers them. The 4×AA pack is now a 2×2 stack in a printed cradle,
+swapped from underneath through a screwed plywood battery door without
+removing an add-on or the deck. Details, PCB requirements and checks:
+[`v0.4.1-wood.md`](v0.4.1-wood.md).
+
 ## Change 2026-12-06: laser-cut wood
 
 Skateboard frame, deck and all attachment bodies move to laser-cut 3 mm
@@ -229,6 +240,11 @@ U2 drives the wheels; U3 drives the front and rear add-on ports, each
 limited to about 0.6 A.
 
 ## Remote and vehicle inputs
+
+Vehicle controls (v0.4.1): power slide switch, CH button, power LED
+and three channel LEDs sit on the PCB's +y edge and face out through
+the left side wall (see `v0.4.1-wood.md` for positions and part
+candidates).
 
 Remote: 4 tact switches under a printed D-pad cap, plus 4 buttons
 (actuator up, actuator down, CH, AUX), a slide power switch, and the

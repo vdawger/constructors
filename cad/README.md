@@ -1,6 +1,8 @@
 # CAD
 
-Parametric CadQuery sources for the Constructors v0.4 wood skateboard, the front loader and the dump bed. `params.py` is the single parameter source; every other script reads it.
+**From v0.4.1 the design source is SolidCraft: see [`solidcraft/README.md`](solidcraft/README.md).** The CadQuery scripts below produced v0.4 and are kept as reference only; do not use them for new geometry or exports. `params.py` stays the single parameter source for both (v0.4.1 values are new names at its end, so the v0.4 numbers are unchanged).
+
+Parametric CadQuery sources for the Constructors v0.4 wood skateboard, the front loader and the dump bed.
 
 ## Rebuild everything
 
