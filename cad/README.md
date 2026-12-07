@@ -1,15 +1,46 @@
 # CAD
 
-Parametric sources and 3D-printed parts for Constructors.
+Parametric CadQuery sources for the Constructors v0.4 wood skateboard, the front loader and the dump bed. `params.py` is the single parameter source; every other script reads it.
 
-Recovered here:
+## Rebuild everything
 
-- `params.py` — v0.3 design parameters (mm), including the SendCutSend 5052 bend table, drivetrain, belt link, and deck. Copied from the assembly-video bundle. `make_video.py` in `../video/` has its own copy so that script stays self-contained.
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r cad/requirements.txt
+```
 
-Missing (these lived on the frozen bot box at `/workspace/rokenbox` and were not on this Mac):
+```bash
+bash cad/ci.sh
+```
 
-- Generator scripts such as `chassis.py` (referenced by `params.py`)
-- Other scripted CAD for pods, pulleys, tensioner, deck, and remote shell
-- Exportable source models beyond the assembly-coordinate STLs in `../video/parts/`
+`ci.sh` runs pyflakes and then `build.py`. The build is deterministic and takes about 3 to 4 minutes on the MacBook. It writes:
 
-The mechanical default is moving from a bent aluminum tray to laser-cut 3 mm birch plywood; see `../docs/architecture.md` and `../laser/`. Printed parts remain for motor mounts, GT2 pulleys, the belt tensioner, and wheel hubs.
+| Output | Where | Committed |
+| --- | --- | --- |
+| Per-part laser files (SVG + DXF, kerf-compensated) | `laser/parts/<kit>/` | yes |
+| Nested 300 x 300 mm sheets (SVG + DXF) | `laser/sheets/` | yes |
+| Print-ready STLs, one per unique printed part | `cad/stl/` | yes |
+| Renders (VTK) and the nested-sheet preview (matplotlib) | `cad/renders/` | yes |
+| Interference, actuator math, BOM, summary | `cad/reports/` | yes |
+| Scene STLs used by the renderer, scratch | `cad/build/` | no |
+
+`build.py --no-render` skips the PNGs. `build.py --no-gaps` skips the slow clearance pass. The build exits non-zero if any part fails the bed size, any flat is an invalid solid, a deck locating hole is missing, or any collision is found.
+
+## Layout
+
+| File | Role |
+| --- | --- |
+| `params.py` | All dimensions: v0.3 drivetrain values first, then v0.4 wood, actuator, loader, dump and ID values |
+| `geom.py` | 2D flats (shapely) → plywood solids, placement helpers, colours |
+| `gears.py` | Involute gear, GT2 pulley, LEGO cross and D-shaft profiles |
+| `skateboard.py` | Wood skateboard flats and assembly (with reference motors, belts, wheels, battery, PCB) |
+| `printed_parts.py` | Skateboard printed parts (pods, spines, pulleys, gears, hubs, tensioner, nut plates, corner blocks, bushing) |
+| `actuator.py` | Shared add-on actuator: N20 + M3 leadscrew + carriage + limit switches |
+| `linkage.py` | Planar kinematics for both add-ons |
+| `loader.py`, `dump_bed.py` | Add-on flats, printed parts and posed assemblies (`bodies(t)`, t = 0 stowed … 1 raised) |
+| `interference.py` | Solid intersection checks and clearances |
+| `analysis.py` | Virtual-work actuator load, motor current, ID divider, weights |
+| `export_laser.py` | Kerf compensation, SVG/DXF writer, MaxRects nesting, sheet preview |
+| `bom.py` | Hand-kept hardware lists (part numbers) |
+| `renders.py` | VTK renderer, run as a separate process because OCP and VTK ship clashing dylibs on macOS |
+
+Design notes and results are in `../docs/v0.4-wood.md`.
