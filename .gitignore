@@ -30,3 +30,6 @@ frames/
 *-backups/
 *.kicad_prl
 fp-info-cache
+
+# Repo-local Claude tool permissions (keep out of the public repo)
+.claude/settings.local.json
