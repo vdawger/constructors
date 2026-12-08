@@ -20,6 +20,7 @@ import linkage as L  # noqa: E402
 import make  # noqa: E402
 import params as P  # noqa: E402
 import scx  # noqa: E402
+import skate  # noqa: E402
 
 SCRIPTS = os.path.join(HERE, "scripts")
 DESIGNS = os.path.join(HERE, "designs")
@@ -31,13 +32,12 @@ REPORTS = os.path.join(HERE, "reports")
 VIDEO = os.path.join(ROOT, "video")
 FFMPEG = "/opt/homebrew/bin/ffmpeg"
 
-SKATE_COMPS = ["base_plate", "deck", "lower_wall_left", "lower_wall_right", "upper_wall_left", "upper_wall_right", "end_wall_front",
-               "end_wall_rear", "bulkhead_front", "drive_left", "drive_right", "spine_left", "spine_right", "belt_left", "belt_right",
-               "wheels_left", "wheels_right", "fixings", "electronics", "side_controls", "battery", "battery_door", "door_screw"]
+SKATE_COMPS = list(asm.skate_groups(make.skateboard_script(False)).keys())
 MOVING = {"loader": ["loader_rotor", "loader_bucket", "loader_level_links", "loader_act_links", "loader_carriage"],
           "dump": ["dump_bed", "dump_tailgate", "dump_act_links", "dump_carriage"]}
 LD_TRAVEL = math.degrees(L.ALPHA_UP - L.ALPHA_DOWN)
 DB_TRAVEL = P.DUMP_BETA_UP_DEG
+CONTROLS = ["light_pipe_0", "light_pipe_3", "ch_plunger", "switch_knob"]
 
 
 def designed_pairs():
@@ -45,15 +45,16 @@ def designed_pairs():
     for side in ("left", "right"):
         for pos in ("rear", "front"):
             ax = f"axle_{pos}_{side}"
-            for other in (f"wheel_{pos}_{side}", f"pulley_{pos}_{side}", f"wheel_hub_{pos}_{side}", f"drive_pod_{side}",
-                          f"belt_spine_{side}", f"front_bearing_block_{side}"):
+            for other in (f"wheel_{pos}_{side}", f"pulley_{pos}_{side}", f"wheel_hub_{pos}_{side}", f"axle_block_{pos}_{side}", f"side_wall_{side}"):
                 out.append([ax, other])
-        out.append([f"axle_rear_{side}", f"gear20_{side}"])
+        out.append([f"axle_rear_{side}", f"gear16_{side}"])
         out.append([f"belt_{side}", f"bearing623_{side}"])
+    for other in ("pto_block_rear", "pto_block_front", f"pto_gear{P.V05_PTO_TEETH}"):
+        out.append(["pto_axle_2L", other])
     return out
 
 
-DESIGNED_NOTE = "LEGO cross axle seated in its cross bore, round bearing bore or wheel hub; tensioner bearing pressing the belt (belt drawn undeflected)"
+DESIGNED_NOTE = "LEGO cross axle seated in its cross bore or round bearing bore (the model's square cross corners reach past the 4.9 mm round hole); tensioner bearing pressing the belt (belt drawn undeflected)"
 
 
 def log(t0, msg):
@@ -72,10 +73,7 @@ def build_designs(t0):
             s.cmd("motion.study", name="Travel", steps=20, keys=[{"joint": "Loader arm", "points": [[0, 0], [20, round(LD_TRAVEL, 4)]]}])
         else:
             s.cmd("motion.study", name="Travel", steps=20, keys=[{"joint": "Bed hinge", "points": [[0, 0], [20, DB_TRAVEL]]}])
-        s.cmd("motion.study", name="Door", steps=12, keys=[
-            {"joint": "Door screw", "points": [[0, 0], [3, P.DOOR_SCREW_OUT], [12, P.DOOR_SCREW_OUT]]},
-            {"joint": "Battery door", "index": 0, "points": [[0, 0], [3, 0], [6, -P.DOOR_SLIDE_BACK], [12, -P.DOOR_SLIDE_BACK]]},
-            {"joint": "Battery door", "index": 1, "points": [[0, 0], [6, 0], [12, P.DOOR_DROP]]}])
+        s.cmd("motion.study", name="Hatch", steps=8, keys=[{"joint": "Battery hatch", "points": [[0, 0], [8, P.V05_HATCH_LIFT]]}])
         path = os.path.join(SCRIPTS, f"{name}.json")
         s.dump(path)
         scx.run_script(path, save=os.path.join(DESIGNS, f"{name}.sc"), results=False)
@@ -107,18 +105,16 @@ def checks(t0):
     os.makedirs(REPORTS, exist_ok=True)
     res = {"static": {}, "motion": {}, "ground": {}, "near": {}}
     sk = os.path.join(DESIGNS, "skateboard.sc")
-    door_open = os.path.join(BUILD, "skateboard_door_open.sc")
-    scx.exec_cmd(sk, "joint.drive", {"joint": "Door screw", "value": P.DOOR_SCREW_OUT}, save=door_open)
-    r = scx.exec_cmd(door_open, "joint.drive", {"joint": "Battery door", "values": [-P.DOOR_SLIDE_BACK, P.DOOR_DROP, 0]}, save=door_open)
-    res["door_drive"] = {"moved": r.get("moved"), "values": r.get("values"), "held": r.get("held")}
+    hatch_open = os.path.join(BUILD, "skateboard_hatch_open.sc")
+    drive(sk, "Battery hatch", P.V05_HATCH_LIFT, hatch_open)
     ld = os.path.join(DESIGNS, "vehicle_loader.sc")
     ld_up = os.path.join(BUILD, "vehicle_loader_up.sc")
     drive(ld, "Loader arm", LD_TRAVEL, ld_up)
     db = os.path.join(DESIGNS, "vehicle_dump.sc")
     db_up = os.path.join(BUILD, "vehicle_dump_up.sc")
     drive(db, "Bed hinge", DB_TRAVEL, db_up)
-    states = [("skateboard, door shut", sk), ("skateboard, door open (screw out, slid back 3 mm, dropped 20 mm)", door_open), ("loader lowered", ld), ("loader raised", ld_up),
-              ("dump stowed", db), ("dump tipped 50 deg", db_up)]
+    states = [("skateboard, hatch shut", sk), (f"skateboard, hatch lifted {P.V05_HATCH_LIFT:g} mm", hatch_open), ("loader lowered", ld),
+              ("loader raised", ld_up), ("dump stowed", db), ("dump tipped 50 deg", db_up)]
     for label, d in states:
         r = interf(d)
         res["static"][label] = {"count": r["count"], "checked": r["checked"], "pairs_intersected": r["pairs_intersected"],
@@ -139,34 +135,44 @@ def checks(t0):
             out[label]["collisions"] = r.get("collisions", [])
         res["motion"][which] = out
         log(t0, f"motion {which}: " + ", ".join(f"{k} clear={v['clear']}" for k, v in out.items()))
-    r = scx.exec_cmd(sk, "motion.interference", {"study": "Door", "occurrences": ["battery_door:1", "door_screw:1"],
-                                                 "against": [f"{c}:1" for c in SKATE_COMPS if c not in ("battery_door", "door_screw")], "budget_s": 900}, timeout=3000)
-    res["motion"]["battery door open travel"] = {k: r.get(k) for k in ("clear", "pairs", "samples", "truncated")}
-    res["motion"]["battery door open travel"]["collisions"] = r.get("collisions", [])
-    log(t0, f"motion door clear={r.get('clear')}")
+    r = scx.exec_cmd(sk, "motion.interference", {"study": "Hatch", "occurrences": [f"{asm.HATCH}:1"],
+                                                 "against": [f"{c}:1" for c in SKATE_COMPS if c != asm.HATCH], "budget_s": 900}, timeout=3000)
+    res["motion"]["battery hatch lift"] = {k: r.get(k) for k in ("clear", "pairs", "samples", "truncated")}
+    res["motion"]["battery hatch lift"]["collisions"] = r.get("collisions", [])
+    log(t0, f"motion hatch clear={r.get('clear')}")
+    pto = f"pto_gear{P.V05_PTO_TEETH}"
     near_specs = {
-        "side controls vs dump bed (stowed)": (db, ["light_pipe_0", "light_pipe_3", "ch_plunger", "switch_knob"], ["dump_side_left", "dump_floor", "dump_rail_left"]),
-        "side controls vs loader (lowered)": (ld, ["light_pipe_0", "light_pipe_3", "ch_plunger", "switch_knob"], ["loader_arm_left", "loader_tower_left", "loader_saddle", "loader_level_link_left"]),
-        "side controls vs loader (raised)": (ld_up, ["light_pipe_0", "light_pipe_3", "ch_plunger", "switch_knob"], ["loader_arm_left", "loader_tower_left", "loader_saddle", "loader_level_link_left"]),
-        "battery door (shut) vs drivetrain": (sk, ["battery_door", "door_screw_head"], ["belt_left", "belt_right", "wheel_rear_left", "wheel_front_left", "pulley_rear_left", "pulley_front_left", "drive_pod_left", "drive_pod_right", "n20_left", "n20_right", "front_bearing_block_left", "axle_front_left"]),
-        "battery door (open) vs drivetrain": (door_open, ["battery_door", "door_screw_head"], ["belt_left", "belt_right", "wheel_rear_left", "wheel_front_left", "pulley_rear_left", "pulley_front_left", "drive_pod_left", "drive_pod_right", "n20_left", "n20_right", "front_bearing_block_left", "axle_front_left", "bulkhead_front"]),
-        "battery cradle vs drivetrain and PCB": (sk, ["battery_cradle"], ["drive_pod_left", "drive_pod_right", "belt_spine_left", "belt_spine_right", "front_bearing_block_left", "bulkhead_front", "pcb", "pcb_parts", "lower_wall_left", "deck"]),
+        "drive mesh: brass 10T pinion vs LEGO 16T": (sk, ["pinion10_left", "pinion10_right"], ["gear16_left", "gear16_right"]),
+        "aux mesh: brass 10T pinion vs LEGO 24T PTO": (sk, ["aux_pinion10"], [pto]),
+        "PTO mesh: 24T PTO vs loader 16T": (ld, [pto], ["loader_act_gear16"]),
+        "PTO mesh: 24T PTO vs dump 16T": (db, [pto], ["dump_act_gear16"]),
+        "PTO gear vs deck and saddles (loader)": (ld, [pto], ["deck", "loader_saddle", "loader_act_gear_block"]),
+        "PTO gear vs deck and strip (dump)": (db, [pto], ["deck", "dump_strip", "dump_act_gear_block"]),
+        "dump bed floor vs add-on gear (stowed)": (db, ["dump_floor", "dump_act_link_left"], ["dump_act_gear16", "dump_act_gear_block"]),
+        "drivetrain vs deck underside": (sk, ["deck"], ["gear16_left", "gear16_right", "pto_block_rear", "pto_block_front", "n20_left", "n20_aux", "cell_0", "motor_clip_left"]),
+        "rear controls vs dump (stowed)": (db, CONTROLS, ["dump_rear_plate", "dump_hinge_ear_left", "dump_strip"]),
+        "rear controls vs dump (tipped)": (db_up, CONTROLS, ["dump_rear_plate", "dump_side_left", "dump_floor", "dump_tailgate"]),
+        "rear controls vs loader (lowered)": (ld, CONTROLS, ["loader_saddle", "loader_act_gear_block"]),
+        "battery hatch (shut) vs cells": (sk, ["battery_hatch"], ["cell_0", "cell_1", "cell_2", "cell_clip_1_left"]),
     }
     for label, (d, bodies, against) in near_specs.items():
         r = scx.exec_cmd(d, "inspect.clearance", {"bodies": bodies, "against": against, "nearest": 1})
         best = []
         for b, lst in r.get("nearest", {}).items():
             for e in lst:
-                best.append((round(e["distance_mm"], 2), b, e["body"]))
+                best.append((round(e["distance_mm"], 3), b, e["body"]))
         best.sort()
         res["near"][label] = {"overlaps": len(r.get("overlaps", [])), "nearest": best[:6]}
+    holes = skate.lego_holes()
+    res["deck"] = {"lego_holes": len(holes), "pin_limit_z": P.V05_DECK_Z0 - P.V05_PIN_PROTRUDE - P.V05_PIN_MARGIN}
     with open(os.path.join(REPORTS, "checks.json"), "w") as fh:
         json.dump(res, fh, indent=1, default=float)
     bad = [k for k, v in res["static"].items() if v["count"] or v["unchecked"]]
     for k, v in res["motion"].items():
         subs = [v] if "clear" in v else list(v.values())
         bad += [k for sv in subs if not sv["clear"] or sv["truncated"]]
-    if bad or res["ground"]["skateboard, door shut"]["min_z"] < 4.0:
+    bad += [k for k, v in res["near"].items() if v["overlaps"]]
+    if bad or res["ground"]["skateboard, hatch shut"]["min_z"] < 4.0:
         raise SystemExit(f"checks failed: {bad}")
     return res
 
@@ -206,14 +212,12 @@ def lasers(t0):
     return out
 
 
-PRINTED_PREFIX = ("drive_pod_", "front_bearing_block_", "belt_spine_", "tensioner_arm_", "gear20_", "pinion10_", "pulley_", "wheel_hub_",
-                  "flange_nut_plate_", "deck_corner_", "battery_cradle", "door_latch_block", "ch_plunger", "switch_knob", "light_pipe_")
-PRINTED_UNIQUE = ["drive_pod_left", "drive_pod_right", "front_bearing_block_left", "belt_spine_left", "belt_spine_right", "tensioner_arm_left",
-                  "gear20_left", "pinion10_left", "pulley_rear_left", "wheel_hub_rear_left", "flange_nut_plate_front", "deck_corner_fl",
-                  "battery_cradle", "door_latch_block", "ch_plunger", "switch_knob", "light_pipe_0"]
-LOADER_PRINTED = ["loader_hub_left", "loader_horn_left", "loader_o2_spacer_left", "loader_act_drive_block", "loader_act_coupler",
-                  "loader_act_tail_block", "loader_act_carriage"]
-DUMP_PRINTED = ["dump_tailgate_clip_left"]
+PRINTED_UNIQUE = ["motor_clip_left", "aux_motor_clip", "axle_block_rear_left", "axle_block_front_left", "pto_block_rear", "tensioner_arm_left",
+                  "pulley_rear_left", "wheel_hub_rear_left", "end_nut_block_front_left", "deck_corner_fl", "hatch_post_left", "ch_plunger",
+                  "switch_knob", "light_pipe_0"]
+LOADER_PRINTED = ["loader_hub_left", "loader_horn_left", "loader_o2_spacer_left", "loader_act_gear_block", "loader_act_gear16",
+                  "loader_act_tail_block", "loader_act_carriage", "loader_peg_0"]
+DUMP_PRINTED = ["dump_tailgate_clip_left", "dump_act_gear_block", "dump_act_tail_block"]
 
 
 def stls(t0):
@@ -251,32 +255,44 @@ def cam(target, yaw_deg, pitch_deg, dist, fov=0.5):
     return {"target": target, "yaw": math.radians(yaw_deg), "pitch": math.radians(pitch_deg), "distance": dist, "fov": fov}
 
 
+GHOST_LID = ["--body", "deck:opacity=0.08", "--body", "battery_hatch:opacity=0.08", "--body", "hatch_screw_left:opacity=0.1",
+             "--body", "hatch_screw_right:opacity=0.1"]
+
+
 def renders(t0):
     os.makedirs(RENDERS, exist_ok=True)
     sk = os.path.join(DESIGNS, "skateboard.sc")
+    ld = os.path.join(DESIGNS, "vehicle_loader.sc")
+    db = os.path.join(DESIGNS, "vehicle_dump.sc")
+    ghost_walls = ["--body", "side_wall_right:opacity=0.15", "--body", "end_wall_rear:opacity=0.15"]
     shots = [
-        ("skateboard_iso.png", sk, cam([0, 0, 28], 35, 28, 420)),
-        ("skateboard_iso_controls_side.png", sk, cam([0, 0, 28], 145, 24, 420)),
-        ("side_controls_closeup.png", sk, cam([-28, 34, 44], 180, 8, 120)),
-        ("battery_door_shut_bottom.png", sk, cam([18, 0, 15], 30, -55, 330)),
-        ("battery_door_open_bottom.png", os.path.join(BUILD, "skateboard_door_open.sc"), cam([18, 0, 15], 30, -55, 330)),
-        ("loader_lowered.png", os.path.join(DESIGNS, "vehicle_loader.sc"), cam([30, 0, 40], 140, 22, 520)),
-        ("loader_raised.png", os.path.join(BUILD, "vehicle_loader_up.sc"), cam([30, 0, 55], 140, 22, 560)),
-        ("dump_stowed.png", os.path.join(DESIGNS, "vehicle_dump.sc"), cam([-10, 0, 45], 215, 22, 520)),
-        ("dump_tipped.png", os.path.join(BUILD, "vehicle_dump_up.sc"), cam([-20, 0, 70], 215, 20, 600)),
-        ("loader_side_lowered.png", os.path.join(DESIGNS, "vehicle_loader.sc"), cam([30, 0, 50], 180, 0, 600, 0.0)),
-        ("loader_side_raised.png", os.path.join(BUILD, "vehicle_loader_up.sc"), cam([30, 0, 50], 180, 0, 600, 0.0)),
-        ("dump_side_stowed.png", os.path.join(DESIGNS, "vehicle_dump.sc"), cam([-15, 0, 70], 180, 0, 600, 0.0)),
-        ("dump_side_tipped.png", os.path.join(BUILD, "vehicle_dump_up.sc"), cam([-15, 0, 70], 180, 0, 600, 0.0)),
+        ("skateboard_iso.png", sk, cam([0, 0, 18], 35, 28, 380), []),
+        ("skateboard_iso_front.png", sk, cam([0, 0, 18], 145, 24, 380), []),
+        ("pcb_layout_iso.png", sk, cam([0, 0, 15], 35, 45, 300), GHOST_LID + ghost_walls),
+        ("pcb_layout_top.png", sk, cam([0, 0, 10], 0, 89.9, 300, 0.0), GHOST_LID),
+        ("rear_controls_closeup.png", sk, cam([-58, 14, 12], 90, 10, 110), []),
+        ("battery_hatch_open.png", os.path.join(BUILD, "skateboard_hatch_open.sc"), cam([20, 0, 25], 35, 40, 300), []),
+        ("pto_mesh_loader.png", ld, cam([0, 0, 33], 60, 18, 150), ["--body", "loader_saddle:opacity=0.15", "--body", "deck:opacity=0.15"]),
+        ("loader_lowered.png", ld, cam([30, 0, 40], 140, 22, 520), []),
+        ("loader_raised.png", os.path.join(BUILD, "vehicle_loader_up.sc"), cam([30, 0, 55], 140, 22, 560), []),
+        ("dump_stowed.png", db, cam([-10, 0, 40], 215, 22, 520), []),
+        ("dump_tipped.png", os.path.join(BUILD, "vehicle_dump_up.sc"), cam([-20, 0, 60], 215, 20, 600), []),
+        ("loader_side_lowered.png", ld, cam([30, 0, 45], 180, 0, 600, 0.0), []),
+        ("loader_side_raised.png", os.path.join(BUILD, "vehicle_loader_up.sc"), cam([30, 0, 45], 180, 0, 600, 0.0), []),
+        ("dump_side_stowed.png", db, cam([-15, 0, 60], 180, 0, 600, 0.0), []),
+        ("dump_side_tipped.png", os.path.join(BUILD, "vehicle_dump_up.sc"), cam([-15, 0, 60], 180, 0, 600, 0.0), []),
     ]
     for kit in ("skateboard", "loader", "dump"):
         for f in sorted(os.listdir(BUILD)):
             if f.startswith(f"{kit}_sheet") and f.endswith(".sc"):
-                shots.append((f.replace(".sc", ".png"), os.path.join(BUILD, f), cam([150, 150, 0], 0, 89.9, 420, 0.0)))
-    for name, design, camera in shots:
-        scx.snapshot(design, os.path.join(RENDERS, name), 1600, 1100 if "sheet" not in name else 1600, camera=camera, extra=["--no-axes"])
+                shots.append((f.replace(".sc", ".png"), os.path.join(BUILD, f), cam([150, 150, 0], 0, 89.9, 420, 0.0), []))
+    for old in os.listdir(RENDERS):
+        if old.endswith(".png"):
+            os.remove(os.path.join(RENDERS, old))
+    for name, design, camera, extra in shots:
+        scx.snapshot(design, os.path.join(RENDERS, name), 1600, 1100 if "sheet" not in name else 1600, camera=camera, extra=["--no-axes"] + extra)
     log(t0, f"renders: {len(shots)}")
-    return [s[0] for s in shots]
+    return [sh[0] for sh in shots]
 
 
 def frames_to_mp4(frames_dir, mp4, fps, title=None):
@@ -295,20 +311,20 @@ def video(t0, width=1280, height=800, fps=20):
     ld = os.path.join(DESIGNS, "vehicle_loader.sc")
     db = os.path.join(DESIGNS, "vehicle_dump.sc")
     n = len(asm.BUILD_ORDER)
-    total = (n + 3) * asm.STEPS_PER_PART
+    total = (n + 2) * asm.STEPS_PER_PART
     ld_study = {"name": "Attach and lift", "steps": 120, "keys": [
-        {"joint": "Loader attach", "points": [[0, 120], [30, 0], [120, 0]]},
+        {"joint": "Loader attach", "points": [[0, 90], [30, 0], [120, 0]]},
         {"joint": "Loader arm", "points": [[0, 0], [40, 0], [75, round(LD_TRAVEL, 4)], [85, round(LD_TRAVEL, 4)], [120, 0]]}]}
     db_study = {"name": "Attach and tip", "steps": 120, "keys": [
         {"joint": "Dump attach", "points": [[0, 90], [30, 0], [120, 0]]},
         {"joint": "Bed hinge", "points": [[0, 0], [40, 0], [75, DB_TRAVEL], [85, DB_TRAVEL], [120, 0]]}]}
     plan = [
-        ("1_skateboard_assembly", sk, None, "Build skateboard", total * 3 + 1, cam([0, 0, 30], 35, 26, 520),
-         "1 - Skateboard: tab-and-slot plywood, printed drivetrain, wheels, belts, battery, deck"),
-        ("2_front_loader", ld, ld_study, "Attach and lift", 201, cam([30, 0, 45], 140, 20, 620),
-         "2 - Front loader: bolts to the front flange, one aux N20 lifts and auto-dumps"),
-        ("3_dump_bed", db, db_study, "Attach and tip", 201, cam([-15, 0, 60], 215, 20, 640),
-         "3 - Dump bed: rear hinge on the rear flange, tips 50 degrees"),
+        ("1_skateboard_assembly", sk, None, "Build skateboard", total * 3 + 1, cam([0, 0, 20], 35, 30, 460),
+         "1 - Skateboard: one PCB with the motors on it, LEGO gears and axles"),
+        ("2_front_loader", ld, ld_study, "Attach and lift", 201, cam([30, 0, 40], 140, 20, 600),
+         "2 - Front loader: no motor, its gear drops onto the PTO gear; lifts and auto-dumps"),
+        ("3_dump_bed", db, db_study, "Attach and tip", 201, cam([-15, 0, 50], 215, 20, 620),
+         "3 - Dump bed: no motor, driven by the same PTO gear; tips 50 degrees"),
     ]
     for name, design, study, study_name, samples, camera, title in plan:
         d = design
@@ -325,14 +341,14 @@ def video(t0, width=1280, height=800, fps=20):
                 "study": study_name, "path": frames, "samples": samples, "width": width, "height": height, "camera": camera,
                 "grid": True, "axes": False}}]}, fh)
         scx.run_script(p, design_in=d, results=False, timeout=7200)
-        mp4 = os.path.join(VIDEO, f"constructors_v041_{name}.mp4")
+        mp4 = os.path.join(VIDEO, f"constructors_v05_{name}.mp4")
         frames_to_mp4(frames, mp4, fps, title)
         clips.append(mp4)
         log(t0, f"video {name}: {samples} frames")
     lst = os.path.join(BUILD, "concat.txt")
     with open(lst, "w") as fh:
         fh.write("".join(f"file '{c}'\n" for c in clips))
-    full = os.path.join(VIDEO, "constructors_v041_assembly.mp4")
+    full = os.path.join(VIDEO, "constructors_v05_assembly.mp4")
     subprocess.run([FFMPEG, "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", full], check=True)
     clips.append(full)
     info = {}
@@ -346,16 +362,16 @@ def video(t0, width=1280, height=800, fps=20):
 
 
 def loads(t0):
-    import load041
+    import load05
     out = {}
     for which, study_comp, payload_comp, pt, g in (
-            ("loader", "loader_carriage", "loader_bucket", load041.loader_payload_point(), P.LOADER_PAYLOAD_G),
-            ("dump", "dump_carriage", "dump_bed", load041.dump_payload_point(), P.DUMP_PAYLOAD_G)):
+            ("loader", "loader_carriage", "loader_bucket", load05.loader_payload_point(), P.LOADER_PAYLOAD_G),
+            ("dump", "dump_carriage", "dump_bed", load05.dump_payload_point(), P.DUMP_PAYLOAD_G)):
         s = make.vehicle_script(which)
         design = os.path.join(DESIGNS, f"vehicle_{which}.sc")
         out[which] = {}
         for scale in (1.0, 2.0):
-            out[which][f"payload x{scale:g}"] = load041.curve(design, "Travel", s.groups, MOVING[which], study_comp, payload_comp, pt, g * scale, BUILD)
+            out[which][f"payload x{scale:g}"] = load05.curve(design, "Travel", s.groups, MOVING[which], study_comp, payload_comp, pt, g * scale, BUILD)
         log(t0, f"load {which}: {out[which]['payload x1']['imax_a']:.3f} A, {out[which]['payload x1']['moving_mass_g']:.1f} g moving")
     with open(os.path.join(REPORTS, "loads.json"), "w") as fh:
         json.dump(out, fh, indent=1)
@@ -363,7 +379,7 @@ def loads(t0):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Constructors v0.4.1 SolidCraft pipeline")
+    ap = argparse.ArgumentParser(description="Constructors v0.5 SolidCraft pipeline")
     ap.add_argument("stages", nargs="*", default=["designs", "checks", "loads", "laser", "stl", "renders", "video"])
     a = ap.parse_args()
     t0 = time.time()

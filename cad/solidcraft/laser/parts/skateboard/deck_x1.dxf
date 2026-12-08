@@ -13,7 +13,7 @@ ANSI_1252
   9
 $HANDSEED
   5
-CE
+A9
   9
 $INSUNITS
  70
@@ -1673,9 +1673,393 @@ AcDbLine
  31
 0.0
   0
-CIRCLE
+LINE
   5
 6B
+330
+20
+100
+AcDbEntity
+  8
+VISIBLE
+100
+AcDbLine
+ 10
+103.5
+ 20
+12.65
+ 30
+0.0
+ 11
+103.5
+ 21
+59.5
+ 31
+0.0
+  0
+LINE
+  5
+6C
+330
+20
+100
+AcDbEntity
+  8
+VISIBLE
+100
+AcDbLine
+ 10
+103.5
+ 20
+59.5
+ 30
+0.0
+ 11
+95.0
+ 21
+59.5
+ 31
+0.0
+  0
+LINE
+  5
+6D
+330
+20
+100
+AcDbEntity
+  8
+VISIBLE
+100
+AcDbLine
+ 10
+95.0
+ 20
+59.5
+ 30
+0.0
+ 11
+95.0
+ 21
+66.6
+ 31
+0.0
+  0
+LINE
+  5
+6E
+330
+20
+100
+AcDbEntity
+  8
+VISIBLE
+100
+AcDbLine
+ 10
+95.0
+ 20
+66.6
+ 30
+0.0
+ 11
+89.15
+ 21
+66.6
+ 31
+0.0
+  0
+LINE
+  5
+6F
+330
+20
+100
+AcDbEntity
+  8
+VISIBLE
+100
+AcDbLine
+ 10
+89.15
+ 20
+66.6
+ 30
+0.0
+ 11
+89.15
+ 21
+59.5
+ 31
+0.0
+  0
+LINE
+  5
+70
+330
+20
+100
+AcDbEntity
+  8
+VISIBLE
+100
+AcDbLine
+ 10
+89.15
+ 20
+59.5
+ 30
+0.0
+ 11
+69.65
+ 21
+59.5
+ 31
+0.0
+  0
+LINE
+  5
+71
+330
+20
+100
+AcDbEntity
+  8
+VISIBLE
+100
+AcDbLine
+ 10
+69.65
+ 20
+59.5
+ 30
+0.0
+ 11
+69.65
+ 21
+12.65
+ 31
+0.0
+  0
+LINE
+  5
+72
+330
+20
+100
+AcDbEntity
+  8
+VISIBLE
+100
+AcDbLine
+ 10
+69.65
+ 20
+12.65
+ 30
+0.0
+ 11
+89.15
+ 21
+12.65
+ 31
+0.0
+  0
+LINE
+  5
+73
+330
+20
+100
+AcDbEntity
+  8
+VISIBLE
+100
+AcDbLine
+ 10
+89.15
+ 20
+12.65
+ 30
+0.0
+ 11
+89.15
+ 21
+5.55
+ 31
+0.0
+  0
+LINE
+  5
+74
+330
+20
+100
+AcDbEntity
+  8
+VISIBLE
+100
+AcDbLine
+ 10
+89.15
+ 20
+5.55
+ 30
+0.0
+ 11
+95.0
+ 21
+5.55
+ 31
+0.0
+  0
+LINE
+  5
+75
+330
+20
+100
+AcDbEntity
+  8
+VISIBLE
+100
+AcDbLine
+ 10
+95.0
+ 20
+5.55
+ 30
+0.0
+ 11
+95.0
+ 21
+12.65
+ 31
+0.0
+  0
+LINE
+  5
+76
+330
+20
+100
+AcDbEntity
+  8
+VISIBLE
+100
+AcDbLine
+ 10
+95.0
+ 20
+12.65
+ 30
+0.0
+ 11
+103.5
+ 21
+12.65
+ 31
+0.0
+  0
+LINE
+  5
+77
+330
+20
+100
+AcDbEntity
+  8
+VISIBLE
+100
+AcDbLine
+ 10
+64.0
+ 20
+23.15
+ 30
+0.0
+ 11
+64.0
+ 21
+49.0
+ 31
+0.0
+  0
+LINE
+  5
+78
+330
+20
+100
+AcDbEntity
+  8
+VISIBLE
+100
+AcDbLine
+ 10
+64.0
+ 20
+49.0
+ 30
+0.0
+ 11
+58.15
+ 21
+49.0
+ 31
+0.0
+  0
+LINE
+  5
+79
+330
+20
+100
+AcDbEntity
+  8
+VISIBLE
+100
+AcDbLine
+ 10
+58.15
+ 20
+49.0
+ 30
+0.0
+ 11
+58.15
+ 21
+23.15
+ 31
+0.0
+  0
+LINE
+  5
+7A
+330
+20
+100
+AcDbEntity
+  8
+VISIBLE
+100
+AcDbLine
+ 10
+58.15
+ 20
+23.15
+ 30
+0.0
+ 11
+64.0
+ 21
+23.15
+ 31
+0.0
+  0
+CIRCLE
+  5
+7B
 330
 20
 100
@@ -1695,27 +2079,7 @@ AcDbCircle
   0
 CIRCLE
   5
-6C
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-9.075
- 20
-20.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-6D
+7C
 330
 20
 100
@@ -1735,7 +2099,7 @@ AcDbCircle
   0
 CIRCLE
   5
-6E
+7D
 330
 20
 100
@@ -1755,7 +2119,7 @@ AcDbCircle
   0
 CIRCLE
   5
-6F
+7E
 330
 20
 100
@@ -1775,27 +2139,7 @@ AcDbCircle
   0
 CIRCLE
   5
-70
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-9.075
- 20
-52.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-71
+7F
 330
 20
 100
@@ -1815,286 +2159,6 @@ AcDbCircle
   0
 CIRCLE
   5
-72
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-17.075
- 20
-12.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-73
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-17.075
- 20
-20.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-74
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-17.075
- 20
-28.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-75
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-17.075
- 20
-36.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-76
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-17.075
- 20
-44.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-77
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-17.075
- 20
-52.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-78
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-17.075
- 20
-60.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-79
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-25.075
- 20
-12.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-7A
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-25.075
- 20
-20.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-7B
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-25.075
- 20
-28.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-7C
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-25.075
- 20
-36.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-7D
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-25.075
- 20
-44.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-7E
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-25.075
- 20
-52.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-7F
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-25.075
- 20
-60.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
 80
 330
 20
@@ -2105,7 +2169,7 @@ VISIBLE
 100
 AcDbCircle
  10
-33.075
+17.075
  20
 12.075
  30
@@ -2125,7 +2189,7 @@ VISIBLE
 100
 AcDbCircle
  10
-33.075
+17.075
  20
 20.075
  30
@@ -2145,7 +2209,7 @@ VISIBLE
 100
 AcDbCircle
  10
-33.075
+17.075
  20
 28.075
  30
@@ -2165,7 +2229,7 @@ VISIBLE
 100
 AcDbCircle
  10
-33.075
+17.075
  20
 36.075
  30
@@ -2185,7 +2249,7 @@ VISIBLE
 100
 AcDbCircle
  10
-33.075
+17.075
  20
 44.075
  30
@@ -2205,7 +2269,7 @@ VISIBLE
 100
 AcDbCircle
  10
-33.075
+17.075
  20
 52.075
  30
@@ -2225,7 +2289,7 @@ VISIBLE
 100
 AcDbCircle
  10
-33.075
+17.075
  20
 60.075
  30
@@ -2245,9 +2309,9 @@ VISIBLE
 100
 AcDbCircle
  10
-41.075
+25.075
  20
-12.075
+20.075
  30
 0.0
  40
@@ -2265,9 +2329,9 @@ VISIBLE
 100
 AcDbCircle
  10
-41.075
+25.075
  20
-20.075
+28.075
  30
 0.0
  40
@@ -2285,9 +2349,9 @@ VISIBLE
 100
 AcDbCircle
  10
-41.075
+25.075
  20
-28.075
+36.075
  30
 0.0
  40
@@ -2305,9 +2369,9 @@ VISIBLE
 100
 AcDbCircle
  10
-41.075
+25.075
  20
-36.075
+44.075
  30
 0.0
  40
@@ -2325,9 +2389,9 @@ VISIBLE
 100
 AcDbCircle
  10
-41.075
+25.075
  20
-44.075
+52.075
  30
 0.0
  40
@@ -2345,9 +2409,9 @@ VISIBLE
 100
 AcDbCircle
  10
-41.075
+33.075
  20
-52.075
+20.075
  30
 0.0
  40
@@ -2365,9 +2429,9 @@ VISIBLE
 100
 AcDbCircle
  10
-41.075
+33.075
  20
-60.075
+28.075
  30
 0.0
  40
@@ -2385,9 +2449,9 @@ VISIBLE
 100
 AcDbCircle
  10
-49.075
+33.075
  20
-12.075
+36.075
  30
 0.0
  40
@@ -2405,9 +2469,9 @@ VISIBLE
 100
 AcDbCircle
  10
-49.075
+33.075
  20
-20.075
+44.075
  30
 0.0
  40
@@ -2425,9 +2489,9 @@ VISIBLE
 100
 AcDbCircle
  10
-49.075
+33.075
  20
-28.075
+52.075
  30
 0.0
  40
@@ -2445,9 +2509,9 @@ VISIBLE
 100
 AcDbCircle
  10
-49.075
+41.075
  20
-36.075
+12.075
  30
 0.0
  40
@@ -2465,9 +2529,9 @@ VISIBLE
 100
 AcDbCircle
  10
-49.075
+41.075
  20
-44.075
+20.075
  30
 0.0
  40
@@ -2485,9 +2549,9 @@ VISIBLE
 100
 AcDbCircle
  10
-49.075
+41.075
  20
-52.075
+28.075
  30
 0.0
  40
@@ -2505,9 +2569,9 @@ VISIBLE
 100
 AcDbCircle
  10
-49.075
+41.075
  20
-60.075
+36.075
  30
 0.0
  40
@@ -2525,9 +2589,9 @@ VISIBLE
 100
 AcDbCircle
  10
-57.075
+41.075
  20
-12.075
+44.075
  30
 0.0
  40
@@ -2545,9 +2609,9 @@ VISIBLE
 100
 AcDbCircle
  10
-57.075
+41.075
  20
-20.075
+52.075
  30
 0.0
  40
@@ -2565,9 +2629,9 @@ VISIBLE
 100
 AcDbCircle
  10
-57.075
+41.075
  20
-28.075
+60.075
  30
 0.0
  40
@@ -2585,9 +2649,9 @@ VISIBLE
 100
 AcDbCircle
  10
-57.075
+49.075
  20
-36.075
+12.075
  30
 0.0
  40
@@ -2605,9 +2669,9 @@ VISIBLE
 100
 AcDbCircle
  10
-57.075
+49.075
  20
-44.075
+20.075
  30
 0.0
  40
@@ -2625,9 +2689,9 @@ VISIBLE
 100
 AcDbCircle
  10
-57.075
+49.075
  20
-52.075
+28.075
  30
 0.0
  40
@@ -2645,9 +2709,9 @@ VISIBLE
 100
 AcDbCircle
  10
-57.075
+49.075
  20
-60.075
+36.075
  30
 0.0
  40
@@ -2665,9 +2729,9 @@ VISIBLE
 100
 AcDbCircle
  10
-65.075
+49.075
  20
-12.075
+44.075
  30
 0.0
  40
@@ -2685,9 +2749,9 @@ VISIBLE
 100
 AcDbCircle
  10
-65.075
+49.075
  20
-20.075
+52.075
  30
 0.0
  40
@@ -2705,9 +2769,9 @@ VISIBLE
 100
 AcDbCircle
  10
-65.075
+49.075
  20
-28.075
+60.075
  30
 0.0
  40
@@ -2725,9 +2789,9 @@ VISIBLE
 100
 AcDbCircle
  10
-65.075
+57.075
  20
-36.075
+12.075
  30
 0.0
  40
@@ -2745,9 +2809,9 @@ VISIBLE
 100
 AcDbCircle
  10
-65.075
+57.075
  20
-44.075
+60.075
  30
 0.0
  40
@@ -2767,7 +2831,7 @@ AcDbCircle
  10
 65.075
  20
-52.075
+12.075
  30
 0.0
  40
@@ -2805,13 +2869,13 @@ VISIBLE
 100
 AcDbCircle
  10
-73.075
+114.075
  20
-12.075
+8.075
  30
 0.0
  40
-2.375
+1.625
   0
 CIRCLE
   5
@@ -2825,13 +2889,13 @@ VISIBLE
 100
 AcDbCircle
  10
-73.075
+113.074999999
  20
-20.075
+28.075
  30
 0.0
  40
-2.375
+2.374999999
   0
 CIRCLE
   5
@@ -2845,9 +2909,9 @@ VISIBLE
 100
 AcDbCircle
  10
-73.075
+113.075
  20
-28.075
+36.075
  30
 0.0
  40
@@ -2865,9 +2929,9 @@ VISIBLE
 100
 AcDbCircle
  10
-73.075
+113.075
  20
-36.075
+44.075
  30
 0.0
  40
@@ -2876,746 +2940,6 @@ AcDbCircle
 CIRCLE
   5
 A7
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-73.075
- 20
-44.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-A8
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-73.075
- 20
-52.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-A9
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-73.075
- 20
-60.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-AA
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-81.075
- 20
-12.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-AB
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-81.075
- 20
-20.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-AC
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-81.075
- 20
-28.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-AD
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-81.075
- 20
-36.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-AE
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-81.075
- 20
-44.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-AF
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-81.075
- 20
-52.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-B0
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-81.075
- 20
-60.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-B1
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-89.075
- 20
-12.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-B2
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-89.075
- 20
-20.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-B3
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-89.075
- 20
-28.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-B4
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-89.075
- 20
-36.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-B5
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-89.075
- 20
-44.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-B6
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-89.075
- 20
-52.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-B7
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-89.075
- 20
-60.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-B8
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-97.075
- 20
-12.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-B9
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-97.075
- 20
-20.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-BA
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-97.075
- 20
-28.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-BB
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-97.075
- 20
-36.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-BC
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-97.075
- 20
-44.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-BD
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-97.075
- 20
-52.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-BE
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-97.075
- 20
-60.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-BF
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-105.075
- 20
-12.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-C0
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-105.075
- 20
-20.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-C1
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-105.075
- 20
-28.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-C2
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-105.075
- 20
-36.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-C3
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-105.075
- 20
-44.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-C4
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-105.075
- 20
-52.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-C5
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-105.075
- 20
-60.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-C6
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-113.075
- 20
-20.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-C7
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-114.075
- 20
-8.075
- 30
-0.0
- 40
-1.625
-  0
-CIRCLE
-  5
-C8
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-113.075
- 20
-28.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-C9
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-113.075
- 20
-36.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-CA
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-113.075
- 20
-44.075
- 30
-0.0
- 40
-2.374999999
-  0
-CIRCLE
-  5
-CB
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-113.075
- 20
-52.075
- 30
-0.0
- 40
-2.375
-  0
-CIRCLE
-  5
-CC
 330
 20
 100
@@ -3651,7 +2975,7 @@ AcDbDictionary
   3
 ACAD_GROUP
 350
-CD
+A8
   3
 ACAD_LAYOUT
 350
@@ -3663,7 +2987,7 @@ ACAD_PLOTSTYLENAME
   0
 DICTIONARY
   5
-CD
+A8
 102
 {ACAD_REACTORS
 330

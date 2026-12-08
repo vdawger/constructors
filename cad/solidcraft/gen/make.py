@@ -24,6 +24,7 @@ def skateboard_script(sliders: bool = True) -> Script:
 
 
 def vehicle_script(which: str) -> Script:
+    addons.check_layout()
     s = Script()
     skate.build(s)
     if which == "loader":
@@ -44,16 +45,6 @@ def vehicle_script(which: str) -> Script:
 def main(argv):
     os.makedirs(SCRIPTS, exist_ok=True)
     which = argv[1] if len(argv) > 1 else "skateboard"
-    if which == "smoke":
-        s = Script()
-        f = skate.bulkhead()
-        from flats import emit_flat
-        from sc import frame_yz
-        emit_flat(s, f, frame_yz(37.0), "bulkhead_front", 3.0, "#e3c99a", "frame")
-        s.box("blk", 0, 0, 0, 10, 10, 10, color="#2f7fc1")
-        s.cyl_y("blk", 5, 5, 3, -1, 11, op="cut")
-        s.finish()
-        s.dump(os.path.join(SCRIPTS, "smoke.json"))
     if which in ("skateboard", "all"):
         skateboard_script().dump(os.path.join(SCRIPTS, "skateboard.json"))
     if which in ("loader", "all"):

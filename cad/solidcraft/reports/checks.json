@@ -1,50 +1,50 @@
 {
  "static": {
-  "skateboard, door shut": {
+  "skateboard, hatch shut": {
    "count": 0,
-   "checked": 78,
-   "pairs_intersected": 86,
-   "pairs_excluded": 24,
+   "checked": 83,
+   "pairs_intersected": 58,
+   "pairs_excluded": 27,
    "unchecked": 0,
    "hits": []
   },
-  "skateboard, door open (screw out, slid back 3 mm, dropped 20 mm)": {
+  "skateboard, hatch lifted 40 mm": {
    "count": 0,
-   "checked": 78,
-   "pairs_intersected": 82,
-   "pairs_excluded": 24,
+   "checked": 83,
+   "pairs_intersected": 54,
+   "pairs_excluded": 27,
    "unchecked": 0,
    "hits": []
   },
   "loader lowered": {
    "count": 0,
-   "checked": 109,
-   "pairs_intersected": 113,
-   "pairs_excluded": 24,
+   "checked": 115,
+   "pairs_intersected": 84,
+   "pairs_excluded": 27,
    "unchecked": 0,
    "hits": []
   },
   "loader raised": {
    "count": 0,
-   "checked": 109,
-   "pairs_intersected": 113,
-   "pairs_excluded": 24,
+   "checked": 115,
+   "pairs_intersected": 84,
+   "pairs_excluded": 27,
    "unchecked": 0,
    "hits": []
   },
   "dump stowed": {
    "count": 0,
-   "checked": 109,
-   "pairs_intersected": 116,
-   "pairs_excluded": 24,
+   "checked": 114,
+   "pairs_intersected": 90,
+   "pairs_excluded": 27,
    "unchecked": 0,
    "hits": []
   },
   "dump tipped 50 deg": {
    "count": 0,
-   "checked": 109,
-   "pairs_intersected": 114,
-   "pairs_excluded": 24,
+   "checked": 114,
+   "pairs_intersected": 88,
+   "pairs_excluded": 27,
    "unchecked": 0,
    "hits": []
   }
@@ -53,7 +53,7 @@
   "loader": {
    "moving vs vehicle and frame": {
     "clear": true,
-    "pairs": 120,
+    "pairs": 110,
     "samples": 21,
     "truncated": false,
     "stopped_at": null,
@@ -71,7 +71,7 @@
   "dump": {
    "moving vs vehicle and frame": {
     "clear": true,
-    "pairs": 96,
+    "pairs": 88,
     "samples": 21,
     "truncated": false,
     "stopped_at": null,
@@ -86,48 +86,48 @@
     "collisions": []
    }
   },
-  "battery door open travel": {
+  "battery hatch lift": {
    "clear": true,
-   "pairs": 42,
-   "samples": 13,
+   "pairs": 20,
+   "samples": 9,
    "truncated": false,
    "collisions": []
   }
  },
  "ground": {
-  "skateboard, door shut": {
-   "min_z": 4.293525,
-   "body": "gear20_left",
+  "skateboard, hatch shut": {
+   "min_z": 5.6,
+   "body": "end_wall_front",
    "next": [
     [
-     4.294,
-     "gear20_right"
+     5.6,
+     "end_wall_rear"
     ],
     [
-     6.5,
-     "bulkhead_front"
+     5.6,
+     "side_wall_left"
     ],
     [
-     7.2,
-     "pulley_front_left"
+     5.6,
+     "side_wall_right"
     ]
    ]
   },
-  "skateboard, door open (screw out, slid back 3 mm, dropped 20 mm)": {
-   "min_z": -32.65,
-   "body": "door_screw_head",
+  "skateboard, hatch lifted 40 mm": {
+   "min_z": 5.6,
+   "body": "end_wall_front",
    "next": [
     [
-     -30.98,
-     "door_screw_m3"
+     5.6,
+     "end_wall_rear"
     ],
     [
-     -11.0,
-     "battery_door"
+     5.6,
+     "side_wall_left"
     ],
     [
-     4.294,
-     "gear20_left"
+     5.6,
+     "side_wall_right"
     ]
    ]
   },
@@ -150,211 +150,239 @@
    ]
   },
   "loader raised": {
-   "min_z": 4.293525,
-   "body": "gear20_left",
+   "min_z": 5.6,
+   "body": "end_wall_front",
    "next": [
     [
-     4.294,
-     "gear20_right"
+     5.6,
+     "end_wall_rear"
     ],
     [
-     6.5,
-     "bulkhead_front"
+     5.6,
+     "loader_mount_plate"
     ],
     [
-     7.2,
-     "pulley_front_left"
+     5.6,
+     "side_wall_left"
     ]
    ]
   },
   "dump stowed": {
-   "min_z": 4.293525,
-   "body": "gear20_left",
+   "min_z": 5.6,
+   "body": "end_wall_front",
    "next": [
     [
-     4.294,
-     "gear20_right"
+     5.6,
+     "end_wall_rear"
     ],
     [
-     6.5,
-     "bulkhead_front"
+     5.6,
+     "side_wall_left"
     ],
     [
-     7.2,
-     "pulley_front_left"
+     5.6,
+     "side_wall_right"
     ]
    ]
   },
   "dump tipped 50 deg": {
-   "min_z": 4.293525,
-   "body": "gear20_left",
+   "min_z": 5.6,
+   "body": "end_wall_front",
    "next": [
     [
-     4.294,
-     "gear20_right"
+     5.6,
+     "end_wall_rear"
     ],
     [
-     6.5,
-     "bulkhead_front"
+     5.6,
+     "side_wall_left"
     ],
     [
-     7.2,
-     "pulley_front_left"
+     5.6,
+     "side_wall_right"
     ]
    ]
   }
  },
  "near": {
-  "side controls vs dump bed (stowed)": {
+  "drive mesh: brass 10T pinion vs LEGO 16T": {
    "overlaps": 0,
    "nearest": [
     [
-     3.25,
+     0.092,
+     "pinion10_left",
+     "gear16_left"
+    ],
+    [
+     0.092,
+     "pinion10_right",
+     "gear16_right"
+    ]
+   ]
+  },
+  "aux mesh: brass 10T pinion vs LEGO 24T PTO": {
+   "overlaps": 0,
+   "nearest": [
+    [
+     0.084,
+     "aux_pinion10",
+     "pto_gear24"
+    ]
+   ]
+  },
+  "PTO mesh: 24T PTO vs loader 16T": {
+   "overlaps": 0,
+   "nearest": [
+    [
+     0.095,
+     "pto_gear24",
+     "loader_act_gear16"
+    ]
+   ]
+  },
+  "PTO mesh: 24T PTO vs dump 16T": {
+   "overlaps": 0,
+   "nearest": [
+    [
+     0.095,
+     "pto_gear24",
+     "dump_act_gear16"
+    ]
+   ]
+  },
+  "PTO gear vs deck and saddles (loader)": {
+   "overlaps": 0,
+   "nearest": [
+    [
+     0.726,
+     "pto_gear24",
+     "deck"
+    ]
+   ]
+  },
+  "PTO gear vs deck and strip (dump)": {
+   "overlaps": 0,
+   "nearest": [
+    [
+     0.726,
+     "pto_gear24",
+     "deck"
+    ]
+   ]
+  },
+  "dump bed floor vs add-on gear (stowed)": {
+   "overlaps": 0,
+   "nearest": [
+    [
+     3.802,
+     "dump_floor",
+     "dump_act_gear16"
+    ],
+    [
+     5.502,
+     "dump_act_link_left",
+     "dump_act_gear16"
+    ]
+   ]
+  },
+  "drivetrain vs deck underside": {
+   "overlaps": 0,
+   "nearest": [
+    [
+     0.1,
+     "deck",
+     "pto_block_rear"
+    ]
+   ]
+  },
+  "rear controls vs dump (stowed)": {
+   "overlaps": 0,
+   "nearest": [
+    [
+     0.9,
      "ch_plunger",
-     "dump_rail_left"
+     "dump_rear_plate"
     ],
     [
-     3.5,
+     1.7,
      "switch_knob",
-     "dump_rail_left"
+     "dump_rear_plate"
     ],
     [
-     5.23,
+     2.125,
      "light_pipe_0",
-     "dump_rail_left"
+     "dump_rear_plate"
     ],
     [
-     5.23,
+     2.125,
      "light_pipe_3",
-     "dump_rail_left"
+     "dump_rear_plate"
     ]
    ]
   },
-  "side controls vs loader (lowered)": {
+  "rear controls vs dump (tipped)": {
    "overlaps": 0,
    "nearest": [
     [
-     12.49,
-     "light_pipe_0",
-     "loader_saddle"
+     0.9,
+     "ch_plunger",
+     "dump_rear_plate"
     ],
     [
-     17.85,
+     1.7,
      "switch_knob",
-     "loader_saddle"
+     "dump_rear_plate"
     ],
     [
-     18.49,
+     2.125,
+     "light_pipe_0",
+     "dump_rear_plate"
+    ],
+    [
+     2.125,
+     "light_pipe_3",
+     "dump_rear_plate"
+    ]
+   ]
+  },
+  "rear controls vs loader (lowered)": {
+   "overlaps": 0,
+   "nearest": [
+    [
+     15.65,
      "ch_plunger",
      "loader_saddle"
     ],
     [
-     18.94,
-     "light_pipe_3",
-     "loader_saddle"
-    ]
-   ]
-  },
-  "side controls vs loader (raised)": {
-   "overlaps": 0,
-   "nearest": [
-    [
-     12.49,
-     "light_pipe_0",
-     "loader_saddle"
-    ],
-    [
-     17.85,
+     16.025,
      "switch_knob",
      "loader_saddle"
     ],
     [
-     18.49,
-     "ch_plunger",
+     17.625,
+     "light_pipe_0",
      "loader_saddle"
     ],
     [
-     18.94,
+     17.625,
      "light_pipe_3",
      "loader_saddle"
     ]
    ]
   },
-  "battery door (shut) vs drivetrain": {
+  "battery hatch (shut) vs cells": {
    "overlaps": 0,
    "nearest": [
     [
-     0.5,
-     "battery_door",
-     "front_bearing_block_left"
-    ],
-    [
-     7.22,
-     "door_screw_head",
-     "n20_left"
-    ]
-   ]
-  },
-  "battery door (open) vs drivetrain": {
-   "overlaps": 0,
-   "nearest": [
-    [
-     14.51,
-     "battery_door",
-     "bulkhead_front"
-    ],
-    [
-     40.68,
-     "door_screw_head",
-     "drive_pod_left"
-    ]
-   ]
-  },
-  "battery cradle vs drivetrain and PCB": {
-   "overlaps": 0,
-   "nearest": [
-    [
-     0.0,
-     "battery_cradle",
-     "lower_wall_left"
+     5.1,
+     "battery_hatch",
+     "cell_2"
     ]
    ]
   }
  },
- "door_drive": {
-  "moved": true,
-  "values": [
-   {
-    "dynamics": null,
-    "limits": [
-     -4.0,
-     0.5
-    ],
-    "name": "x",
-    "unit": "mm",
-    "value": -3.0
-   },
-   {
-    "dynamics": null,
-    "limits": [
-     -0.5,
-     60.0
-    ],
-    "name": "y",
-    "unit": "mm",
-    "value": 20.0
-   },
-   {
-    "dynamics": null,
-    "limits": [
-     -0.1,
-     0.1
-    ],
-    "name": "angle",
-    "unit": "deg",
-    "value": 0.0
-   }
-  ],
-  "held": null
+ "deck": {
+  "lego_holes": 41,
+  "pin_limit_z": 21.7
  }
 }
