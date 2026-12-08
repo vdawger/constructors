@@ -23,6 +23,7 @@ import make  # noqa: E402
 import params as P  # noqa: E402
 import scx  # noqa: E402
 import skate  # noqa: E402
+from sc import Script  # noqa: E402
 
 SCRIPTS = os.path.join(HERE, "scripts")
 DESIGNS = os.path.join(HERE, "designs")
@@ -39,6 +40,7 @@ MOVING = {"loader": ["loader_rotor", "loader_bucket", "loader_level_links", "loa
           "dump": ["dump_bed", "dump_tailgate", "dump_act_links", "dump_carriage"],
           "combo": ["combo_scoop", "combo_bed", "combo_tailgate", "combo_bed_links", "combo_front_carriage", "combo_rear_carriage"],
           "forklift": ["loader_rotor", "fork_carriage", "fork_level_links", "loader_act_links", "loader_carriage"]}
+PAYLOAD_G = {"loader": P.LOADER_PAYLOAD_G, "dump": P.DUMP_PAYLOAD_G, "combo": P.DUMP_PAYLOAD_G, "forklift": P.LOADER_PAYLOAD_G}
 FRAME = {"loader": "loader_frame", "dump": "dump_frame", "combo": "combo_frame", "forklift": "loader_frame"}
 CB_SCOOP_UP = {"Front carriage": combo.STROKE_A, "Rear carriage": combo.STROKE_A, "Scoop pivot": math.degrees(combo.TH)}
 CB_TIPPED = {"Front carriage": combo.STROKE, "Rear carriage": combo.STROKE, "Scoop pivot": math.degrees(combo.TH),
@@ -53,16 +55,16 @@ def designed_pairs():
     for side in ("left", "right"):
         for pos in ("rear", "front"):
             ax = f"axle_{pos}_{side}"
-            for other in (f"wheel_{pos}_{side}", f"pulley_{pos}_{side}", f"wheel_hub_{pos}_{side}", f"axle_block_{pos}_{side}", f"side_wall_{side}"):
+            for other in (f"pulley_{pos}_{side}", f"wheel_rim_{pos}_{side}"):
                 out.append([ax, other])
-        out.append([f"axle_rear_{side}", f"gear16_{side}"])
-        out.append([f"belt_{side}", f"bearing623_{side}"])
+        out.append([f"axle_rear_{side}", f"drive_gear_{side}"])
+        out.append([f"belt_{side}", f"idler_{side}"])
     for other in ("pto_block_rear", "pto_block_front", f"pto_gear{P.V05_PTO_TEETH}"):
         out.append(["pto_axle_2L", other])
     return out
 
 
-DESIGNED_NOTE = "LEGO cross axle seated in its cross bore or round bearing bore (the model's square cross corners reach past the 4.9 mm round hole); tensioner bearing pressing the belt (belt drawn undeflected)"
+DESIGNED_NOTE = "hex axle seated in its hex bore (drawn line-to-line); printed PTO cross axle seated in its cross bore or round bearing bore (the model's square cross corners reach past the 4.9 mm round hole); tensioner idler pressing the belt (belt drawn undeflected)"
 
 
 def log(t0, msg):
@@ -178,8 +180,10 @@ def checks(t0):
     log(t0, f"motion hatch clear={r.get('clear')}")
     pto = f"pto_gear{P.V05_PTO_TEETH}"
     near_specs = {
-        "drive mesh: brass 10T pinion vs LEGO 16T": (sk, ["pinion10_left", "pinion10_right"], ["gear16_left", "gear16_right"]),
-        "aux mesh: brass 10T pinion vs LEGO 24T PTO": (sk, ["aux_pinion10"], [pto]),
+        "drive mesh: printed 12T pinion vs 14T gear": (sk, ["drive_pinion_left", "drive_pinion_right"], ["drive_gear_left", "drive_gear_right"]),
+        "aux mesh: printed 10T pinion vs 24T PTO": (sk, ["aux_pinion10"], [pto]),
+        "axles vs bearing blocks and walls": (sk, ["axle_rear_left", "axle_front_left"], ["axle_block_rear_left", "axle_block_front_left", "side_wall_left"]),
+        "drive pinion vs PCB notch and axle block": (sk, ["drive_pinion_left", "drive_pinion_right"], ["pcb", "axle_block_rear_left", "axle_block_rear_right", "side_wall_left"]),
         "PTO mesh: 24T PTO vs loader 16T": (ld, [pto], ["loader_act_gear16"]),
         "PTO mesh: 24T PTO vs dump 16T": (db, [pto], ["dump_act_gear16"]),
         "PTO mesh: 24T PTO vs combo 16T": (cb, [pto], ["combo_act_gear16"]),
@@ -195,12 +199,12 @@ def checks(t0):
         "PTO gear vs deck and saddles (loader)": (ld, [pto], ["deck", "loader_saddle", "loader_act_gear_block"]),
         "PTO gear vs deck and strip (dump)": (db, [pto], ["deck", "dump_strip", "dump_act_gear_block"]),
         "dump bed floor vs add-on gear (stowed)": (db, ["dump_floor", "dump_act_link_left"], ["dump_act_gear16", "dump_act_gear_block"]),
-        "drivetrain vs deck underside": (sk, ["deck"], ["gear16_left", "gear16_right", "pto_block_rear", "pto_block_front", "n20_left", "n20_aux", "cell_0", "motor_clip_left"]),
+        "drivetrain vs deck underside": (sk, ["deck"], ["drive_gear_left", "drive_gear_right", "pto_block_rear", "pto_block_front", "n20_left", "n20_aux", "cell_0", "motor_clip_left"]),
         "rear controls vs dump (stowed)": (db, CONTROLS, ["dump_rear_plate", "dump_hinge_ear_left", "dump_strip"]),
         "rear controls vs dump (tipped)": (db_up, CONTROLS, ["dump_rear_plate", "dump_side_left", "dump_floor", "dump_tailgate"]),
         "rear controls vs loader (lowered)": (ld, CONTROLS, ["loader_saddle", "loader_act_gear_block"]),
         "drive motors side by side, aux motor": (sk, ["n20_left", "n20_right"], ["n20_right", "n20_aux", "aux_motor_clip"]),
-        "rear drive gears vs rear wall and corners": (sk, ["gear16_left", "gear16_right"], ["end_wall_rear", "deck_corner_rl", "deck_corner_rr"]),
+        "rear drive gears vs rear wall and corners": (sk, ["drive_gear_left", "drive_gear_right"], ["end_wall_rear", "deck_corner_rl", "deck_corner_rr"]),
         "drive shaft tips vs side walls": (sk, ["n20_left", "n20_right"], ["side_wall_left", "side_wall_right"]),
         "battery hatch (shut) vs cells": (sk, ["battery_hatch"], ["cell_0", "cell_1", "cell_2", "cell_clip_1_left"]),
     }
@@ -266,8 +270,9 @@ def lasers(t0):
 
 
 PRINTED_UNIQUE = ["motor_clip_left", "aux_motor_clip", "axle_block_rear_left", "axle_block_front_left", "pto_block_rear", "tensioner_arm_left",
-                  "pulley_rear_left", "wheel_hub_rear_left", "end_nut_block_front_left", "deck_corner_fl", "hatch_post_left", "ch_plunger",
-                  "switch_knob", "light_pipe_0"]
+                  "pulley_rear_left", "wheel_rim_rear_left", "wheel_tyre_rear_left", "end_nut_block_front_left", "deck_corner_fl", "hatch_post_left",
+                  "ch_plunger", "switch_knob", "light_pipe_0", "drive_pinion_left", "drive_gear_left", "axle_rear_left", "axle_front_left",
+                  "aux_pinion10", f"pto_gear{P.V05_PTO_TEETH}", "pto_axle_2L", "idler_left"]
 LOADER_PRINTED = ["loader_hub_left", "loader_horn_left", "loader_o2_spacer_left", "loader_act_gear_block", "loader_act_gear16",
                   "loader_act_tail_block", "loader_act_carriage", "loader_peg_0"]
 DUMP_PRINTED = ["dump_tailgate_clip_left", "dump_act_gear_block", "dump_act_tail_block"]
@@ -292,6 +297,30 @@ def stls(t0):
         with open(p, "w") as fh:
             json.dump({"commands": cmds}, fh)
         scx.run_script(p, design_in=design, results=False)
+    for kit, flats in laser.kits().items():
+        if kit == "wood_wheels":
+            continue
+        out = os.path.join(STL, "flats", kit)
+        os.makedirs(out, exist_ok=True)
+        p = os.path.join(SCRIPTS, f"print_flats_{kit}.json")
+        laser.print_script(flats, out).dump(p)
+        scx.run_script(p, results=False)
+        written += [os.path.join(out, f"{f.name}_x{f.qty}.stl") for f in flats]
+    s = Script()
+    for pos in ("rear", "front"):
+        skate.axle_y(s, f"axle_{pos}_lego_wheel", 1, pos, 0.0, "lego", lego_end=True)
+        path = os.path.join(STL, "printed", f"axle_{pos}_lego_wheel.stl")
+        s.cmd("file.export", path=path, bodies=[f"axle_{pos}_lego_wheel"], chord=0.02)
+        written.append(path)
+    tw = (P.V05_WOOD_WHEEL_DISCS - 2) * P.PLY_T
+    s.cyl_y("wood_wheel_tyre", 0.0, 0.0, P.WHEEL_D, 0.0, tw, color="#2b2b2b")
+    s.cyl_y("wood_wheel_tyre", 0.0, 0.0, P.V05_RIM_D, -0.1, tw + 0.1, op="cut")
+    path = os.path.join(STL, "printed", "wood_wheel_tyre.stl")
+    s.cmd("file.export", path=path, bodies=["wood_wheel_tyre"], chord=0.02)
+    written.append(path)
+    p = os.path.join(SCRIPTS, "extra_printed_parts.json")
+    s.dump(p)
+    scx.run_script(p, results=False)
     for name, design in (("skateboard", os.path.join(DESIGNS, "skateboard.sc")), ("vehicle_loader_lowered", os.path.join(DESIGNS, "vehicle_loader.sc")),
                          ("vehicle_loader_raised", os.path.join(BUILD, "vehicle_loader_up.sc")), ("vehicle_dump_stowed", os.path.join(DESIGNS, "vehicle_dump.sc")),
                          ("vehicle_dump_tipped", os.path.join(BUILD, "vehicle_dump_up.sc")), ("vehicle_combo_stowed", os.path.join(DESIGNS, "vehicle_combo.sc")),
@@ -354,7 +383,7 @@ def renders(t0):
         ("forklift_side_lowered.png", fk, cam([30, 0, 45], 180, 0, 600, 0.0), []),
         ("forklift_side_raised.png", os.path.join(BUILD, "vehicle_forklift_up.sc"), cam([30, 0, 45], 180, 0, 600, 0.0), []),
     ]
-    for kit in ("skateboard", "loader", "dump", "combo", "forklift"):
+    for kit in ("skateboard", "loader", "dump", "combo", "forklift", "wood_wheels"):
         for f in sorted(os.listdir(BUILD)):
             if f.startswith(f"{kit}_sheet") and f.endswith(".sc"):
                 shots.append((f.replace(".sc", ".png"), os.path.join(BUILD, f), cam([150, 150, 0], 0, 89.9, 420, 0.0), []))
@@ -400,7 +429,7 @@ def video(t0, width=1280, height=800, fps=20):
         {"joint": "Forklift arm", "points": [[0, 0], [40, 0], [75, round(LD_TRAVEL, 4)], [85, round(LD_TRAVEL, 4)], [120, 0]]}]}
     plan = [
         ("1_skateboard_assembly", sk, None, "Build skateboard", total * 3 + 1, cam([0, 0, 20], 35, 30, 460),
-         "1 - Skateboard: one PCB with the motors on it, LEGO gears and axles"),
+         "1 - Skateboard: one PCB with the motors on it; printed gears, axles, wheels and pulleys"),
         ("2_front_loader", ld, ld_study, "Attach and lift", 201, cam([30, 0, 40], 140, 20, 600),
          "2 - Front loader: no motor, its gear drops onto the PTO gear; lifts and auto-dumps"),
         ("3_dump_bed", db, db_study, "Attach and tip", 201, cam([-15, 0, 50], 215, 20, 620),
@@ -462,9 +491,28 @@ def loads(t0):
     return out
 
 
+def strength_stage(t0):
+    import load05
+    import strength
+    worst = 0.0
+    for which in ("loader", "dump", "combo", "forklift"):
+        s = make.vehicle_script(which)
+        comp_of = {b: c for c, bs in s.groups.items() for b in bs}
+        bodies = load05.evaluate(os.path.join(DESIGNS, f"vehicle_{which}.sc"), os.path.join(BUILD, "strength_eval.json"))
+        m = sum(strength.body_mass_g(b["name"], b["volume_mm3"], comp_of.get(b["name"])) for b in bodies)
+        worst = max(worst, m + PAYLOAD_G[which])
+    out = strength.run(worst)
+    with open(os.path.join(REPORTS, "strength.json"), "w") as fh:
+        json.dump(out, fh, indent=1)
+    log(t0, f"strength: {len(out['checks'])} checks at {worst:.0f} g, {len(out['failed'])} required below target")
+    if out["failed"]:
+        raise SystemExit(f"strength checks failed: {out['failed']}")
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description="Constructors v0.5 SolidCraft pipeline")
-    ap.add_argument("stages", nargs="*", default=["designs", "checks", "loads", "laser", "stl", "renders", "video"])
+    ap.add_argument("stages", nargs="*", default=["designs", "checks", "loads", "strength", "laser", "stl", "renders", "video"])
     a = ap.parse_args()
     t0 = time.time()
     if "designs" in a.stages:
@@ -473,6 +521,8 @@ def main():
         checks(t0)
     if "loads" in a.stages:
         loads(t0)
+    if "strength" in a.stages:
+        strength_stage(t0)
     if "laser" in a.stages:
         lasers(t0)
     if "stl" in a.stages:
