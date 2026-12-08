@@ -16,7 +16,17 @@ TOP = {"target": [0, 0, 0], "yaw": 0.0, "pitch": math.pi / 2, "distance": 800.0,
 
 
 def kits():
-    return {"skateboard": skate.flats(), "loader": addons.loader_flats(), "dump": addons.dump_flats(), "combo": combo.flats(), "forklift": fork.flats()}
+    return {"skateboard": skate.flats(), "loader": addons.loader_flats(), "dump": addons.dump_flats(), "combo": combo.flats(), "forklift": fork.flats(),
+            "wood_wheels": skate.wood_wheel_flats()}
+
+
+def print_script(flats: List[Flat], outdir: str) -> Script:
+    s = Script()
+    for f in flats:
+        s.cmd("file.new", name=f.name)
+        emit_flat(s, f, {"origin": [0, 0, 0], "x_dir": [1, 0, 0], "y_dir": [0, 1, 0]}, f.name, P.PLY_T, "#2f7fc1", None, k=0.0)
+        s.cmd("file.export", path=os.path.join(outdir, f"{f.name}_x{f.qty}.stl"), bodies=[f.name], chord=0.02)
+    return s
 
 
 def part_script(kit: str, flats: List[Flat], outdir: str) -> Script:

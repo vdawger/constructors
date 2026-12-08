@@ -1,0 +1,598 @@
+{
+"commands": [
+{
+"command": "solid.cylinder",
+"params": {
+"radius": 2.75,
+"height": 3.8,
+"base": [
+0.0,
+21.0,
+15.2
+],
+"axis": [
+0.0,
+1.0,
+0.0
+],
+"operation": "new",
+"body_name": "axle_rear_lego_wheel"
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"radius": 3.5,
+"height": 3.9,
+"base": [
+0.0,
+30.4,
+15.2
+],
+"axis": [
+0.0,
+1.0,
+0.0
+],
+"operation": "join",
+"targets": [
+"axle_rear_lego_wheel"
+]
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+0,
+69.0,
+0
+],
+"x_dir": [
+1,
+0,
+0
+],
+"y_dir": [
+0,
+0,
+1
+]
+},
+"name": "S_1"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-2.375,
+14.325
+],
+[
+2.375,
+14.325
+],
+[
+2.375,
+16.075
+],
+[
+-2.375,
+16.075
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"sketch": "S_1",
+"distance": 24.01,
+"operation": "join",
+"name": "F_2",
+"targets": [
+"axle_rear_lego_wheel"
+]
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+0,
+69.0,
+0
+],
+"x_dir": [
+1,
+0,
+0
+],
+"y_dir": [
+0,
+0,
+1
+]
+},
+"name": "S_3"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-0.875,
+12.825
+],
+[
+0.875,
+12.825
+],
+[
+0.875,
+17.575
+],
+[
+-0.875,
+17.575
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"sketch": "S_3",
+"distance": 24.01,
+"operation": "join",
+"name": "F_4",
+"targets": [
+"axle_rear_lego_wheel"
+]
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+0,
+30.41,
+0
+],
+"x_dir": [
+1,
+0,
+0
+],
+"y_dir": [
+0,
+0,
+1
+]
+},
+"name": "S_5"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+3.0,
+16.932051
+],
+[
+0.0,
+18.664102
+],
+[
+-3.0,
+16.932051
+],
+[
+-3.0,
+13.467949
+],
+[
+-0.0,
+11.735898
+],
+[
+3.0,
+13.467949
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"sketch": "S_5",
+"distance": 5.62,
+"operation": "join",
+"name": "F_6",
+"targets": [
+"axle_rear_lego_wheel"
+]
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+0,
+45.01,
+0
+],
+"x_dir": [
+1,
+0,
+0
+],
+"y_dir": [
+0,
+0,
+1
+]
+},
+"name": "S_7"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+3.0,
+16.932051
+],
+[
+0.0,
+18.664102
+],
+[
+-3.0,
+16.932051
+],
+[
+-3.0,
+13.467949
+],
+[
+-0.0,
+11.735898
+],
+[
+3.0,
+13.467949
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"sketch": "S_7",
+"distance": 10.72,
+"operation": "join",
+"name": "F_8",
+"targets": [
+"axle_rear_lego_wheel"
+]
+}
+},
+{
+"command": "file.export",
+"params": {
+"path": "/Users/willviana/code/constructors/cad/solidcraft/stl/printed/axle_rear_lego_wheel.stl",
+"bodies": [
+"axle_rear_lego_wheel"
+],
+"chord": 0.02
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"radius": 3.5,
+"height": 9.1,
+"base": [
+0.0,
+25.2,
+15.2
+],
+"axis": [
+0.0,
+1.0,
+0.0
+],
+"operation": "new",
+"body_name": "axle_front_lego_wheel"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+0,
+69.0,
+0
+],
+"x_dir": [
+1,
+0,
+0
+],
+"y_dir": [
+0,
+0,
+1
+]
+},
+"name": "S_9"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-2.375,
+14.325
+],
+[
+2.375,
+14.325
+],
+[
+2.375,
+16.075
+],
+[
+-2.375,
+16.075
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"sketch": "S_9",
+"distance": 24.01,
+"operation": "join",
+"name": "F_10",
+"targets": [
+"axle_front_lego_wheel"
+]
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+0,
+69.0,
+0
+],
+"x_dir": [
+1,
+0,
+0
+],
+"y_dir": [
+0,
+0,
+1
+]
+},
+"name": "S_11"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-0.875,
+12.825
+],
+[
+0.875,
+12.825
+],
+[
+0.875,
+17.575
+],
+[
+-0.875,
+17.575
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"sketch": "S_11",
+"distance": 24.01,
+"operation": "join",
+"name": "F_12",
+"targets": [
+"axle_front_lego_wheel"
+]
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+0,
+45.01,
+0
+],
+"x_dir": [
+1,
+0,
+0
+],
+"y_dir": [
+0,
+0,
+1
+]
+},
+"name": "S_13"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+3.0,
+16.932051
+],
+[
+0.0,
+18.664102
+],
+[
+-3.0,
+16.932051
+],
+[
+-3.0,
+13.467949
+],
+[
+-0.0,
+11.735898
+],
+[
+3.0,
+13.467949
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"sketch": "S_13",
+"distance": 10.72,
+"operation": "join",
+"name": "F_14",
+"targets": [
+"axle_front_lego_wheel"
+]
+}
+},
+{
+"command": "file.export",
+"params": {
+"path": "/Users/willviana/code/constructors/cad/solidcraft/stl/printed/axle_front_lego_wheel.stl",
+"bodies": [
+"axle_front_lego_wheel"
+],
+"chord": 0.02
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"radius": 15.2,
+"height": 12.0,
+"base": [
+0.0,
+0.0,
+0.0
+],
+"axis": [
+0.0,
+1.0,
+0.0
+],
+"operation": "new",
+"body_name": "wood_wheel_tyre"
+}
+},
+{
+"command": "solid.cylinder",
+"params": {
+"radius": 12.7,
+"height": 12.2,
+"base": [
+0.0,
+-0.1,
+0.0
+],
+"axis": [
+0.0,
+1.0,
+0.0
+],
+"operation": "cut",
+"targets": [
+"wood_wheel_tyre"
+]
+}
+},
+{
+"command": "file.export",
+"params": {
+"path": "/Users/willviana/code/constructors/cad/solidcraft/stl/printed/wood_wheel_tyre.stl",
+"bodies": [
+"wood_wheel_tyre"
+],
+"chord": 0.02
+}
+}
+]
+}

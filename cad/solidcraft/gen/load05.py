@@ -10,16 +10,13 @@ import scx
 
 GRAV = 9.81
 KGCM = 0.0980665
-PRINTED_KEYS = ("hub", "horn", "spacer", "carriage", "clip", "gear_block", "gear16", "tail_block", "peg")
-LEGO_KEYS = ("axle",)
+PRINTED_KEYS = ("hub", "horn", "spacer", "carriage", "clip", "gear_block", "gear16", "tail_block", "peg", "axle", "pinion", "gear", "pulley", "rim", "idler")
 STEEL_KEYS = ("screw", "rod", "pin_m3", "bearing", "nut")
 
 
 def density_g_mm3(name: str, group: str) -> float:
     if any(k in name for k in STEEL_KEYS):
         return 7.9e-3
-    if any(k in name for k in LEGO_KEYS):
-        return 1.05e-3
     if any(k in name for k in PRINTED_KEYS):
         return P.PLA_G_CM3 * P.PRINT_SOLIDITY / 1000
     return P.BIRCH_G_CM3 / 1000
@@ -41,7 +38,7 @@ def to_world(pose: dict, p0: Tuple[float, float, float], pose0: dict) -> Tuple[f
 
 def motor():
     base = P.N20_STALL_KGCM_100 * KGCM / (P.DRIVE_RATIO * P.DRIVE_GB_EFF)
-    stall = base * P.V05_AUX_RATIO * P.AUX_GB_EFF * P.V05_GEAR_CHAIN * P.V05_LEGO_GEAR_EFF ** 2
+    stall = base * P.V05_AUX_RATIO * P.AUX_GB_EFF * P.V05_GEAR_CHAIN * P.V05_GEAR_EFF ** 2
     rpm = P.N20_RPM_100 * P.DRIVE_RATIO / P.V05_AUX_RATIO / P.V05_GEAR_CHAIN
     return stall, rpm, stall / (P.N20_STALL_A - P.N20_NOLOAD_A)
 

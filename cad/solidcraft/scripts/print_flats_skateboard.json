@@ -1,0 +1,2330 @@
+{
+"commands": [
+{
+"command": "file.new",
+"params": {
+"name": "deck"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+0,
+0,
+0
+],
+"x_dir": [
+1,
+0,
+0
+],
+"y_dir": [
+0,
+1,
+0
+]
+},
+"name": "S_1"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-59.0,
+-34.0
+],
+[
+-45.05,
+-34.0
+],
+[
+-45.05,
+-30.95
+],
+[
+-34.95,
+-30.95
+],
+[
+-34.95,
+-34.0
+],
+[
+-5.05,
+-34.0
+],
+[
+-5.05,
+-30.95
+],
+[
+5.05,
+-30.95
+],
+[
+5.05,
+-34.0
+],
+[
+34.95,
+-34.0
+],
+[
+34.95,
+-30.95
+],
+[
+45.05,
+-30.95
+],
+[
+45.05,
+-34.0
+],
+[
+59.0,
+-34.0
+],
+[
+59.0,
+-25.05
+],
+[
+55.95,
+-25.05
+],
+[
+55.95,
+-14.95
+],
+[
+59.0,
+-14.95
+],
+[
+59.0,
+14.95
+],
+[
+55.95,
+14.95
+],
+[
+55.95,
+25.05
+],
+[
+59.0,
+25.05
+],
+[
+59.0,
+34.0
+],
+[
+45.05,
+34.0
+],
+[
+45.05,
+30.95
+],
+[
+34.95,
+30.95
+],
+[
+34.95,
+34.0
+],
+[
+5.05,
+34.0
+],
+[
+5.05,
+30.95
+],
+[
+-5.05,
+30.95
+],
+[
+-5.05,
+34.0
+],
+[
+-34.95,
+34.0
+],
+[
+-34.95,
+30.95
+],
+[
+-45.05,
+30.95
+],
+[
+-45.05,
+34.0
+],
+[
+-59.0,
+34.0
+],
+[
+-59.0,
+25.05
+],
+[
+-55.95,
+25.05
+],
+[
+-55.95,
+14.95
+],
+[
+-59.0,
+14.95
+],
+[
+-59.0,
+-14.95
+],
+[
+-55.95,
+-14.95
+],
+[
+-55.95,
+-25.05
+],
+[
+-59.0,
+-25.05
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-3.0,
+-13.0
+],
+[
+-3.0,
+13.0
+],
+[
+3.0,
+13.0
+],
+[
+3.0,
+-13.0
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+8.5,
+-23.5
+],
+[
+8.5,
+23.5
+],
+[
+28.0,
+23.5
+],
+[
+28.0,
+30.6
+],
+[
+34.0,
+30.6
+],
+[
+34.0,
+23.5
+],
+[
+42.5,
+23.5
+],
+[
+42.5,
+-23.5
+],
+[
+34.0,
+-23.5
+],
+[
+34.0,
+-30.6
+],
+[
+28.0,
+-30.6
+],
+[
+28.0,
+-23.5
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+53.0,
+28.0
+],
+"radius": 1.7
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+53.0,
+-28.0
+],
+"radius": 1.7
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-53.0,
+28.0
+],
+"radius": 1.7
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-53.0,
+-28.0
+],
+"radius": 1.7
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-52.0,
+-8.0
+],
+"radius": 2.45
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-52.0,
+0.0
+],
+"radius": 2.45
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-52.0,
+8.0
+],
+"radius": 2.45
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-44.0,
+-16.0
+],
+"radius": 2.45
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-44.0,
+-8.0
+],
+"radius": 2.45
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-44.0,
+0.0
+],
+"radius": 2.45
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-44.0,
+8.0
+],
+"radius": 2.45
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-44.0,
+16.0
+],
+"radius": 2.45
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-36.0,
+-16.0
+],
+"radius": 2.45
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-36.0,
+-8.0
+],
+"radius": 2.45
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-36.0,
+0.0
+],
+"radius": 2.45
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-36.0,
+8.0
+],
+"radius": 2.45
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-36.0,
+16.0
+],
+"radius": 2.45
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-28.0,
+-24.0
+],
+"radius": 2.45
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-28.0,
+-16.0
+],
+"radius": 2.45
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-28.0,
+-8.0
+],
+"radius": 2.45
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-28.0,
+0.0
+],
+"radius": 2.45
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-28.0,
+8.0
+],
+"radius": 2.45
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-28.0,
+16.0
+],
+"radius": 2.45
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-28.0,
+24.0
+],
+"radius": 2.45
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-20.0,
+-24.0
+],
+"radius": 2.45
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-20.0,
+-16.0
+],
+"radius": 2.45
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-20.0,
+-8.0
+],
+"radius": 2.45
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-20.0,
+0.0
+],
+"radius": 2.45
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-20.0,
+8.0
+],
+"radius": 2.45
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-20.0,
+16.0
+],
+"radius": 2.45
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-20.0,
+24.0
+],
+"radius": 2.45
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-12.0,
+-24.0
+],
+"radius": 2.45
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-12.0,
+-16.0
+],
+"radius": 2.45
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-12.0,
+-8.0
+],
+"radius": 2.45
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-12.0,
+0.0
+],
+"radius": 2.45
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-12.0,
+8.0
+],
+"radius": 2.45
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-12.0,
+16.0
+],
+"radius": 2.45
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-12.0,
+24.0
+],
+"radius": 2.45
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-4.0,
+-24.0
+],
+"radius": 2.45
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-4.0,
+24.0
+],
+"radius": 2.45
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+4.0,
+-24.0
+],
+"radius": 2.45
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+4.0,
+24.0
+],
+"radius": 2.45
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+52.0,
+-8.0
+],
+"radius": 2.45
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+52.0,
+0.0
+],
+"radius": 2.45
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+52.0,
+8.0
+],
+"radius": 2.45
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"sketch": "S_1",
+"distance": 3.0,
+"operation": "new",
+"name": "F_2",
+"body_name": "deck"
+}
+},
+{
+"command": "file.export",
+"params": {
+"path": "/Users/willviana/code/constructors/cad/solidcraft/stl/flats/skateboard/deck_x1.stl",
+"bodies": [
+"deck"
+],
+"chord": 0.02
+}
+},
+{
+"command": "file.new",
+"params": {
+"name": "side_wall_left"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+0,
+0,
+0
+],
+"x_dir": [
+1,
+0,
+0
+],
+"y_dir": [
+0,
+1,
+0
+]
+},
+"name": "S_3"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-59.0,
+12.0
+],
+[
+-56.0,
+12.0
+],
+[
+-56.0,
+5.6
+],
+[
+56.0,
+5.6
+],
+[
+56.0,
+12.0
+],
+[
+59.0,
+12.0
+],
+[
+59.0,
+20.0
+],
+[
+56.0,
+20.0
+],
+[
+56.0,
+27.0
+],
+[
+45.0,
+27.0
+],
+[
+45.0,
+30.0
+],
+[
+35.0,
+30.0
+],
+[
+35.0,
+27.0
+],
+[
+5.0,
+27.0
+],
+[
+5.0,
+30.0
+],
+[
+-5.0,
+30.0
+],
+[
+-5.0,
+27.0
+],
+[
+-35.0,
+27.0
+],
+[
+-35.0,
+30.0
+],
+[
+-45.0,
+30.0
+],
+[
+-45.0,
+27.0
+],
+[
+-56.0,
+27.0
+],
+[
+-56.0,
+20.0
+],
+[
+-59.0,
+20.0
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-9.05,
+8.55
+],
+[
+-9.05,
+10.25
+],
+[
+1.05,
+10.25
+],
+[
+1.05,
+8.55
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+30.95,
+8.55
+],
+[
+30.95,
+10.25
+],
+[
+41.05,
+10.25
+],
+[
+41.05,
+8.55
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-46.5,
+15.2
+],
+"radius": 3.7
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+43.5,
+15.2
+],
+"radius": 3.7
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+24.0,
+15.2
+],
+"radius": 1.7
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-33.5,
+15.2
+],
+"radius": 2.0
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"sketch": "S_3",
+"distance": 3.0,
+"operation": "new",
+"name": "F_4",
+"body_name": "side_wall_left"
+}
+},
+{
+"command": "file.export",
+"params": {
+"path": "/Users/willviana/code/constructors/cad/solidcraft/stl/flats/skateboard/side_wall_left_x1.stl",
+"bodies": [
+"side_wall_left"
+],
+"chord": 0.02
+}
+},
+{
+"command": "file.new",
+"params": {
+"name": "side_wall_right"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+0,
+0,
+0
+],
+"x_dir": [
+1,
+0,
+0
+],
+"y_dir": [
+0,
+1,
+0
+]
+},
+"name": "S_5"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-59.0,
+12.0
+],
+[
+-56.0,
+12.0
+],
+[
+-56.0,
+5.6
+],
+[
+56.0,
+5.6
+],
+[
+56.0,
+12.0
+],
+[
+59.0,
+12.0
+],
+[
+59.0,
+20.0
+],
+[
+56.0,
+20.0
+],
+[
+56.0,
+27.0
+],
+[
+45.0,
+27.0
+],
+[
+45.0,
+30.0
+],
+[
+35.0,
+30.0
+],
+[
+35.0,
+27.0
+],
+[
+5.0,
+27.0
+],
+[
+5.0,
+30.0
+],
+[
+-5.0,
+30.0
+],
+[
+-5.0,
+27.0
+],
+[
+-35.0,
+27.0
+],
+[
+-35.0,
+30.0
+],
+[
+-45.0,
+30.0
+],
+[
+-45.0,
+27.0
+],
+[
+-56.0,
+27.0
+],
+[
+-56.0,
+20.0
+],
+[
+-59.0,
+20.0
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-9.05,
+8.55
+],
+[
+-9.05,
+10.25
+],
+[
+1.05,
+10.25
+],
+[
+1.05,
+8.55
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+30.95,
+8.55
+],
+[
+30.95,
+10.25
+],
+[
+41.05,
+10.25
+],
+[
+41.05,
+8.55
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-46.5,
+15.2
+],
+"radius": 3.7
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+43.5,
+15.2
+],
+"radius": 3.7
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+24.0,
+15.2
+],
+"radius": 1.7
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-33.5,
+15.2
+],
+"radius": 2.0
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"sketch": "S_5",
+"distance": 3.0,
+"operation": "new",
+"name": "F_6",
+"body_name": "side_wall_right"
+}
+},
+{
+"command": "file.export",
+"params": {
+"path": "/Users/willviana/code/constructors/cad/solidcraft/stl/flats/skateboard/side_wall_right_x1.stl",
+"bodies": [
+"side_wall_right"
+],
+"chord": 0.02
+}
+},
+{
+"command": "file.new",
+"params": {
+"name": "end_wall_front"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+0,
+0,
+0
+],
+"x_dir": [
+1,
+0,
+0
+],
+"y_dir": [
+0,
+1,
+0
+]
+},
+"name": "S_7"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-34.0,
+5.6
+],
+[
+34.0,
+5.6
+],
+[
+34.0,
+11.95
+],
+[
+30.95,
+11.95
+],
+[
+30.95,
+20.05
+],
+[
+34.0,
+20.05
+],
+[
+34.0,
+27.0
+],
+[
+25.0,
+27.0
+],
+[
+25.0,
+30.0
+],
+[
+15.0,
+30.0
+],
+[
+15.0,
+27.0
+],
+[
+-15.0,
+27.0
+],
+[
+-15.0,
+30.0
+],
+[
+-25.0,
+30.0
+],
+[
+-25.0,
+27.0
+],
+[
+-34.0,
+27.0
+],
+[
+-34.0,
+20.05
+],
+[
+-30.95,
+20.05
+],
+[
+-30.95,
+11.95
+],
+[
+-34.0,
+11.95
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-21.05,
+8.55
+],
+[
+-21.05,
+10.25
+],
+[
+-10.95,
+10.25
+],
+[
+-10.95,
+8.55
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+10.95,
+8.55
+],
+[
+10.95,
+10.25
+],
+[
+21.05,
+10.25
+],
+[
+21.05,
+8.55
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+17.0,
+20.75
+],
+"radius": 1.7
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-17.0,
+20.75
+],
+"radius": 1.7
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"sketch": "S_7",
+"distance": 3.0,
+"operation": "new",
+"name": "F_8",
+"body_name": "end_wall_front"
+}
+},
+{
+"command": "file.export",
+"params": {
+"path": "/Users/willviana/code/constructors/cad/solidcraft/stl/flats/skateboard/end_wall_front_x1.stl",
+"bodies": [
+"end_wall_front"
+],
+"chord": 0.02
+}
+},
+{
+"command": "file.new",
+"params": {
+"name": "end_wall_rear"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+0,
+0,
+0
+],
+"x_dir": [
+1,
+0,
+0
+],
+"y_dir": [
+0,
+1,
+0
+]
+},
+"name": "S_9"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-34.0,
+5.6
+],
+[
+34.0,
+5.6
+],
+[
+34.0,
+11.95
+],
+[
+30.95,
+11.95
+],
+[
+30.95,
+20.05
+],
+[
+34.0,
+20.05
+],
+[
+34.0,
+27.0
+],
+[
+25.0,
+27.0
+],
+[
+25.0,
+30.0
+],
+[
+15.0,
+30.0
+],
+[
+15.0,
+27.0
+],
+[
+-15.0,
+27.0
+],
+[
+-15.0,
+30.0
+],
+[
+-25.0,
+30.0
+],
+[
+-25.0,
+27.0
+],
+[
+-34.0,
+27.0
+],
+[
+-34.0,
+20.05
+],
+[
+-30.95,
+20.05
+],
+[
+-30.95,
+11.95
+],
+[
+-34.0,
+11.95
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-21.55,
+8.55
+],
+[
+-21.55,
+10.25
+],
+[
+-11.45,
+10.25
+],
+[
+-11.45,
+8.55
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+11.5,
+11.6
+],
+[
+11.50233,
+11.511029
+],
+[
+11.509313,
+11.422302
+],
+[
+11.52093,
+11.334061
+],
+[
+11.537149,
+11.24655
+],
+[
+11.557926,
+11.160008
+],
+[
+11.583204,
+11.074671
+],
+[
+11.612913,
+10.990774
+],
+[
+11.646973,
+10.908548
+],
+[
+11.685289,
+10.828216
+],
+[
+11.727757,
+10.75
+],
+[
+11.77426,
+10.674114
+],
+[
+11.824671,
+10.600765
+],
+[
+11.878852,
+10.530155
+],
+[
+11.936654,
+10.462478
+],
+[
+11.997918,
+10.397918
+],
+[
+12.062478,
+10.336654
+],
+[
+12.130155,
+10.278852
+],
+[
+12.200765,
+10.224671
+],
+[
+12.274114,
+10.17426
+],
+[
+12.35,
+10.127757
+],
+[
+12.428216,
+10.085289
+],
+[
+12.508548,
+10.046973
+],
+[
+12.590774,
+10.012913
+],
+[
+12.674671,
+9.983204
+],
+[
+12.760008,
+9.957926
+],
+[
+12.84655,
+9.937149
+],
+[
+12.934061,
+9.92093
+],
+[
+13.022302,
+9.909313
+],
+[
+13.111029,
+9.90233
+],
+[
+13.2,
+9.9
+],
+[
+17.8,
+9.9
+],
+[
+17.888971,
+9.90233
+],
+[
+17.977698,
+9.909313
+],
+[
+18.065939,
+9.92093
+],
+[
+18.15345,
+9.937149
+],
+[
+18.239992,
+9.957926
+],
+[
+18.325329,
+9.983204
+],
+[
+18.409226,
+10.012913
+],
+[
+18.491452,
+10.046973
+],
+[
+18.571784,
+10.085289
+],
+[
+18.65,
+10.127757
+],
+[
+18.725886,
+10.17426
+],
+[
+18.799235,
+10.224671
+],
+[
+18.869845,
+10.278852
+],
+[
+18.937522,
+10.336654
+],
+[
+19.002082,
+10.397918
+],
+[
+19.063346,
+10.462478
+],
+[
+19.121148,
+10.530155
+],
+[
+19.175329,
+10.600765
+],
+[
+19.22574,
+10.674114
+],
+[
+19.272243,
+10.75
+],
+[
+19.314711,
+10.828216
+],
+[
+19.353027,
+10.908548
+],
+[
+19.387087,
+10.990774
+],
+[
+19.416796,
+11.074671
+],
+[
+19.442074,
+11.160008
+],
+[
+19.462851,
+11.24655
+],
+[
+19.47907,
+11.334061
+],
+[
+19.490687,
+11.422302
+],
+[
+19.49767,
+11.511029
+],
+[
+19.5,
+11.6
+],
+[
+19.49767,
+11.688971
+],
+[
+19.490687,
+11.777698
+],
+[
+19.47907,
+11.865939
+],
+[
+19.462851,
+11.95345
+],
+[
+19.442074,
+12.039992
+],
+[
+19.416796,
+12.125329
+],
+[
+19.387087,
+12.209226
+],
+[
+19.353027,
+12.291452
+],
+[
+19.314711,
+12.371784
+],
+[
+19.272243,
+12.45
+],
+[
+19.22574,
+12.525886
+],
+[
+19.175329,
+12.599235
+],
+[
+19.121148,
+12.669845
+],
+[
+19.063346,
+12.737522
+],
+[
+19.002082,
+12.802082
+],
+[
+18.937522,
+12.863346
+],
+[
+18.869845,
+12.921148
+],
+[
+18.799235,
+12.975329
+],
+[
+18.725886,
+13.02574
+],
+[
+18.65,
+13.072243
+],
+[
+18.571784,
+13.114711
+],
+[
+18.491452,
+13.153027
+],
+[
+18.409226,
+13.187087
+],
+[
+18.325329,
+13.216796
+],
+[
+18.239992,
+13.242074
+],
+[
+18.15345,
+13.262851
+],
+[
+18.065939,
+13.27907
+],
+[
+17.977698,
+13.290687
+],
+[
+17.888971,
+13.29767
+],
+[
+17.8,
+13.3
+],
+[
+13.2,
+13.3
+],
+[
+13.111029,
+13.29767
+],
+[
+13.022302,
+13.290687
+],
+[
+12.934061,
+13.27907
+],
+[
+12.84655,
+13.262851
+],
+[
+12.760008,
+13.242074
+],
+[
+12.674671,
+13.216796
+],
+[
+12.590774,
+13.187087
+],
+[
+12.508548,
+13.153027
+],
+[
+12.428216,
+13.114711
+],
+[
+12.35,
+13.072243
+],
+[
+12.274114,
+13.02574
+],
+[
+12.200765,
+12.975329
+],
+[
+12.130155,
+12.921148
+],
+[
+12.062478,
+12.863346
+],
+[
+11.997918,
+12.802082
+],
+[
+11.936654,
+12.737522
+],
+[
+11.878852,
+12.669845
+],
+[
+11.824671,
+12.599235
+],
+[
+11.77426,
+12.525886
+],
+[
+11.727757,
+12.45
+],
+[
+11.685289,
+12.371784
+],
+[
+11.646973,
+12.291452
+],
+[
+11.612913,
+12.209226
+],
+[
+11.583204,
+12.125329
+],
+[
+11.557926,
+12.039992
+],
+[
+11.537149,
+11.95345
+],
+[
+11.52093,
+11.865939
+],
+[
+11.509313,
+11.777698
+],
+[
+11.50233,
+11.688971
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+17.0,
+20.75
+],
+"radius": 1.7
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-17.0,
+20.75
+],
+"radius": 1.7
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-6.5,
+10.9
+],
+"radius": 1.5
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+-3.0,
+10.9
+],
+"radius": 1.5
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+0.5,
+10.9
+],
+"radius": 1.5
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+4.0,
+10.9
+],
+"radius": 1.5
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+8.5,
+11.6
+],
+"radius": 2.1
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"sketch": "S_9",
+"distance": 3.0,
+"operation": "new",
+"name": "F_10",
+"body_name": "end_wall_rear"
+}
+},
+{
+"command": "file.export",
+"params": {
+"path": "/Users/willviana/code/constructors/cad/solidcraft/stl/flats/skateboard/end_wall_rear_x1.stl",
+"bodies": [
+"end_wall_rear"
+],
+"chord": 0.02
+}
+},
+{
+"command": "file.new",
+"params": {
+"name": "battery_hatch"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+0,
+0,
+0
+],
+"x_dir": [
+1,
+0,
+0
+],
+"y_dir": [
+0,
+1,
+0
+]
+},
+"name": "S_11"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+8.7,
+-23.3
+],
+[
+28.2,
+-23.3
+],
+[
+28.2,
+-30.4
+],
+[
+33.8,
+-30.4
+],
+[
+33.8,
+-23.3
+],
+[
+42.3,
+-23.3
+],
+[
+42.3,
+23.3
+],
+[
+33.8,
+23.3
+],
+[
+33.8,
+30.4
+],
+[
+28.2,
+30.4
+],
+[
+28.2,
+23.3
+],
+[
+8.7,
+23.3
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+31.0,
+28.0
+],
+"radius": 1.7
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+31.0,
+-28.0
+],
+"radius": 1.7
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"sketch": "S_11",
+"distance": 3.0,
+"operation": "new",
+"name": "F_12",
+"body_name": "battery_hatch"
+}
+},
+{
+"command": "file.export",
+"params": {
+"path": "/Users/willviana/code/constructors/cad/solidcraft/stl/flats/skateboard/battery_hatch_x1.stl",
+"bodies": [
+"battery_hatch"
+],
+"chord": 0.02
+}
+}
+]
+}

@@ -1403,11 +1403,31 @@ AcDbCircle
  30
 0.0
  40
-2.375
+3.625
   0
 CIRCLE
   5
 60
+330
+20
+100
+AcDbEntity
+  8
+VISIBLE
+100
+AcDbCircle
+ 10
+104.575
+ 20
+11.675
+ 30
+0.0
+ 40
+3.625
+  0
+CIRCLE
+  5
+61
 330
 20
 100
@@ -1427,7 +1447,7 @@ AcDbCircle
   0
 CIRCLE
   5
-61
+62
 330
 20
 100
@@ -1444,26 +1464,6 @@ AcDbCircle
 0.0
  40
 1.624999999
-  0
-CIRCLE
-  5
-62
-330
-20
-100
-AcDbEntity
-  8
-VISIBLE
-100
-AcDbCircle
- 10
-104.575
- 20
-11.675
- 30
-0.0
- 40
-2.375
   0
 ENDSEC
   0

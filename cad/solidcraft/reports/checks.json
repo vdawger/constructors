@@ -3,88 +3,88 @@
   "skateboard, hatch shut": {
    "count": 0,
    "checked": 83,
-   "pairs_intersected": 58,
-   "pairs_excluded": 27,
+   "pairs_intersected": 62,
+   "pairs_excluded": 15,
    "unchecked": 0,
    "hits": []
   },
   "skateboard, hatch lifted 40 mm": {
    "count": 0,
    "checked": 83,
-   "pairs_intersected": 54,
-   "pairs_excluded": 27,
+   "pairs_intersected": 58,
+   "pairs_excluded": 15,
    "unchecked": 0,
    "hits": []
   },
   "loader lowered": {
    "count": 0,
    "checked": 115,
-   "pairs_intersected": 84,
-   "pairs_excluded": 27,
+   "pairs_intersected": 88,
+   "pairs_excluded": 15,
    "unchecked": 0,
    "hits": []
   },
   "loader raised": {
    "count": 0,
    "checked": 115,
-   "pairs_intersected": 84,
-   "pairs_excluded": 27,
+   "pairs_intersected": 88,
+   "pairs_excluded": 15,
    "unchecked": 0,
    "hits": []
   },
   "dump stowed": {
    "count": 0,
    "checked": 114,
-   "pairs_intersected": 90,
-   "pairs_excluded": 27,
+   "pairs_intersected": 94,
+   "pairs_excluded": 15,
    "unchecked": 0,
    "hits": []
   },
   "dump tipped 50 deg": {
    "count": 0,
    "checked": 114,
-   "pairs_intersected": 88,
-   "pairs_excluded": 27,
+   "pairs_intersected": 92,
+   "pairs_excluded": 15,
    "unchecked": 0,
    "hits": []
   },
   "combo stowed": {
    "count": 0,
    "checked": 128,
-   "pairs_intersected": 98,
-   "pairs_excluded": 27,
+   "pairs_intersected": 102,
+   "pairs_excluded": 15,
    "unchecked": 0,
    "hits": []
   },
   "combo scoop up": {
    "count": 0,
    "checked": 128,
-   "pairs_intersected": 98,
-   "pairs_excluded": 27,
+   "pairs_intersected": 102,
+   "pairs_excluded": 15,
    "unchecked": 0,
    "hits": []
   },
   "combo bed tipped 32 deg": {
    "count": 0,
    "checked": 128,
-   "pairs_intersected": 96,
-   "pairs_excluded": 27,
+   "pairs_intersected": 100,
+   "pairs_excluded": 15,
    "unchecked": 0,
    "hits": []
   },
   "forklift lowered": {
    "count": 0,
    "checked": 116,
-   "pairs_intersected": 85,
-   "pairs_excluded": 27,
+   "pairs_intersected": 89,
+   "pairs_excluded": 15,
    "unchecked": 0,
    "hits": []
   },
   "forklift raised": {
    "count": 0,
    "checked": 116,
-   "pairs_intersected": 85,
-   "pairs_excluded": 27,
+   "pairs_intersected": 89,
+   "pairs_excluded": 15,
    "unchecked": 0,
    "hits": []
   }
@@ -371,28 +371,58 @@
   }
  },
  "near": {
-  "drive mesh: brass 10T pinion vs LEGO 16T": {
+  "drive mesh: printed 12T pinion vs 14T gear": {
    "overlaps": 0,
    "nearest": [
     [
-     0.092,
-     "pinion10_left",
-     "gear16_left"
+     0.094,
+     "drive_pinion_left",
+     "drive_gear_left"
     ],
     [
-     0.092,
-     "pinion10_right",
-     "gear16_right"
+     0.094,
+     "drive_pinion_right",
+     "drive_gear_right"
     ]
    ]
   },
-  "aux mesh: brass 10T pinion vs LEGO 24T PTO": {
+  "aux mesh: printed 10T pinion vs 24T PTO": {
    "overlaps": 0,
    "nearest": [
     [
      0.084,
      "aux_pinion10",
      "pto_gear24"
+    ]
+   ]
+  },
+  "axles vs bearing blocks and walls": {
+   "overlaps": 0,
+   "nearest": [
+    [
+     0.2,
+     "axle_front_left",
+     "side_wall_left"
+    ],
+    [
+     0.2,
+     "axle_rear_left",
+     "axle_block_rear_left"
+    ]
+   ]
+  },
+  "drive pinion vs PCB notch and axle block": {
+   "overlaps": 0,
+   "nearest": [
+    [
+     0.3,
+     "drive_pinion_left",
+     "pcb"
+    ],
+    [
+     0.3,
+     "drive_pinion_right",
+     "pcb"
     ]
    ]
   },
@@ -680,14 +710,14 @@
    "overlaps": 0,
    "nearest": [
     [
-     0.623,
-     "gear16_left",
-     "end_wall_rear"
+     1.017,
+     "drive_gear_left",
+     "deck_corner_rl"
     ],
     [
-     0.623,
-     "gear16_right",
-     "end_wall_rear"
+     1.017,
+     "drive_gear_right",
+     "deck_corner_rr"
     ]
    ]
   },

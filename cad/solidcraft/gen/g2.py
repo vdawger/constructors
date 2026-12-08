@@ -10,6 +10,12 @@ def circle_pts(x: float, y: float, r: float, step: float = ARC_STEP_DEG) -> List
     return [(x + r * math.cos(2 * math.pi * i / n), y + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
 
 
+def d_shape(x: float, y: float, r: float, flat: float, n: int = 48) -> List[Pt]:
+    a = math.acos(flat / r)
+    t0, t1 = math.pi / 2 + a, math.pi / 2 - a + 2 * math.pi
+    return [(x + r * math.cos(t0 + (t1 - t0) * i / n), y + r * math.sin(t0 + (t1 - t0) * i / n)) for i in range(n + 1)]
+
+
 def convex_hull(points: Sequence[Pt]) -> List[Pt]:
     pts = sorted(set((round(px, 6), round(py, 6)) for px, py in points))
     if len(pts) <= 2:
