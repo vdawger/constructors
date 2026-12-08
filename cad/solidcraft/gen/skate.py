@@ -1,208 +1,284 @@
 import math
-from typing import List
+from typing import List, Tuple
 
 import g2
+import kin
 import params as P
 from flats import Flat, emit_flat
 from sc import Script, frame_xy, frame_xz, frame_yz
 
 T = P.PLY_T
 C = P.SLOT_CLR
+TAB = P.TAB_LEN
 HW = P.BODY_HALF_W
+WY = P.V05_WALL_Y0
+EX0, EX1 = P.END_X0, P.END_X1
 AX = P.AXLE_Z
+MZ = P.V05_MOTOR_AXIS_Z
+Z0 = P.V05_WALL_Z0
+PZ0, PZ1 = P.V05_PCB_Z0, P.V05_PCB_Z1
+DZ0, DZ1 = P.V05_DECK_Z0, P.V05_DECK_Z1
+PTO_X, PTO_Z = P.V05_PTO_X, P.V05_PTO_Z
+AUX_Y = P.V05_AUX_Y
 WOOD = "#e3c99a"
 WOOD_DARK = "#cfae78"
 PRINTED = "#2f7fc1"
 ACCENT = "#f2b705"
+LEGO = "#a0a5a9"
+BRASS = "#c9a227"
 RUBBER = "#2b2b2b"
 STEEL = "#9aa1ab"
 MOTOR = "#c0392b"
 PCB = "#1e7a3c"
+IC = "#222831"
 CELL = "#39424e"
 CLEAR = "#d8eef7"
 LED_G = "#29c45a"
 LED_A = "#ffb000"
 OUT = 2.0
+UI_FACE_X = -EX0 + 3.0
+PEG_D = 1.5
+PEG_HOLE = 1.8
+Rect = Tuple[float, float, float, float]
 
 
 def motor_x(side: int) -> float:
-    return P.X_REAR + P.CENTER_DIST if side > 0 else P.X_REAR - P.CENTER_DIST
+    return P.X_REAR + side * P.V05_DRIVE_CD
 
 
-def opening():
-    c = P.BASE_OPENING_CLR
-    x0, x1 = P.BATT_CRADLE_X
-    hy = P.BATT_CRADLE_HALF_Y
-    return (x0 - c, -hy - c, x1 + c, hy + c)
+def ys(side: int, a: float, b: float):
+    return (side * a, side * b) if side > 0 else (side * b, side * a)
 
 
-def base_plate() -> Flat:
-    f = Flat("base_plate", "BASE", kit="skateboard")
-    f.add_rects.append((-P.END_X0, -HW, P.END_X0, HW))
-    for y in P.BASE_END_TABS_Y:
-        f.add_rects.append((P.END_X0 - 1, y - P.TAB_LEN / 2, P.END_X1, y + P.TAB_LEN / 2))
-        f.add_rects.append((-P.END_X1, y - P.TAB_LEN / 2, -P.END_X0 + 1, y + P.TAB_LEN / 2))
+def tag_of(side: int) -> str:
+    return "left" if side > 0 else "right"
+
+
+def cell_x() -> Tuple[float, ...]:
+    return P.V05_CELL_X
+
+
+def hatch_screws() -> List[Tuple[float, float]]:
+    x = 0.5 * sum(P.V05_HATCH_TONGUE_X)
+    return [(x, P.V05_HATCH_SCREW_Y), (x, -P.V05_HATCH_SCREW_Y)]
+
+
+def hatch_rects(c: float) -> List[Rect]:
+    x0, x1 = P.V05_HATCH_X
+    hy = P.V05_HATCH_HALF_Y
+    tx0, tx1 = P.V05_HATCH_TONGUE_X
+    ty = P.V05_HATCH_TONGUE_Y1
+    out = [(x0 + c, -hy + c, x1 - c, hy - c)]
     for s in (1, -1):
-        a, b = sorted((s * P.LW_Y0, s * P.UW_Y0))
-        for x in P.V041_LW_TABS_X:
-            f.cut_rects.append((x - (P.TAB_LEN + C) / 2, a - C / 2, x + (P.TAB_LEN + C) / 2, b + C / 2))
-        a, b = sorted((s * (P.UW_Y0 - C / 2), s * (HW + OUT)))
-        for x in P.V041_UW_BASE_TABS_X:
-            f.cut_rects.append((x - (P.TAB_LEN + C) / 2, a, x + (P.TAB_LEN + C) / 2, b))
-    f.cut_rects.append(opening())
-    f.holes += [(x, y, P.HOLE_M3) for x, y in P.PCB_STANDOFFS]
-    f.holes += [(x, y, d) for x, y, d in P.WIRE_HOLES]
-    f.holes += [(x, y, P.HOLE_M3) for x, y in P.BATT_LIP_SCREWS]
+        a, b = sorted((s * (hy - 1.0), s * (ty - c)))
+        out.append((tx0 + c, a, tx1 - c, b))
+    return out
+
+
+def nut_block_x(end: int) -> Tuple[float, float]:
+    t = P.V05_NUT_BLOCK_T
+    return (EX0 - t, EX0) if end > 0 else (-EX0, -EX0 + t)
+
+
+def block_pegs() -> List[Tuple[float, float]]:
+    out = []
+    for pos, x in (("rear", P.X_REAR), ("front", P.X_FRONT)):
+        hx = P.V05_AXLE_BLOCK_HALF_X[pos]
+        for side in (1, -1):
+            yc = side * 0.5 * sum(P.V05_AXLE_BLOCK_Y)
+            out += [(x - hx + 1.5, yc), (x + hx - 1.5, yc)]
+    for x0, x1 in P.V05_PTO_BLOCK_X:
+        out += [(0.5 * (x0 + x1), 3.2), (0.5 * (x0 + x1), -3.2)]
+    for side in (1, -1):
+        xm = motor_x(side)
+        yc = 0.5 * sum(P.V05_MOTOR_CLIP_Y[side])
+        out += [(xm - 6.05 - P.V05_CLIP_LEG / 2, yc), (xm + 6.05 + P.V05_CLIP_LEG / 2, yc)]
+    xc = 0.5 * sum(P.V05_AUX_CLIP_X)
+    out += [(xc, AUX_Y - 6.05 - P.V05_CLIP_LEG / 2), (xc, AUX_Y + 6.05 + P.V05_CLIP_LEG / 2)]
+    tx0, tx1 = P.V05_HATCH_TONGUE_X
+    for s in (1, -1):
+        yc = s * 0.5 * (P.V05_HATCH_POST_Y0 + P.V05_HATCH_TONGUE_Y1)
+        out += [(tx0 + 1.5, yc), (tx1 - 1.5, yc)]
+    return out
+
+
+def tall_parts() -> List[Tuple[Rect, float]]:
+    out: List[Tuple[Rect, float]] = []
+    clip_top = MZ + 5.0 + P.V05_CLIP_TOP
+    for side in (1, -1):
+        xm = motor_x(side)
+        f = P.V05_DRIVE_MOTOR_FACE_Y
+        y0, y1 = ys(side, f - P.N20_GB - P.N20_CAN, f)
+        out.append(((xm - 6.0, y0, xm + 6.0, y1), MZ + 5.0))
+        y0, y1 = P.V05_MOTOR_CLIP_Y[side]
+        out.append(((xm - 8.0, y0, xm + 8.0, y1), clip_top))
+        y0, y1 = ys(side, *P.V05_DRIVE_PINION_Y)
+        out.append(((xm - 6.0, y0, xm + 6.0, y1), MZ + 6.0))
+        y0, y1 = ys(side, *P.V05_DRIVE_GEAR_Y)
+        out.append(((P.X_REAR - 9.0, y0, P.X_REAR + 9.0, y1), AX + 9.0))
+        for pos, x in (("rear", P.X_REAR), ("front", P.X_FRONT)):
+            hx = P.V05_AXLE_BLOCK_HALF_X[pos]
+            y0, y1 = ys(side, *P.V05_AXLE_BLOCK_Y)
+            out.append(((x - hx, y0, x + hx, y1), P.V05_AXLE_BLOCK_Z1))
+    fx = P.V05_AUX_FACE_X
+    out.append(((fx - P.N20_GB - P.N20_CAN, AUX_Y - 6.0, fx, AUX_Y + 6.0), MZ + 5.0))
+    out.append(((P.V05_AUX_CLIP_X[0], AUX_Y - 8.0, P.V05_AUX_CLIP_X[1], AUX_Y + 8.0), clip_top))
+    out.append(((PTO_X - 2.5, AUX_Y - 6.0, PTO_X + 2.5, AUX_Y + 6.0), MZ + 6.0))
+    hy = P.V05_PTO_BLOCK_HALF_Y
+    out += [((x0, -hy, x1, hy), P.V05_PTO_BLOCK_Z1) for x0, x1 in P.V05_PTO_BLOCK_X]
+    rg = P.V05_PTO_TEETH / 2 + 1.0
+    out.append(((PTO_X - 2.0, -rg, PTO_X + 2.0, rg), PTO_Z + rg))
+    r = P.V05_CELL_D / 2
+    for cx in cell_x():
+        out.append(((cx - r, -P.V05_CELL_L / 2, cx + r, P.V05_CELL_L / 2), P.V05_CELL_Z + r))
+        out.append(((cx - P.V05_CELL_CLIP_HALF_X, -P.V05_CELL_CLIP_Y1, cx + P.V05_CELL_CLIP_HALF_X, P.V05_CELL_CLIP_Y1), P.V05_CELL_CLIP_Z1))
+    tx0, tx1 = P.V05_HATCH_TONGUE_X
+    for s in (1, -1):
+        a, b = sorted((s * P.V05_HATCH_POST_Y0, s * P.V05_HATCH_TONGUE_Y1))
+        out.append(((tx0, a, tx1, b), DZ0))
+    for end in (1, -1):
+        x0, x1 = nut_block_x(end)
+        for s in (1, -1):
+            yc = s * P.V05_END_SCREW_Y
+            out.append(((x0, yc - P.V05_NUT_BLOCK_HALF_Y, x1, yc + P.V05_NUT_BLOCK_HALF_Y), P.V05_NUT_BLOCK_Z[1]))
+    for sx in (1, -1):
+        for sy in (1, -1):
+            a, b = sorted((sx * EX0, sx * (EX0 - P.CORNER_BLOCK)))
+            c, d = sorted((sy * WY, sy * (WY - P.CORNER_BLOCK)))
+            out.append(((a, c, b, d), DZ0))
+    return out
+
+
+def tall_rects() -> List[Rect]:
+    limit = DZ0 - P.V05_PIN_PROTRUDE - P.V05_PIN_MARGIN
+    return [rc for rc, top in tall_parts() if top > limit]
+
+
+def pcb() -> Flat:
+    f = Flat("pcb", "PCB", kit="pcb")
+    c = P.V05_PCB_CLR
+    f.add_rects.append((-EX0 + c, -WY + c, EX0 - c, WY - c))
+    for x in P.V05_PCB_SIDE_TABS_X:
+        f.add_rects.append((x - TAB / 2, -HW, x + TAB / 2, HW))
+    for end, yl in P.V05_PCB_END_TABS_Y.items():
+        a, b = sorted((end * (EX0 - 1.0), end * EX1))
+        f.add_rects += [(a, y - TAB / 2, b, y + TAB / 2) for y in yl]
+    for side, (a, b) in P.V05_PCB_NOTCH.items():
+        y0, y1 = ys(side, P.V05_PCB_NOTCH_Y0, WY + 1.0)
+        f.cut_rects.append((a, y0, b, y1))
+    f.cut_rects.append((-EX0 - 1.0, P.V05_UI_POWER_LED_Y - 2.0, UI_FACE_X, P.V05_UI_SWITCH_Y + 4.0))
+    f.cut_rects.append((PTO_X - 3.0, AUX_Y - 6.5, PTO_X + 3.0, 4.0))
+    f.holes += [(x, y, PEG_HOLE) for x, y in block_pegs()]
     return f
+
+
+def deck_slots() -> List[Rect]:
+    slots = []
+    for s in (1, -1):
+        a, b = sorted((s * (WY - C / 2), s * (HW + OUT)))
+        slots += [(x - (TAB + C) / 2, a, x + (TAB + C) / 2, b) for x in P.V05_SIDE_DECK_TABS_X]
+    for sx in (1, -1):
+        a, b = sorted((sx * (EX0 - C / 2), sx * (EX1 + OUT)))
+        slots += [(a, y - (TAB + C) / 2, b, y + (TAB + C) / 2) for y in P.V05_END_DECK_TABS_Y]
+    gx, gy = P.V05_PTO_DECK_SLOT
+    slots.append((PTO_X - gx, -gy, PTO_X + gx, gy))
+    return slots
+
+
+def lego_holes() -> List[Tuple[float, float]]:
+    slots = deck_slots() + hatch_rects(0.0)
+    screws = [(x, y, P.HOLE_M3) for x, y in P.DECK_SCREWS]
+    tall = tall_rects()
+    r = P.TECHNIC_HOLE_PLY / 2 + 1.0
+    rp = P.TECHNIC_HOLE_PLY / 2 + P.V05_PIN_MARGIN
+
+    def dist(gx, gy, rc):
+        a, b, c, d = rc
+        return math.hypot(max(a - gx, 0, gx - c), max(b - gy, 0, gy - d))
+    out = []
+    for gx in P.DECK_GRID_X:
+        for gy in P.DECK_GRID_Y:
+            if any(dist(gx, gy, rc) < r for rc in slots):
+                continue
+            if any(math.hypot(gx - x, gy - y) < r + d / 2 for x, y, d in screws):
+                continue
+            if any(dist(gx, gy, rc) < rp for rc in tall):
+                continue
+            out.append((gx, gy))
+    return out
 
 
 def deck() -> Flat:
     f = Flat("deck", "DECK", kit="skateboard")
-    f.add_rects.append((-P.END_X1, -HW, P.END_X1, HW))
-    slots = []
-    for s in (1, -1):
-        a, b = sorted((s * (P.UW_Y0 - C / 2), s * (HW + OUT)))
-        for x in P.UW_DECK_TABS_X:
-            slots.append((x - (P.TAB_LEN + C) / 2, a, x + (P.TAB_LEN + C) / 2, b))
-    for sx in (1, -1):
-        a, b = sorted((sx * (P.END_X0 - C / 2), sx * (P.END_X1 + OUT)))
-        for y in P.END_DECK_TABS_Y:
-            slots.append((a, y - (P.TAB_LEN + C) / 2, b, y + (P.TAB_LEN + C) / 2))
-    f.cut_rects += slots
+    f.add_rects.append((-EX1, -HW, EX1, HW))
+    f.cut_rects += deck_slots()
+    f.cut_rects += hatch_rects(0.0)
     f.holes += [(x, y, P.HOLE_M3) for x, y in P.DECK_SCREWS]
-
-    def clear(gx, gy):
-        r = P.TECHNIC_HOLE_PLY / 2 + 1.0
-        for a, b, c, d in slots:
-            dx = max(a - gx, 0, gx - c)
-            dy = max(b - gy, 0, gy - d)
-            if math.hypot(dx, dy) < r:
-                return False
-        for x, y, d in f.holes:
-            if math.hypot(gx - x, gy - y) < r + d / 2:
-                return False
-        return True
-    for gx in P.DECK_GRID_X:
-        for gy in P.DECK_GRID_Y:
-            if clear(gx, gy):
-                f.holes.append((gx, gy, P.TECHNIC_HOLE_PLY))
+    f.holes += [(x, y, P.TECHNIC_HOLE_PLY) for x, y in lego_holes()]
     return f
 
 
-def lower_wall(side: int) -> Flat:
-    f = Flat(f"lower_wall_{'left' if side > 0 else 'right'}", "LW-" + ("L" if side > 0 else "R"), kit="skateboard")
-    f.add_rects.append((-P.END_X0, P.WALL_Z0, P.END_X0, P.BASE_Z0))
-    for x in P.V041_LW_TABS_X:
-        f.add_rects.append((x - P.TAB_LEN / 2, P.BASE_Z0 - 1, x + P.TAB_LEN / 2, P.BASE_Z1))
-    z0, z1 = P.LW_END_TAB_Z
-    f.add_rects += [(P.END_X0 - 1, z0, P.END_X1, z1), (-P.END_X1, z0, -P.END_X0 + 1, z1)]
-    bz0, bz1 = P.BULKHEAD_SIDE_TAB_Z
-    for bx in P.V041_BULKHEAD_X:
-        f.cut_rects.append((bx - C / 2, bz0 - C / 2, bx + T + C / 2, bz1 + C / 2))
-    ox0, _, ox1, _ = opening()
-    f.cut_rects.append((ox0, P.LW_WINDOW_Z[0], ox1, P.BASE_Z1 + OUT))
-    f.holes += [(P.X_REAR, AX, P.AXLE_BOSS_HOLE), (P.X_FRONT, AX, P.AXLE_BOSS_HOLE)]
-    f.holes += [(bx, bz, P.THROUGH_BOSS_HOLE) for bx, bz in P.POD_THROUGH_BOSSES[side]]
-    f.holes.append((P.FRONT_CLAMP_BOSS[0], P.FRONT_CLAMP_BOSS[1], P.THROUGH_BOSS_HOLE))
-    f.holes.append((motor_x(side), AX, P.SHAFT_RELIEF_D))
+def hatch() -> Flat:
+    f = Flat("battery_hatch", "HATCH", kit="skateboard")
+    f.add_rects += hatch_rects(0.2)
+    f.holes += [(x, y, P.HOLE_M3) for x, y in hatch_screws()]
     return f
 
 
-def upper_wall(side: int) -> Flat:
-    f = Flat(f"upper_wall_{'left' if side > 0 else 'right'}", "UW-" + ("L" if side > 0 else "R"), kit="skateboard")
-    f.add_rects.append((-P.END_X0, P.BASE_Z1, P.END_X0, P.DECK_Z0))
-    for x in P.V041_UW_BASE_TABS_X:
-        f.add_rects.append((x - P.TAB_LEN / 2, P.BASE_Z0, x + P.TAB_LEN / 2, P.BASE_Z1 + 1))
-    for x in P.UW_DECK_TABS_X:
-        f.add_rects.append((x - P.TAB_LEN / 2, P.DECK_Z0 - 1, x + P.TAB_LEN / 2, P.DECK_Z1))
-    z0, z1 = P.UW_END_TAB_Z
-    f.add_rects += [(P.END_X0 - 1, z0, P.END_X1, z1), (-P.END_X1, z0, -P.END_X0 + 1, z1)]
-    f.cut_hulls.append(([(8.0, 40.0, 4.0), (36.0, 40.0, 4.0)], ()))
-    if side == P.UI_WALL_SIDE:
-        f.holes += [(x, P.UI_LED_Z, P.UI_LED_HOLE) for x in (P.UI_POWER_LED_X,) + P.UI_CH_LED_X]
-        f.holes.append((P.UI_BUTTON_X, P.UI_ACT_Z, P.UI_BUTTON_HOLE))
-        sw, sh = P.UI_SWITCH_SLOT
-        r = sh / 2
-        f.cut_hulls.append(([(P.UI_SWITCH_X - (sw / 2 - r), P.UI_ACT_Z, r), (P.UI_SWITCH_X + (sw / 2 - r), P.UI_ACT_Z, r)], ()))
+def side_wall(side: int) -> Flat:
+    f = Flat(f"side_wall_{tag_of(side)}", "SW-" + ("L" if side > 0 else "R"), kit="skateboard")
+    f.add_rects.append((-EX0, Z0, EX0, DZ0))
+    f.add_rects += [(x - TAB / 2, DZ0 - 1.0, x + TAB / 2, DZ1) for x in P.V05_SIDE_DECK_TABS_X]
+    z0, z1 = P.V05_SIDE_END_TAB_Z
+    f.add_rects += [(EX0 - 1.0, z0, EX1, z1), (-EX1, z0, -EX0 + 1.0, z1)]
+    f.cut_rects += [(x - (TAB + C) / 2, PZ0 - C / 2, x + (TAB + C) / 2, PZ1 + C / 2) for x in P.V05_PCB_SIDE_TABS_X]
+    f.holes += [(P.X_REAR, AX, P.TECHNIC_HOLE_PLY), (P.X_FRONT, AX, P.TECHNIC_HOLE_PLY), (P.TENS_PIVOT[0], P.TENS_PIVOT[1], P.HOLE_M3)]
     return f
 
 
 def end_wall(end: int) -> Flat:
     f = Flat(f"end_wall_{'front' if end > 0 else 'rear'}", "END-F" if end > 0 else "END-R", kit="skateboard")
-    f.add_rects.append((-P.UW_Y0, P.WALL_Z0, P.UW_Y0, P.BASE_Z0 + 1))
-    f.add_rects.append((-HW, P.BASE_Z0, HW, P.DECK_Z0))
-    for y in P.END_DECK_TABS_Y:
-        f.add_rects.append((y - P.TAB_LEN / 2, P.DECK_Z0 - 1, y + P.TAB_LEN / 2, P.DECK_Z1))
+    f.add_rects.append((-HW, Z0, HW, DZ0))
+    f.add_rects += [(y - TAB / 2, DZ0 - 1.0, y + TAB / 2, DZ1) for y in P.V05_END_DECK_TABS_Y]
+    z0, z1 = P.V05_SIDE_END_TAB_Z
     for s in (1, -1):
-        z0, z1 = P.LW_END_TAB_Z
-        a, b = sorted((s * (P.LW_Y0 - C / 2), s * (P.UW_Y0 + OUT)))
+        a, b = sorted((s * (WY - C / 2), s * (HW + OUT)))
         f.cut_rects.append((a, z0 - C / 2, b, z1 + C / 2))
-        z0, z1 = P.UW_END_TAB_Z
-        a, b = sorted((s * (P.UW_Y0 - C / 2), s * (HW + OUT)))
-        f.cut_rects.append((a, z0 - C / 2, b, z1 + C / 2))
-    for y in P.BASE_END_TABS_Y:
-        f.cut_rects.append((y - (P.TAB_LEN + C) / 2, P.BASE_Z0 - C / 2, y + (P.TAB_LEN + C) / 2, P.BASE_Z1 + C / 2))
-    zc = P.FLANGE_Z[end]
-    wy, wz = P.PORT_WINDOW
-    f.cut_rects.append((-wy / 2, zc - wz / 2, wy / 2, zc + wz / 2))
-    f.holes += [(sy * P.FLANGE_HOLE_DY, zc + sz * P.FLANGE_HOLE_DZ, P.HOLE_M3) for sy in (-1, 1) for sz in (-1, 1)]
-    return f
-
-
-def bulkhead() -> Flat:
-    f = Flat("bulkhead_front", "BH", kit="skateboard")
-    f.add_rects.append((-P.LW_Y0, P.WALL_Z0, P.LW_Y0, P.BASE_Z0))
-    z0, z1 = P.BULKHEAD_SIDE_TAB_Z
-    f.add_rects += [(P.LW_Y0 - 1, z0, P.UW_Y0, z1), (-P.UW_Y0, z0, -P.LW_Y0 + 1, z1)]
-    for y in P.DOOR_TABS_Y:
-        hw = (P.DOOR_TAB[1] + 2 * C) / 2
-        f.add_rects.append((y - hw - 2.5, P.DOOR_SLOT_EAR_Z0, y + hw + 2.5, P.WALL_Z0 + 1))
-        f.cut_rects.append((y - hw, P.DOOR_Z[0] - C / 2, y + hw, P.DOOR_Z[1] + C / 2))
-    f.holes += [(0.0, 21.0, 9.0), (-14.0, 17.0, 7.0), (14.0, 17.0, 7.0)]
-    return f
-
-
-def door() -> Flat:
-    f = Flat("battery_door", "DOOR", kit="skateboard")
-    ox0 = P.BATT_CRADLE_X[0] + 0.2
-    f.add_rects.append((ox0, -P.DOOR_HALF_Y, P.DOOR_X[1], P.DOOR_HALF_Y))
-    f.add_rects.append((P.DOOR_X[0], -P.DOOR_LATCH_HALF_Y - 1.0, ox0 + 1, P.DOOR_LATCH_HALF_Y + 1.0))
-    for y in P.DOOR_TABS_Y:
-        f.add_rects.append((P.DOOR_X[1] - 1, y - P.DOOR_TAB[1] / 2, P.DOOR_X[1] + P.DOOR_TAB[0], y + P.DOOR_TAB[1] / 2))
-    f.holes.append((P.DOOR_SCREW[0], P.DOOR_SCREW[1], P.HOLE_M3))
+    f.cut_rects += [(y - (TAB + C) / 2, PZ0 - C / 2, y + (TAB + C) / 2, PZ1 + C / 2) for y in P.V05_PCB_END_TABS_Y[end]]
+    f.holes += [(s * P.V05_END_SCREW_Y, P.V05_END_SCREW_Z, P.HOLE_M3) for s in (1, -1)]
+    if end < 0:
+        f.holes += [(y, P.V05_UI_LED_Z, P.UI_LED_HOLE) for y in (P.V05_UI_POWER_LED_Y,) + P.V05_UI_CH_LED_Y]
+        f.holes.append((P.V05_UI_BUTTON_Y, P.V05_UI_ACT_Z, P.UI_BUTTON_HOLE))
+        sw, sh = P.UI_SWITCH_SLOT
+        r = sh / 2
+        y = P.V05_UI_SWITCH_Y
+        f.cut_hulls.append(([(y - (sw / 2 - r), P.V05_UI_ACT_Z, r), (y + (sw / 2 - r), P.V05_UI_ACT_Z, r)], ()))
     return f
 
 
 def flats() -> List[Flat]:
-    return [base_plate(), deck(), lower_wall(1), lower_wall(-1), upper_wall(1), upper_wall(-1),
-            end_wall(1), end_wall(-1), bulkhead(), door()]
+    return [deck(), side_wall(1), side_wall(-1), end_wall(1), end_wall(-1), hatch()]
 
 
 def place_frames():
     return {
-        "base_plate": frame_xy(P.BASE_Z0),
-        "deck": frame_xy(P.DECK_Z0),
-        "lower_wall_left": frame_xz(P.LW_Y0, T),
-        "lower_wall_right": frame_xz(-P.UW_Y0, T),
-        "upper_wall_left": frame_xz(P.UW_Y0, T),
-        "upper_wall_right": frame_xz(-HW, T),
-        "end_wall_front": frame_yz(P.END_X0),
-        "end_wall_rear": frame_yz(-P.END_X1),
-        "bulkhead_front": frame_yz(P.V041_BULKHEAD_X[0]),
-        "battery_door": frame_xy(P.DOOR_Z[0]),
+        "deck": frame_xy(DZ0),
+        "side_wall_left": frame_xz(WY, T),
+        "side_wall_right": frame_xz(-HW, T),
+        "end_wall_front": frame_yz(EX0),
+        "end_wall_rear": frame_yz(-EX1),
+        "battery_hatch": frame_xy(DZ0),
+        "pcb": frame_xy(PZ0),
     }
 
 
 def emit_wood(s: Script) -> None:
     frames = place_frames()
     for f in flats():
-        color = WOOD_DARK if f.name in ("deck", "battery_door") else WOOD
-        group = "door" if f.name == "battery_door" else ("deck" if f.name == "deck" else "frame")
+        color = WOOD_DARK if f.name in ("deck", "battery_hatch") else WOOD
+        group = "hatch" if f.name == "battery_hatch" else None
         emit_flat(s, f, frames[f.name], f.name, T, color, group)
-
-
-def hexz(s: Script, body: str, x: float, y: float, af: float, z0: float, z1: float) -> None:
-    s.cut_prism(body, {"origin": [0, 0, z0], "x_dir": [1, 0, 0], "y_dir": [0, 1, 0]}, [g2.hexagon(x, y, af)], t=z1 - z0)
+    emit_flat(s, pcb(), frames["pcb"], "pcb", P.V05_PCB_T, PCB, None)
 
 
 def hexx(s: Script, body: str, y: float, z: float, af: float, x0: float, x1: float) -> None:
@@ -210,70 +286,79 @@ def hexx(s: Script, body: str, y: float, z: float, af: float, x0: float, x1: flo
 
 
 def cross_y(s: Script, body: str, x: float, z: float, y0: float, y1: float) -> None:
-    loops = [g2.rect_pts(x + a, z + b, x + c, z + d) for a, b, c, d in g2.lego_cross_rects()]
-    s.cut_prism(body, {"origin": [0, y1, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, [loops[0]], t=y1 - y0)
-    s.cut_prism(body, {"origin": [0, y1, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, [loops[1]], t=y1 - y0)
+    for a, b, c, d in g2.lego_cross_rects():
+        s.cut_prism(body, {"origin": [0, y1, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, [g2.rect_pts(x + a, z + b, x + c, z + d)], t=y1 - y0)
 
 
-def ys(side: int, a: float, b: float):
-    return (side * a, side * b) if side > 0 else (side * b, side * a)
+def cross_x(s: Script, body: str, y: float, z: float, x0: float, x1: float) -> None:
+    for a, b, c, d in g2.lego_cross_rects():
+        s.cut_prism(body, {"origin": [x0, 0, 0], "x_dir": [0, 1, 0], "y_dir": [0, 0, 1]}, [g2.rect_pts(y + a, z + b, y + c, z + d)], t=x1 - x0)
 
 
-def emit_printed(s: Script) -> None:
-    for side, tag in ((1, "left"), (-1, "right")):
+def axle_x(s: Script, body: str, y: float, z: float, x0: float, x1: float, color: str, group: str) -> None:
+    loops = [g2.rect_pts(y + a, z + b, y + c, z + d) for a, b, c, d in g2.lego_cross_rects(4.75, 1.75)]
+    fr = {"origin": [x0, 0, 0], "x_dir": [0, 1, 0], "y_dir": [0, 0, 1]}
+    s.prism(body, fr, [loops[0]], t=x1 - x0, color=color, group=group)
+    s.join_prism(body, fr, [loops[1]], t=x1 - x0)
+
+
+def gear_xz(s: Script, body: str, teeth: int, x: float, z: float, y0: float, y1: float, rot: float, color: str, group: str) -> None:
+    prof = [g2.rot(p, (0, 0), rot) for p in g2.involute_gear(P.G_MOD, teeth, 0.0)]
+    prof = [(px + x, pz + z) for px, pz in prof]
+    s.prism(body, {"origin": [0, y1, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, [prof], t=y1 - y0, color=color, group=group)
+
+
+def gear_yz(s: Script, body: str, teeth: int, y: float, z: float, x0: float, x1: float, rot: float, color: str, group: str) -> None:
+    prof = [g2.rot(p, (0, 0), rot) for p in g2.involute_gear(P.G_MOD, teeth, 0.0)]
+    prof = [(py + y, pz + z) for py, pz in prof]
+    s.prism(body, {"origin": [x0, 0, 0], "x_dir": [0, 1, 0], "y_dir": [0, 0, 1]}, [prof], t=x1 - x0, color=color, group=group)
+
+
+def pegs(s: Script, body: str, pts) -> None:
+    for x, y in pts:
+        s.cyl_z(body, x, y, PEG_D, PZ0 + 0.2, PZ1 + 0.01, op="join")
+
+
+def emit_drivetrain(s: Script) -> None:
+    pg = {(round(x, 3), round(y, 3)) for x, y in block_pegs()}
+
+    def mine(x0, y0, x1, y1):
+        return [(x, y) for x, y in pg if min(x0, x1) <= x <= max(x0, x1) and min(y0, y1) <= y <= max(y0, y1)]
+    for side in (1, -1):
+        tag = tag_of(side)
         g = "drive_" + tag
         xm = motor_x(side)
-        wy0, wy1 = P.POD_WEB_Y
-        b = f"drive_pod_{tag}"
-        y0, y1 = ys(side, wy0, wy1)
-        s.box(b, P.POD_X[0], y0, P.WALL_Z0, P.POD_X[1], y1, P.BASE_Z0, color=PRINTED, group=g)
-        y0, y1 = ys(side, 8.0, wy1)
-        s.box(b, xm - 7.5, y0, 8.7, xm + 7.5, y1, 21.7, op="join")
-        for bx, bz in P.POD_THROUGH_BOSSES[side]:
-            s.cyl_y(b, bx, bz, 6.6, side * (wy1 - 0.01), side * P.LW_Y0, op="join")
-            s.cyl_y(b, bx, bz, P.THROUGH_BOSS_D, side * (P.LW_Y0 - 0.01), side * (P.UW_Y0 + 1.5), op="join")
-        y0, y1 = ys(side, 7.0, P.MOTOR_FACE_Y_V4)
-        s.box(b, xm - 6.1, y0, AX - 5.1, xm + 6.1, y1, AX + 5.1, op="cut")
-        s.cyl_y(b, xm, AX, 4.2, side * (P.MOTOR_FACE_Y_V4 - 0.1), side * (wy1 + 0.1), op="cut")
-        for dx in (-P.N20_FACE_HOLE_PITCH / 2, P.N20_FACE_HOLE_PITCH / 2):
-            s.cyl_y(b, xm + dx, AX, P.HOLE_M1_6, side * (P.MOTOR_FACE_Y_V4 - 0.1), side * (wy1 + 0.1), op="cut")
-        s.cyl_y(b, P.X_REAR, AX, P.TECHNIC_HOLE, side * (wy0 - 0.1), side * (wy1 + 0.1), op="cut")
-        for bx, bz in P.POD_THROUGH_BOSSES[side]:
-            s.cyl_y(b, bx, bz, P.HOLE_M3, side * (wy0 - 0.1), side * (P.UW_Y0 + 1.6), op="cut")
-        y0, y1 = ys(side, wy1, P.LW_Y0 + 1)
-        s.box(b, P.X_REAR - 11.6, y0, 0.5, P.X_REAR + 11.6, y1, 29.5, op="cut")
+        f = P.V05_DRIVE_MOTOR_FACE_Y
+        b = f"n20_{tag}"
+        y0, y1 = ys(side, f - P.N20_GB - P.N20_CAN, f)
+        s.box(b, xm - 6.0, y0, MZ - 5.0, xm + 6.0, y1, MZ + 5.0, color=MOTOR, group=g)
+        s.cyl_y(b, xm, MZ, 2.9, side * (f - 0.01), side * (f + P.N20_SHAFT), op="join")
+        b = f"pinion10_{tag}"
+        py0, py1 = ys(side, *P.V05_DRIVE_PINION_Y)
+        gear_xz(s, b, 10, xm, MZ, py0, py1, 0.0, BRASS, g)
+        s.cyl_y(b, xm, MZ, 3.0, py0 - 0.1, py1 + 0.1, op="cut")
+        b = f"motor_clip_{tag}"
+        cy0, cy1 = P.V05_MOTOR_CLIP_Y[side]
+        lw = P.V05_CLIP_LEG
+        top = MZ + 5.0 + P.V05_CLIP_TOP
+        s.box(b, xm - 6.05 - lw, cy0, PZ1, xm + 6.05 + lw, cy1, top, color=PRINTED, group=g)
+        s.box(b, xm - 6.05, cy0 - 0.1, PZ1 - 0.1, xm + 6.05, cy1 + 0.1, MZ + 5.05, op="cut")
+        pegs(s, b, mine(xm - 9.0, cy0, xm + 9.0, cy1))
 
-        b = f"front_bearing_block_{tag}"
-        fy0, fy1 = P.FRONT_BLOCK_Y
-        y0, y1 = ys(side, fy0, fy1)
-        s.box(b, P.FRONT_BLOCK_X[0], y0, P.WALL_Z0, P.FRONT_BLOCK_X[1], y1, P.BASE_Z0, color=PRINTED, group=g)
-        s.cyl_y(b, P.X_FRONT, AX, P.AXLE_BOSS_D, side * (fy1 - 0.01), side * P.BODY_HALF_W, op="join")
-        cx, cz = P.FRONT_CLAMP_BOSS
-        s.cyl_y(b, cx, cz, P.THROUGH_BOSS_D, side * (fy1 - 0.01), side * (P.UW_Y0 + 1.5), op="join")
-        s.cyl_y(b, P.X_FRONT, AX, P.TECHNIC_HOLE, side * (fy0 - 0.1), side * (P.BODY_HALF_W + 0.1), op="cut")
-        s.cyl_y(b, cx, cz, P.HOLE_M3, side * (fy0 - 0.1), side * (P.UW_Y0 + 1.6), op="cut")
+        g = "axles_" + tag
+        for pos, x in (("rear", P.X_REAR), ("front", P.X_FRONT)):
+            b = f"axle_block_{pos}_{tag}"
+            hx = P.V05_AXLE_BLOCK_HALF_X[pos]
+            y0, y1 = ys(side, *P.V05_AXLE_BLOCK_Y)
+            s.box(b, x - hx, y0, PZ1, x + hx, y1, P.V05_AXLE_BLOCK_Z1, color=PRINTED, group=g)
+            s.cyl_y(b, x, AX, P.TECHNIC_HOLE, y0 - 0.1, y1 + 0.1, op="cut")
+            pegs(s, b, mine(x - hx, y0, x + hx, y1))
+        b = f"gear16_{tag}"
+        gy0, gy1 = ys(side, *P.V05_DRIVE_GEAR_Y)
+        gear_xz(s, b, 16, P.X_REAR, AX, gy0, gy1, math.pi / 16, LEGO, g)
+        cross_y(s, b, P.X_REAR, AX, gy0 - 0.1, gy1 + 0.1)
 
-        b = f"belt_spine_{tag}"
-        sy0, sy1 = P.SPINE_Y
-        y0, y1 = ys(side, sy0, sy1)
-        s.box(b, P.SPINE_X[0], y0, P.SPINE_Z[0], P.SPINE_X[1], y1, P.SPINE_Z[1], color=PRINTED, group=g)
-        feats = [(P.X_REAR, AX, 12.0), (P.X_FRONT, AX, 12.0), (P.TENS_PIVOT[0], P.TENS_PIVOT[1], 9.0),
-                 (P.FRONT_CLAMP_BOSS[0], P.FRONT_CLAMP_BOSS[1], 9.2)]
-        feats += [(bx, bz, 9.2) for bx, bz in P.POD_THROUGH_BOSSES[side]]
-        for fx, fz, d in feats:
-            if fz + d / 2 > P.SPINE_Z[1] or fz - d / 2 < P.SPINE_Z[0] or fx - d / 2 < P.SPINE_X[0] or fx + d / 2 > P.SPINE_X[1]:
-                s.cyl_y(b, fx, fz, d, y0, y1, op="join")
-        s.box(b, P.SPINE_X[0] - 10, y0 - 1, P.BASE_Z0 - 0.2, P.SPINE_X[1] + 10, y1 + 1, P.BASE_Z0 + 10, op="cut")
-        y0r, y1r = ys(side, sy1 - 0.01, P.SPINE_RIB_Y1)
-        s.box(b, P.SPINE_RIB_X[0], y0r, P.SPINE_RIB_Z[0], P.SPINE_RIB_X[1], y1r, P.SPINE_RIB_Z[1], op="join")
-        s.cyl_y(b, P.X_REAR, AX, P.AXLE_BOSS_D, side * (P.LW_Y0 + 0.2), side * (sy0 + 0.01), op="join")
-        s.cyl_y(b, P.X_REAR, AX, P.TECHNIC_HOLE, side * P.LW_Y0, side * (sy1 + 0.1), op="cut")
-        s.cyl_y(b, P.X_FRONT, AX, P.AXLE_BOSS_D + 0.3, side * (sy0 - 0.1), side * (sy1 + 0.1), op="cut")
-        s.cyl_y(b, P.TENS_PIVOT[0], P.TENS_PIVOT[1], P.HOLE_M3, side * (sy0 - 0.1), side * (sy1 + 0.1), op="cut")
-        for bx, bz in list(P.POD_THROUGH_BOSSES[side]) + [P.FRONT_CLAMP_BOSS]:
-            s.cyl_y(b, bx, bz, P.THROUGH_BOSS_HOLE, side * (sy0 - 0.1), side * (sy0 + 1.6), op="cut")
-            s.cyl_y(b, bx, bz, P.HOLE_M3, side * sy0, side * (sy1 + 0.1), op="cut")
-
+        g = "belt_" + tag
         b = f"tensioner_arm_{tag}"
         px, pz = P.TENS_PIVOT
         bx, bz = P.TENS_BRG
@@ -284,22 +369,6 @@ def emit_printed(s: Script) -> None:
         s.cyl_y(b, bx, bz, 5.0, side * (ty1 - 0.01), side * P.BRG_Y[0], op="join")
         s.cyl_y(b, px, pz, P.HOLE_M3, side * (ty0 - 0.1), side * (ty1 + 0.1), op="cut")
         s.cyl_y(b, bx, bz, P.HOLE_M3, side * (ty0 - 0.1), side * (P.BRG_Y[0] + 0.1), op="cut")
-
-        gy0, gy1 = P.GEAR_Y_V4
-        b = f"gear20_{tag}"
-        prof = [g2.rot(p, (0, 0), math.pi / P.Z_GEAR) for p in g2.involute_gear(P.G_MOD, P.Z_GEAR, P.X_GEAR)]
-        prof = [(x + P.X_REAR, z + AX) for x, z in prof]
-        fy = side * gy1 if side > 0 else side * gy0
-        s.prism(b, {"origin": [0, fy, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, [prof], t=gy1 - gy0, color=ACCENT, group=g)
-        s.cyl_y(b, P.X_REAR, AX, 8.0, side * (gy1 - 0.01), side * (gy1 + 0.5), op="join")
-        y0, y1 = ys(side, gy0 - 0.1, gy1 + 0.6)
-        cross_y(s, b, P.X_REAR, AX, y0, y1)
-
-        b = f"pinion10_{tag}"
-        prof = [(x + xm, z + AX) for x, z in g2.involute_gear(P.G_MOD, P.Z_PIN, P.X_PIN)]
-        s.prism(b, {"origin": [0, fy, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, [prof], t=gy1 - gy0, color=ACCENT, group=g)
-        s.cyl_y(b, xm, AX, 3.1, side * (gy0 - 0.1), side * (gy1 + 0.1), op="cut")
-
         for x, pos in ((P.X_REAR, "rear"), (P.X_FRONT, "front")):
             b = f"pulley_{pos}_{tag}"
             s.cyl_y(b, x, AX, 8.0, side * P.PUL_HUB[0], side * P.PUL_HUB[1], color=ACCENT, group=g)
@@ -313,102 +382,12 @@ def emit_printed(s: Script) -> None:
             s.cut_prism(b, {"origin": [0, fy2, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, grooves, t=P.PUL_TEETH[1] - P.PUL_TEETH[0])
             y0, y1 = ys(side, P.PUL_HUB[0] - 0.1, P.PUL_FL1[1] + 0.1)
             cross_y(s, b, x, AX, y0, y1)
-
-            b = f"wheel_hub_{pos}_{tag}"
-            hy0, hy1 = P.WHEEL_HUB_Y
-            s.cyl_y(b, x, AX, P.WHEEL_HUB_D, side * hy0, side * hy1, color=PRINTED, group=g)
-            y0, y1 = ys(side, hy0 - 0.1, hy1 + 0.1)
-            cross_y(s, b, x, AX, y0, y1)
-
-    for end, tag in ((1, "front"), (-1, "rear")):
-        b = f"flange_nut_plate_{tag}"
-        zc = P.FLANGE_Z[end]
-        hy, hz = P.NUT_PLATE_HALF_Y, P.NUT_PLATE_HALF_Z
-        x0, x1 = (P.END_X0 - 4.0, P.END_X0) if end > 0 else (-P.END_X0, -P.END_X0 + 4.0)
-        s.box(b, x0, -hy, zc - hz, x1, hy, zc + hz, color=PRINTED, group="frame_printed")
-        wy, wz = P.PORT_WINDOW
-        s.box(b, x0 - 0.1, -wy / 2, zc - wz / 2, x1 + 0.1, wy / 2, zc + wz / 2, op="cut")
-        inner = x0 if end > 0 else x1
-        for sy in (-1, 1):
-            for sz in (-1, 1):
-                y, z = sy * P.FLANGE_HOLE_DY, zc + sz * P.FLANGE_HOLE_DZ
-                s.cyl_x(b, y, z, P.HOLE_M3, x0 - 0.1, x1 + 0.1, op="cut")
-                a0, a1 = (inner - 0.1, inner + 2.6) if end > 0 else (inner - 2.6, inner + 0.1)
-                hexx(s, b, y, z, P.NUT_M3_AF + 0.15, a0, a1)
-
-    for sx in (1, -1):
-        for sy in (1, -1):
-            b = f"deck_corner_{'f' if sx > 0 else 'r'}{'l' if sy > 0 else 'r'}"
-            c = P.CORNER_BLOCK
-            xo, yo = P.END_X0 * sx, P.UW_Y0 * sy
-            z0, z1 = P.CORNER_BLOCK_Z
-            s.box(b, xo, yo, z0, xo - sx * c, yo - sy * c, z1, color=PRINTED, group="frame_printed")
-            hx, hy2 = P.DECK_SCREWS[0]
-            s.cyl_z(b, sx * hx, sy * hy2, P.HOLE_M3, z0 - 0.1, z1 + 0.1, op="cut")
-
-    emit_battery(s)
-    emit_ui(s)
-
-
-def emit_battery(s: Script) -> None:
-    x0, x1 = P.BATT_CRADLE_X
-    hy = P.BATT_CRADLE_HALF_Y
-    z0, z1 = P.BATT_CRADLE_Z
-    w = P.BATT_CRADLE_WALL
-    b = "battery_cradle"
-    s.box(b, x0, -hy, z0, x1, hy, z1, color=PRINTED, group="battery")
-    s.box(b, P.BATT_LIP_X[0], -hy, P.BASE_Z1, P.BATT_LIP_X[1], hy, P.BASE_Z1 + P.BATT_LIP_T, op="join")
-    s.box(b, x0 + w, -hy + w, z0 - 0.1, x1 - w, hy - w, z1 - w, op="cut")
-    for x, y in P.BATT_LIP_SCREWS:
-        s.cyl_z(b, x, y, P.HOLE_M3, P.BASE_Z1 - 0.1, P.BASE_Z1 + P.BATT_LIP_T + 0.1, op="cut")
-    cx = 0.5 * (x0 + x1)
-    r = P.BATT_CELL_D / 2
-    for i, dx in enumerate((-r - 0.15, r + 0.15)):
-        for j, zc in enumerate((z0 + r, z0 + 3 * r)):
-            s.cyl_y(f"cell_{i}{j}", cx + dx, zc, P.BATT_CELL_D, -P.BATT_CELL_L / 2, P.BATT_CELL_L / 2, color=CELL, group="battery_cells")
-    lx0, lx1 = P.DOOR_LATCH_X
-    hl = P.DOOR_LATCH_HALF_Y
-    b = "door_latch_block"
-    s.box(b, lx0, -hl, P.DOOR_Z[1], lx1, hl, P.BASE_Z0, color=PRINTED, group="battery")
-    dx, dy = P.DOOR_SCREW
-    s.cyl_z(b, dx, dy, P.HOLE_M3, P.DOOR_Z[1] - 0.1, P.DOOR_Z[1] + 8.0, op="cut")
-    hexz(s, b, dx, dy, P.NUT_M3_AF + 0.15, P.DOOR_Z[1] + 4.0, P.DOOR_Z[1] + 6.6)
-    s.cyl_z("door_screw_m3", dx, dy, 2.9, P.DOOR_Z[0] + 0.02, P.DOOR_Z[1] + 5.5, color=STEEL, group="door")
-    s.cyl_z("door_screw_head", dx, dy, 5.7, P.DOOR_Z[0] - P.DOOR_SCREW_HEAD_H, P.DOOR_Z[0] - 0.02, color=STEEL, group="door")
-
-
-def emit_ui(s: Script) -> None:
-    yw = P.UW_Y0
-    pcb_edge = P.PCB_Y
-    for i, x in enumerate((P.UI_POWER_LED_X,) + P.UI_CH_LED_X):
-        color = LED_G if i == 0 else LED_A
-        s.box(f"led_{i}", x - 1.6, pcb_edge - 1.0, P.UI_PCB_TOP_Z, x + 1.6, pcb_edge - 0.1, P.UI_PCB_TOP_Z + 1.4, color=color, group="ui")
-        s.cyl_y(f"light_pipe_{i}", x, P.UI_LED_Z, P.UI_LIGHT_PIPE_D - 0.05, yw - P.UI_LIGHT_PIPE_L + T + 0.2, yw + T + 0.2, color=CLEAR, group="ui")
-    x = P.UI_BUTTON_X
-    s.box("ch_button", x - 1.75, pcb_edge - 3.5, P.UI_PCB_TOP_Z, x + 1.75, pcb_edge - 0.1, P.UI_PCB_TOP_Z + 2.9, color="#444444", group="ui")
-    b = "ch_plunger"
-    s.cyl_y(b, x, P.UI_ACT_Z, P.UI_PLUNGER_D, yw - 0.6, yw + T + 1.0, color=PRINTED, group="ui")
-    s.cyl_y(b, x, P.UI_ACT_Z, P.UI_PLUNGER_FLANGE_D, pcb_edge + 0.2, yw - 0.6 + 0.01, op="join")
-    x = P.UI_SWITCH_X
-    s.box("power_switch", x - 3.35, pcb_edge - 3.0, P.UI_PCB_TOP_Z, x + 3.35, pcb_edge - 0.1, P.UI_PCB_TOP_Z + 2.0, color="#444444", group="ui")
-    b = "switch_knob"
-    sw, sh = P.UI_SWITCH_SLOT
-    kx = x - P.UI_SWITCH_TRAVEL / 2
-    s.box(b, kx - 1.2, pcb_edge + 0.2, P.UI_ACT_Z - 1.2, kx + 1.2, yw + T + 1.2, P.UI_ACT_Z + 1.2, color=PRINTED, group="ui")
-    s.box(b, kx - 3.0, pcb_edge + 0.2, P.UI_ACT_Z - 2.5, kx + 3.0, yw - 0.4, P.UI_ACT_Z + 2.5, op="join")
-
-
-def emit_refs(s: Script) -> None:
-    for side, tag in ((1, "left"), (-1, "right")):
-        g = "ref_" + tag
-        xm = motor_x(side)
-        f = P.MOTOR_FACE_Y_V4
-        y0, y1 = ys(side, f - 9, f)
-        b = f"n20_{tag}"
-        s.box(b, xm - 6, y0, AX - 5, xm + 6, y1, AX + 5, color=MOTOR, group=g)
-        y0, y1 = ys(side, f - 24, f - 9 + 0.01)
-        s.box(b, xm - 6, y0, AX - 5, xm + 6, y1, AX + 5, op="join")
-        s.cyl_y(b, xm, AX, 2.9, side * (f - 0.01), side * (f + 10), op="join")
+            b = f"axle_{pos}_{tag}"
+            loops = [g2.rect_pts(x + a, AX + bb, x + c, AX + d) for a, bb, c, d in g2.lego_cross_rects(4.75, 1.75)]
+            ay0, ay1 = P.V05_AXLE_Y
+            fy = side * ay1 if side > 0 else side * ay0
+            s.prism(b, {"origin": [0, fy, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, [loops[0]], t=ay1 - ay0, color="#555555", group=g)
+            s.join_prism(b, {"origin": [0, fy, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, [loops[1]], t=ay1 - ay0)
         b = f"belt_{tag}"
         outer = g2.hull_shape([(P.X_REAR, AX, P.BELT_OUT_R), (P.X_FRONT, AX, P.BELT_OUT_R)])
         inner = g2.hull_shape([(P.X_REAR, AX, P.BELT_IN_R), (P.X_FRONT, AX, P.BELT_IN_R)])
@@ -418,29 +397,130 @@ def emit_refs(s: Script) -> None:
         b = f"bearing623_{tag}"
         s.cyl_y(b, P.TENS_BRG[0], P.TENS_BRG[1], P.BRG_D, side * P.BRG_Y[0], side * P.BRG_Y[1], color=STEEL, group=g)
         s.cyl_y(b, P.TENS_BRG[0], P.TENS_BRG[1], 3.0, side * (P.BRG_Y[0] - 0.1), side * (P.BRG_Y[1] + 0.1), op="cut")
+
+        g = "wheels_" + tag
         for x, pos in ((P.X_REAR, "rear"), (P.X_FRONT, "front")):
+            b = f"wheel_hub_{pos}_{tag}"
+            hy0, hy1 = P.WHEEL_HUB_Y
+            s.cyl_y(b, x, AX, P.WHEEL_HUB_D, side * hy0, side * hy1, color=PRINTED, group=g)
+            y0, y1 = ys(side, hy0 - 0.1, hy1 + 0.1)
+            cross_y(s, b, x, AX, y0, y1)
             b = f"wheel_{pos}_{tag}"
             s.cyl_y(b, x, AX, P.WHEEL_D, side * P.WHEEL_Y0, side * (P.WHEEL_Y0 + P.WHEEL_W), color=RUBBER, group=g)
             s.cyl_y(b, x, AX, 18.0, side * (P.WHEEL_Y0 + P.WHEEL_W - 3.0), side * (P.WHEEL_Y0 + P.WHEEL_W + 1), op="cut")
-            b = f"axle_{pos}_{tag}"
-            loops = [g2.rect_pts(x + a, AX + bb, x + c, AX + d) for a, bb, c, d in g2.lego_cross_rects(4.75, 1.75)]
-            ay0, ay1 = P.AXLE_Y
-            fy = side * ay1 if side > 0 else side * ay0
-            s.prism(b, {"origin": [0, fy, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, [loops[0]], t=ay1 - ay0, color="#555555", group=g)
-            s.join_prism(b, {"origin": [0, fy, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, [loops[1]], t=ay1 - ay0)
-    zpcb = P.BASE_Z1 + P.STANDOFF_H
-    s.box("pcb", P.PCB_X0, -P.PCB_Y, zpcb, P.PCB_X1, P.PCB_Y, zpcb + P.PCB_T, color=PCB, group="electronics")
-    s.box("pcb_parts", P.PCB_X0 + 1, -P.PCB_Y + 4, zpcb + P.PCB_T, P.PCB_X1 - 1, P.PCB_Y - 4, zpcb + P.PCB_T + P.PCB_PARTS_H, color="#3d9b5b", group="electronics")
-    for i, (x, y) in enumerate(P.PCB_STANDOFFS):
-        s.cyl_z(f"standoff_{i}", x, y, 5.0, P.BASE_Z1, zpcb, color="#f4f1e8", group="electronics")
-    ey, ez, ex = P.PORT_ENVELOPE
-    for e in (1, -1):
-        zc = P.FLANGE_Z[e]
-        x0, x1 = (P.END_X1 - ex, P.END_X1) if e > 0 else (-P.END_X1, -P.END_X1 + ex)
-        s.box(f"jst_port_{'front' if e > 0 else 'rear'}", x0, -ey / 2, zc - ez / 2, x1, ey / 2, zc + ez / 2, color="#eeeeee", group="electronics")
+
+    g = "aux_drive"
+    fx = P.V05_AUX_FACE_X
+    b = "n20_aux"
+    s.box(b, fx - P.N20_GB - P.N20_CAN, AUX_Y - 6.0, MZ - 5.0, fx, AUX_Y + 6.0, MZ + 5.0, color=MOTOR, group=g)
+    s.cyl_x(b, AUX_Y, MZ, 2.9, fx - 0.01, P.V05_AUX_SHAFT_TIP_X, op="join")
+    b = "aux_pinion10"
+    th = kin.aux_mesh_angle()
+    pt = P.V05_PINION_T
+    gear_yz(s, b, 10, AUX_Y, MZ, PTO_X - pt / 2, PTO_X + pt / 2, th, BRASS, g)
+    s.cyl_x(b, AUX_Y, MZ, 3.0, PTO_X - pt / 2 - 0.1, PTO_X + pt / 2 + 0.1, op="cut")
+    b = "aux_motor_clip"
+    cx0, cx1 = P.V05_AUX_CLIP_X
+    lw = P.V05_CLIP_LEG
+    s.box(b, cx0, AUX_Y - 6.05 - lw, PZ1, cx1, AUX_Y + 6.05 + lw, MZ + 5.0 + P.V05_CLIP_TOP, color=PRINTED, group=g)
+    s.box(b, cx0 - 0.1, AUX_Y - 6.05, PZ1 - 0.1, cx1 + 0.1, AUX_Y + 6.05, MZ + 5.05, op="cut")
+    pegs(s, b, mine(cx0, AUX_Y - 9.0, cx1, AUX_Y + 9.0))
+
+    g = "pto"
+    gt = P.V05_GEAR_T
+    b = f"pto_gear{P.V05_PTO_TEETH}"
+    gear_yz(s, b, P.V05_PTO_TEETH, 0.0, PTO_Z, PTO_X - gt / 2, PTO_X + gt / 2, kin.pto_rot(), LEGO, g)
+    cross_x(s, b, 0.0, PTO_Z, PTO_X - gt / 2 - 0.1, PTO_X + gt / 2 + 0.1)
+    for i, (x0, x1) in enumerate(P.V05_PTO_BLOCK_X):
+        b = f"pto_block_{'rear' if i == 0 else 'front'}"
+        hy = P.V05_PTO_BLOCK_HALF_Y
+        s.box(b, x0, -hy, PZ1, x1, hy, P.V05_PTO_BLOCK_Z1, color=PRINTED, group=g)
+        s.cyl_x(b, 0.0, PTO_Z, P.TECHNIC_HOLE, x0 - 0.1, x1 + 0.1, op="cut")
+        pegs(s, b, mine(x0, -hy, x1, hy))
+    ax0, ax1 = P.V05_PTO_AXLE_X
+    axle_x(s, "pto_axle_2L", 0.0, PTO_Z, ax0, ax1, "#555555", g)
+
+
+def emit_frame_printed(s: Script) -> None:
+    g = "fixings"
+    for end in (1, -1):
+        x0, x1 = nut_block_x(end)
+        inner = x0 if end > 0 else x1
+        for sy in (1, -1):
+            b = f"end_nut_block_{'front' if end > 0 else 'rear'}_{tag_of(sy)}"
+            yc = sy * P.V05_END_SCREW_Y
+            hy = P.V05_NUT_BLOCK_HALF_Y
+            z0, z1 = P.V05_NUT_BLOCK_Z
+            s.box(b, x0, yc - hy, z0, x1, yc + hy, z1, color=PRINTED, group=g)
+            s.cyl_x(b, yc, P.V05_END_SCREW_Z, P.HOLE_M3, x0 - 0.1, x1 + 0.1, op="cut")
+            a0, a1 = (inner - 0.1, inner + 2.6) if end > 0 else (inner - 2.6, inner + 0.1)
+            hexx(s, b, yc, P.V05_END_SCREW_Z, P.NUT_M3_AF + 0.15, a0, a1)
+    for sx in (1, -1):
+        for sy in (1, -1):
+            b = f"deck_corner_{'f' if sx > 0 else 'r'}{'l' if sy > 0 else 'r'}"
+            c = P.CORNER_BLOCK
+            xo, yo = EX0 * sx, WY * sy
+            z0, z1 = P.V05_CORNER_BLOCK_Z
+            s.box(b, xo, yo, z0, xo - sx * c, yo - sy * c, z1, color=PRINTED, group=g)
+            hx, hy2 = P.DECK_SCREWS[0]
+            s.cyl_z(b, sx * hx, sy * hy2, P.HOLE_M3, z0 - 0.1, z1 + 0.1, op="cut")
+    pg = block_pegs()
+    tx0, tx1 = P.V05_HATCH_TONGUE_X
+    for sy in (1, -1):
+        b = f"hatch_post_{tag_of(sy)}"
+        y0, y1 = sorted((sy * P.V05_HATCH_POST_Y0, sy * (P.V05_HATCH_TONGUE_Y1 - 0.2)))
+        s.box(b, tx0 + 0.2, y0, PZ1, tx1 - 0.2, y1, DZ0, color=PRINTED, group=g)
+        for x, y in hatch_screws():
+            if y * sy > 0:
+                s.cyl_z(b, x, y, P.INSERT_M3, DZ0 - 8.0, DZ0 + 0.1, op="cut")
+        pegs(s, b, [(x, y) for x, y in pg if tx0 <= x <= tx1 and y0 <= y <= y1])
+
+
+def emit_hatch_screws(s: Script) -> None:
+    for x, y in hatch_screws():
+        b = f"hatch_screw_{tag_of(1 if y > 0 else -1)}"
+        s.cyl_z(b, x, y, 2.9, DZ0 - 6.0, DZ1 - 0.02, color=STEEL, group="hatch")
+        s.cyl_z(b, x, y, 5.7, DZ1 + 0.02, DZ1 + 1.65, op="join")
+        s.cyl_z(b, x, y, 2.9, DZ1 - 0.03, DZ1 + 0.03, op="join")
+
+
+def emit_battery(s: Script) -> None:
+    hl = P.V05_CELL_L / 2
+    for i, cx in enumerate(cell_x()):
+        s.cyl_y(f"cell_{i}", cx, P.V05_CELL_Z, P.V05_CELL_D, -hl, hl, color=CELL, group="battery")
+        for sy in (1, -1):
+            b = f"cell_clip_{i}_{tag_of(sy)}"
+            y0, y1 = sorted((sy * (hl + 0.1), sy * P.V05_CELL_CLIP_Y1))
+            hx = P.V05_CELL_CLIP_HALF_X
+            s.box(b, cx - hx, y0, PZ1, cx + hx, y1, P.V05_CELL_CLIP_Z1, color=STEEL, group="pcb_parts")
+
+
+def emit_ui(s: Script) -> None:
+    xw = -EX0
+    g = "pcb_parts"
+    for i, y in enumerate((P.V05_UI_POWER_LED_Y,) + P.V05_UI_CH_LED_Y):
+        color = LED_G if i == 0 else LED_A
+        s.box(f"led_{i}", UI_FACE_X + 0.1, y - 1.6, PZ1, UI_FACE_X + 1.0, y + 1.6, PZ1 + 1.4, color=color, group=g)
+        s.cyl_x(f"light_pipe_{i}", y, P.V05_UI_LED_Z, P.UI_LIGHT_PIPE_D - 0.05, -EX1 - 0.2, UI_FACE_X - 0.2, color=CLEAR, group="controls")
+    y = P.V05_UI_BUTTON_Y
+    s.box("ch_button", UI_FACE_X + 0.1, y - 1.75, PZ1, UI_FACE_X + 3.5, y + 1.75, PZ1 + 2.9, color="#444444", group=g)
+    b = "ch_plunger"
+    s.cyl_x(b, y, P.V05_UI_ACT_Z, P.UI_PLUNGER_D, -EX1 - 1.0, xw + 0.6, color=PRINTED, group="controls")
+    s.cyl_x(b, y, P.V05_UI_ACT_Z, P.UI_PLUNGER_FLANGE_D, xw + 0.6 - 0.01, UI_FACE_X - 0.2, op="join")
+    y = P.V05_UI_SWITCH_Y
+    s.box("power_switch", UI_FACE_X + 0.1, y - 3.35, PZ1, UI_FACE_X + 3.0, y + 3.35, PZ1 + 2.0, color="#444444", group=g)
+    b = "switch_knob"
+    ky = y - P.UI_SWITCH_TRAVEL / 2
+    s.box(b, -EX1 - 1.2, ky - 1.2, P.V05_UI_ACT_Z - 1.2, UI_FACE_X - 0.2, ky + 1.2, P.V05_UI_ACT_Z + 1.2, color=PRINTED, group="controls")
+    s.box(b, xw + 0.4, ky - 3.0, P.V05_UI_ACT_Z - 2.5, UI_FACE_X - 0.2, ky + 3.0, P.V05_UI_ACT_Z + 2.5, op="join")
+    for i, (x0, y0, x1, y1, h) in enumerate(P.V05_IC_BOXES):
+        s.box(f"pcb_ic_{i}", x0, y0, PZ1, x1, y1, PZ1 + h, color=IC, group=g)
 
 
 def build(s: Script) -> None:
     emit_wood(s)
-    emit_printed(s)
-    emit_refs(s)
+    emit_drivetrain(s)
+    emit_frame_printed(s)
+    emit_battery(s)
+    emit_ui(s)
+    emit_hatch_screws(s)

@@ -5,6 +5,20 @@ This document is a written record of the v0.3 architecture Page
 with a new mechanical direction recorded at the top. Cost figures are
 estimates from that Page, not live quotes.
 
+## Change 2026-12-08: v0.5 single layer, PTO gear
+
+The skateboard is one layer: the PCB is the floor, captured by the
+plywood wall ring, and all three N20s sit on it. Each side has one
+drive N20 (150:1) with a brass 10T pinion driving a LEGO 16T on the rear
+cross axle, then the belt to the front wheel. The central aux N20 (10:1)
+turns a LEGO 24T PTO gear whose teeth stand about 6 mm above the deck.
+The add-ons have no motor, port, ID resistor or limit switches. Each
+carries a printed 16T on its M3 leadscrew that meshes with the PTO as
+the add-on drops on. The pack is 3×AAA under a screwed deck hatch, and
+the controls moved to the rear end wall. This supersedes the add-on
+interface, add-on motor and 4×AA rows below. End of travel and add-on
+identification are open firmware items. Details: [`v0.5.md`](v0.5.md).
+
 ## Change 2026-12-07: v0.4.1 layout, SolidCraft
 
 SolidCraft is now the CAD tool; the CadQuery pipeline is reference only.

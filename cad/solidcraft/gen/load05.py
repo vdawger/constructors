@@ -4,20 +4,21 @@ import os
 import subprocess
 from typing import Dict, List, Tuple
 
-import linkage as L
+import kin
 import params as P
 import scx
 
 GRAV = 9.81
 KGCM = 0.0980665
-PRINTED_KEYS = ("hub", "horn", "spacer", "carriage", "clip", "drive_block", "coupler", "tail_block")
+PRINTED_KEYS = ("hub", "horn", "spacer", "carriage", "clip", "gear_block", "gear16", "tail_block", "peg")
+LEGO_KEYS = ("axle",)
 STEEL_KEYS = ("screw", "rod", "pin_m3", "bearing", "nut")
 
 
 def density_g_mm3(name: str, group: str) -> float:
     if any(k in name for k in STEEL_KEYS):
         return 7.9e-3
-    if "axle" in name:
+    if any(k in name for k in LEGO_KEYS):
         return 1.05e-3
     if any(k in name for k in PRINTED_KEYS):
         return P.PLA_G_CM3 * P.PRINT_SOLIDITY / 1000
@@ -40,8 +41,8 @@ def to_world(pose: dict, p0: Tuple[float, float, float], pose0: dict) -> Tuple[f
 
 def motor():
     base = P.N20_STALL_KGCM_100 * KGCM / (P.DRIVE_RATIO * P.DRIVE_GB_EFF)
-    stall = base * P.AUX_RATIO * P.AUX_GB_EFF
-    rpm = P.N20_RPM_100 * P.DRIVE_RATIO / P.AUX_RATIO
+    stall = base * P.V05_AUX_RATIO * P.AUX_GB_EFF * P.V05_GEAR_CHAIN * P.V05_LEGO_GEAR_EFF ** 2
+    rpm = P.N20_RPM_100 * P.DRIVE_RATIO / P.V05_AUX_RATIO / P.V05_GEAR_CHAIN
     return stall, rpm, stall / (P.N20_STALL_A - P.N20_NOLOAD_A)
 
 
@@ -85,9 +86,12 @@ def curve(design: str, study: str, groups: Dict[str, List[str]], moving: List[st
     fmax = max(abs(r[2]) for r in rows)
     tmax = max(r[3] for r in rows)
     imax = max(r[4] for r in rows)
-    sag = stall * P.PACK_V_SAG / P.N20_V_NOM
-    return {"moving_mass_g": mass, "payload_g": payload_g, "stroke_mm": abs(xs[-1] - xs[0]), "fmax_n": fmax, "tmax_mnm": tmax * 1000,
-            "imax_a": imax, "frac_stall_48": tmax / sag, "margin_i": P.AUX_I_LIMIT / imax,
+    sag = stall * P.V05_PACK_V_SAG / P.N20_V_NOM
+    speed = rpm * P.V05_PACK_V_SAG / P.N20_V_NOM * P.ACT_LEAD / 60
+    stroke = abs(xs[-1] - xs[0])
+    return {"moving_mass_g": mass, "payload_g": payload_g, "stroke_mm": stroke, "screw_rpm_no_load_sag": rpm * P.V05_PACK_V_SAG / P.N20_V_NOM,
+            "stroke_time_s_no_load": stroke / speed, "fmax_n": fmax, "tmax_mnm": tmax * 1000,
+            "imax_a": imax, "frac_stall_sag": tmax / sag, "margin_i": P.AUX_I_LIMIT / imax,
             "rating": "comfortable" if imax <= 0.5 * P.AUX_I_LIMIT and tmax / sag <= 0.5 else ("marginal" if imax <= 0.8 * P.AUX_I_LIMIT else "over budget"),
             "rows": [[round(v, 4) for v in r] for r in rows]}
 
@@ -99,5 +103,5 @@ def loader_payload_point() -> Tuple[float, float, float]:
 
 
 def dump_payload_point() -> Tuple[float, float, float]:
-    p = L.bed_point(P.DUMP_BED_LEN / 2, P.DUMP_FLOOR_ABOVE_H + P.PLY_T + 10.0, 0.0)
+    p = kin.bed_point(P.DUMP_BED_LEN / 2, P.DUMP_FLOOR_ABOVE_H + P.PLY_T + 10.0, 0.0)
     return (p[0], 0.0, p[1])
