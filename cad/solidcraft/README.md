@@ -19,7 +19,7 @@ bash cad/solidcraft/ci.sh
 | Stage | What SolidCraft does | Output |
 | --- | --- | --- |
 | `designs` | `run` the generated command scripts | `scripts/*.json` (source, committed), `designs/*.sc` |
-| `checks` | `inspect.interference` in 6 static states, `motion.interference` over the loader, dump and battery-hatch studies, `inspect.clearance` for gear meshes and near pairs, `eval` for ground clearance, plus the LEGO deck-hole count. The run fails if anything overlaps | `reports/checks.json` |
+| `checks` | `inspect.interference` in 11 static states, `motion.interference` over the loader, dump, garbage truck, forklift and battery-hatch studies, `inspect.clearance` for gear meshes and near pairs, `eval` for ground clearance, the solved fork angle against the computed one, plus the LEGO deck-hole count. The run fails if anything overlaps | `reports/checks.json` |
 | `loads` | `eval` (volumes, centres of mass) and `motion.export` poses, then virtual work for the actuator force and current | `reports/loads.json` |
 | `laser` | builds every flat part kerf-compensated, then `file.export_view_dxf` (top, orthographic, arcs) per part and per nested sheet | `laser/parts/<kit>/*.dxf|svg`, `laser/sheets/*.dxf|svg`, `reports/laser.json` |
 | `stl` | `file.export` for each printed part (chord 0.02 mm) and each assembly pose (chord 0.15 mm) | `stl/printed/` (committed), `stl/assemblies/` (gitignored, about 12 MB each) |
@@ -36,7 +36,9 @@ bash cad/solidcraft/ci.sh
 | `gen/skate.py` | Skateboard: PCB floor, plywood walls, deck and hatch, LEGO-gear drive and PTO, printed blocks and clips, AAA cells, rear controls, reference parts |
 | `gen/kin.py` | v0.5 loader and dump poses and gear phasing, shared by the parts, joints and loads |
 | `gen/addons.py`, `gen/sc_actuator.py` | Front loader and dump bed parts, and the shared motorless leadscrew actuator driven from the PTO gear |
-| `gen/asm.py` | Components, joints (hatch, build-in sliders, loader and dump loops), motion studies |
+| `gen/combo.py` | Garbage truck: scoop on a cam slot, bed on slotted lift lugs, both from one screw with two carriages |
+| `gen/fork.py` | Forklift: fork carriage and level links on the loader frame |
+| `gen/asm.py` | Components, joints (hatch, build-in sliders, loader, forklift, dump and garbage truck), motion studies |
 | `gen/laser.py`, `gen/nest.py`, `gen/dxf2svg.py` | Laser scripts, MaxRects placement, DXF→SVG conversion (SolidCraft has no SVG export) |
 | `gen/load05.py` | Actuator load from SolidCraft masses and poses, through the aux motor and gear chain |
 | `gen/scx.py` | Thin wrapper around `solidcraft-cli run`, `exec` and `snapshot` |

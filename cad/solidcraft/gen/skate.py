@@ -39,11 +39,9 @@ OUT = 2.0
 UI_FACE_X = -EX0 + 3.0
 PEG_D = 1.5
 PEG_HOLE = 1.8
+X_REAR, X_FRONT = P.V05_X_REAR, P.V05_X_FRONT
+MOTOR_X = X_REAR + P.V05_DRIVE_CD
 Rect = Tuple[float, float, float, float]
-
-
-def motor_x(side: int) -> float:
-    return P.X_REAR + side * P.V05_DRIVE_CD
 
 
 def ys(side: int, a: float, b: float):
@@ -82,15 +80,15 @@ def nut_block_x(end: int) -> Tuple[float, float]:
 
 def block_pegs() -> List[Tuple[float, float]]:
     out = []
-    for pos, x in (("rear", P.X_REAR), ("front", P.X_FRONT)):
+    for pos, x in (("rear", X_REAR), ("front", X_FRONT)):
         hx = P.V05_AXLE_BLOCK_HALF_X[pos]
         for side in (1, -1):
-            yc = side * 0.5 * sum(P.V05_AXLE_BLOCK_Y)
+            yc = side * 0.5 * sum(P.V05_AXLE_BLOCK_Y[pos])
             out += [(x - hx + 1.5, yc), (x + hx - 1.5, yc)]
     for x0, x1 in P.V05_PTO_BLOCK_X:
         out += [(0.5 * (x0 + x1), 3.2), (0.5 * (x0 + x1), -3.2)]
     for side in (1, -1):
-        xm = motor_x(side)
+        xm = MOTOR_X
         yc = 0.5 * sum(P.V05_MOTOR_CLIP_Y[side])
         out += [(xm - 6.05 - P.V05_CLIP_LEG / 2, yc), (xm + 6.05 + P.V05_CLIP_LEG / 2, yc)]
     xc = 0.5 * sum(P.V05_AUX_CLIP_X)
@@ -106,7 +104,7 @@ def tall_parts() -> List[Tuple[Rect, float]]:
     out: List[Tuple[Rect, float]] = []
     clip_top = MZ + 5.0 + P.V05_CLIP_TOP
     for side in (1, -1):
-        xm = motor_x(side)
+        xm = MOTOR_X
         f = P.V05_DRIVE_MOTOR_FACE_Y
         y0, y1 = ys(side, f - P.N20_GB - P.N20_CAN, f)
         out.append(((xm - 6.0, y0, xm + 6.0, y1), MZ + 5.0))
@@ -115,10 +113,10 @@ def tall_parts() -> List[Tuple[Rect, float]]:
         y0, y1 = ys(side, *P.V05_DRIVE_PINION_Y)
         out.append(((xm - 6.0, y0, xm + 6.0, y1), MZ + 6.0))
         y0, y1 = ys(side, *P.V05_DRIVE_GEAR_Y)
-        out.append(((P.X_REAR - 9.0, y0, P.X_REAR + 9.0, y1), AX + 9.0))
-        for pos, x in (("rear", P.X_REAR), ("front", P.X_FRONT)):
+        out.append(((X_REAR - 9.0, y0, X_REAR + 9.0, y1), AX + 9.0))
+        for pos, x in (("rear", X_REAR), ("front", X_FRONT)):
             hx = P.V05_AXLE_BLOCK_HALF_X[pos]
-            y0, y1 = ys(side, *P.V05_AXLE_BLOCK_Y)
+            y0, y1 = ys(side, *P.V05_AXLE_BLOCK_Y[pos])
             out.append(((x - hx, y0, x + hx, y1), P.V05_AXLE_BLOCK_Z1))
     fx = P.V05_AUX_FACE_X
     out.append(((fx - P.N20_GB - P.N20_CAN, AUX_Y - 6.0, fx, AUX_Y + 6.0), MZ + 5.0))
@@ -232,7 +230,8 @@ def side_wall(side: int) -> Flat:
     z0, z1 = P.V05_SIDE_END_TAB_Z
     f.add_rects += [(EX0 - 1.0, z0, EX1, z1), (-EX1, z0, -EX0 + 1.0, z1)]
     f.cut_rects += [(x - (TAB + C) / 2, PZ0 - C / 2, x + (TAB + C) / 2, PZ1 + C / 2) for x in P.V05_PCB_SIDE_TABS_X]
-    f.holes += [(P.X_REAR, AX, P.TECHNIC_HOLE_PLY), (P.X_FRONT, AX, P.TECHNIC_HOLE_PLY), (P.TENS_PIVOT[0], P.TENS_PIVOT[1], P.HOLE_M3)]
+    f.holes += [(X_REAR, AX, P.TECHNIC_HOLE_PLY), (X_FRONT, AX, P.TECHNIC_HOLE_PLY), (P.TENS_PIVOT[0], P.TENS_PIVOT[1], P.HOLE_M3),
+                (MOTOR_X, MZ, P.V05_SHAFT_HOLE_D)]
     return f
 
 
@@ -327,7 +326,7 @@ def emit_drivetrain(s: Script) -> None:
     for side in (1, -1):
         tag = tag_of(side)
         g = "drive_" + tag
-        xm = motor_x(side)
+        xm = MOTOR_X
         f = P.V05_DRIVE_MOTOR_FACE_Y
         b = f"n20_{tag}"
         y0, y1 = ys(side, f - P.N20_GB - P.N20_CAN, f)
@@ -346,17 +345,17 @@ def emit_drivetrain(s: Script) -> None:
         pegs(s, b, mine(xm - 9.0, cy0, xm + 9.0, cy1))
 
         g = "axles_" + tag
-        for pos, x in (("rear", P.X_REAR), ("front", P.X_FRONT)):
+        for pos, x in (("rear", X_REAR), ("front", X_FRONT)):
             b = f"axle_block_{pos}_{tag}"
             hx = P.V05_AXLE_BLOCK_HALF_X[pos]
-            y0, y1 = ys(side, *P.V05_AXLE_BLOCK_Y)
+            y0, y1 = ys(side, *P.V05_AXLE_BLOCK_Y[pos])
             s.box(b, x - hx, y0, PZ1, x + hx, y1, P.V05_AXLE_BLOCK_Z1, color=PRINTED, group=g)
             s.cyl_y(b, x, AX, P.TECHNIC_HOLE, y0 - 0.1, y1 + 0.1, op="cut")
             pegs(s, b, mine(x - hx, y0, x + hx, y1))
         b = f"gear16_{tag}"
         gy0, gy1 = ys(side, *P.V05_DRIVE_GEAR_Y)
-        gear_xz(s, b, 16, P.X_REAR, AX, gy0, gy1, math.pi / 16, LEGO, g)
-        cross_y(s, b, P.X_REAR, AX, gy0 - 0.1, gy1 + 0.1)
+        gear_xz(s, b, 16, X_REAR, AX, gy0, gy1, math.pi / 16, LEGO, g)
+        cross_y(s, b, X_REAR, AX, gy0 - 0.1, gy1 + 0.1)
 
         g = "belt_" + tag
         b = f"tensioner_arm_{tag}"
@@ -369,7 +368,7 @@ def emit_drivetrain(s: Script) -> None:
         s.cyl_y(b, bx, bz, 5.0, side * (ty1 - 0.01), side * P.BRG_Y[0], op="join")
         s.cyl_y(b, px, pz, P.HOLE_M3, side * (ty0 - 0.1), side * (ty1 + 0.1), op="cut")
         s.cyl_y(b, bx, bz, P.HOLE_M3, side * (ty0 - 0.1), side * (P.BRG_Y[0] + 0.1), op="cut")
-        for x, pos in ((P.X_REAR, "rear"), (P.X_FRONT, "front")):
+        for x, pos in ((X_REAR, "rear"), (X_FRONT, "front")):
             b = f"pulley_{pos}_{tag}"
             s.cyl_y(b, x, AX, 8.0, side * P.PUL_HUB[0], side * P.PUL_HUB[1], color=ACCENT, group=g)
             s.cyl_y(b, x, AX, P.PUL_FL_D, side * P.PUL_FL0[0], side * P.PUL_FL0[1], op="join")
@@ -389,8 +388,8 @@ def emit_drivetrain(s: Script) -> None:
             s.prism(b, {"origin": [0, fy, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, [loops[0]], t=ay1 - ay0, color="#555555", group=g)
             s.join_prism(b, {"origin": [0, fy, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, [loops[1]], t=ay1 - ay0)
         b = f"belt_{tag}"
-        outer = g2.hull_shape([(P.X_REAR, AX, P.BELT_OUT_R), (P.X_FRONT, AX, P.BELT_OUT_R)])
-        inner = g2.hull_shape([(P.X_REAR, AX, P.BELT_IN_R), (P.X_FRONT, AX, P.BELT_IN_R)])
+        outer = g2.hull_shape([(X_REAR, AX, P.BELT_OUT_R), (X_FRONT, AX, P.BELT_OUT_R)])
+        inner = g2.hull_shape([(X_REAR, AX, P.BELT_IN_R), (X_FRONT, AX, P.BELT_IN_R)])
         by0, by1 = P.BELT_Y
         fy = side * by1 if side > 0 else side * by0
         s.prism(b, {"origin": [0, fy, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, [outer, inner], t=by1 - by0, color=RUBBER, group=g)
@@ -399,7 +398,7 @@ def emit_drivetrain(s: Script) -> None:
         s.cyl_y(b, P.TENS_BRG[0], P.TENS_BRG[1], 3.0, side * (P.BRG_Y[0] - 0.1), side * (P.BRG_Y[1] + 0.1), op="cut")
 
         g = "wheels_" + tag
-        for x, pos in ((P.X_REAR, "rear"), (P.X_FRONT, "front")):
+        for x, pos in ((X_REAR, "rear"), (X_FRONT, "front")):
             b = f"wheel_hub_{pos}_{tag}"
             hy0, hy1 = P.WHEEL_HUB_Y
             s.cyl_y(b, x, AX, P.WHEEL_HUB_D, side * hy0, side * hy1, color=PRINTED, group=g)

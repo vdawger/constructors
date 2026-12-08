@@ -364,7 +364,7 @@ def pair_frames_xz(y_left0: float, y_left1: float):
     return [(1, frame_xz(y_left0, T)), (-1, frame_xz(-y_left1, T))]
 
 
-def emit_loader(s: Script) -> Dict[str, List[str]]:
+def emit_loader_base(s: Script) -> None:
     W, WD = WOOD, WOOD_DARK
     g = "loader_frame"
     emit_flat(s, ld_saddle(), frame_xy(SZ0), "loader_saddle", T, WD, g)
@@ -402,14 +402,20 @@ def emit_loader(s: Script) -> Dict[str, List[str]]:
     fr = {"origin": [0, P.LEGO_AXLE_9L / 2, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}
     s.prism("loader_cross_axle_9L", fr, [loops[0]], t=P.LEGO_AXLE_9L, color="#555555", group=g)
     s.join_prism("loader_cross_axle_9L", fr, [loops[1]], t=P.LEGO_AXLE_9L)
-    g = "loader_level_links"
-    lv = ld_level()
-    for side, fr in pair_frames_xz(*P.LOADER_LEVEL_Y):
-        emit_flat(s, lv, fr, f"loader_level_link_{'left' if side > 0 else 'right'}", T, W, g)
     g = "loader_act_links"
     lk = ld_link()
     for side, fr in pair_frames_xz(*P.V05_LINK_Y):
         emit_flat(s, lk, fr, f"loader_act_link_{'left' if side > 0 else 'right'}", T, W, g)
+    LD_DRIVE.emit_carriage(s, LD_DOWN.carriage_x, "loader_carriage")
+
+
+def emit_loader(s: Script) -> Dict[str, List[str]]:
+    W, WD = WOOD, WOOD_DARK
+    emit_loader_base(s)
+    g = "loader_level_links"
+    lv = ld_level()
+    for side, fr in pair_frames_xz(*P.LOADER_LEVEL_Y):
+        emit_flat(s, lv, fr, f"loader_level_link_{'left' if side > 0 else 'right'}", T, W, g)
     g = "loader_bucket"
     bs = ld_bucket_side()
     for side, fr in pair_frames_xz(*P.LOADER_BUCKET_Y):
@@ -417,7 +423,6 @@ def emit_loader(s: Script) -> Dict[str, List[str]]:
     emit_flat(s, ld_bucket_floor(), frame_xy(P.LOADER_BUCKET_Z0), "loader_bucket_floor", T, WD, g)
     u, _, _, b1, _ = bucket_frame()
     emit_flat(s, ld_bucket_back(), frame_custom((b1[0], 0, b1[1]), (u[0], 0, u[1]), (0, -1, 0)), "loader_bucket_back", T, WD, g)
-    LD_DRIVE.emit_carriage(s, LD_DOWN.carriage_x, "loader_carriage")
     return s.groups
 
 

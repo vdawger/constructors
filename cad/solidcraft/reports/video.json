@@ -44,6 +44,36 @@
    "duration": "10.050000"
   }
  },
+ "constructors_v05_4_garbage_truck.mp4": {
+  "programs": [],
+  "stream_groups": [],
+  "streams": [
+   {
+    "width": 1280,
+    "height": 800,
+    "r_frame_rate": "20/1",
+    "nb_frames": "281"
+   }
+  ],
+  "format": {
+   "duration": "14.050000"
+  }
+ },
+ "constructors_v05_5_forklift.mp4": {
+  "programs": [],
+  "stream_groups": [],
+  "streams": [
+   {
+    "width": 1280,
+    "height": 800,
+    "r_frame_rate": "20/1",
+    "nb_frames": "201"
+   }
+  ],
+  "format": {
+   "duration": "10.050000"
+  }
+ },
  "constructors_v05_assembly.mp4": {
   "programs": [],
   "stream_groups": [],
@@ -52,11 +82,11 @@
     "width": 1280,
     "height": 800,
     "r_frame_rate": "20/1",
-    "nb_frames": "907"
+    "nb_frames": "1389"
    }
   ],
   "format": {
-   "duration": "45.350000"
+   "duration": "69.450000"
   }
  }
 }

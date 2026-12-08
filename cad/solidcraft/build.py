@@ -14,6 +14,8 @@ sys.path.insert(0, os.path.join(HERE, "gen"))
 sys.path.insert(0, CAD)
 
 import asm  # noqa: E402
+import combo  # noqa: E402
+import fork  # noqa: E402
 import dxf2svg  # noqa: E402
 import laser  # noqa: E402
 import linkage as L  # noqa: E402
@@ -34,7 +36,13 @@ FFMPEG = "/opt/homebrew/bin/ffmpeg"
 
 SKATE_COMPS = list(asm.skate_groups(make.skateboard_script(False)).keys())
 MOVING = {"loader": ["loader_rotor", "loader_bucket", "loader_level_links", "loader_act_links", "loader_carriage"],
-          "dump": ["dump_bed", "dump_tailgate", "dump_act_links", "dump_carriage"]}
+          "dump": ["dump_bed", "dump_tailgate", "dump_act_links", "dump_carriage"],
+          "combo": ["combo_scoop", "combo_bed", "combo_tailgate", "combo_bed_links", "combo_front_carriage", "combo_rear_carriage"],
+          "forklift": ["loader_rotor", "fork_carriage", "fork_level_links", "loader_act_links", "loader_carriage"]}
+FRAME = {"loader": "loader_frame", "dump": "dump_frame", "combo": "combo_frame", "forklift": "loader_frame"}
+CB_SCOOP_UP = {"Front carriage": combo.STROKE_A, "Rear carriage": combo.STROKE_A, "Scoop pivot": math.degrees(combo.TH)}
+CB_TIPPED = {"Front carriage": combo.STROKE, "Rear carriage": combo.STROKE, "Scoop pivot": math.degrees(combo.TH),
+             "Bed hinge": math.degrees(combo.pose(combo.STROKE).bed), "Bed link pivot": math.degrees(combo.pose(combo.STROKE).link)}
 LD_TRAVEL = math.degrees(L.ALPHA_UP - L.ALPHA_DOWN)
 DB_TRAVEL = P.DUMP_BETA_UP_DEG
 CONTROLS = ["light_pipe_0", "light_pipe_3", "ch_plunger", "switch_knob"]
@@ -64,13 +72,16 @@ def log(t0, msg):
 def build_designs(t0):
     for d in (SCRIPTS, DESIGNS, BUILD):
         os.makedirs(d, exist_ok=True)
-    jobs = [("skateboard", make.skateboard_script(True)), ("vehicle_loader", make.vehicle_script("loader")),
-            ("vehicle_dump", make.vehicle_script("dump"))]
+    jobs = [("skateboard", make.skateboard_script(True))] + [(f"vehicle_{w}", make.vehicle_script(w)) for w in ("loader", "dump", "combo", "forklift")]
     for name, s in jobs:
         if name == "skateboard":
             asm.build_study(s)
-        elif name == "vehicle_loader":
-            s.cmd("motion.study", name="Travel", steps=20, keys=[{"joint": "Loader arm", "points": [[0, 0], [20, round(LD_TRAVEL, 4)]]}])
+        elif name in ("vehicle_loader", "vehicle_forklift"):
+            arm = "Loader arm" if name == "vehicle_loader" else "Forklift arm"
+            s.cmd("motion.study", name="Travel", steps=20, keys=[{"joint": arm, "points": [[0, 0], [20, round(LD_TRAVEL, 4)]]}])
+        elif name == "vehicle_combo":
+            steps, keys = combo.keys(30)
+            s.cmd("motion.study", name="Travel", steps=steps, keys=keys)
         else:
             s.cmd("motion.study", name="Travel", steps=20, keys=[{"joint": "Bed hinge", "points": [[0, 0], [20, DB_TRAVEL]]}])
         s.cmd("motion.study", name="Hatch", steps=8, keys=[{"joint": "Battery hatch", "points": [[0, 0], [8, P.V05_HATCH_LIFT]]}])
@@ -85,6 +96,19 @@ def drive(design, joint, value, out):
     if not r.get("moved", True) and value != 0:
         raise RuntimeError(f"{joint} did not move: {r.get('reason')}")
     return r
+
+
+def pose_check(design, occurrence, want_deg):
+    w = scx.exec_cmd(design, "occurrence.properties", {"occurrence": f"{occurrence}:1"})["placement"]["world"]
+    got = w["angle_deg"] if w["axis"][1] <= 0 else -w["angle_deg"]
+    return {"want_deg": round(want_deg, 3), "got_deg": round(got, 3), "error_deg": round(got - want_deg, 3)}
+
+
+def drive_many(design, values, out):
+    src = design
+    for joint, value in values.items():
+        drive(src, joint, value, out)
+        src = out
 
 
 def measure(design):
@@ -103,7 +127,7 @@ def interf(design, extra=None):
 
 def checks(t0):
     os.makedirs(REPORTS, exist_ok=True)
-    res = {"static": {}, "motion": {}, "ground": {}, "near": {}}
+    res = {"static": {}, "motion": {}, "ground": {}, "near": {}, "pose": {}}
     sk = os.path.join(DESIGNS, "skateboard.sc")
     hatch_open = os.path.join(BUILD, "skateboard_hatch_open.sc")
     drive(sk, "Battery hatch", P.V05_HATCH_LIFT, hatch_open)
@@ -113,8 +137,20 @@ def checks(t0):
     db = os.path.join(DESIGNS, "vehicle_dump.sc")
     db_up = os.path.join(BUILD, "vehicle_dump_up.sc")
     drive(db, "Bed hinge", DB_TRAVEL, db_up)
+    cb = os.path.join(DESIGNS, "vehicle_combo.sc")
+    cb_scoop = os.path.join(BUILD, "vehicle_combo_scoop_up.sc")
+    drive_many(cb, CB_SCOOP_UP, cb_scoop)
+    cb_up = os.path.join(BUILD, "vehicle_combo_up.sc")
+    drive_many(cb, CB_TIPPED, cb_up)
+    fk = os.path.join(DESIGNS, "vehicle_forklift.sc")
+    fk_up = os.path.join(BUILD, "vehicle_forklift_up.sc")
+    drive(fk, "Forklift arm", LD_TRAVEL, fk_up)
+    res["pose"] = {"forklift raised, fork tilt": pose_check(fk_up, "fork_carriage", math.degrees(fork.tilts(math.radians(LD_TRAVEL))[-1][1]))}
+    log(t0, f"pose forklift raised: {res['pose']['forklift raised, fork tilt']}")
+    tip = CB_TIPPED["Bed hinge"]
     states = [("skateboard, hatch shut", sk), (f"skateboard, hatch lifted {P.V05_HATCH_LIFT:g} mm", hatch_open), ("loader lowered", ld),
-              ("loader raised", ld_up), ("dump stowed", db), ("dump tipped 50 deg", db_up)]
+              ("loader raised", ld_up), ("dump stowed", db), ("dump tipped 50 deg", db_up), ("combo stowed", cb),
+              ("combo scoop up", cb_scoop), (f"combo bed tipped {tip:.0f} deg", cb_up), ("forklift lowered", fk), ("forklift raised", fk_up)]
     for label, d in states:
         r = interf(d)
         res["static"][label] = {"count": r["count"], "checked": r["checked"], "pairs_intersected": r["pairs_intersected"],
@@ -124,9 +160,9 @@ def checks(t0):
         lows = sorted((b["bbox"]["min"][2], b["name"]) for b in m["bodies"] if not b["name"].startswith("wheel_"))
         res["ground"][label] = {"min_z": lows[0][0], "body": lows[0][1], "next": [[round(z, 3), n] for z, n in lows[1:4]]}
         log(t0, f"static {label}: {r['count']} overlaps, lowest {lows[0]}")
-    for which, design, joint, travel in (("loader", ld, "Loader arm", LD_TRAVEL), ("dump", db, "Bed hinge", DB_TRAVEL)):
+    for which, design in (("loader", ld), ("dump", db), ("combo", cb), ("forklift", fk)):
         mov = [f"{m}:1" for m in MOVING[which]]
-        against = [f"{c}:1" for c in SKATE_COMPS + [f"{which}_frame"]]
+        against = [f"{c}:1" for c in SKATE_COMPS + [FRAME[which]]]
         out = {}
         for label, params in (("moving vs vehicle and frame", {"study": "Travel", "occurrences": mov, "against": against, "budget_s": 1500}),
                               ("moving vs moving", {"study": "Travel", "occurrences": mov, "budget_s": 1500})):
@@ -146,6 +182,16 @@ def checks(t0):
         "aux mesh: brass 10T pinion vs LEGO 24T PTO": (sk, ["aux_pinion10"], [pto]),
         "PTO mesh: 24T PTO vs loader 16T": (ld, [pto], ["loader_act_gear16"]),
         "PTO mesh: 24T PTO vs dump 16T": (db, [pto], ["dump_act_gear16"]),
+        "PTO mesh: 24T PTO vs combo 16T": (cb, [pto], ["combo_act_gear16"]),
+        "PTO mesh: 24T PTO vs forklift 16T": (fk, [pto], ["loader_act_gear16"]),
+        "combo carriages vs gear block": (cb, ["combo_front_carriage", "combo_act_carriage"], ["combo_act_gear_block", "combo_act_gear16"]),
+        "combo cam pin vs cam ear (scoop up)": (cb_scoop, ["combo_drive_pin_left", "combo_drive_pin_right"], ["combo_cam_ear_left", "combo_cam_ear_right"]),
+        "combo bed rim vs dumped scoop (bed tipped)": (cb_up, ["combo_front_wall", "combo_side_left", "combo_side_right"],
+                                                      ["combo_scoop_back", "combo_scoop_side_left", "combo_scoop_side_right"]),
+        "combo bed rim vs dumped scoop (bed down)": (cb_scoop, ["combo_front_wall", "combo_side_left", "combo_side_right"],
+                                                    ["combo_scoop_back", "combo_scoop_side_left", "combo_scoop_side_right"]),
+        "rear controls vs combo (stowed)": (cb, CONTROLS, ["combo_rear_plate", "combo_hinge_ear_left", "combo_saddle"]),
+        "forklift backplate vs loader arms": (fk, ["fork_back"], ["loader_arm_left", "loader_arm_right"]),
         "PTO gear vs deck and saddles (loader)": (ld, [pto], ["deck", "loader_saddle", "loader_act_gear_block"]),
         "PTO gear vs deck and strip (dump)": (db, [pto], ["deck", "dump_strip", "dump_act_gear_block"]),
         "dump bed floor vs add-on gear (stowed)": (db, ["dump_floor", "dump_act_link_left"], ["dump_act_gear16", "dump_act_gear_block"]),
@@ -153,6 +199,9 @@ def checks(t0):
         "rear controls vs dump (stowed)": (db, CONTROLS, ["dump_rear_plate", "dump_hinge_ear_left", "dump_strip"]),
         "rear controls vs dump (tipped)": (db_up, CONTROLS, ["dump_rear_plate", "dump_side_left", "dump_floor", "dump_tailgate"]),
         "rear controls vs loader (lowered)": (ld, CONTROLS, ["loader_saddle", "loader_act_gear_block"]),
+        "drive motors side by side, aux motor": (sk, ["n20_left", "n20_right"], ["n20_right", "n20_aux", "aux_motor_clip"]),
+        "rear drive gears vs rear wall and corners": (sk, ["gear16_left", "gear16_right"], ["end_wall_rear", "deck_corner_rl", "deck_corner_rr"]),
+        "drive shaft tips vs side walls": (sk, ["n20_left", "n20_right"], ["side_wall_left", "side_wall_right"]),
         "battery hatch (shut) vs cells": (sk, ["battery_hatch"], ["cell_0", "cell_1", "cell_2", "cell_clip_1_left"]),
     }
     for label, (d, bodies, against) in near_specs.items():
@@ -165,6 +214,9 @@ def checks(t0):
         res["near"][label] = {"overlaps": len(r.get("overlaps", [])), "nearest": best[:6]}
     holes = skate.lego_holes()
     res["deck"] = {"lego_holes": len(holes), "pin_limit_z": P.V05_DECK_Z0 - P.V05_PIN_PROTRUDE - P.V05_PIN_MARGIN}
+    r_w = P.WHEEL_D / 2
+    res["wheels"] = {"wheelbase": P.V05_X_FRONT - P.V05_X_REAR, "belt_len": P.V05_BELT_LEN, "belt_teeth": P.V05_BELT_LEN / P.GT2_PITCH,
+                     "rear_overhang": -(P.V05_X_REAR - r_w) - P.END_X1, "front_overhang": P.V05_X_FRONT + r_w - P.END_X1}
     with open(os.path.join(REPORTS, "checks.json"), "w") as fh:
         json.dump(res, fh, indent=1, default=float)
     bad = [k for k, v in res["static"].items() if v["count"] or v["unchecked"]]
@@ -172,6 +224,7 @@ def checks(t0):
         subs = [v] if "clear" in v else list(v.values())
         bad += [k for sv in subs if not sv["clear"] or sv["truncated"]]
     bad += [k for k, v in res["near"].items() if v["overlaps"]]
+    bad += [k for k, v in res["pose"].items() if abs(v["error_deg"]) > 0.5]
     if bad or res["ground"]["skateboard, hatch shut"]["min_z"] < 4.0:
         raise SystemExit(f"checks failed: {bad}")
     return res
@@ -218,6 +271,7 @@ PRINTED_UNIQUE = ["motor_clip_left", "aux_motor_clip", "axle_block_rear_left", "
 LOADER_PRINTED = ["loader_hub_left", "loader_horn_left", "loader_o2_spacer_left", "loader_act_gear_block", "loader_act_gear16",
                   "loader_act_tail_block", "loader_act_carriage", "loader_peg_0"]
 DUMP_PRINTED = ["dump_tailgate_clip_left", "dump_act_gear_block", "dump_act_tail_block"]
+COMBO_PRINTED = ["combo_front_carriage", "combo_act_tail_block_front", "combo_tailgate_clip_left"]
 
 
 def stls(t0):
@@ -226,7 +280,7 @@ def stls(t0):
     os.makedirs(os.path.join(STL, "printed"))
     os.makedirs(os.path.join(STL, "assemblies"))
     jobs = [(os.path.join(DESIGNS, "skateboard.sc"), PRINTED_UNIQUE), (os.path.join(DESIGNS, "vehicle_loader.sc"), LOADER_PRINTED),
-            (os.path.join(DESIGNS, "vehicle_dump.sc"), DUMP_PRINTED)]
+            (os.path.join(DESIGNS, "vehicle_dump.sc"), DUMP_PRINTED), (os.path.join(DESIGNS, "vehicle_combo.sc"), COMBO_PRINTED)]
     written = []
     for design, bodies in jobs:
         cmds = []
@@ -240,7 +294,9 @@ def stls(t0):
         scx.run_script(p, design_in=design, results=False)
     for name, design in (("skateboard", os.path.join(DESIGNS, "skateboard.sc")), ("vehicle_loader_lowered", os.path.join(DESIGNS, "vehicle_loader.sc")),
                          ("vehicle_loader_raised", os.path.join(BUILD, "vehicle_loader_up.sc")), ("vehicle_dump_stowed", os.path.join(DESIGNS, "vehicle_dump.sc")),
-                         ("vehicle_dump_tipped", os.path.join(BUILD, "vehicle_dump_up.sc"))):
+                         ("vehicle_dump_tipped", os.path.join(BUILD, "vehicle_dump_up.sc")), ("vehicle_combo_stowed", os.path.join(DESIGNS, "vehicle_combo.sc")),
+                         ("vehicle_combo_scoop_up", os.path.join(BUILD, "vehicle_combo_scoop_up.sc")), ("vehicle_combo_tipped", os.path.join(BUILD, "vehicle_combo_up.sc")),
+                         ("vehicle_forklift_lowered", os.path.join(DESIGNS, "vehicle_forklift.sc")), ("vehicle_forklift_raised", os.path.join(BUILD, "vehicle_forklift_up.sc"))):
         path = os.path.join(STL, "assemblies", f"{name}.stl")
         p = os.path.join(BUILD, "stl_job.json")
         with open(p, "w") as fh:
@@ -264,13 +320,17 @@ def renders(t0):
     sk = os.path.join(DESIGNS, "skateboard.sc")
     ld = os.path.join(DESIGNS, "vehicle_loader.sc")
     db = os.path.join(DESIGNS, "vehicle_dump.sc")
+    cb = os.path.join(DESIGNS, "vehicle_combo.sc")
+    cb_scoop = os.path.join(BUILD, "vehicle_combo_scoop_up.sc")
+    cb_up = os.path.join(BUILD, "vehicle_combo_up.sc")
+    fk = os.path.join(DESIGNS, "vehicle_forklift.sc")
     ghost_walls = ["--body", "side_wall_right:opacity=0.15", "--body", "end_wall_rear:opacity=0.15"]
     shots = [
         ("skateboard_iso.png", sk, cam([0, 0, 18], 35, 28, 380), []),
         ("skateboard_iso_front.png", sk, cam([0, 0, 18], 145, 24, 380), []),
         ("pcb_layout_iso.png", sk, cam([0, 0, 15], 35, 45, 300), GHOST_LID + ghost_walls),
         ("pcb_layout_top.png", sk, cam([0, 0, 10], 0, 89.9, 300, 0.0), GHOST_LID),
-        ("rear_controls_closeup.png", sk, cam([-58, 14, 12], 90, 10, 110), []),
+        ("rear_controls_closeup.png", sk, cam([-58, 4, 12], 90, 10, 110), []),
         ("battery_hatch_open.png", os.path.join(BUILD, "skateboard_hatch_open.sc"), cam([20, 0, 25], 35, 40, 300), []),
         ("pto_mesh_loader.png", ld, cam([0, 0, 33], 60, 18, 150), ["--body", "loader_saddle:opacity=0.15", "--body", "deck:opacity=0.15"]),
         ("loader_lowered.png", ld, cam([30, 0, 40], 140, 22, 520), []),
@@ -281,8 +341,20 @@ def renders(t0):
         ("loader_side_raised.png", os.path.join(BUILD, "vehicle_loader_up.sc"), cam([30, 0, 45], 180, 0, 600, 0.0), []),
         ("dump_side_stowed.png", db, cam([-15, 0, 60], 180, 0, 600, 0.0), []),
         ("dump_side_tipped.png", os.path.join(BUILD, "vehicle_dump_up.sc"), cam([-15, 0, 60], 180, 0, 600, 0.0), []),
+        ("combo_stowed.png", cb, cam([10, 0, 40], 140, 22, 560), []),
+        ("combo_scoop_up.png", cb_scoop, cam([10, 0, 55], 140, 22, 600), []),
+        ("combo_tipped.png", cb_up, cam([0, 0, 60], 140, 22, 640), []),
+        ("combo_side_stowed.png", cb, cam([10, 0, 55], 180, 0, 600, 0.0), []),
+        ("combo_side_scoop_up.png", cb_scoop, cam([10, 0, 55], 180, 0, 600, 0.0), []),
+        ("combo_side_tipped.png", cb_up, cam([10, 0, 55], 180, 0, 600, 0.0), []),
+        ("combo_cam_closeup.png", cb_scoop, cam([38, 0, 45], 150, 15, 200), ["--body", "combo_bed_link_left:opacity=0.3", "--body", "combo_side_left:opacity=0.3",
+                                                                            "--body", "combo_floor:opacity=0.3", "--body", "combo_rail_left:opacity=0.15"]),
+        ("forklift_lowered.png", fk, cam([30, 0, 40], 140, 22, 520), []),
+        ("forklift_raised.png", os.path.join(BUILD, "vehicle_forklift_up.sc"), cam([30, 0, 55], 140, 22, 560), []),
+        ("forklift_side_lowered.png", fk, cam([30, 0, 45], 180, 0, 600, 0.0), []),
+        ("forklift_side_raised.png", os.path.join(BUILD, "vehicle_forklift_up.sc"), cam([30, 0, 45], 180, 0, 600, 0.0), []),
     ]
-    for kit in ("skateboard", "loader", "dump"):
+    for kit in ("skateboard", "loader", "dump", "combo", "forklift"):
         for f in sorted(os.listdir(BUILD)):
             if f.startswith(f"{kit}_sheet") and f.endswith(".sc"):
                 shots.append((f.replace(".sc", ".png"), os.path.join(BUILD, f), cam([150, 150, 0], 0, 89.9, 420, 0.0), []))
@@ -310,6 +382,8 @@ def video(t0, width=1280, height=800, fps=20):
     sk = os.path.join(DESIGNS, "skateboard.sc")
     ld = os.path.join(DESIGNS, "vehicle_loader.sc")
     db = os.path.join(DESIGNS, "vehicle_dump.sc")
+    cb = os.path.join(DESIGNS, "vehicle_combo.sc")
+    fk = os.path.join(DESIGNS, "vehicle_forklift.sc")
     n = len(asm.BUILD_ORDER)
     total = (n + 2) * asm.STEPS_PER_PART
     ld_study = {"name": "Attach and lift", "steps": 120, "keys": [
@@ -318,6 +392,12 @@ def video(t0, width=1280, height=800, fps=20):
     db_study = {"name": "Attach and tip", "steps": 120, "keys": [
         {"joint": "Dump attach", "points": [[0, 90], [30, 0], [120, 0]]},
         {"joint": "Bed hinge", "points": [[0, 0], [40, 0], [75, DB_TRAVEL], [85, DB_TRAVEL], [120, 0]]}]}
+    cb_steps, cb_keys = combo.keys(50, hold=10, attach=30, back=True)
+    cb_study = {"name": "Attach and work", "steps": cb_steps, "keys": cb_keys}
+    cb_tip = math.degrees(combo.pose(combo.STROKE).bed)
+    fk_study = {"name": "Attach and lift", "steps": 120, "keys": [
+        {"joint": "Forklift attach", "points": [[0, 90], [30, 0], [120, 0]]},
+        {"joint": "Forklift arm", "points": [[0, 0], [40, 0], [75, round(LD_TRAVEL, 4)], [85, round(LD_TRAVEL, 4)], [120, 0]]}]}
     plan = [
         ("1_skateboard_assembly", sk, None, "Build skateboard", total * 3 + 1, cam([0, 0, 20], 35, 30, 460),
          "1 - Skateboard: one PCB with the motors on it, LEGO gears and axles"),
@@ -325,6 +405,10 @@ def video(t0, width=1280, height=800, fps=20):
          "2 - Front loader: no motor, its gear drops onto the PTO gear; lifts and auto-dumps"),
         ("3_dump_bed", db, db_study, "Attach and tip", 201, cam([-15, 0, 50], 215, 20, 620),
          "3 - Dump bed: no motor, driven by the same PTO gear; tips 50 degrees"),
+        ("4_garbage_truck", cb, cb_study, "Attach and work", 2 * cb_steps + 1, cam([5, 0, 55], 140, 18, 660),
+         f"4 - Garbage truck: one screw lifts the scoop, then tips the bed {cb_tip:.0f} degrees"),
+        ("5_forklift", fk, fk_study, "Attach and lift", 201, cam([30, 0, 45], 140, 20, 600),
+         "5 - Forklift: one screw lifts the forks about 79 mm; they stay within 10 degrees of level"),
     ]
     for name, design, study, study_name, samples, camera, title in plan:
         d = design

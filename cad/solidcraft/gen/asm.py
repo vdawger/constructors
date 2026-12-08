@@ -2,6 +2,7 @@ import math
 from typing import Dict, List, Tuple
 
 import addons as A
+import combo as K
 import kin
 import linkage as L
 import params as P
@@ -23,6 +24,7 @@ BUILD_ORDER: List[Tuple[str, Tuple[float, float, float], float]] = [
 STEPS_PER_PART = 8
 GROUND = "pcb"
 HATCH = "hatch"
+ADDON_PREFIXES = ("loader_", "dump_", "combo_", "fork_")
 
 
 def make_components(s: Script, groups: Dict[str, List[str]]) -> None:
@@ -35,12 +37,12 @@ def skate_groups(s: Script) -> Dict[str, List[str]]:
     out: Dict[str, List[str]] = {}
     grouped = set()
     for g, bodies in s.groups.items():
-        if g.startswith(("loader_", "dump_")):
+        if g.startswith(ADDON_PREFIXES):
             continue
         out[g] = list(bodies)
         grouped.update(bodies)
     for b in s.bodies:
-        if b not in grouped and not b.startswith(("loader_", "dump_")):
+        if b not in grouped and not b.startswith(ADDON_PREFIXES):
             out[b] = [b]
     return {k: out[k] for k in sorted(out, key=lambda k: k != GROUND)}
 
@@ -79,27 +81,42 @@ def build_study(s: Script, name: str = "Build skateboard") -> int:
     return total
 
 
-def loader_components(s: Script) -> None:
-    groups = {k: v for k, v in s.groups.items() if k.startswith("loader_")}
+def addon_components(s: Script, prefixes: Tuple[str, ...]) -> None:
+    groups = {k: v for k, v in s.groups.items() if k.startswith(prefixes)}
     make_components(s, groups)
 
 
-def loader_joints(s: Script, attach: str = GROUND) -> None:
-    def pin(name, a, b, pt, limits=None):
-        p = dict(type="revolute", name=name, flip=True,
-                 a={"occurrence": f"{a}:1", "point": [r6(pt[0]), 0, r6(pt[1])], "z": list(NY)},
-                 b={"occurrence": f"{b}:1", "point": [r6(pt[0]), 0, r6(pt[1])], "z": list(NY)}, quiet=True)
-        if limits:
-            p["limits"] = limits
-        s.cmd("joint.create", **p)
-    s.cmd("joint.create", type="slider", name="Loader attach", flip=True, limits=[[0, 200]],
+def _pin(s: Script, name: str, a: str, b: str, pt, limits=None) -> None:
+    p = dict(type="revolute", name=name, flip=True,
+             a={"occurrence": f"{a}:1", "point": [r6(pt[0]), 0, r6(pt[1])], "z": list(NY)},
+             b={"occurrence": f"{b}:1", "point": [r6(pt[0]), 0, r6(pt[1])], "z": list(NY)}, quiet=True)
+    if limits:
+        p["limits"] = limits
+    s.cmd("joint.create", **p)
+
+
+def _x_slider(s: Script, name: str, a: str, b: str, x: float, stroke: float) -> None:
+    s.cmd("joint.create", type="slider", name=name, flip=True, limits=[[-1.0, r6(stroke + 1.0)]],
+          a={"occurrence": f"{a}:1", "point": [r6(x), 0, r6(P.V05_ACT_Z)], "z": [1, 0, 0]},
+          b={"occurrence": f"{b}:1", "point": [r6(x), 0, r6(P.V05_ACT_Z)], "z": [1, 0, 0]}, quiet=True)
+
+
+def _attach(s: Script, name: str, frame: str, attach: str) -> None:
+    s.cmd("joint.create", type="slider", name=name, flip=True, limits=[[0, 200]],
           a={"occurrence": f"{attach}:1", "point": [0, 0, 60.0], "z": [0, 0, 1]},
-          b={"occurrence": "loader_frame:1", "point": [0, 0, 60.0], "z": [0, 0, 1]}, quiet=True)
+          b={"occurrence": f"{frame}:1", "point": [0, 0, 60.0], "z": [0, 0, 1]}, quiet=True)
+
+
+def loader_joints(s: Script, attach: str = GROUND, tool: str = "loader_bucket", level: str = "loader_level_links",
+                  q=P.LOADER_Q_DOWN, arm: str = "Loader arm", attach_name: str = "Loader attach") -> None:
+    def pin(name, a, b, pt, limits=None):
+        _pin(s, name, a, b, pt, limits)
+    _attach(s, attach_name, "loader_frame", attach)
     travel = math.degrees(L.ALPHA_UP - L.ALPHA_DOWN)
-    pin("Loader arm", "loader_frame", "loader_rotor", P.LOADER_O1, [[0, r6(travel)]])
-    pin("Bucket pivot", "loader_rotor", "loader_bucket", P.LOADER_P_DOWN)
-    pin("Level link root", "loader_frame", "loader_level_links", P.LOADER_O2)
-    pin("Level link tip", "loader_level_links", "loader_bucket", P.LOADER_Q_DOWN)
+    pin(arm, "loader_frame", "loader_rotor", P.LOADER_O1, [[0, r6(travel)]])
+    pin("Bucket pivot", "loader_rotor", tool, P.LOADER_P_DOWN)
+    pin("Level link root", "loader_frame", level, P.LOADER_O2)
+    pin("Level link tip", level, tool, q)
     c = (kin.loader_pose(0.0).carriage_x, kin.ZP)
     stroke = abs(kin.loader_pose(1.0).carriage_x - c[0])
     s.cmd("joint.create", type="slider", name="Loader carriage", flip=True, limits=[[-1.0, r6(stroke + 1.0)]],
@@ -107,11 +124,6 @@ def loader_joints(s: Script, attach: str = GROUND) -> None:
           b={"occurrence": "loader_carriage:1", "point": [r6(c[0]), 0, r6(P.V05_ACT_Z)], "z": [1, 0, 0]}, quiet=True)
     pin("Loader link root", "loader_carriage", "loader_act_links", c)
     pin("Loader link tip", "loader_act_links", "loader_rotor", kin.loader_pose(0.0).horn)
-
-
-def dump_components(s: Script) -> None:
-    groups = {k: v for k, v in s.groups.items() if k.startswith("dump_")}
-    make_components(s, groups)
 
 
 def dump_joints(s: Script, attach: str = GROUND) -> None:
@@ -135,4 +147,19 @@ def dump_joints(s: Script, attach: str = GROUND) -> None:
     pin("Dump link tip", "dump_act_links", "dump_bed", kin.dump_pose(0.0).b)
     tg = A.TG_PIVOT
     pin("Tailgate pivot", "dump_bed", "dump_tailgate", tg, [[-90, 90]])
+    s.cmd("joint.motion_link", a="Bed hinge", b="Tailgate pivot", ratio=-1, quiet=True)
+
+
+def forklift_joints(s: Script, attach: str = GROUND) -> None:
+    loader_joints(s, attach, "fork_carriage", "fork_level_links", P.V05_FORK_Q, "Forklift arm", "Forklift attach")
+
+
+def combo_joints(s: Script, attach: str = GROUND) -> None:
+    _attach(s, "Combo attach", "combo_frame", attach)
+    _pin(s, "Scoop pivot", "combo_frame", "combo_scoop", K.O, [[0, r6(P.V05_COMBO_SCOOP_DEG)]])
+    _pin(s, "Bed hinge", "combo_frame", "combo_bed", K.H, [[0, 60]])
+    _pin(s, "Bed link pivot", "combo_rear_carriage", "combo_bed_links", K.LINK_C0, [[-120, 120]])
+    _x_slider(s, "Front carriage", "combo_frame", "combo_front_carriage", K.FRONT0, K.STROKE)
+    _x_slider(s, "Rear carriage", "combo_frame", "combo_rear_carriage", K.REAR0, K.STROKE)
+    _pin(s, "Tailgate pivot", "combo_bed", "combo_tailgate", K.TG, [[-90, 90]])
     s.cmd("joint.motion_link", a="Bed hinge", b="Tailgate pivot", ratio=-1, quiet=True)

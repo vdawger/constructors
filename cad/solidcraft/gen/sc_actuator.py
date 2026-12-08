@@ -59,14 +59,22 @@ class Drive:
         s.cyl_x(b, 0, Z, 3.2, self.g - gt / 2 - 0.1, self.g + gt / 2 + 0.1, op="cut")
         n0, n1 = self.xs(-gt / 2 - 0.1, -gt / 2 + P.NUT_M3_H + 0.1)
         s.cut_prism(b, {"origin": [n0, 0, 0], "x_dir": [0, 1, 0], "y_dir": [0, 0, 1]}, [g2.hexagon(0, Z, P.NUT_M3_AF + 0.15)], t=n1 - n0)
-        tx0, tx1 = self.tail_xs()
         b = f"{p}_screw_m3"
-        sx0, sx1 = (bx0, tx1 - 0.5) if self.d > 0 else (tx0 + 0.5, bx1)
+        sx0, sx1 = self.screw_span()
         s.cyl_x(b, 0, Z, 2.9, sx0, sx1, color=STEEL, group=group)
-        b = f"{p}_tail_block"
-        s.box(b, tx0, -6.0, Z0, tx1, 6.0, Z + 5.0, color=PRINTED, group=group)
-        s.cyl_x(b, 0, Z, 3.4, tx0 - 0.1, tx1 + 0.1, op="cut")
-        s.cyl_z(b, 0.5 * (tx0 + tx1), 0, P.HOLE_M3, Z0 - 0.1, Z - 3.0, op="cut")
+        for suffix, (tx0, tx1) in self.tails():
+            b = f"{p}_tail_block{suffix}"
+            s.box(b, tx0, -6.0, Z0, tx1, 6.0, Z + 5.0, color=PRINTED, group=group)
+            s.cyl_x(b, 0, Z, 3.4, tx0 - 0.1, tx1 + 0.1, op="cut")
+            s.cyl_z(b, 0.5 * (tx0 + tx1), 0, P.HOLE_M3, Z0 - 0.1, Z - 3.0, op="cut")
+
+    def tails(self):
+        return [("", self.tail_xs())]
+
+    def screw_span(self):
+        bx0, bx1 = self.block_xs()
+        tx0, tx1 = self.tail_xs()
+        return (bx0, tx1 - 0.5) if self.d > 0 else (tx0 + 0.5, bx1)
 
     def slot(self):
         hw = P.ACT_SLOT_W / 2
@@ -78,8 +86,7 @@ class Drive:
 
     def saddle_holes(self):
         bx0, bx1 = self.block_xs()
-        tx0, tx1 = self.tail_xs()
-        return [(0.5 * (bx0 + bx1), 0.0, P.HOLE_M3), (0.5 * (tx0 + tx1), 0.0, P.HOLE_M3)]
+        return [(0.5 * (bx0 + bx1), 0.0, P.HOLE_M3)] + [(0.5 * (tx0 + tx1), 0.0, P.HOLE_M3) for _, (tx0, tx1) in self.tails()]
 
     def emit_carriage(self, s: Script, xc: float, group: str) -> None:
         hl, hw, hh = P.ACT_CAR_HALF_L, P.ACT_CAR_HALF_W, P.ACT_CAR_HALF_H
