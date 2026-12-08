@@ -3,6 +3,8 @@ import os
 from typing import List
 
 import addons
+import combo
+import fork
 import params as P
 import skate
 from flats import Flat, emit_flat
@@ -14,7 +16,7 @@ TOP = {"target": [0, 0, 0], "yaw": 0.0, "pitch": math.pi / 2, "distance": 800.0,
 
 
 def kits():
-    return {"skateboard": skate.flats(), "loader": addons.loader_flats(), "dump": addons.dump_flats()}
+    return {"skateboard": skate.flats(), "loader": addons.loader_flats(), "dump": addons.dump_flats(), "combo": combo.flats(), "forklift": fork.flats()}
 
 
 def part_script(kit: str, flats: List[Flat], outdir: str) -> Script:

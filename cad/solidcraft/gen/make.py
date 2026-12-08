@@ -9,6 +9,8 @@ sys.path.insert(0, CAD)
 
 import addons  # noqa: E402
 import asm  # noqa: E402
+import combo  # noqa: E402
+import fork  # noqa: E402
 import skate  # noqa: E402
 from sc import Script  # noqa: E402
 
@@ -23,22 +25,22 @@ def skateboard_script(sliders: bool = True) -> Script:
     return s
 
 
+EMIT = {"loader": addons.emit_loader, "dump": addons.emit_dump, "combo": combo.emit, "forklift": fork.emit}
+PREFIXES = {"loader": ("loader_",), "dump": ("dump_",), "combo": ("combo_",), "forklift": ("loader_", "fork_")}
+JOINTS = {"loader": asm.loader_joints, "dump": asm.dump_joints, "combo": asm.combo_joints, "forklift": asm.forklift_joints}
+
+
 def vehicle_script(which: str) -> Script:
     addons.check_layout()
+    combo.check_layout(set(skate.lego_holes()))
+    fork.check_layout()
     s = Script()
     skate.build(s)
-    if which == "loader":
-        addons.emit_loader(s)
-    else:
-        addons.emit_dump(s)
+    EMIT[which](s)
     s.finish()
     asm.skate_assembly(s, with_build_sliders=False)
-    if which == "loader":
-        asm.loader_components(s)
-        asm.loader_joints(s)
-    else:
-        asm.dump_components(s)
-        asm.dump_joints(s)
+    asm.addon_components(s, PREFIXES[which])
+    JOINTS[which](s)
     return s
 
 
@@ -49,8 +51,9 @@ def main(argv):
         skateboard_script().dump(os.path.join(SCRIPTS, "skateboard.json"))
     if which in ("loader", "all"):
         vehicle_script("loader").dump(os.path.join(SCRIPTS, "vehicle_loader.json"))
-    if which in ("dump", "all"):
-        vehicle_script("dump").dump(os.path.join(SCRIPTS, "vehicle_dump.json"))
+    for name in ("dump", "combo", "forklift"):
+        if which in (name, "all"):
+            vehicle_script(name).dump(os.path.join(SCRIPTS, f"vehicle_{name}.json"))
 
 
 if __name__ == "__main__":

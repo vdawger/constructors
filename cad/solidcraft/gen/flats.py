@@ -19,6 +19,7 @@ class Flat:
     cut_hulls: List[Tuple[Sequence[Circle], Sequence[g2.Pt]]] = field(default_factory=list)
     cut_polys: List[Sequence[g2.Pt]] = field(default_factory=list)
     holes: List[Circle] = field(default_factory=list)
+    cut_each: List[Tuple[Sequence[Circle], Sequence[g2.Pt]]] = field(default_factory=list)
     kit: str = ""
 
     def outline_sets(self, k: float = 0.0):
@@ -74,9 +75,11 @@ def emit_flat(s, f: Flat, frame, body: str, t: float, color: str, group: Optiona
     loops, circles = f.inner(k)
     if len(sets) == 1:
         s.prism(body, frame, sets[0] + loops, circles, t=t, color=color, group=group)
-        return
-    s.prism(body, frame, sets[0], (), t=t, color=color, group=group)
-    for extra in sets[1:]:
-        s.join_prism(body, frame, extra, t)
-    if loops or circles:
-        s.cut_prism(body, frame, loops, circles)
+    else:
+        s.prism(body, frame, sets[0], (), t=t, color=color, group=group)
+        for extra in sets[1:]:
+            s.join_prism(body, frame, extra, t)
+        if loops or circles:
+            s.cut_prism(body, frame, loops, circles)
+    for discs, pts in f.cut_each:
+        s.cut_prism(body, frame, [g2.hull_shape(discs, pts, grow=-k)])
