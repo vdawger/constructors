@@ -48,17 +48,20 @@ CB_TIPPED = {"Front carriage": combo.STROKE, "Rear carriage": combo.STROKE, "Sco
 LD_TRAVEL = math.degrees(L.ALPHA_UP - L.ALPHA_DOWN)
 DB_TRAVEL = P.DUMP_BETA_UP_DEG
 CONTROLS = ["light_pipe_0", "light_pipe_3", "ch_plunger", "switch_knob"]
+ADDONS = ("loader", "dump", "combo", "forklift")
+TRACKS = ["track_left:1", "track_right:1"]
 
 
-def designed_pairs():
+def designed_pairs(tracked: bool):
     out = []
     for side in ("left", "right"):
         for pos in ("rear", "front"):
             ax = f"axle_{pos}_{side}"
-            for other in (f"pulley_{pos}_{side}", f"wheel_rim_{pos}_{side}"):
+            for other in ((f"track_sprocket_{pos}_{side}",) if tracked else (f"pulley_{pos}_{side}", f"wheel_rim_{pos}_{side}")):
                 out.append([ax, other])
         out.append([f"axle_rear_{side}", f"drive_gear_{side}"])
-        out.append([f"belt_{side}", f"idler_{side}"])
+        if not tracked:
+            out.append([f"belt_{side}", f"idler_{side}"])
     for other in ("pto_block_rear", "pto_block_front", f"pto_gear{P.V05_PTO_TEETH}"):
         out.append(["pto_axle_2L", other])
     return out
@@ -74,14 +77,18 @@ def log(t0, msg):
 def build_designs(t0):
     for d in (SCRIPTS, DESIGNS, BUILD):
         os.makedirs(d, exist_ok=True)
-    jobs = [("skateboard", make.skateboard_script(True))] + [(f"vehicle_{w}", make.vehicle_script(w)) for w in ("loader", "dump", "combo", "forklift")]
+    jobs = [("skateboard", make.skateboard_script(True)), ("skateboard_tracked", make.skateboard_script(False, True))]
+    jobs += [(f"vehicle_{w}{t}", make.vehicle_script(w, t == "_tracked")) for t in ("", "_tracked") for w in ADDONS]
     for name, s in jobs:
+        base = name.replace("_tracked", "")
         if name == "skateboard":
             asm.build_study(s)
-        elif name in ("vehicle_loader", "vehicle_forklift"):
-            arm = "Loader arm" if name == "vehicle_loader" else "Forklift arm"
+        elif base == "skateboard":
+            pass
+        elif base in ("vehicle_loader", "vehicle_forklift"):
+            arm = "Loader arm" if base == "vehicle_loader" else "Forklift arm"
             s.cmd("motion.study", name="Travel", steps=20, keys=[{"joint": arm, "points": [[0, 0], [20, round(LD_TRAVEL, 4)]]}])
-        elif name == "vehicle_combo":
+        elif base == "vehicle_combo":
             steps, keys = combo.keys(30)
             s.cmd("motion.study", name="Travel", steps=steps, keys=keys)
         else:
@@ -121,7 +128,7 @@ def measure(design):
 
 
 def interf(design, extra=None):
-    params = {"exclude_pairs": designed_pairs(), "skip_within": None}
+    params = {"exclude_pairs": designed_pairs("_tracked" in os.path.basename(design)), "skip_within": None}
     if extra:
         params.update(extra)
     return scx.exec_cmd(design, "inspect.interference", params)
@@ -131,6 +138,7 @@ def checks(t0):
     os.makedirs(REPORTS, exist_ok=True)
     res = {"static": {}, "motion": {}, "ground": {}, "near": {}, "pose": {}}
     sk = os.path.join(DESIGNS, "skateboard.sc")
+    skt = os.path.join(DESIGNS, "skateboard_tracked.sc")
     hatch_open = os.path.join(BUILD, "skateboard_hatch_open.sc")
     drive(sk, "Battery hatch", P.V05_HATCH_LIFT, hatch_open)
     ld = os.path.join(DESIGNS, "vehicle_loader.sc")
@@ -152,14 +160,15 @@ def checks(t0):
     tip = CB_TIPPED["Bed hinge"]
     states = [("skateboard, hatch shut", sk), (f"skateboard, hatch lifted {P.V05_HATCH_LIFT:g} mm", hatch_open), ("loader lowered", ld),
               ("loader raised", ld_up), ("dump stowed", db), ("dump tipped 50 deg", db_up), ("combo stowed", cb),
-              ("combo scoop up", cb_scoop), (f"combo bed tipped {tip:.0f} deg", cb_up), ("forklift lowered", fk), ("forklift raised", fk_up)]
+              ("combo scoop up", cb_scoop), (f"combo bed tipped {tip:.0f} deg", cb_up), ("forklift lowered", fk), ("forklift raised", fk_up),
+              ("tracked skateboard", skt)] + [(f"tracked {w}", os.path.join(DESIGNS, f"vehicle_{w}_tracked.sc")) for w in ADDONS]
     for label, d in states:
         r = interf(d)
         res["static"][label] = {"count": r["count"], "checked": r["checked"], "pairs_intersected": r["pairs_intersected"],
                                 "pairs_excluded": r["pairs_excluded"], "unchecked": len(r.get("unchecked", [])),
                                 "hits": [{"a": i["a"], "b": i["b"], "volume_mm3": i.get("volume_mm3")} for i in r["interferences"]]}
         m = measure(d)
-        lows = sorted((b["bbox"]["min"][2], b["name"]) for b in m["bodies"] if not b["name"].startswith("wheel_"))
+        lows = sorted((b["bbox"]["min"][2], b["name"]) for b in m["bodies"] if not b["name"].startswith(("wheel_", "track_band_")))
         res["ground"][label] = {"min_z": lows[0][0], "body": lows[0][1], "next": [[round(z, 3), n] for z, n in lows[1:4]]}
         log(t0, f"static {label}: {r['count']} overlaps, lowest {lows[0]}")
     for which, design in (("loader", ld), ("dump", db), ("combo", cb), ("forklift", fk)):
@@ -171,6 +180,10 @@ def checks(t0):
             r = scx.exec_cmd(design, "motion.interference", params, timeout=4000)
             out[label] = {k: r.get(k) for k in ("clear", "pairs", "samples", "truncated", "stopped_at")}
             out[label]["collisions"] = r.get("collisions", [])
+        r = scx.exec_cmd(os.path.join(DESIGNS, f"vehicle_{which}_tracked.sc"), "motion.interference",
+                         {"study": "Travel", "occurrences": mov, "against": TRACKS, "budget_s": 1500}, timeout=4000)
+        out["moving vs tracks (tracked build)"] = {k: r.get(k) for k in ("clear", "pairs", "samples", "truncated", "stopped_at")}
+        out["moving vs tracks (tracked build)"]["collisions"] = r.get("collisions", [])
         res["motion"][which] = out
         log(t0, f"motion {which}: " + ", ".join(f"{k} clear={v['clear']}" for k, v in out.items()))
     r = scx.exec_cmd(sk, "motion.interference", {"study": "Hatch", "occurrences": [f"{asm.HATCH}:1"],
@@ -207,6 +220,9 @@ def checks(t0):
         "rear drive gears vs rear wall and corners": (sk, ["drive_gear_left", "drive_gear_right"], ["end_wall_rear", "deck_corner_rl", "deck_corner_rr"]),
         "drive shaft tips vs side walls": (sk, ["n20_left", "n20_right"], ["side_wall_left", "side_wall_right"]),
         "battery hatch (shut) vs cells": (sk, ["battery_hatch"], ["cell_0", "cell_1", "cell_2", "cell_clip_1_left"]),
+        "track lugs vs sprocket pockets": (skt, ["track_band_left"], ["track_sprocket_rear_left", "track_sprocket_front_left"]),
+        "track vs side wall and end walls": (skt, ["track_band_left", "track_sprocket_rear_left", "track_sprocket_front_left"],
+                                             ["side_wall_left", "end_wall_rear", "end_wall_front", "deck"]),
     }
     for label, (d, bodies, against) in near_specs.items():
         r = scx.exec_cmd(d, "inspect.clearance", {"bodies": bodies, "against": against, "nearest": 1})
@@ -221,6 +237,10 @@ def checks(t0):
     r_w = P.WHEEL_D / 2
     res["wheels"] = {"wheelbase": P.V05_X_FRONT - P.V05_X_REAR, "belt_len": P.V05_BELT_LEN, "belt_teeth": P.V05_BELT_LEN / P.GT2_PITCH,
                      "rear_overhang": -(P.V05_X_REAR - r_w) - P.END_X1, "front_overhang": P.V05_X_FRONT + r_w - P.END_X1}
+    band = next(b for b in measure(skt)["bodies"] if b["name"] == "track_band_left")
+    res["track"] = {"pitch": P.V05_TRACK_PITCH, "links": P.V05_TRACK_LINKS, "pitch_r": round(P.V05_TRACK_PITCH_R, 3),
+                    "grouser_h": round(skate.grouser_h(), 3), "band_len": round(P.V05_TRACK_LINKS * P.V05_TRACK_PITCH, 2),
+                    "band_min_z": round(band["bbox"]["min"][2], 3), "speed_vs_wheels": round(P.V05_TRACK_PITCH_R / (P.WHEEL_D / 2), 3)}
     with open(os.path.join(REPORTS, "checks.json"), "w") as fh:
         json.dump(res, fh, indent=1, default=float)
     bad = [k for k, v in res["static"].items() if v["count"] or v["unchecked"]]
@@ -229,6 +249,8 @@ def checks(t0):
         bad += [k for sv in subs if not sv["clear"] or sv["truncated"]]
     bad += [k for k, v in res["near"].items() if v["overlaps"]]
     bad += [k for k, v in res["pose"].items() if abs(v["error_deg"]) > 0.5]
+    if abs(res["track"]["band_min_z"]) > 0.05:
+        bad.append("track band does not reach the ground")
     if bad or res["ground"]["skateboard, hatch shut"]["min_z"] < 4.0:
         raise SystemExit(f"checks failed: {bad}")
     return res
@@ -277,6 +299,7 @@ LOADER_PRINTED = ["loader_hub_left", "loader_horn_left", "loader_o2_spacer_left"
                   "loader_act_tail_block", "loader_act_carriage", "loader_peg_0"]
 DUMP_PRINTED = ["dump_tailgate_clip_left", "dump_act_gear_block", "dump_act_tail_block"]
 COMBO_PRINTED = ["combo_front_carriage", "combo_act_tail_block_front", "combo_tailgate_clip_left"]
+TRACKED_PRINTED = ["track_sprocket_rear_left"]
 
 
 def stls(t0):
@@ -285,7 +308,8 @@ def stls(t0):
     os.makedirs(os.path.join(STL, "printed"))
     os.makedirs(os.path.join(STL, "assemblies"))
     jobs = [(os.path.join(DESIGNS, "skateboard.sc"), PRINTED_UNIQUE), (os.path.join(DESIGNS, "vehicle_loader.sc"), LOADER_PRINTED),
-            (os.path.join(DESIGNS, "vehicle_dump.sc"), DUMP_PRINTED), (os.path.join(DESIGNS, "vehicle_combo.sc"), COMBO_PRINTED)]
+            (os.path.join(DESIGNS, "vehicle_dump.sc"), DUMP_PRINTED), (os.path.join(DESIGNS, "vehicle_combo.sc"), COMBO_PRINTED),
+            (os.path.join(DESIGNS, "skateboard_tracked.sc"), TRACKED_PRINTED)]
     written = []
     for design, bodies in jobs:
         cmds = []
@@ -318,6 +342,10 @@ def stls(t0):
     path = os.path.join(STL, "printed", "wood_wheel_tyre.stl")
     s.cmd("file.export", path=path, bodies=["wood_wheel_tyre"], chord=0.02)
     written.append(path)
+    skate.track_print_band(s, "track_band_print_upright")
+    path = os.path.join(STL, "printed", "track_band_print_upright.stl")
+    s.cmd("file.export", path=path, bodies=["track_band_print_upright"], chord=0.02)
+    written.append(path)
     p = os.path.join(SCRIPTS, "extra_printed_parts.json")
     s.dump(p)
     scx.run_script(p, results=False)
@@ -325,7 +353,9 @@ def stls(t0):
                          ("vehicle_loader_raised", os.path.join(BUILD, "vehicle_loader_up.sc")), ("vehicle_dump_stowed", os.path.join(DESIGNS, "vehicle_dump.sc")),
                          ("vehicle_dump_tipped", os.path.join(BUILD, "vehicle_dump_up.sc")), ("vehicle_combo_stowed", os.path.join(DESIGNS, "vehicle_combo.sc")),
                          ("vehicle_combo_scoop_up", os.path.join(BUILD, "vehicle_combo_scoop_up.sc")), ("vehicle_combo_tipped", os.path.join(BUILD, "vehicle_combo_up.sc")),
-                         ("vehicle_forklift_lowered", os.path.join(DESIGNS, "vehicle_forklift.sc")), ("vehicle_forklift_raised", os.path.join(BUILD, "vehicle_forklift_up.sc"))):
+                         ("vehicle_forklift_lowered", os.path.join(DESIGNS, "vehicle_forklift.sc")), ("vehicle_forklift_raised", os.path.join(BUILD, "vehicle_forklift_up.sc")),
+                         ("skateboard_tracked", os.path.join(DESIGNS, "skateboard_tracked.sc")),
+                         ("vehicle_loader_tracked", os.path.join(DESIGNS, "vehicle_loader_tracked.sc"))):
         path = os.path.join(STL, "assemblies", f"{name}.stl")
         p = os.path.join(BUILD, "stl_job.json")
         with open(p, "w") as fh:
@@ -353,6 +383,7 @@ def renders(t0):
     cb_scoop = os.path.join(BUILD, "vehicle_combo_scoop_up.sc")
     cb_up = os.path.join(BUILD, "vehicle_combo_up.sc")
     fk = os.path.join(DESIGNS, "vehicle_forklift.sc")
+    skt = os.path.join(DESIGNS, "skateboard_tracked.sc")
     ghost_walls = ["--body", "side_wall_right:opacity=0.15", "--body", "end_wall_rear:opacity=0.15"]
     shots = [
         ("skateboard_iso.png", sk, cam([0, 0, 18], 35, 28, 380), []),
@@ -382,6 +413,13 @@ def renders(t0):
         ("forklift_raised.png", os.path.join(BUILD, "vehicle_forklift_up.sc"), cam([30, 0, 55], 140, 22, 560), []),
         ("forklift_side_lowered.png", fk, cam([30, 0, 45], 180, 0, 600, 0.0), []),
         ("forklift_side_raised.png", os.path.join(BUILD, "vehicle_forklift_up.sc"), cam([30, 0, 45], 180, 0, 600, 0.0), []),
+        ("tracked_skateboard_iso.png", skt, cam([0, 0, 18], 35, 28, 380), []),
+        ("tracked_skateboard_side.png", skt, cam([0, 0, 15], 180, 0, 320, 0.0), []),
+        ("tracked_sprocket_closeup.png", skt, cam([-46, 55, 15], 150, 20, 110), ["--body", "track_band_left:opacity=0.35"]),
+        ("tracked_loader.png", os.path.join(DESIGNS, "vehicle_loader_tracked.sc"), cam([30, 0, 40], 140, 22, 520), []),
+        ("tracked_dump.png", os.path.join(DESIGNS, "vehicle_dump_tracked.sc"), cam([-10, 0, 40], 215, 22, 520), []),
+        ("tracked_combo.png", os.path.join(DESIGNS, "vehicle_combo_tracked.sc"), cam([10, 0, 40], 140, 22, 560), []),
+        ("tracked_forklift.png", os.path.join(DESIGNS, "vehicle_forklift_tracked.sc"), cam([30, 0, 40], 140, 22, 520), []),
     ]
     for kit in ("skateboard", "loader", "dump", "combo", "forklift", "wood_wheels"):
         for f in sorted(os.listdir(BUILD)):
@@ -438,6 +476,8 @@ def video(t0, width=1280, height=800, fps=20):
          f"4 - Garbage truck: one screw lifts the scoop, then tips the bed {cb_tip:.0f} degrees"),
         ("5_forklift", fk, fk_study, "Attach and lift", 201, cam([30, 0, 45], 140, 20, 600),
          "5 - Forklift: one screw lifts the forks about 79 mm; they stay within 10 degrees of level"),
+        ("6_tracked_loader", os.path.join(DESIGNS, "vehicle_loader_tracked.sc"), ld_study, "Attach and lift", 201, cam([30, 0, 40], 140, 20, 600),
+         "6 - Tracked: same skateboard; printed TPU tracks replace the belts and wheels"),
     ]
     for name, design, study, study_name, samples, camera, title in plan:
         d = design
@@ -495,12 +535,13 @@ def strength_stage(t0):
     import load05
     import strength
     worst = 0.0
-    for which in ("loader", "dump", "combo", "forklift"):
-        s = make.vehicle_script(which)
-        comp_of = {b: c for c, bs in s.groups.items() for b in bs}
-        bodies = load05.evaluate(os.path.join(DESIGNS, f"vehicle_{which}.sc"), os.path.join(BUILD, "strength_eval.json"))
-        m = sum(strength.body_mass_g(b["name"], b["volume_mm3"], comp_of.get(b["name"])) for b in bodies)
-        worst = max(worst, m + PAYLOAD_G[which])
+    for which in ADDONS:
+        for t in ("", "_tracked"):
+            s = make.vehicle_script(which, t == "_tracked")
+            comp_of = {b: c for c, bs in s.groups.items() for b in bs}
+            bodies = load05.evaluate(os.path.join(DESIGNS, f"vehicle_{which}{t}.sc"), os.path.join(BUILD, "strength_eval.json"))
+            m = sum(strength.body_mass_g(b["name"], b["volume_mm3"], comp_of.get(b["name"])) for b in bodies)
+            worst = max(worst, m + PAYLOAD_G[which])
     out = strength.run(worst)
     with open(os.path.join(REPORTS, "strength.json"), "w") as fh:
         json.dump(out, fh, indent=1)

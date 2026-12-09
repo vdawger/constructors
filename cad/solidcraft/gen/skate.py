@@ -1,5 +1,5 @@
 import math
-from typing import List, Tuple
+from typing import Callable, List, Optional, Tuple
 
 import g2
 import kin
@@ -40,6 +40,9 @@ PEG_HOLE = 1.8
 X_REAR, X_FRONT = P.V05_X_REAR, P.V05_X_FRONT
 MOTOR_X = X_REAR + P.V05_DRIVE_CD
 Rect = Tuple[float, float, float, float]
+Pt2 = Tuple[float, float]
+Frame2 = Callable[[float, float], Tuple[dict, float]]
+Path2 = Callable[[float], Tuple[Pt2, Pt2, Pt2]]
 
 
 def ys(side: int, a: float, b: float):
@@ -360,7 +363,158 @@ def pegs(s: Script, body: str, pts) -> None:
         s.cyl_z(body, x, y, PEG_D, PZ0 + 0.2, PZ1 + 0.01, op="join")
 
 
-def emit_drivetrain(s: Script) -> None:
+def emit_belt_wheels(s: Script, side: int) -> None:
+    tag = tag_of(side)
+    g = "belt_" + tag
+    b = f"tensioner_arm_{tag}"
+    px, pz = P.TENS_PIVOT
+    bx, bz = P.TENS_BRG
+    ty0, ty1 = P.TENS_ARM_Y
+    arm = g2.hull_shape([(px, pz, 3.5), (bx, bz, 3.5)])
+    fy = side * ty1 if side > 0 else side * ty0
+    s.prism(b, {"origin": [0, fy, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, [arm], t=ty1 - ty0, color=PRINTED, group=g)
+    s.cyl_y(b, bx, bz, 5.0, side * (ty1 - 0.01), side * P.BRG_Y[0], op="join")
+    s.cyl_y(b, px, pz, P.HOLE_M3, side * (ty0 - 0.1), side * (ty1 + 0.1), op="cut")
+    s.cyl_y(b, bx, bz, P.HOLE_M3, side * (ty0 - 0.1), side * (P.BRG_Y[0] + 0.1), op="cut")
+    for x, pos in ((X_REAR, "rear"), (X_FRONT, "front")):
+        b = f"pulley_{pos}_{tag}"
+        s.cyl_y(b, x, AX, P.V05_PUL_HUB_D, side * P.PUL_HUB[0], side * P.PUL_HUB[1], color=ACCENT, group=g)
+        s.cyl_y(b, x, AX, P.PUL_FL_D, side * P.PUL_FL0[0], side * P.PUL_FL0[1], op="join")
+        s.cyl_y(b, x, AX, P.GT2_OD, side * (P.PUL_TEETH[0] - 0.01), side * (P.PUL_TEETH[1] + 0.01), op="join")
+        s.cyl_y(b, x, AX, P.PUL_FL_D, side * P.PUL_FL1[0], side * P.PUL_FL1[1], op="join")
+        ro = P.GT2_OD / 2
+        rc = ro - 0.75 + 0.6
+        grooves = [g2.circle_pts(x + rc * math.cos(2 * math.pi * k / P.GT2_T), AX + rc * math.sin(2 * math.pi * k / P.GT2_T), 0.6, 30.0) for k in range(P.GT2_T)]
+        fy2 = side * P.PUL_TEETH[1] if side > 0 else side * P.PUL_TEETH[0]
+        s.cut_prism(b, {"origin": [0, fy2, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, grooves, t=P.PUL_TEETH[1] - P.PUL_TEETH[0])
+        y0, y1 = ys(side, P.PUL_HUB[0] - 0.1, P.PUL_FL1[1] + 0.1)
+        hex_y(s, b, x, AX, P.V05_HEX_BORE, y0, y1)
+        axle_y(s, f"axle_{pos}_{tag}", side, pos, x, g)
+    b = f"belt_{tag}"
+    outer = g2.hull_shape([(X_REAR, AX, P.BELT_OUT_R), (X_FRONT, AX, P.BELT_OUT_R)])
+    inner = g2.hull_shape([(X_REAR, AX, P.BELT_IN_R), (X_FRONT, AX, P.BELT_IN_R)])
+    by0, by1 = P.BELT_Y
+    fy = side * by1 if side > 0 else side * by0
+    s.prism(b, {"origin": [0, fy, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, [outer, inner], t=by1 - by0, color=TPU, group=g)
+    b = f"idler_{tag}"
+    s.cyl_y(b, P.TENS_BRG[0], P.TENS_BRG[1], P.BRG_D, side * P.BRG_Y[0], side * P.BRG_Y[1], color=PRINTED, group=g)
+    s.cyl_y(b, P.TENS_BRG[0], P.TENS_BRG[1], P.V05_IDLER_BORE, side * (P.BRG_Y[0] - 0.1), side * (P.BRG_Y[1] + 0.1), op="cut")
+
+    g = "wheels_" + tag
+    for x, pos in ((X_REAR, "rear"), (X_FRONT, "front")):
+        b = f"wheel_rim_{pos}_{tag}"
+        w0, w1 = P.WHEEL_Y0, P.WHEEL_Y0 + P.WHEEL_W
+        hy1 = P.WHEEL_HUB_Y[1]
+        s.cyl_y(b, x, AX, P.V05_RIM_D, side * w0, side * w1, color=PRINTED, group=g)
+        s.cyl_y(b, x, AX, P.V05_RIM_D - 4.0, side * (w0 - 0.1), side * P.V05_RIM_WEB[0], op="cut")
+        s.cyl_y(b, x, AX, P.V05_RIM_D - 4.0, side * P.V05_RIM_WEB[1], side * (w1 + 0.1), op="cut")
+        s.cyl_y(b, x, AX, P.V05_RIM_HUB_D, side * w0, side * hy1, op="join")
+        y0, y1 = ys(side, w0 - 0.1, hy1 + 0.1)
+        hex_y(s, b, x, AX, P.V05_HEX_BORE, y0, y1)
+        b = f"wheel_tyre_{pos}_{tag}"
+        s.cyl_y(b, x, AX, P.WHEEL_D, side * w0, side * w1, color=TPU, group=g)
+        s.cyl_y(b, x, AX, P.V05_RIM_D, side * (w0 - 0.1), side * (w1 + 0.1), op="cut")
+
+
+def grouser_h() -> float:
+    return AX - P.V05_TRACK_PITCH_R - P.V05_TRACK_BAND_T / 2
+
+
+def track_layout() -> None:
+    n = (X_FRONT - X_REAR) / P.V05_TRACK_PITCH
+    if abs(n - round(n)) > 1e-9:
+        raise ValueError(f"wheelbase {X_FRONT - X_REAR} mm is not a whole number of {P.V05_TRACK_PITCH} mm track pitches")
+    if grouser_h() < 1.0:
+        raise ValueError(f"track grouser {grouser_h():.2f} mm is under 1 mm: the pitch radius is too large for the axle height")
+
+
+def arc_at(cx: float, cz: float, r: float, th: float) -> Tuple[Pt2, Pt2, Pt2]:
+    c, sn = math.cos(th), math.sin(th)
+    return (cx + r * c, cz + r * sn), (sn, -c), (c, sn)
+
+
+def stadium_at(s: float) -> Tuple[Pt2, Pt2, Pt2]:
+    r = P.V05_TRACK_PITCH_R
+    ls = X_FRONT - X_REAR
+    arc = math.pi * r
+    s %= 2 * (ls + arc)
+    if s < ls:
+        return (X_REAR + s, AX + r), (1.0, 0.0), (0.0, 1.0)
+    if s < ls + arc:
+        return arc_at(X_FRONT, AX, r, math.pi / 2 - (s - ls) / r)
+    if s < 2 * ls + arc:
+        return (X_FRONT - (s - ls - arc), AX - r), (-1.0, 0.0), (0.0, -1.0)
+    return arc_at(X_REAR, AX, r, -math.pi / 2 - (s - 2 * ls - arc) / r)
+
+
+def ring_at(cx: float, cz: float, r: float) -> Path2:
+    return lambda s: arc_at(cx, cz, r, math.pi / 2 - s / r)
+
+
+def track_feature(at: Path2, s: float, d0: float, d1: float, w0: float, w1: float) -> List[Pt2]:
+    (px, pz), (tx, tz), (nx, nz) = at(s)
+    return [(px + nx * d + tx * w, pz + nz * d + tz * w) for d, w in ((d0, -w0 / 2), (d0, w0 / 2), (d1, w1 / 2), (d1, -w1 / 2))]
+
+
+def track_band(s: Script, body: str, loops: List[List[Pt2]], at: Path2, frame: Frame2, group: Optional[str]) -> None:
+    p, h = P.V05_TRACK_PITCH, P.V05_TRACK_BAND_T / 2
+    gb, gt = P.V05_TRACK_GROUSER
+    lb, lt, lh = P.V05_TRACK_LUG
+    w, lw = P.WHEEL_W, P.V05_TRACK_LUG_W
+    n = P.V05_TRACK_LINKS
+    fr, t = frame(0.0, w)
+    s.prism(body, fr, loops, t=t, color=TPU, group=group)
+    s.join_prism(body, fr, [track_feature(at, (k + 0.5) * p, h - 0.05, h + grouser_h(), gb, gt) for k in range(n)], t=t)
+    fr, t = frame((w - lw) / 2, (w + lw) / 2)
+    s.join_prism(body, fr, [track_feature(at, k * p, -h + 0.05, -h - lh, lb, lt) for k in range(n)], t=t)
+
+
+def band_frame(side: int) -> Frame2:
+    def frame(a: float, b: float) -> Tuple[dict, float]:
+        y0, y1 = ys(side, P.WHEEL_Y0 + a, P.WHEEL_Y0 + b)
+        return {"origin": [0, y1, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, y1 - y0
+    return frame
+
+
+def print_frame(a: float, b: float) -> Tuple[dict, float]:
+    return {"origin": [0, 0, a], "x_dir": [1, 0, 0], "y_dir": [0, 1, 0]}, b - a
+
+
+def track_print_band(s: Script, body: str) -> None:
+    r = P.V05_TRACK_LINKS * P.V05_TRACK_PITCH / (2 * math.pi)
+    h = P.V05_TRACK_BAND_T / 2
+    track_band(s, body, [g2.circle_pts(0.0, 0.0, r + h, 1.0), g2.circle_pts(0.0, 0.0, r - h, 1.0)], ring_at(0.0, 0.0, r), print_frame, None)
+
+
+def track_sprocket(s: Script, body: str, side: int, x: float, group: str) -> None:
+    r, h = P.V05_TRACK_PITCH_R, P.V05_TRACK_BAND_T / 2
+    lb, lt, lh = P.V05_TRACK_LUG
+    c = P.V05_TRACK_POCKET_CLR
+    w0, w1 = P.WHEEL_Y0, P.WHEEL_Y0 + P.WHEEL_W
+    hy1 = P.WHEEL_HUB_Y[1]
+    s.cyl_y(body, x, AX, 2 * (r - h - P.V05_TRACK_RIM_CLR), side * w0, side * w1, color=PRINTED, group=group)
+    s.cyl_y(body, x, AX, P.V05_PUL_HUB_D, side * P.PUL_HUB[0], side * (w0 + 0.01), op="join")
+    s.cyl_y(body, x, AX, P.V05_RIM_HUB_D, side * (w1 - 0.01), side * hy1, op="join")
+    pockets = [track_feature(ring_at(x, AX, r), k * P.V05_TRACK_PITCH, -h + 1.0, -h - lh - c, lb + 2 * c, lt + 2 * c) for k in range(P.V05_TRACK_SPROCKET_T)]
+    fr, t = band_frame(side)((P.WHEEL_W - P.V05_TRACK_LUG_W) / 2 - c, (P.WHEEL_W + P.V05_TRACK_LUG_W) / 2 + c)
+    s.cut_prism(body, fr, pockets, t=t)
+    y0, y1 = ys(side, P.PUL_HUB[0] - 0.1, hy1 + 0.1)
+    hex_y(s, body, x, AX, P.V05_HEX_BORE, y0, y1)
+
+
+def emit_track(s: Script, side: int) -> None:
+    track_layout()
+    tag = tag_of(side)
+    g = "track_" + tag
+    for x, pos in ((X_REAR, "rear"), (X_FRONT, "front")):
+        axle_y(s, f"axle_{pos}_{tag}", side, pos, x, g)
+        track_sprocket(s, f"track_sprocket_{pos}_{tag}", side, x, g)
+    r, h = P.V05_TRACK_PITCH_R, P.V05_TRACK_BAND_T / 2
+    loops = [g2.hull_shape([(X_REAR, AX, r + h), (X_FRONT, AX, r + h)]), g2.hull_shape([(X_REAR, AX, r - h), (X_FRONT, AX, r - h)])]
+    track_band(s, f"track_band_{tag}", loops, stadium_at, band_frame(side), g)
+
+
+def emit_drivetrain(s: Script, tracked: bool = False) -> None:
     pg = {(round(x, 3), round(y, 3)) for x, y in block_pegs()}
 
     def mine(x0, y0, x1, y1):
@@ -401,55 +555,10 @@ def emit_drivetrain(s: Script) -> None:
         gear_xz(s, b, gt, X_REAR, AX, gy0, gy1, math.pi / gt, PRINTED, g)
         hex_y(s, b, X_REAR, AX, P.V05_HEX_BORE, gy0 - 0.1, gy1 + 0.1)
 
-        g = "belt_" + tag
-        b = f"tensioner_arm_{tag}"
-        px, pz = P.TENS_PIVOT
-        bx, bz = P.TENS_BRG
-        ty0, ty1 = P.TENS_ARM_Y
-        arm = g2.hull_shape([(px, pz, 3.5), (bx, bz, 3.5)])
-        fy = side * ty1 if side > 0 else side * ty0
-        s.prism(b, {"origin": [0, fy, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, [arm], t=ty1 - ty0, color=PRINTED, group=g)
-        s.cyl_y(b, bx, bz, 5.0, side * (ty1 - 0.01), side * P.BRG_Y[0], op="join")
-        s.cyl_y(b, px, pz, P.HOLE_M3, side * (ty0 - 0.1), side * (ty1 + 0.1), op="cut")
-        s.cyl_y(b, bx, bz, P.HOLE_M3, side * (ty0 - 0.1), side * (P.BRG_Y[0] + 0.1), op="cut")
-        for x, pos in ((X_REAR, "rear"), (X_FRONT, "front")):
-            b = f"pulley_{pos}_{tag}"
-            s.cyl_y(b, x, AX, P.V05_PUL_HUB_D, side * P.PUL_HUB[0], side * P.PUL_HUB[1], color=ACCENT, group=g)
-            s.cyl_y(b, x, AX, P.PUL_FL_D, side * P.PUL_FL0[0], side * P.PUL_FL0[1], op="join")
-            s.cyl_y(b, x, AX, P.GT2_OD, side * (P.PUL_TEETH[0] - 0.01), side * (P.PUL_TEETH[1] + 0.01), op="join")
-            s.cyl_y(b, x, AX, P.PUL_FL_D, side * P.PUL_FL1[0], side * P.PUL_FL1[1], op="join")
-            ro = P.GT2_OD / 2
-            rc = ro - 0.75 + 0.6
-            grooves = [g2.circle_pts(x + rc * math.cos(2 * math.pi * k / P.GT2_T), AX + rc * math.sin(2 * math.pi * k / P.GT2_T), 0.6, 30.0) for k in range(P.GT2_T)]
-            fy2 = side * P.PUL_TEETH[1] if side > 0 else side * P.PUL_TEETH[0]
-            s.cut_prism(b, {"origin": [0, fy2, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, grooves, t=P.PUL_TEETH[1] - P.PUL_TEETH[0])
-            y0, y1 = ys(side, P.PUL_HUB[0] - 0.1, P.PUL_FL1[1] + 0.1)
-            hex_y(s, b, x, AX, P.V05_HEX_BORE, y0, y1)
-            axle_y(s, f"axle_{pos}_{tag}", side, pos, x, g)
-        b = f"belt_{tag}"
-        outer = g2.hull_shape([(X_REAR, AX, P.BELT_OUT_R), (X_FRONT, AX, P.BELT_OUT_R)])
-        inner = g2.hull_shape([(X_REAR, AX, P.BELT_IN_R), (X_FRONT, AX, P.BELT_IN_R)])
-        by0, by1 = P.BELT_Y
-        fy = side * by1 if side > 0 else side * by0
-        s.prism(b, {"origin": [0, fy, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, [outer, inner], t=by1 - by0, color=TPU, group=g)
-        b = f"idler_{tag}"
-        s.cyl_y(b, P.TENS_BRG[0], P.TENS_BRG[1], P.BRG_D, side * P.BRG_Y[0], side * P.BRG_Y[1], color=PRINTED, group=g)
-        s.cyl_y(b, P.TENS_BRG[0], P.TENS_BRG[1], P.V05_IDLER_BORE, side * (P.BRG_Y[0] - 0.1), side * (P.BRG_Y[1] + 0.1), op="cut")
-
-        g = "wheels_" + tag
-        for x, pos in ((X_REAR, "rear"), (X_FRONT, "front")):
-            b = f"wheel_rim_{pos}_{tag}"
-            w0, w1 = P.WHEEL_Y0, P.WHEEL_Y0 + P.WHEEL_W
-            hy1 = P.WHEEL_HUB_Y[1]
-            s.cyl_y(b, x, AX, P.V05_RIM_D, side * w0, side * w1, color=PRINTED, group=g)
-            s.cyl_y(b, x, AX, P.V05_RIM_D - 4.0, side * (w0 - 0.1), side * P.V05_RIM_WEB[0], op="cut")
-            s.cyl_y(b, x, AX, P.V05_RIM_D - 4.0, side * P.V05_RIM_WEB[1], side * (w1 + 0.1), op="cut")
-            s.cyl_y(b, x, AX, P.V05_RIM_HUB_D, side * w0, side * hy1, op="join")
-            y0, y1 = ys(side, w0 - 0.1, hy1 + 0.1)
-            hex_y(s, b, x, AX, P.V05_HEX_BORE, y0, y1)
-            b = f"wheel_tyre_{pos}_{tag}"
-            s.cyl_y(b, x, AX, P.WHEEL_D, side * w0, side * w1, color=TPU, group=g)
-            s.cyl_y(b, x, AX, P.V05_RIM_D, side * (w0 - 0.1), side * (w1 + 0.1), op="cut")
+        if tracked:
+            emit_track(s, side)
+        else:
+            emit_belt_wheels(s, side)
 
     g = "aux_drive"
     fx = P.V05_AUX_FACE_X
@@ -559,9 +668,9 @@ def emit_ui(s: Script) -> None:
         s.box(f"pcb_ic_{i}", x0, y0, PZ1, x1, y1, PZ1 + h, color=IC, group=g)
 
 
-def build(s: Script) -> None:
+def build(s: Script, tracked: bool = False) -> None:
     emit_wood(s)
-    emit_drivetrain(s)
+    emit_drivetrain(s, tracked)
     emit_frame_printed(s)
     emit_battery(s)
     emit_ui(s)

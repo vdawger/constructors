@@ -14,14 +14,14 @@ cargo +1.99.1 build --release -p solidcraft-cli --manifest-path /Users/willviana
 bash cad/solidcraft/ci.sh
 ```
 
-`ci.sh` runs pyflakes on the generator, then `build.py`, about 1.5 minutes. You can name stages instead of running all of them, for example `build.py designs checks`. The stages are:
+`ci.sh` runs pyflakes on the generator, then `build.py`, about 5 minutes. You can name stages instead of running all of them, for example `build.py designs checks`. The stages are:
 
 | Stage | What SolidCraft does | Output |
 | --- | --- | --- |
 | `designs` | `run` the generated command scripts | `scripts/*.json` (source, committed), `designs/*.sc` |
-| `checks` | `inspect.interference` in 11 static states, `motion.interference` over the loader, dump, garbage truck, forklift and battery-hatch studies, `inspect.clearance` for gear meshes and near pairs, `eval` for ground clearance, the solved fork angle against the computed one, plus the LEGO deck-hole count. The run fails if anything overlaps | `reports/checks.json` |
+| `checks` | `inspect.interference` in 16 static states (11 wheeled, 5 tracked), `motion.interference` over the loader, dump, garbage truck, forklift and battery-hatch studies, plus each add-on against the tracks, `inspect.clearance` for gear meshes and near pairs, `eval` for ground clearance, the solved fork angle against the computed one, plus the LEGO deck-hole count. The run fails if anything overlaps | `reports/checks.json` |
 | `loads` | `eval` (volumes, centres of mass) and `motion.export` poses, then virtual work for the actuator force and current | `reports/loads.json` |
-| `strength` | `eval` for the heaviest vehicle's mass, then hand checks of every load-bearing printed and wood part at motor stall and in normal driving, in PLA, ABS, TPU and birch. The run fails if a PLA or birch part is under its safety factor | `reports/strength.json` |
+| `strength` | `eval` for the heaviest vehicle's mass (wheeled or tracked), then hand checks of every load-bearing printed and wood part at motor stall and in normal driving, in PLA, ABS, TPU and birch. The run fails if a PLA or birch part is under its safety factor | `reports/strength.json` |
 | `laser` | builds every flat part kerf-compensated, then `file.export_view_dxf` (top, orthographic, arcs) per part and per nested sheet | `laser/parts/<kit>/*.dxf|svg`, `laser/sheets/*.dxf|svg`, `reports/laser.json` |
 | `stl` | `file.export` for each printed part (chord 0.02 mm), each plywood part as a printable plate, and each assembly pose (chord 0.15 mm) | `stl/printed/` and `stl/flats/<kit>/` (committed), `stl/assemblies/` (gitignored, about 12 MB each) |
 | `renders` | `snapshot` with explicit cameras | `renders/*.png` |
@@ -34,7 +34,7 @@ bash cad/solidcraft/ci.sh
 | `gen/sc.py` | Command-script builder: sketch frames, prisms, boxes, cylinders, colours |
 | `gen/g2.py` | 2D maths: rectilinear tab-and-slot outlines, convex hulls of discs, involute gear points |
 | `gen/flats.py` | Flat plywood part description; emits a part in place or flat, nominal or kerf-compensated |
-| `gen/skate.py` | Skateboard: PCB floor, plywood walls, deck and hatch, LEGO-gear drive and PTO, printed blocks and clips, AAA cells, rear controls, reference parts |
+| `gen/skate.py` | Skateboard: PCB floor, plywood walls, deck and hatch, printed drive and PTO, belts and wheels or tracks and sprockets, printed blocks and clips, AAA cells, rear controls |
 | `gen/kin.py` | v0.5 loader and dump poses and gear phasing, shared by the parts, joints and loads |
 | `gen/addons.py`, `gen/sc_actuator.py` | Front loader and dump bed parts, and the shared motorless leadscrew actuator driven from the PTO gear |
 | `gen/combo.py` | Garbage truck: scoop on a cam slot, bed on slotted lift lugs, both from one screw with two carriages |
