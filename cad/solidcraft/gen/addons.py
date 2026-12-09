@@ -1,6 +1,7 @@
 import math
 from typing import Dict, List
 
+import etch as E
 import g2
 import kin
 import linkage as L
@@ -9,6 +10,8 @@ import skate
 from sc_actuator import Drive
 from flats import Flat, emit_flat
 from sc import Script, frame_custom, frame_xy, frame_xz, frame_yz
+from shapely.geometry import Point, box
+from shapely.ops import unary_union
 
 T = P.PLY_T
 C = P.SLOT_CLR
@@ -72,6 +75,8 @@ def ld_saddle() -> Flat:
     f.holes += [(x, y, 7.5) for x, y in P.DECK_SCREWS if x > 0]
     f.holes += [(x, y, 7.5) for x, y in skate.hatch_screws()]
     f.holes += LD_DRIVE.saddle_holes()
+    f.etch += [E.diamond_plate(12.5, s0, 52.0, s0 + 16.0, 5.0, 3.4, 1.1) for s0 in (13.0, -29.0)]
+    f.etch_faces = ("far",)
     return f
 
 
@@ -94,6 +99,9 @@ def ld_tower() -> Flat:
     z0b, z1b = BRACE_SIDE_TAB_Z
     f.cut_polys.append(g2.rect_pts(*_slot(bx, z0b, bx + T, z1b)))
     f.holes += [(O1[0], O1[1], P.BUSHING_HOLE), (O2[0], O2[1], P.BUSHING_HOLE)]
+    f.etch += [E.bolt_ring(O1[0], O1[1], 6.0, 6, 1.1), E.bolt_ring(O2[0], O2[1], 5.0, 6, 0.9), E.stripes(10.0, 37.5, 50.0, 42.5, 2.5),
+               E.inset_outline(f.solid(), 3.0, 0.6).difference(box(0.0, 0.0, 60.0, 44.0)).difference(Point(*O1).buffer(9.0)).difference(Point(*O2).buffer(8.0))]
+    f.etch_faces = ("near", "far")
     return f
 
 
@@ -106,6 +114,9 @@ def ld_brace() -> Flat:
     f.add_rects += [(-hy0, SZ1, hy0, top), (-P.LOADER_TOWER_Y[1], z0b, P.LOADER_TOWER_Y[1], z1b)]
     f.add_rects += [(y - 3.0, SZ0, y + 3.0, SZ1 + 1) for y in BRACE_BASE_TABS_Y]
     f.cut_rects.append((-wy, SZ1 - OUT, wy, wz))
+    f.etch.append(unary_union([E.stripes(y0, 36.0, y0 + 9.0, 82.0, 2.5) for y0 in (20.4, -29.4)]))
+    f.etch_text.append(("CONSTRUCTORS", 0.0, 87.0, 3.5))
+    f.etch_faces = ("far",)
     return f
 
 
@@ -116,6 +127,8 @@ def ld_arm() -> Flat:
     n = L.norm(u)
     f.holes += [(O1[0], O1[1], 5.2), (P0[0], P0[1], P.BUSHING_HOLE)]
     f.holes += [(O1[0] + r * u[0] / n, O1[1] + r * u[1] / n, P.HOLE_M2) for r in (-4.6, 4.6)]
+    f.etch.append(E.inset_outline(f.solid(), 1.6, 0.6).difference(Point(*O1).buffer(9.5)).difference(Point(*P0).buffer(7.5)))
+    f.etch_faces = ("near", "far")
     return f
 
 
@@ -168,6 +181,9 @@ def ld_bucket_side() -> Flat:
         pts = [(sx + a * u[0] + b * nrm[0], sz + a * u[1] + b * nrm[1]) for a, b in ((-4.0 - C / 2, -C / 2), (4.0 + C / 2, -C / 2), (4.0 + C / 2, T + C / 2), (-4.0 - C / 2, T + C / 2))]
         f.cut_polys.append(pts)
     f.holes += [(P0[0], P0[1], P.BUSHING_HOLE), (Q0[0], Q0[1], P.BUSHING_HOLE)]
+    f.etch.append(E.stripes(92.0, 4.8, lip - 3.0, 9.8, 2.2))
+    f.etch_text.append(("L1", 108.0, 20.0, 6.0))
+    f.etch_faces = ("near", "far")
     return f
 
 
@@ -251,6 +267,9 @@ def db_rail() -> Flat:
     f.cut_rects += [(x - 4.0, SZ0 - OUT, x + 4.0, SZ1) for x in heads]
     f.cut_rects.append((P.DUMP_FRONT_PLATE_X - C / 2, RAIL_FRONT_TAB_Z[0] - C / 2, x1 + OUT, RAIL_FRONT_TAB_Z[1] + C / 2))
     f.cut_rects.append((-36.0, SZ1 + 6.0, 24.0, FLOOR_Z0 - 6.0))
+    f.etch.append(E.bolts([(x, FLOOR_Z0 - 3.0) for x in range(-58, 54, 8)], 1.2))
+    f.etch_text.append(("D2", -49.0, 44.5, 6.0))
+    f.etch_faces = ("near", "far")
     return f
 
 
@@ -275,6 +294,8 @@ def db_rear_plate() -> Flat:
         f.cut_rects.append((a - C / 2, EAR_TAB_Z[0] - C / 2, b + C / 2, z1 + OUT))
     f.cut_rects.append(_slot(-STRIP_TAB_HALF_Y, SZ0, STRIP_TAB_HALF_Y, SZ1))
     f.holes += [(sy * P.V05_END_SCREW_Y, P.V05_END_SCREW_Z, P.HOLE_M3) for sy in (-1, 1)]
+    f.etch.append(E.stripes(-30.0, 15.8, 30.0, 23.8, 3.0))
+    f.etch_faces = ("near",)
     return f
 
 
@@ -313,7 +334,17 @@ def db_side() -> Flat:
     v0, v1 = FRONT_SIDE_TAB_V
     f.cut_polys.append(g2.rect_pts(FRONT_X0 - C / 2, H[1] + v0 - C / 2, BED_X1 + OUT, H[1] + v1 + C / 2))
     f.holes.append((pu, pv, P.HOLE_M3))
+    f.etch += body_side_etch(H[0] + 6.0, FRONT_X0 - 4.0, FLOOR_Z1 + 2.5, SIDE_TOP - 3.0)
+    f.etch_text.append(("CONSTRUCTORS", -6.0, 0.5 * (FLOOR_Z1 + SIDE_TOP) - 0.5, 7.0))
+    f.etch_faces = ("near", "far")
     return f
+
+
+def body_side_etch(x0: float, x1: float, z0: float, z1: float) -> List:
+    r0 = [x0 + 7.0 * i for i in range(3)]
+    r1 = [x1 - 7.0 * i for i in range(3)]
+    return [E.line((x0, z1), (x1, z1), 0.8), E.line((x0, z0), (x1, z0), 0.8),
+            unary_union([box(x - 0.6, z0 + 2.0, x + 0.6, z1 - 2.0) for x in r0 + r1])]
 
 
 def db_front_wall() -> Flat:
@@ -322,6 +353,8 @@ def db_front_wall() -> Flat:
     v0, v1 = FRONT_SIDE_TAB_V
     f.add_rects += [(-SIDE_Y0 + C, FLOOR_Z0, SIDE_Y0 - C, top), (-HWB, H[1] + v0, HWB, H[1] + v1)]
     f.cut_rects += [_slot(y - 5.0, FLOOR_Z0, y + 5.0, FLOOR_Z1) for y in FRONT_FLOOR_TABS_Y]
+    f.etch.append(E.grille(-36.0, FLOOR_Z1 + 5.0, 36.0, top - 5.0, 6, 1.4))
+    f.etch_faces = ("far",)
     return f
 
 
@@ -352,6 +385,8 @@ def db_link() -> Flat:
 def db_tailgate() -> Flat:
     f = Flat("dump_tailgate", "DB-GATE", kit="dump")
     f.add_rects.append((-TG_HALF_Y, TG_Z[0], TG_HALF_Y, TG_Z[1]))
+    f.etch.append(E.chevrons(-TG_HALF_Y + 2.5, TG_Z[0] + 2.5, TG_HALF_Y - 2.5, TG_Z[1] - 2.5, 4.0))
+    f.etch_faces = ("near",)
     return f
 
 
@@ -371,7 +406,7 @@ def emit_loader_base(s: Script) -> None:
     emit_flat(s, ld_mount(), frame_yz(P.END_X1), "loader_mount_plate", T, W, g)
     tw = ld_tower()
     for side, fr in pair_frames_xz(*P.LOADER_TOWER_Y):
-        emit_flat(s, tw, fr, f"loader_tower_{'left' if side > 0 else 'right'}", T, W, g)
+        emit_flat(s, tw, fr, f"loader_tower_{'left' if side > 0 else 'right'}", T, W, g, copy=0 if side > 0 else 1)
     emit_flat(s, ld_brace(), frame_yz(P.LOADER_BRACE_X), "loader_brace", T, W, g)
     for side in (1, -1):
         tag = "left" if side > 0 else "right"
@@ -379,11 +414,12 @@ def emit_loader_base(s: Script) -> None:
         s.cyl_y(f"loader_o2_spacer_{tag}", O2[0], O2[1], 6.0, side * a, side * b, color=PRINTED, group=g)
         s.cyl_y(f"loader_o2_spacer_{tag}", O2[0], O2[1], 3.3, side * (a - 0.1), side * (b + 0.1), op="cut")
     LD_DRIVE.emit_fixed(s, g)
+    LD_DRIVE.emit_cover(s, g)
     emit_pegs(s, "loader", P.V05_LOADER_DECK_PINS, g)
     g = "loader_rotor"
     arm = ld_arm()
     for side, fr in pair_frames_xz(*P.LOADER_ARM_Y):
-        emit_flat(s, arm, fr, f"loader_arm_{'left' if side > 0 else 'right'}", T, W, g)
+        emit_flat(s, arm, fr, f"loader_arm_{'left' if side > 0 else 'right'}", T, W, g, copy=0 if side > 0 else 1)
     for side in (1, -1):
         tag = "left" if side > 0 else "right"
         b = f"loader_hub_{tag}"
@@ -405,7 +441,7 @@ def emit_loader_base(s: Script) -> None:
     g = "loader_act_links"
     lk = ld_link()
     for side, fr in pair_frames_xz(*P.V05_LINK_Y):
-        emit_flat(s, lk, fr, f"loader_act_link_{'left' if side > 0 else 'right'}", T, W, g)
+        emit_flat(s, lk, fr, f"loader_act_link_{'left' if side > 0 else 'right'}", T, W, g, copy=0 if side > 0 else 1)
     LD_DRIVE.emit_carriage(s, LD_DOWN.carriage_x, "loader_carriage")
 
 
@@ -415,11 +451,11 @@ def emit_loader(s: Script) -> Dict[str, List[str]]:
     g = "loader_level_links"
     lv = ld_level()
     for side, fr in pair_frames_xz(*P.LOADER_LEVEL_Y):
-        emit_flat(s, lv, fr, f"loader_level_link_{'left' if side > 0 else 'right'}", T, W, g)
+        emit_flat(s, lv, fr, f"loader_level_link_{'left' if side > 0 else 'right'}", T, W, g, copy=0 if side > 0 else 1)
     g = "loader_bucket"
     bs = ld_bucket_side()
     for side, fr in pair_frames_xz(*P.LOADER_BUCKET_Y):
-        emit_flat(s, bs, fr, f"loader_bucket_side_{'left' if side > 0 else 'right'}", T, WD, g)
+        emit_flat(s, bs, fr, f"loader_bucket_side_{'left' if side > 0 else 'right'}", T, WD, g, copy=0 if side > 0 else 1)
     emit_flat(s, ld_bucket_floor(), frame_xy(P.LOADER_BUCKET_Z0), "loader_bucket_floor", T, WD, g)
     u, _, _, b1, _ = bucket_frame()
     emit_flat(s, ld_bucket_back(), frame_custom((b1[0], 0, b1[1]), (u[0], 0, u[1]), (0, -1, 0)), "loader_bucket_back", T, WD, g)
@@ -439,24 +475,25 @@ def emit_dump(s: Script) -> Dict[str, List[str]]:
     emit_flat(s, db_strip(), frame_xy(SZ0), "dump_strip", T, WD, g)
     rl = db_rail()
     for side, fr in pair_frames_xz(*P.DUMP_RAIL_Y):
-        emit_flat(s, rl, fr, f"dump_rail_{'left' if side > 0 else 'right'}", T, W, g)
+        emit_flat(s, rl, fr, f"dump_rail_{'left' if side > 0 else 'right'}", T, W, g, copy=0 if side > 0 else 1)
     emit_flat(s, db_front_plate(), frame_yz(P.DUMP_FRONT_PLATE_X), "dump_front_plate", T, W, g)
     emit_flat(s, db_rear_plate(), frame_yz(REAR_X0), "dump_rear_plate", T, W, g)
     er = db_ear()
     for side, fr in pair_frames_xz(*P.DUMP_EAR_Y):
-        emit_flat(s, er, fr, f"dump_hinge_ear_{'left' if side > 0 else 'right'}", T, W, g)
+        emit_flat(s, er, fr, f"dump_hinge_ear_{'left' if side > 0 else 'right'}", T, W, g, copy=0 if side > 0 else 1)
     s.cyl_y("dump_hinge_pin_m3", H[0], H[1], 2.9, -P.DUMP_EAR_Y[1] - 1.0, P.DUMP_EAR_Y[1] + 1.0, color=STEEL, group=g)
     DB_DRIVE.emit_fixed(s, g)
+    DB_DRIVE.emit_cover(s, g)
     emit_pegs(s, "dump", P.V05_DUMP_DECK_PINS, g)
     g = "dump_bed"
     emit_flat(s, db_floor(), frame_xy(FLOOR_Z0), "dump_floor", T, WD, g)
     sd = db_side()
     for side, fr in ((1, frame_xz(SIDE_Y0, T)), (-1, frame_xz(-HWB, T))):
-        emit_flat(s, sd, fr, f"dump_side_{'left' if side > 0 else 'right'}", T, WD, g)
+        emit_flat(s, sd, fr, f"dump_side_{'left' if side > 0 else 'right'}", T, WD, g, copy=0 if side > 0 else 1)
     emit_flat(s, db_front_wall(), frame_yz(FRONT_X0), "dump_front_wall", T, WD, g)
     for fl, yr in ((db_hinge_lug(), P.DUMP_HINGE_LUG_Y), (db_lift_lug(), P.V05_CHEEK_Y)):
         for side, fr in pair_frames_xz(*yr):
-            emit_flat(s, fl, fr, f"{fl.name}_{'left' if side > 0 else 'right'}", T, WD, g)
+            emit_flat(s, fl, fr, f"{fl.name}_{'left' if side > 0 else 'right'}", T, WD, g, copy=0 if side > 0 else 1)
     g = "dump_tailgate"
     emit_flat(s, db_tailgate(), frame_yz(TG_PIVOT[0] - T / 2), "dump_tailgate", T, W, g)
     px, pz = TG_PIVOT
@@ -470,6 +507,6 @@ def emit_dump(s: Script) -> Dict[str, List[str]]:
     g = "dump_act_links"
     lk = db_link()
     for side, fr in pair_frames_xz(*P.V05_LINK_Y):
-        emit_flat(s, lk, fr, f"dump_act_link_{'left' if side > 0 else 'right'}", T, W, g)
+        emit_flat(s, lk, fr, f"dump_act_link_{'left' if side > 0 else 'right'}", T, W, g, copy=0 if side > 0 else 1)
     DB_DRIVE.emit_carriage(s, DB_DOWN.carriage_x, "dump_carriage")
     return s.groups

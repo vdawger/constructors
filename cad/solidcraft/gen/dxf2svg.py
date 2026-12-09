@@ -5,16 +5,37 @@ from typing import List, Optional, Tuple
 import ezdxf
 
 CUT = "#ff0000"
+ENGRAVE = "#0000ff"
+ENGRAVE_LAYER = "ENGRAVE"
 
 
 def _fmt(v: float) -> str:
     return f"{v:.3f}"
 
 
+def add_engrave(path: str, loops: List[List[Tuple[float, float]]]) -> None:
+    if not loops:
+        return
+    doc = ezdxf.readfile(path)
+    if ENGRAVE_LAYER not in doc.layers:
+        doc.layers.add(ENGRAVE_LAYER, color=5)
+    msp = doc.modelspace()
+    for lp in loops:
+        msp.add_lwpolyline(lp, close=True, dxfattribs={"layer": ENGRAVE_LAYER})
+    doc.saveas(path)
+
+
+def engrave_loops(path: str) -> List[List[Tuple[float, float]]]:
+    doc = ezdxf.readfile(path)
+    return [[(p[0], p[1]) for p in e.get_points("xy")] for e in doc.modelspace() if e.dxftype() == "LWPOLYLINE" and e.dxf.layer == ENGRAVE_LAYER]
+
+
 def entities(path: str):
     doc = ezdxf.readfile(path)
     out = []
     for e in doc.modelspace():
+        if e.dxf.layer == ENGRAVE_LAYER:
+            continue
         t = e.dxftype()
         if t == "LINE":
             out.append(("L", (e.dxf.start.x, e.dxf.start.y, e.dxf.end.x, e.dxf.end.y)))
@@ -79,7 +100,12 @@ def to_svg(dxf_path: str, svg_path: str, size: Optional[Tuple[float, float]] = N
             pts, closed = v
             d = " L ".join(f"{_fmt(X(x))},{_fmt(Yf(y))}" for x, y in pts)
             parts.append(f'<path d="M {d}{" Z" if closed else ""}"/>')
-    parts.append("</g></svg>")
+    parts.append("</g>")
+    eng = engrave_loops(dxf_path)
+    if eng:
+        d = " ".join("M " + " L ".join(f"{_fmt(X(x))},{_fmt(Yf(y))}" for x, y in lp) + " Z" for lp in eng)
+        parts.append(f'<g fill="{ENGRAVE}" stroke="none" id="engrave"><path fill-rule="evenodd" d="{d}"/></g>')
+    parts.append("</svg>")
     with open(svg_path, "w") as fh:
         fh.write("\n".join(parts) + "\n")
     return w, h
