@@ -50,7 +50,7 @@ def vehicle_script(which: str, tracked: bool = False) -> Script:
 
 def site_script() -> Script:
     s = vehicle_script("loader")
-    remote.add_to_site(s, {"printed": (-45.0, -135.0, 0.0), "wood": (95.0, -135.0, 0.0)})
+    remote.add_to_site(s, {"pla": (-45.0, -135.0, 0.0), "wood": (95.0, -135.0, 0.0)})
     return s
 
 
