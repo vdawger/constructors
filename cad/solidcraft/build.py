@@ -330,8 +330,7 @@ LOADER_PRINTED = ["loader_hub_left", "loader_horn_left", "loader_o2_spacer_left"
 DUMP_PRINTED = ["dump_tailgate_clip_left", "dump_act_gear_block", "dump_act_tail_block", "dump_act_cover", "dump_exhaust"]
 COMBO_PRINTED = ["combo_front_carriage", "combo_act_tail_block_front", "combo_tailgate_clip_left", "combo_act_cover"]
 TRACKED_PRINTED = ["track_sprocket_rear_left"]
-REMOTE_PRINTED = ["remote_dpad", "remote_cap_up", "remote_cap_down", "remote_cap_ch", "remote_knob", "remote_light_bar", "remote_standoff_0",
-                  "remote_spacer_0"]
+REMOTE_PRINTED = ["remote_standoff_0"]
 
 
 def stls(t0):
@@ -458,7 +457,7 @@ def renders(t0):
         ("remote_front.png", rw, cam([0, 0, 18], 145, 22, 260), []),
         ("remote_corner.png", rw, cam([42, -18, 18], -45, 15, 200), []),
         ("remote_under.png", rw, cam([0, 0, 10], -35, -40, 260), []),
-        ("remote_inside.png", rw, cam([0, 0, 18], -35, 40, 260), ["--body", "remote_top:opacity=0.12", "--body", "remote_wall_back:opacity=0.12"]),
+        ("remote_inside.png", rw, cam([0, 0, 18], -35, 40, 260), ["--body", "remote_pcb:opacity=0.15", "--body", "remote_wall_back:opacity=0.12"]),
         ("remote_exploded.png", os.path.join(BUILD, "remote_exploded.sc"), cam([0, 0, 60], -35, 26, 420), []),
         ("remote_pla_iso.png", os.path.join(BUILD, "remote_pla.sc"), cam([0, 0, 18], -35, 35, 260), []),
         ("remote_pair.png", os.path.join(BUILD, "remote_pair.sc"), cam([0, 0, 18], -25, 35, 420), []),

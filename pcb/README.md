@@ -18,4 +18,9 @@ Requirements added by v0.4.1 (2026-12-07), for the regenerated vehicle board:
 
 Details: `../docs/v0.4.1-wood.md`.
 
-Remote change (2026-12-09), in `gen.py` but not yet in the routed board files under `remote/`: J1 (JST-PH battery jack) is replaced by BT1, a Keystone 2462 2×AA holder with PC pins, mounted on the bottom side (pad 1 at x 27.165, y −1.5; KiCad footprint `Battery:BatteryHolder_Keystone_2462_2xAA`). Re-place and re-route the remote board, then regenerate gerbers, BOM and CPL, before ordering. Why: no battery wires to solder or break. Shell fit: `../docs/v0.5.md` B12. Otherwise the electronics are unchanged by the 2026-12-06 laser-cut wood mechanical change. Do not upload to a vendor or place an order without an explicit go from Will.
+Remote changes (2026-12-09), in `gen.py` but not yet in the routed board files under `remote/`. Re-place, re-route and regenerate gerbers, BOM and CPL with `run.sh remote` before ordering.
+- The board is the remote's top face, 100 × 56 mm (still in the cheapest ≤ 100 × 100 price tier), corner radius 8, M3 holes at (±42, ±20).
+- Buttons are C&K PTS645-class 6 × 6 mm SMD tactile switches with a tall round actuator, pressed directly by a finger. They are SMD so that no pins come through under the battery holder.
+- J1 (JST-PH battery jack) is replaced by BT1, a Keystone 2462 2×AA holder with PC pins on the bottom side (`Battery:BatteryHolder_Keystone_2462_2xAA`).
+- Eight routed slots (`remote_slots()`) take the shell walls' tabs. The silkscreen (`remote_silk()`) carries the labels, rings, arrows and hazard stripes. Order a yellow mask; JLCPCB's FAQ lists white silkscreen on yellow while its colour guide lists black, so check the order page.
+- Why: no caps, top plate or battery wires to make, and the shell is reduced to a base and four walls. Shell fit: `../docs/v0.5.md` B12.
