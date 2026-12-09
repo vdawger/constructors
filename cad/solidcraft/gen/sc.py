@@ -146,9 +146,9 @@ class Script:
         tz = cz - s * cx - c * cz + dz
         return [c, 0, -s, tx, 0, 1, 0, 0, s, 0, c, tz]
 
-    def finish(self) -> None:
+    def finish(self, bodies: Optional[List[str]] = None) -> None:
         by_color: Dict[str, List[str]] = {}
-        for b in self.bodies:
+        for b in self.bodies if bodies is None else bodies:
             by_color.setdefault(self.colors[b], []).append(b)
         for color, bodies in by_color.items():
             self.cmd("appearance.assign", bodies=bodies, color=color)

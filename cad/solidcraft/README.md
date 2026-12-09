@@ -19,7 +19,7 @@ bash cad/solidcraft/ci.sh
 | Stage | What SolidCraft does | Output |
 | --- | --- | --- |
 | `designs` | `run` the generated command scripts | `scripts/*.json` (source, committed), `designs/*.sc` |
-| `checks` | `inspect.interference` in 16 static states (11 wheeled, 5 tracked), `motion.interference` over the loader, dump, garbage truck, forklift and battery-hatch studies, plus each add-on against the tracks, `inspect.clearance` for gear meshes and near pairs, `eval` for ground clearance, the solved fork angle against the computed one, plus the LEGO deck-hole count. The run fails if anything overlaps | `reports/checks.json` |
+| `checks` | `inspect.interference` in 18 static states (11 wheeled, 5 tracked, the printed and the wood remote), `motion.interference` over the loader, dump, garbage truck, forklift and battery-hatch studies, plus each add-on against the tracks, `inspect.clearance` for gear meshes and near pairs, `eval` for ground clearance, the solved fork angle against the computed one, plus the LEGO deck-hole count. The run fails if anything overlaps | `reports/checks.json` |
 | `loads` | `eval` (volumes, centres of mass) and `motion.export` poses, then virtual work for the actuator force and current | `reports/loads.json` |
 | `strength` | `eval` for the heaviest vehicle's mass (wheeled or tracked), then hand checks of every load-bearing printed and wood part at motor stall and in normal driving, in PLA, ABS, TPU and birch. The run fails if a PLA or birch part is under its safety factor | `reports/strength.json` |
 | `laser` | builds every flat part kerf-compensated, then `file.export_view_dxf` (top, orthographic, arcs) per part and per nested sheet, and adds the artwork as filled loops on an `ENGRAVE` layer | `laser/parts/<kit>/*.dxf|svg`, `laser/sheets/*.dxf|svg`, `reports/laser.json` |
@@ -42,6 +42,7 @@ bash cad/solidcraft/ci.sh
 | `gen/asm.py` | Components, joints (hatch, build-in sliders, loader, forklift, dump and garbage truck), motion studies |
 | `gen/laser.py`, `gen/nest.py`, `gen/dxf2svg.py` | Laser scripts, MaxRects placement, DXF→SVG conversion (SolidCraft has no SVG export) |
 | `gen/etch.py` | Engraving artwork (pixel font, stripes, chevrons, bolts, grilles, tread plate) as shapely shapes on each flat |
+| `gen/remote.py` | Remote shell in two routes around the PCB from `pcb/gen.py`: printed base and lid, or a glued plywood box on printed standoffs, with shared printed caps |
 | `gen/body.py` | Decorative body boxes (sides, ends, roof, tab-and-slot) and the printed beacon and exhaust stack |
 | `gen/load05.py` | Actuator load from SolidCraft masses and poses, through the aux motor and gear chain |
 | `gen/strength.py` | Material allowables (PLA, ABS, TPU, birch) and the stall, running and abuse strength checks |
