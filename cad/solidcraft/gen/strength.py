@@ -19,6 +19,8 @@ PCB_G_MM3 = 1.85e-3
 TPU_G_MM3 = 1.21e-3
 GT2_TOOTH_BASE = 1.1
 GT2_TEETH_SHARING = 6
+TRACK_LUGS_SHARING = 2
+TRACK_SKIP_STRAIN = 0.05
 LEWIS_Y = {10: 0.201, 12: 0.245, 13: 0.261, 14: 0.277, 15: 0.290, 16: 0.296, 17: 0.303, 18: 0.309, 19: 0.314, 20: 0.322,
            21: 0.328, 22: 0.331, 24: 0.337, 26: 0.346, 28: 0.353, 30: 0.359}
 
@@ -80,13 +82,17 @@ def body_mass_g(name: str, volume_mm3: float, group: Optional[str] = None) -> fl
         return AAA_MASS_G
     if name == "pcb":
         return volume_mm3 * PCB_G_MM3
-    if name.startswith("wheel_tyre_") or name.startswith("belt_"):
+    if name.startswith(("wheel_tyre_", "belt_", "track_band_")):
         return volume_mm3 * TPU_G_MM3
     return volume_mm3 * load05.density_g_mm3(name, group or "")
 
 
+def traction_side_n(mass_g: float) -> float:
+    return P.V05_RUN_MU * mass_g / 1000 * GRAV / 2
+
+
 def traction_side_nm(mass_g: float) -> float:
-    return P.V05_RUN_MU * mass_g / 1000 * GRAV / 2 * WHEEL_R / 1000
+    return traction_side_n(mass_g) * WHEEL_R / 1000
 
 
 def tooth_force(t_nm: float, teeth: int) -> float:
@@ -179,6 +185,31 @@ def run(mass_g: float) -> Dict:
         checks.append(Check("belt, printed TPU", "stretch (tooth jump above 5 %)", case, TPU.name, round(strain * 100, 2), need * 100,
                             round(need / strain, 2), 1.0, strain <= need, False,
                             "stress column is strain in %; TPU modulus is uncertain (9-67 MPa), so the bought GT2 belt is the default"))
+    r_t = P.V05_TRACK_PITCH_R
+    band_a = P.WHEEL_W * P.V05_TRACK_BAND_T
+    lb, lt, lh = P.V05_TRACK_LUG
+    lw = P.V05_TRACK_LUG_W
+    spr_len = P.WHEEL_HUB_Y[1] - P.PUL_HUB[0]
+    root_r = r_t - P.V05_TRACK_BAND_T / 2 - lh - P.V05_TRACK_POCKET_CLR
+    root_w = 2 * math.pi * root_r / P.V05_TRACK_SPROCKET_T - (lt + 2 * P.V05_TRACK_POCKET_CLR)
+    track_loads = {"stall": ta_stall * 1000 / r_t, "run": traction_side_n(mass_g)}
+    for case, tension in track_loads.items():
+        ta = tension * r_t / 1000
+        add("track band, printed TPU", "tension", case, TPU.name, tension / band_a, TPU.xy, True)
+        strain = tension / band_a / TPU.e
+        checks.append(Check("track band, printed TPU", f"stretch (lugs ride out above {TRACK_SKIP_STRAIN * 100:g} %)", case, TPU.name,
+                            round(strain * 100, 2), TRACK_SKIP_STRAIN * 100, round(TRACK_SKIP_STRAIN / strain, 2), 1.0, strain <= TRACK_SKIP_STRAIN,
+                            case == "run", "stress column is strain in %; at a jam the lugs may skip, which slips like a clutch"))
+        f_lug = tension / TRACK_LUGS_SHARING
+        add("track drive lug, TPU", "root shear", case, TPU.name, f_lug / (lb * lw), SHEAR * TPU.xy, True)
+        for m in PRINTED:
+            req = m is PLA
+            add("track sprocket 10T", "pocket wall bearing", case, m.name, f_lug / (lh * lw), m.comp, req)
+            add("track sprocket 10T", "tooth root shear", case, m.name, f_lug / (root_w * (lw + 2 * P.V05_TRACK_POCKET_CLR)), SHEAR * m.xy, req)
+            add("track sprocket 10T", "hex bore bearing", case, m.name, hex_bearing(ta, af, spr_len), m.comp, req)
+    for m in PRINTED:
+        add("axle 6 mm hex", "bending, track tension at a jam", "stall", m.name, round_bending(track_loads["stall"] * overhang, af), m.xy, m is PLA,
+            f"{track_loads['stall']:.1f} N band pull on the rear sprocket, {overhang:.1f} mm overhang")
     span = 2 * P.V05_WALL_Y0
     b, t = 60.0, P.PLY_T
     for m in (PLA, ABS, BIRCH):
@@ -190,6 +221,7 @@ def run(mass_g: float) -> Dict:
     return {
         "inputs": {"vehicle_mass_g": round(mass_g, 1), "drive_stall_pinion_nm": round(tp_stall, 4), "drive_stall_axle_nm": round(ta_stall, 4),
                    "drive_run_axle_nm": round(ta_run, 4), "aux_stall_pinion_nm": round(aux_stall_pinion_nm(), 4),
+                   "track_stall_tension_n": round(ta_stall * 1000 / P.V05_TRACK_PITCH_R, 2), "track_run_tension_n": round(traction_side_n(mass_g), 2),
                    "pack_v": P.V05_PACK_V, "mu": P.V05_RUN_MU, "sf_stall": P.V05_SF_STALL, "sf_run": P.V05_SF_RUN},
         "materials": {m.name: asdict(m) for m in (PLA, ABS, TPU, BIRCH)},
         "checks": [asdict(c) for c in checks],

@@ -74,6 +74,21 @@
    "duration": "10.050000"
   }
  },
+ "constructors_v05_6_tracked_loader.mp4": {
+  "programs": [],
+  "stream_groups": [],
+  "streams": [
+   {
+    "width": 1280,
+    "height": 800,
+    "r_frame_rate": "20/1",
+    "nb_frames": "201"
+   }
+  ],
+  "format": {
+   "duration": "10.050000"
+  }
+ },
  "constructors_v05_assembly.mp4": {
   "programs": [],
   "stream_groups": [],
@@ -82,11 +97,11 @@
     "width": 1280,
     "height": 800,
     "r_frame_rate": "20/1",
-    "nb_frames": "1389"
+    "nb_frames": "1590"
    }
   ],
   "format": {
-   "duration": "69.450000"
+   "duration": "79.500000"
   }
  }
 }

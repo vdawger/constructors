@@ -17,9 +17,9 @@ from sc import Script  # noqa: E402
 SCRIPTS = os.path.join(SC, "scripts")
 
 
-def skateboard_script(sliders: bool = True) -> Script:
+def skateboard_script(sliders: bool = True, tracked: bool = False) -> Script:
     s = Script()
-    skate.build(s)
+    skate.build(s, tracked)
     s.finish()
     asm.skate_assembly(s, with_build_sliders=sliders)
     return s
@@ -30,12 +30,12 @@ PREFIXES = {"loader": ("loader_",), "dump": ("dump_",), "combo": ("combo_",), "f
 JOINTS = {"loader": asm.loader_joints, "dump": asm.dump_joints, "combo": asm.combo_joints, "forklift": asm.forklift_joints}
 
 
-def vehicle_script(which: str) -> Script:
+def vehicle_script(which: str, tracked: bool = False) -> Script:
     addons.check_layout()
     combo.check_layout(set(skate.lego_holes()))
     fork.check_layout()
     s = Script()
-    skate.build(s)
+    skate.build(s, tracked)
     EMIT[which](s)
     s.finish()
     asm.skate_assembly(s, with_build_sliders=False)

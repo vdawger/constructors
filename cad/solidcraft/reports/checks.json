@@ -87,6 +87,46 @@
    "pairs_excluded": 15,
    "unchecked": 0,
    "hits": []
+  },
+  "tracked skateboard": {
+   "count": 0,
+   "checked": 71,
+   "pairs_intersected": 56,
+   "pairs_excluded": 9,
+   "unchecked": 0,
+   "hits": []
+  },
+  "tracked loader": {
+   "count": 0,
+   "checked": 103,
+   "pairs_intersected": 82,
+   "pairs_excluded": 9,
+   "unchecked": 0,
+   "hits": []
+  },
+  "tracked dump": {
+   "count": 0,
+   "checked": 102,
+   "pairs_intersected": 88,
+   "pairs_excluded": 9,
+   "unchecked": 0,
+   "hits": []
+  },
+  "tracked combo": {
+   "count": 0,
+   "checked": 116,
+   "pairs_intersected": 96,
+   "pairs_excluded": 9,
+   "unchecked": 0,
+   "hits": []
+  },
+  "tracked forklift": {
+   "count": 0,
+   "checked": 104,
+   "pairs_intersected": 83,
+   "pairs_excluded": 9,
+   "unchecked": 0,
+   "hits": []
   }
  },
  "motion": {
@@ -100,6 +140,14 @@
     "collisions": []
    },
    "moving vs moving": {
+    "clear": true,
+    "pairs": 10,
+    "samples": 21,
+    "truncated": false,
+    "stopped_at": null,
+    "collisions": []
+   },
+   "moving vs tracks (tracked build)": {
     "clear": true,
     "pairs": 10,
     "samples": 21,
@@ -124,6 +172,14 @@
     "truncated": false,
     "stopped_at": null,
     "collisions": []
+   },
+   "moving vs tracks (tracked build)": {
+    "clear": true,
+    "pairs": 8,
+    "samples": 21,
+    "truncated": false,
+    "stopped_at": null,
+    "collisions": []
    }
   },
   "combo": {
@@ -142,6 +198,14 @@
     "truncated": false,
     "stopped_at": null,
     "collisions": []
+   },
+   "moving vs tracks (tracked build)": {
+    "clear": true,
+    "pairs": 12,
+    "samples": 31,
+    "truncated": false,
+    "stopped_at": null,
+    "collisions": []
    }
   },
   "forklift": {
@@ -154,6 +218,14 @@
     "collisions": []
    },
    "moving vs moving": {
+    "clear": true,
+    "pairs": 10,
+    "samples": 21,
+    "truncated": false,
+    "stopped_at": null,
+    "collisions": []
+   },
+   "moving vs tracks (tracked build)": {
     "clear": true,
     "pairs": 10,
     "samples": 21,
@@ -366,6 +438,96 @@
     [
      5.6,
      "side_wall_left"
+    ]
+   ]
+  },
+  "tracked skateboard": {
+   "min_z": 4.613378999999995,
+   "body": "track_sprocket_rear_left",
+   "next": [
+    [
+     4.613,
+     "track_sprocket_rear_right"
+    ],
+    [
+     4.613,
+     "track_sprocket_front_left"
+    ],
+    [
+     4.613,
+     "track_sprocket_front_right"
+    ]
+   ]
+  },
+  "tracked loader": {
+   "min_z": 1.0,
+   "body": "loader_bucket_floor",
+   "next": [
+    [
+     1.0,
+     "loader_bucket_side_left"
+    ],
+    [
+     1.0,
+     "loader_bucket_side_right"
+    ],
+    [
+     4.0,
+     "loader_bucket_back"
+    ]
+   ]
+  },
+  "tracked dump": {
+   "min_z": 4.613378999999995,
+   "body": "track_sprocket_rear_left",
+   "next": [
+    [
+     4.613,
+     "track_sprocket_rear_right"
+    ],
+    [
+     4.613,
+     "track_sprocket_front_left"
+    ],
+    [
+     4.613,
+     "track_sprocket_front_right"
+    ]
+   ]
+  },
+  "tracked combo": {
+   "min_z": 1.0,
+   "body": "combo_scoop_floor",
+   "next": [
+    [
+     1.0,
+     "combo_scoop_side_left"
+    ],
+    [
+     1.0,
+     "combo_scoop_side_right"
+    ],
+    [
+     3.0,
+     "combo_arm_left"
+    ]
+   ]
+  },
+  "tracked forklift": {
+   "min_z": 0.9999999999999982,
+   "body": "fork_side_left",
+   "next": [
+    [
+     1.0,
+     "fork_side_right"
+    ],
+    [
+     1.0,
+     "fork_back"
+    ],
+    [
+     1.0,
+     "fork_tine_left"
     ]
    ]
   }
@@ -745,6 +907,36 @@
      "cell_0"
     ]
    ]
+  },
+  "track lugs vs sprocket pockets": {
+   "overlaps": 0,
+   "nearest": [
+    [
+     0.146,
+     "track_band_left",
+     "track_sprocket_rear_left"
+    ]
+   ]
+  },
+  "track vs side wall and end walls": {
+   "overlaps": 0,
+   "nearest": [
+    [
+     0.3,
+     "track_sprocket_front_left",
+     "side_wall_left"
+    ],
+    [
+     0.3,
+     "track_sprocket_rear_left",
+     "side_wall_left"
+    ],
+    [
+     11.0,
+     "track_band_left",
+     "deck"
+    ]
+   ]
   }
  },
  "pose": {
@@ -764,5 +956,14 @@
   "belt_teeth": 110.0,
   "rear_overhang": 2.700000000000003,
   "front_overhang": -0.29999999999999716
+ },
+ "track": {
+  "pitch": 7.5,
+  "links": 34,
+  "pitch_r": 11.937,
+  "grouser_h": 2.063,
+  "band_len": 255.0,
+  "band_min_z": -0.0,
+  "speed_vs_wheels": 0.785
  }
 }
