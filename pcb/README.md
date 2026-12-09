@@ -16,4 +16,6 @@ Requirements added by v0.4.1 (2026-12-07), for the regenerated vehicle board:
 - Keep-out at that edge: board x 5 to 37.5 mm, from the board edge to 3 mm beyond it, up to 4.4 mm above the board top.
 - The battery is now a 2×2 AA stack in a cradle in front of the board (x 3 to 35 mm in vehicle coordinates); two pack wires come up to the board.
 
-Details: `../docs/v0.4.1-wood.md`. Otherwise the electronics are unchanged by the 2026-12-06 laser-cut wood mechanical change. Do not upload to a vendor or place an order without an explicit go from Will.
+Details: `../docs/v0.4.1-wood.md`.
+
+Remote change (2026-12-09), in `gen.py` but not yet in the routed board files under `remote/`: J1 (JST-PH battery jack) is replaced by BT1, a Keystone 2462 2×AA holder with PC pins, mounted on the bottom side (pad 1 at x 27.165, y −1.5; KiCad footprint `Battery:BatteryHolder_Keystone_2462_2xAA`). Re-place and re-route the remote board, then regenerate gerbers, BOM and CPL, before ordering. Why: no battery wires to solder or break. Shell fit: `../docs/v0.5.md` B12. Otherwise the electronics are unchanged by the 2026-12-06 laser-cut wood mechanical change. Do not upload to a vendor or place an order without an explicit go from Will.

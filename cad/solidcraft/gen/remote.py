@@ -51,7 +51,8 @@ TACT, TACT_H = 5.1, 1.5
 MODULE = (9.5, 13.7, 1.8)
 SLIDE_BODY = (8.6, 4.3, 4.7)
 SLIDE_ACT, SLIDE_TOP, SLIDE_TRAVEL = 2.0, 8.7, 2.0
-JST = (6.0, 4.5, 6.0)
+HOLDER_PIN_TO_CENTRE = (-27.165, 7.495)
+SLIDE_PIN_TO_CENTRE = 2.0
 ROOF_GAP = 9.5
 NUB_GAP, NUB_H, NUB_D = 0.2, 1.5, 3.2
 FLANGE_T, FLANGE_GAP, CAP_CLR = 1.6, 0.3, 0.3
@@ -64,7 +65,6 @@ STANDOFF_AF, SPACER_D, BOLT_D, BOLT_H = 5.5, 6.0, 5.5, 3.0
 PIPE_D, PIPE_HOLE = 2.6, 3.0
 ENGRAVE = 0.6
 BEACON_XY = (0.0, 24.0)
-FRAME_W = 4.0
 WALL_HX, END_HY = L / 2 - CORNER, W / 2 - CORNER
 
 SHELL = "#f2b705"
@@ -75,15 +75,14 @@ PCB_C = "#1e7a3c"
 IC = "#222831"
 STEEL = "#9aa1ab"
 CELL = "#39424e"
-JST_C = "#f4efe4"
 LED_R = "#e0402a"
 LED_G = "#29c45a"
 WOOD = "#e3c99a"
 WOOD_DARK = "#cfae78"
 PRINTED = "#2f7fc1"
 MATERIALS: Dict[str, Dict[str, str]] = {
-    "wood": {"base": WOOD_DARK, "frame": WOOD, "wall": WOOD, "top": WOOD_DARK, "standoff": PRINTED},
-    "pla": {"base": STACK, "frame": STACK, "wall": SHELL, "top": SHELL, "standoff": STACK},
+    "wood": {"base": WOOD_DARK, "wall": WOOD, "top": WOOD_DARK, "standoff": PRINTED},
+    "pla": {"base": STACK, "wall": SHELL, "top": SHELL, "standoff": STACK},
 }
 
 DPAD_REFS = ("SW2", "SW3", "SW4", "SW5")
@@ -91,6 +90,8 @@ BIG_REFS = (("SW6", 1), ("SW7", -1))
 SMALL_REFS = (("SW8", "ch"), ("SW9", "aux"))
 LED_REFS = ("D1", "D2", "D3", "D4")
 DPAD = (0.5 * (B.parts["SW4"][0] + B.parts["SW5"][0]), 0.5 * (B.parts["SW2"][1] + B.parts["SW3"][1]))
+SLIDE = (B.parts["SW1"][0] + SLIDE_PIN_TO_CENTRE, B.parts["SW1"][1])
+HOLDER = (B.parts["BT1"][0] + HOLDER_PIN_TO_CENTRE[0], B.parts["BT1"][1] - HOLDER_PIN_TO_CENTRE[1])
 
 
 @dataclass(frozen=True)
@@ -157,7 +158,7 @@ def top_art() -> BaseGeometry:
     ch, aux = B.parts["SW8"], B.parts["SW9"]
     art.append(etch.text("CH", ch[0] - 7.0 - etch.text_width("CH", 3.5) / 2, ch[1], 3.5))
     art.append(etch.text("AUX", aux[0] + 7.0 + etch.text_width("AUX", 3.5) / 2, aux[1], 3.5))
-    sw = B.parts["SW1"]
+    sw = SLIDE
     art.append(etch.text("PWR", sw[0] + 4.0 + etch.text_width("PWR", 3.5) / 2, sw[1], 3.5))
     a = B.parts["SW6"]
     art.append(etch.text("ARM", a[0] - 9.0 - etch.text_width("ARM", 3.5) / 2, DPAD[1], 3.5))
@@ -199,7 +200,7 @@ def wall(name: str, label: str, hw: float, tabs: Tuple[float, float], qty: int =
 
 def flats_by_role() -> Dict[str, Flat]:
     top = plate("remote_top", "RC-TOP")
-    sx, sy = B.parts["SW1"]
+    sx, sy = SLIDE
     hx = (KNOB_STEM + SLIDE_TRAVEL) / 2 + CAP_CLR
     hy = KNOB_STEM / 2 + CAP_CLR
     top.cut_rects += wall_slots() + cross_rects(*DPAD, DPAD_SPAN + 2 * CAP_CLR, DPAD_ARM + 2 * CAP_CLR) + [(sx - hx, sy - hy, sx + hx, sy + hy)]
@@ -212,9 +213,6 @@ def flats_by_role() -> Dict[str, Flat]:
     base.holes += [(x, y, SCREW_CLR) for x, y in B.holes]
     base.etch_text.append(("CONSTRUCTORS", 0.0, 0.0, 6.0))
     base.etch_faces = ("near",)
-    fx, fy = BATT_L / 2 + 0.5, BATT_W / 2 + 0.5
-    frame = Flat("remote_battery_frame", "RC-BATT", kit="remote", add_rects=[(-fx - FRAME_W, -fy - FRAME_W, fx + FRAME_W, fy + FRAME_W)],
-                 cut_rects=[(-fx, -fy, fx, fy), (-4.0, -fy - FRAME_W - 0.1, 4.0, -fy + 0.1)])
     front = wall("remote_wall_front", "RC-FRONT", WALL_HX, WALL_TABS)
     front.etch.append(etch.chevrons(-WALL_HX + 4.0, ZC - 9.0, WALL_HX - 4.0, ZC + 9.0, 3.0))
     front.etch_faces = ("near",)
@@ -224,7 +222,7 @@ def flats_by_role() -> Dict[str, Flat]:
     end = wall("remote_end", "RC-END", END_HY, END_TABS, qty=2)
     end.etch.append(end_art(ZC))
     end.etch_faces = ("far", "near")
-    return {"base": base, "battery_frame": frame, "wall_front": front, "wall_back": back, "end": end, "top": top}
+    return {"base": base, "wall_front": front, "wall_back": back, "end": end, "top": top}
 
 
 def flats() -> List[Flat]:
@@ -243,7 +241,6 @@ def emit_shell(s: Script, p: str, material: str) -> Dict[str, List[str]]:
     f = flats_by_role()
     out: Dict[str, List[str]] = {}
     out["base"] = _added(s, lambda: emit_flat(s, f["base"], frame_xy(0.0), f"{p}_base", T, c["base"], g))
-    out["battery_frame"] = _added(s, lambda: emit_flat(s, f["battery_frame"], frame_xy(T), f"{p}_battery_frame", T, c["frame"], g))
     out["wall_front"] = _added(s, lambda: emit_flat(s, f["wall_front"], frame_xz(W / 2 - T, T), f"{p}_wall_front", T, c["wall"], g))
     out["wall_back"] = _added(s, lambda: emit_flat(s, f["wall_back"], frame_xz(-W / 2, T), f"{p}_wall_back", T, c["wall"], g))
     out["end_right"] = _added(s, lambda: emit_flat(s, f["end"], frame_yz(L / 2 - T), f"{p}_end_right", T, c["wall"], g, copy=0))
@@ -288,22 +285,22 @@ def emit_board(s: Script, p: str) -> Dict[str, List[str]]:
         for ref in LED_REFS:
             x, y = B.parts[ref]
             s.box(f"{p}_led_{ref.lower()}", x - 0.8, y - 0.4, zt, x + 0.8, y + 0.4, zt + 0.6, color=LED_R if ref == "D1" else LED_G, group=g)
-        x, y = B.parts["SW1"]
+        x, y = SLIDE
         s.box(f"{p}_slide", x - SLIDE_BODY[0] / 2, y - SLIDE_BODY[1] / 2, zt, x + SLIDE_BODY[0] / 2, y + SLIDE_BODY[1] / 2, zt + SLIDE_BODY[2],
               color=IC, group=g)
         s.box(f"{p}_slide", x - SLIDE_ACT / 2, y - SLIDE_ACT / 2, zt + SLIDE_BODY[2] - 0.01, x + SLIDE_ACT / 2, y + SLIDE_ACT / 2, zt + SLIDE_TOP,
               op="join")
-        x, y = B.parts["J1"]
-        s.box(f"{p}_battery_jack", x - JST[0] / 2, y - JST[1] / 2, zt, x + JST[0] / 2, y + JST[1] / 2, zt + JST[2], color=JST_C, group=g)
 
     def battery() -> None:
+        cx, cy = HOLDER
         hx, hy = BATT_L / 2, BATT_W / 2
+        z1 = zb
         h = f"{p}_battery_holder"
-        s.box(h, -hx, -hy, T, hx, hy, T + 1.2, color=CAP_DARK, group=g)
+        s.box(h, cx - hx, cy - hy, z1 - 1.2, cx + hx, cy + hy, z1, color=CAP_DARK, group=g)
         for sx in (-1, 1):
-            s.box(h, sx * hx, -hy, T + 1.19, sx * (hx - 2.0), hy, T + BATT_H, op="join")
-        for i, y in enumerate((-7.4, 7.4)):
-            s.cyl_x(f"{p}_cell_{i}", y, T + 1.2 + AA_D / 2, AA_D, -AA_L / 2, AA_L / 2, color=CELL, group=g)
+            s.box(h, cx + sx * hx, cy - hy, z1 - BATT_H, cx + sx * (hx - 2.0), cy + hy, z1 - 1.19, op="join")
+        for i, dy in enumerate((-7.4, 7.4)):
+            s.cyl_x(f"{p}_cell_{i}", cy + dy, z1 - 1.2 - AA_D / 2, AA_D, cx - AA_L / 2, cx + AA_L / 2, color=CELL, group=g)
 
     return {"board": _added(s, board), "battery": _added(s, battery)}
 
@@ -335,7 +332,7 @@ def emit_caps(s: Script, p: str) -> Dict[str, List[str]]:
             n = f"{p}_cap_{name}"
             s.cyl_z(n, x, y, SMALL[0], ST.switch + NUB_GAP, ST.r1 + PROUD, color=CAP_GREY, group=g)
             s.cyl_z(n, x, y, SMALL[1], ST.flange0, ST.flange0 + FLANGE_T, op="join")
-        x, y = B.parts["SW1"]
+        x, y = SLIDE
         k = f"{p}_knob"
         sock0 = ST.zt + SLIDE_BODY[2] + 1.5
         a, fx, fy = KNOB_STEM / 2, KNOB_FLANGE[0] / 2, KNOB_FLANGE[1] / 2
@@ -359,7 +356,7 @@ def emit_caps(s: Script, p: str) -> Dict[str, List[str]]:
     return {"caps": _added(s, caps), "light": _added(s, light), "beacon": _added(s, beacon)}
 
 
-EXPLODE: Dict[str, Vec] = {"base": (0, 0, 0), "battery_frame": (0, 0, 8), "standoffs": (0, 0, 16), "battery": (0, 0, 16), "board": (0, 0, 44),
+EXPLODE: Dict[str, Vec] = {"base": (0, 0, 0), "standoffs": (0, 0, 16), "battery": (0, 0, 44), "board": (0, 0, 44),
                            "spacers": (0, 0, 58), "light": (0, 0, 68), "top": (0, 0, 84), "caps": (0, 0, 104), "bolts": (0, 0, 116),
                            "beacon": (0, 0, 116), "wall_front": (0, 40, 12), "wall_back": (0, -40, 12), "end_right": (45, 0, 12),
                            "end_left": (-45, 0, 12)}
