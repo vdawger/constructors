@@ -9,6 +9,8 @@ Z0 = P.V05_SADDLE_Z1
 PRINTED = "#2f7fc1"
 ACCENT = "#f2b705"
 STEEL = "#9aa1ab"
+COVER = "#3b4046"
+TAIL_HALF_W = 6.0
 
 
 class Drive:
@@ -64,12 +66,40 @@ class Drive:
         s.cyl_x(b, 0, Z, 2.9, sx0, sx1, color=STEEL, group=group)
         for suffix, (tx0, tx1) in self.tails():
             b = f"{p}_tail_block{suffix}"
-            s.box(b, tx0, -6.0, Z0, tx1, 6.0, Z + 5.0, color=PRINTED, group=group)
+            s.box(b, tx0, -TAIL_HALF_W, Z0, tx1, TAIL_HALF_W, Z + 5.0, color=PRINTED, group=group)
             s.cyl_x(b, 0, Z, 3.4, tx0 - 0.1, tx1 + 0.1, op="cut")
             s.cyl_z(b, 0.5 * (tx0 + tx1), 0, P.HOLE_M3, Z0 - 0.1, Z - 3.0, op="cut")
 
     def tails(self):
         return [("", self.tail_xs())]
+
+    def cover_slots(self):
+        r = P.ACT_BOSS_D / 2 + P.V05_COVER_CLR
+        return [(self.x_lo - r, self.x_hi + r, ZP - r, ZP + r)]
+
+    def cover_xs(self):
+        c = P.V05_COVER_CLR / 3
+        ends = [self.block_xs()] + [t for _, t in self.tails()]
+        return min(a for a, _ in ends) - c - P.V05_COVER_WALL, max(b for _, b in ends) + c + P.V05_COVER_WALL
+
+    def emit_cover(self, s: Script, group: str) -> None:
+        b = f"{self.p}_cover"
+        w, y0, zt = P.V05_COVER_WALL, P.V05_COVER_Y0, P.V05_COVER_TOP_Z
+        y1 = y0 + w
+        x0, x1 = self.cover_xs()
+        s.box(b, x0, -y1, Z0, x1, y1, zt + w, color=COVER, group=group)
+        s.box(b, x0 + w, -y0, Z0 - 0.1, x1 - w, y0, zt, op="cut")
+        for sx0, sx1, sz0, sz1 in self.cover_slots():
+            s.box(b, sx0, -y1 - 0.1, sz0, sx1, y1 + 0.1, sz1, op="cut")
+        c = P.V05_COVER_CLR / 3
+        for (bx0, bx1), hw in [(self.block_xs(), P.ACT_BLOCK_HALF_W)] + [(t, TAIL_HALF_W) for _, t in self.tails()]:
+            for sg in (1, -1):
+                s.box(b, bx0 + 0.3, sg * (hw + c), Z0 + 1.0, bx1 - 0.3, sg * (y0 + 0.01), zt + 0.01, op="join")
+        gx0, gx1 = self.g - y0, self.g + y0
+        n = P.V05_COVER_VENTS
+        for i in range(n):
+            vx = gx0 + (gx1 - gx0) * (i + 0.5) / n
+            s.box(b, vx - 0.6, -y0 + 1.0, zt + w - 0.6, vx + 0.6, y0 - 1.0, zt + w + 0.1, op="cut")
 
     def screw_span(self):
         bx0, bx1 = self.block_xs()

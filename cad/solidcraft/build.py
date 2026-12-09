@@ -208,6 +208,10 @@ def checks(t0):
         "combo bed rim vs dumped scoop (bed down)": (cb_scoop, ["combo_front_wall", "combo_side_left", "combo_side_right"],
                                                     ["combo_scoop_back", "combo_scoop_side_left", "combo_scoop_side_right"]),
         "rear controls vs combo (stowed)": (cb, CONTROLS, ["combo_rear_plate", "combo_hinge_ear_left", "combo_saddle"]),
+        "loader gear cover vs gears, carriage and links": (ld, ["loader_act_cover"], [pto, "loader_act_gear16", "loader_act_carriage", "loader_act_link_left", "loader_act_link_right"]),
+        "dump gear cover vs gears, carriage, links and floor": (db, ["dump_act_cover"], [pto, "dump_act_gear16", "dump_act_carriage", "dump_act_link_left", "dump_act_link_right", "dump_floor"]),
+        "combo gear cover vs gears, carriages, links and floor": (cb, ["combo_act_cover"], [pto, "combo_act_gear16", "combo_act_carriage", "combo_front_carriage",
+                                                                                          "combo_bed_link_left", "combo_bed_link_right", "combo_floor"]),
         "forklift backplate vs loader arms": (fk, ["fork_back"], ["loader_arm_left", "loader_arm_right"]),
         "PTO gear vs deck and saddles (loader)": (ld, [pto], ["deck", "loader_saddle", "loader_act_gear_block"]),
         "PTO gear vs deck and strip (dump)": (db, [pto], ["deck", "dump_strip", "dump_act_gear_block"]),
@@ -271,6 +275,7 @@ def lasers(t0):
         scx.run_script(p, results=False)
         for f in flats:
             dxf = os.path.join(pdir, f"{f.name}_x{f.qty}.dxf")
+            dxf2svg.add_engrave(dxf, laser.etch_world(f, laser.part_frame(f)))
             dxf2svg.to_svg(dxf, dxf.replace(".dxf", ".svg"))
         sheets = []
         for name, s2, placed in laser.sheet_script(kit, flats, sdir, BUILD):
@@ -278,6 +283,7 @@ def lasers(t0):
             s2.dump(p)
             scx.run_script(p, results=False)
             dxf = os.path.join(sdir, f"{name}.dxf")
+            dxf2svg.add_engrave(dxf, laser.sheet_engrave(placed))
             dxf2svg.to_svg(dxf, dxf.replace(".dxf", ".svg"), size=(P.LASER_BED, P.LASER_BED))
             ents = dxf2svg.entities(dxf)
             x0, y0, x1, y1 = dxf2svg.bounds(ents)
@@ -296,9 +302,9 @@ PRINTED_UNIQUE = ["motor_clip_left", "aux_motor_clip", "axle_block_rear_left", "
                   "ch_plunger", "switch_knob", "light_pipe_0", "drive_pinion_left", "drive_gear_left", "axle_rear_left", "axle_front_left",
                   "aux_pinion10", f"pto_gear{P.V05_PTO_TEETH}", "pto_axle_2L", "idler_left"]
 LOADER_PRINTED = ["loader_hub_left", "loader_horn_left", "loader_o2_spacer_left", "loader_act_gear_block", "loader_act_gear16",
-                  "loader_act_tail_block", "loader_act_carriage", "loader_peg_0"]
-DUMP_PRINTED = ["dump_tailgate_clip_left", "dump_act_gear_block", "dump_act_tail_block"]
-COMBO_PRINTED = ["combo_front_carriage", "combo_act_tail_block_front", "combo_tailgate_clip_left"]
+                  "loader_act_tail_block", "loader_act_carriage", "loader_peg_0", "loader_act_cover"]
+DUMP_PRINTED = ["dump_tailgate_clip_left", "dump_act_gear_block", "dump_act_tail_block", "dump_act_cover"]
+COMBO_PRINTED = ["combo_front_carriage", "combo_act_tail_block_front", "combo_tailgate_clip_left", "combo_act_cover"]
 TRACKED_PRINTED = ["track_sprocket_rear_left"]
 
 

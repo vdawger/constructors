@@ -3,6 +3,7 @@ from typing import Dict, List, Tuple
 import math
 
 import addons as A
+import etch as E
 import g2
 import linkage as L
 import params as P
@@ -59,6 +60,8 @@ def fk_side() -> Flat:
     f.add_hulls.append(([(P0[0], P0[1], 5.5), (Q0[0], Q0[1], 5.5)], [(BX, BZ0), (BX + T + 3.0, BZ0), (BX + T + 3.0, BZ1), (BX, BZ1)]))
     f.cut_polys += [g2.rect_pts(BX - C / 2, z0 - C / 2, BX + T + C / 2, z1 + C / 2) for z0, z1 in SIDE_TAB_Z]
     f.holes += [(P0[0], P0[1], P.BUSHING_HOLE), (Q0[0], Q0[1], P.BUSHING_HOLE)]
+    f.etch_text.append(("F4", 0.5 * (P0[0] + Q0[0]) - 0.5, 0.5 * (P0[1] + Q0[1]), 4.0))
+    f.etch_faces = ("near", "far")
     return f
 
 
@@ -69,6 +72,9 @@ def fk_back() -> Flat:
     for s in (1, -1):
         a, b = sorted((s * TY0, s * TY1))
         f.cut_rects.append((a - C / 2, TINE_TAB_Z[0] - C / 2, b + C / 2, TINE_TAB_Z[1] + C / 2))
+    f.etch.append(E.stripes(-YI + 3.0, BZ1 - 8.0, YI - 3.0, BZ1 - 2.5, 3.0))
+    f.etch_text += [(f"MAX {P.LOADER_PAYLOAD_G:.0f}G", 0.0, BZ1 - 13.0, 4.0), ("CONSTRUCTORS", 0.0, BZ0 + 5.5, 4.0)]
+    f.etch_faces = ("far",)
     return f
 
 
@@ -90,13 +96,13 @@ def emit(s: Script) -> Dict[str, List[str]]:
     g = "fork_level_links"
     lv = fk_level()
     for side, fr in A.pair_frames_xz(*P.LOADER_LEVEL_Y):
-        emit_flat(s, lv, fr, f"fork_level_link_{'left' if side > 0 else 'right'}", T, W, g)
+        emit_flat(s, lv, fr, f"fork_level_link_{'left' if side > 0 else 'right'}", T, W, g, copy=0 if side > 0 else 1)
     g = "fork_carriage"
     sd = fk_side()
     for side, fr in A.pair_frames_xz(YI, YO):
-        emit_flat(s, sd, fr, f"fork_side_{'left' if side > 0 else 'right'}", T, WD, g)
+        emit_flat(s, sd, fr, f"fork_side_{'left' if side > 0 else 'right'}", T, WD, g, copy=0 if side > 0 else 1)
     emit_flat(s, fk_back(), frame_yz(BX), "fork_back", T, WD, g)
     tn = fk_tine()
     for side, fr in A.pair_frames_xz(TY0, TY1):
-        emit_flat(s, tn, fr, f"fork_tine_{'left' if side > 0 else 'right'}", T, W, g)
+        emit_flat(s, tn, fr, f"fork_tine_{'left' if side > 0 else 'right'}", T, W, g, copy=0 if side > 0 else 1)
     return s.groups

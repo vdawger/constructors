@@ -22,7 +22,7 @@ bash cad/solidcraft/ci.sh
 | `checks` | `inspect.interference` in 16 static states (11 wheeled, 5 tracked), `motion.interference` over the loader, dump, garbage truck, forklift and battery-hatch studies, plus each add-on against the tracks, `inspect.clearance` for gear meshes and near pairs, `eval` for ground clearance, the solved fork angle against the computed one, plus the LEGO deck-hole count. The run fails if anything overlaps | `reports/checks.json` |
 | `loads` | `eval` (volumes, centres of mass) and `motion.export` poses, then virtual work for the actuator force and current | `reports/loads.json` |
 | `strength` | `eval` for the heaviest vehicle's mass (wheeled or tracked), then hand checks of every load-bearing printed and wood part at motor stall and in normal driving, in PLA, ABS, TPU and birch. The run fails if a PLA or birch part is under its safety factor | `reports/strength.json` |
-| `laser` | builds every flat part kerf-compensated, then `file.export_view_dxf` (top, orthographic, arcs) per part and per nested sheet | `laser/parts/<kit>/*.dxf|svg`, `laser/sheets/*.dxf|svg`, `reports/laser.json` |
+| `laser` | builds every flat part kerf-compensated, then `file.export_view_dxf` (top, orthographic, arcs) per part and per nested sheet, and adds the artwork as filled loops on an `ENGRAVE` layer | `laser/parts/<kit>/*.dxf|svg`, `laser/sheets/*.dxf|svg`, `reports/laser.json` |
 | `stl` | `file.export` for each printed part (chord 0.02 mm), each plywood part as a printable plate, and each assembly pose (chord 0.15 mm) | `stl/printed/` and `stl/flats/<kit>/` (committed), `stl/assemblies/` (gitignored, about 12 MB each) |
 | `renders` | `snapshot` with explicit cameras | `renders/*.png` |
 | `video` | `motion.export_animation` to PNG frames, then ffmpeg | `../../video/constructors_v05_*.mp4`, `reports/video.json` |
@@ -41,6 +41,7 @@ bash cad/solidcraft/ci.sh
 | `gen/fork.py` | Forklift: fork carriage and level links on the loader frame |
 | `gen/asm.py` | Components, joints (hatch, build-in sliders, loader, forklift, dump and garbage truck), motion studies |
 | `gen/laser.py`, `gen/nest.py`, `gen/dxf2svg.py` | Laser scripts, MaxRects placement, DXF→SVG conversion (SolidCraft has no SVG export) |
+| `gen/etch.py` | Engraving artwork (pixel font, stripes, chevrons, bolts, grilles, tread plate) as shapely shapes on each flat |
 | `gen/load05.py` | Actuator load from SolidCraft masses and poses, through the aux motor and gear chain |
 | `gen/strength.py` | Material allowables (PLA, ABS, TPU, birch) and the stall, running and abuse strength checks |
 | `gen/scx.py` | Thin wrapper around `solidcraft-cli run`, `exec` and `snapshot` |
