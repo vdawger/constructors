@@ -96,9 +96,9 @@ def curve(design: str, study: str, groups: Dict[str, List[str]], moving: List[st
 def loader_payload_point() -> Tuple[float, float, float]:
     import addons
     _, _, b0, b1, bt = addons.bucket_frame()
-    return ((b0[0] + P.LOADER_BUCKET_LIP_X + bt[0]) / 3, 0.0, (2 * b1[1] + bt[1]) / 3)
+    return ((b0[0] + P.LOADER_BUCKET_LIP_X + bt[0]) / 3, 0.0, (2 * b1[1] + bt[1]) / 3 + P.V05_LIFT)
 
 
 def dump_payload_point() -> Tuple[float, float, float]:
     p = kin.bed_point(P.DUMP_BED_LEN / 2, P.DUMP_FLOOR_ABOVE_H + P.PLY_T + 10.0, 0.0)
-    return (p[0], 0.0, p[1])
+    return (p[0], 0.0, p[1] + P.V05_LIFT)

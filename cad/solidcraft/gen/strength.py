@@ -9,7 +9,7 @@ import params as P
 GRAV = 9.81
 KGCM = 0.0980665
 SHEAR = 0.6
-WHEEL_R = P.WHEEL_D / 2
+WHEEL_R = P.V05_WHEEL_D / 2
 N20_SHAFT_R = 1.5
 N20_FLAT_E = 1.0
 CROSS_B, CROSS_T, CROSS_ALPHA = 4.8, 1.8, 0.258
@@ -144,8 +144,10 @@ def run(mass_g: float) -> Dict:
     gf = P.V05_DRIVE_GEAR_Y[1] - P.V05_DRIVE_GEAR_Y[0]
     af = P.V05_AXLE_AF
     pul_len = P.PUL_FL1[1] - P.PUL_HUB[0]
-    rim_len = P.WHEEL_HUB_Y[1] - P.WHEEL_Y0
-    overhang = P.WHEEL_Y0 + P.WHEEL_W / 2 - (P.V05_WALL_Y0 + P.PLY_T / 2)
+    rim_len = P.V05_WHEEL_AXLE_Y1 - P.V05_WHEEL_Y[0]
+    wall_y = P.V05_WALL_Y0 + P.PLY_T / 2
+    overhang = (P.V05_WHEEL_Y[0] + P.V05_WHEEL_Y[1]) / 2 - wall_y
+    track_overhang = P.WHEEL_Y0 + P.WHEEL_W / 2 - wall_y
     belt_r = P.GT2_PD / 2
     for case, (tp, ta) in loads.items():
         for m in PRINTED:
@@ -162,7 +164,7 @@ def run(mass_g: float) -> Dict:
             add("LEGO-wheel axle end (printed cross)", "torsion, interlayer shear", case, m.name, cross_torsion(ta), SHEAR * m.z,
                 False, "optional axle for LEGO wheels: under the running target and breaks at stall")
         add("drive pinion 12T", "D-shaft flat bearing, pressed only", case, PLA.name, d_flat_bearing(tp, pf), PLA.comp,
-            case == "run", "at stall the flat alone crushes the bore: glue the pinion on")
+            False, "the flat alone is under target: the pinion is glued on, see the epoxy bond row")
         add("wheel, laser-cut birch discs", "hex bore embedment", case, BIRCH.name,
             hex_bearing(ta, af, P.V05_WOOD_WHEEL_DISCS * P.PLY_T), BIRCH.comp, True)
     add("drive pinion 12T", "epoxy bond on N20 shaft", "stall", "epoxy",
@@ -204,12 +206,12 @@ def run(mass_g: float) -> Dict:
         add("track drive lug, TPU", "root shear", case, TPU.name, f_lug / (lb * lw), SHEAR * TPU.xy, True)
         for m in PRINTED:
             req = m is PLA
-            add("track sprocket 10T", "pocket wall bearing", case, m.name, f_lug / (lh * lw), m.comp, req)
-            add("track sprocket 10T", "tooth root shear", case, m.name, f_lug / (root_w * (lw + 2 * P.V05_TRACK_POCKET_CLR)), SHEAR * m.xy, req)
-            add("track sprocket 10T", "hex bore bearing", case, m.name, hex_bearing(ta, af, spr_len), m.comp, req)
+            add(f"track sprocket {P.V05_TRACK_SPROCKET_T}T", "pocket wall bearing", case, m.name, f_lug / (lh * lw), m.comp, req)
+            add(f"track sprocket {P.V05_TRACK_SPROCKET_T}T", "tooth root shear", case, m.name, f_lug / (root_w * (lw + 2 * P.V05_TRACK_POCKET_CLR)), SHEAR * m.xy, req)
+            add(f"track sprocket {P.V05_TRACK_SPROCKET_T}T", "hex bore bearing", case, m.name, hex_bearing(ta, af, spr_len), m.comp, req)
     for m in PRINTED:
-        add("axle 6 mm hex", "bending, track tension at a jam", "stall", m.name, round_bending(track_loads["stall"] * overhang, af), m.xy, m is PLA,
-            f"{track_loads['stall']:.1f} N band pull on the rear sprocket, {overhang:.1f} mm overhang")
+        add("axle 6 mm hex", "bending, track tension at a jam", "stall", m.name, round_bending(track_loads["stall"] * track_overhang, af), m.xy, m is PLA,
+            f"{track_loads['stall']:.1f} N band pull on the rear sprocket, {track_overhang:.1f} mm overhang")
     span = 2 * P.V05_WALL_Y0
     b, t = 60.0, P.PLY_T
     for m in (PLA, ABS, BIRCH):

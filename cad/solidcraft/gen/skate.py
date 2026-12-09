@@ -330,9 +330,9 @@ def hex_y(s: Script, body: str, x: float, z: float, af: float, y0: float, y1: fl
         s.prism(body, fr, [g2.hexagon(x, z, af)], t=y1 - y0, color=color, group=group)
 
 
-def axle_y(s: Script, body: str, side: int, pos: str, x: float, group: str, lego_end: bool = False) -> None:
+def axle_y(s: Script, body: str, side: int, pos: str, x: float, group: str, end_y: float, lego_end: bool = False) -> None:
     js = sorted(P.V05_AXLE_JOURNALS[pos])
-    ay0, ay1 = js[0][0], P.V05_AXLE_Y[1]
+    ay0, ay1 = js[0][0], end_y
     edges = [ay0] + [v for j in js for v in j[:2]] + [ay1]
     hexes = [(edges[i], edges[i + 1]) for i in range(0, len(edges) - 1, 2) if edges[i + 1] - edges[i] > 1e-6]
     for i, (j0, j1, d) in enumerate(js):
@@ -389,7 +389,7 @@ def emit_belt_wheels(s: Script, side: int) -> None:
         s.cut_prism(b, {"origin": [0, fy2, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, grooves, t=P.PUL_TEETH[1] - P.PUL_TEETH[0])
         y0, y1 = ys(side, P.PUL_HUB[0] - 0.1, P.PUL_FL1[1] + 0.1)
         hex_y(s, b, x, AX, P.V05_HEX_BORE, y0, y1)
-        axle_y(s, f"axle_{pos}_{tag}", side, pos, x, g)
+        axle_y(s, f"axle_{pos}_{tag}", side, pos, x, g, P.V05_WHEEL_AXLE_Y1)
     b = f"belt_{tag}"
     outer = g2.hull_shape([(X_REAR, AX, P.BELT_OUT_R), (X_FRONT, AX, P.BELT_OUT_R)])
     inner = g2.hull_shape([(X_REAR, AX, P.BELT_IN_R), (X_FRONT, AX, P.BELT_IN_R)])
@@ -403,8 +403,8 @@ def emit_belt_wheels(s: Script, side: int) -> None:
     g = "wheels_" + tag
     for x, pos in ((X_REAR, "rear"), (X_FRONT, "front")):
         b = f"wheel_rim_{pos}_{tag}"
-        w0, w1 = P.WHEEL_Y0, P.WHEEL_Y0 + P.WHEEL_W
-        hy1 = P.WHEEL_HUB_Y[1]
+        w0, w1 = P.V05_WHEEL_Y
+        hy1 = P.V05_WHEEL_AXLE_Y1
         s.cyl_y(b, x, AX, P.V05_RIM_D, side * w0, side * w1, color=PRINTED, group=g)
         s.cyl_y(b, x, AX, P.V05_RIM_D - 4.0, side * (w0 - 0.1), side * P.V05_RIM_WEB[0], op="cut")
         s.cyl_y(b, x, AX, P.V05_RIM_D - 4.0, side * P.V05_RIM_WEB[1], side * (w1 + 0.1), op="cut")
@@ -412,12 +412,12 @@ def emit_belt_wheels(s: Script, side: int) -> None:
         y0, y1 = ys(side, w0 - 0.1, hy1 + 0.1)
         hex_y(s, b, x, AX, P.V05_HEX_BORE, y0, y1)
         b = f"wheel_tyre_{pos}_{tag}"
-        s.cyl_y(b, x, AX, P.WHEEL_D, side * w0, side * w1, color=TPU, group=g)
+        s.cyl_y(b, x, AX, P.V05_WHEEL_D, side * w0, side * w1, color=TPU, group=g)
         s.cyl_y(b, x, AX, P.V05_RIM_D, side * (w0 - 0.1), side * (w1 + 0.1), op="cut")
 
 
 def grouser_h() -> float:
-    return AX - P.V05_TRACK_PITCH_R - P.V05_TRACK_BAND_T / 2
+    return AX + P.V05_LIFT - P.V05_TRACK_PITCH_R - P.V05_TRACK_BAND_T / 2
 
 
 def track_layout() -> None:
@@ -507,7 +507,7 @@ def emit_track(s: Script, side: int) -> None:
     tag = tag_of(side)
     g = "track_" + tag
     for x, pos in ((X_REAR, "rear"), (X_FRONT, "front")):
-        axle_y(s, f"axle_{pos}_{tag}", side, pos, x, g)
+        axle_y(s, f"axle_{pos}_{tag}", side, pos, x, g, P.V05_AXLE_Y[1])
         track_sprocket(s, f"track_sprocket_{pos}_{tag}", side, x, g)
     r, h = P.V05_TRACK_PITCH_R, P.V05_TRACK_BAND_T / 2
     loops = [g2.hull_shape([(X_REAR, AX, r + h), (X_FRONT, AX, r + h)]), g2.hull_shape([(X_REAR, AX, r - h), (X_FRONT, AX, r - h)])]

@@ -192,6 +192,7 @@ def checks(t0):
     res["motion"]["battery hatch lift"]["collisions"] = r.get("collisions", [])
     log(t0, f"motion hatch clear={r.get('clear')}")
     pto = f"pto_gear{P.V05_PTO_TEETH}"
+    ldt = os.path.join(DESIGNS, "vehicle_loader_tracked.sc")
     near_specs = {
         "drive mesh: printed 12T pinion vs 14T gear": (sk, ["drive_pinion_left", "drive_pinion_right"], ["drive_gear_left", "drive_gear_right"]),
         "aux mesh: printed 10T pinion vs 24T PTO": (sk, ["aux_pinion10"], [pto]),
@@ -212,6 +213,15 @@ def checks(t0):
         "dump gear cover vs gears, carriage, links and floor": (db, ["dump_act_cover"], [pto, "dump_act_gear16", "dump_act_carriage", "dump_act_link_left", "dump_act_link_right", "dump_floor"]),
         "combo gear cover vs gears, carriages, links and floor": (cb, ["combo_act_cover"], [pto, "combo_act_gear16", "combo_act_carriage", "combo_front_carriage",
                                                                                           "combo_bed_link_left", "combo_bed_link_right", "combo_floor"]),
+        "loader body vs tyres, arms and links": (ld, ["loader_body_floor", "loader_cab_front", "loader_cab_roof"],
+                                                 ["wheel_tyre_rear_left", "wheel_tyre_front_left", "loader_arm_left", "loader_level_link_left", "loader_act_link_left"]),
+        "loader body vs tracks (tracked build)": (ldt, ["loader_body_floor"], ["track_band_left", "track_sprocket_front_left", "track_sprocket_rear_left"]),
+        "dump cab and deck vs bed and tyres (stowed)": (db, ["dump_cab_rear", "dump_cab_roof", "dump_deck"],
+                                                       ["dump_front_wall", "dump_side_left", "dump_floor", "wheel_tyre_front_left", "wheel_tyre_rear_left"]),
+        "garbage truck cab vs scoop, arms, carriage and bed (stowed)": (cb, ["combo_cab_front", "combo_cab_side_left", "combo_cab_roof", "combo_beacon"],
+                                                                         ["combo_scoop_back", "combo_arm_left", "combo_front_carriage", "combo_front_wall"]),
+        "garbage truck cab vs scoop and arms (scoop up)": (cb_scoop, ["combo_cab_front", "combo_cab_side_left", "combo_cab_roof", "combo_beacon"],
+                                                           ["combo_scoop_back", "combo_scoop_side_left", "combo_arm_left"]),
         "forklift backplate vs loader arms": (fk, ["fork_back"], ["loader_arm_left", "loader_arm_right"]),
         "PTO gear vs deck and saddles (loader)": (ld, [pto], ["deck", "loader_saddle", "loader_act_gear_block"]),
         "PTO gear vs deck and strip (dump)": (db, [pto], ["deck", "dump_strip", "dump_act_gear_block"]),
@@ -238,13 +248,13 @@ def checks(t0):
         res["near"][label] = {"overlaps": len(r.get("overlaps", [])), "nearest": best[:6]}
     holes = skate.lego_holes()
     res["deck"] = {"lego_holes": len(holes), "pin_limit_z": P.V05_DECK_Z0 - P.V05_PIN_PROTRUDE - P.V05_PIN_MARGIN}
-    r_w = P.WHEEL_D / 2
+    r_w = P.V05_WHEEL_D / 2
     res["wheels"] = {"wheelbase": P.V05_X_FRONT - P.V05_X_REAR, "belt_len": P.V05_BELT_LEN, "belt_teeth": P.V05_BELT_LEN / P.GT2_PITCH,
                      "rear_overhang": -(P.V05_X_REAR - r_w) - P.END_X1, "front_overhang": P.V05_X_FRONT + r_w - P.END_X1}
     band = next(b for b in measure(skt)["bodies"] if b["name"] == "track_band_left")
     res["track"] = {"pitch": P.V05_TRACK_PITCH, "links": P.V05_TRACK_LINKS, "pitch_r": round(P.V05_TRACK_PITCH_R, 3),
                     "grouser_h": round(skate.grouser_h(), 3), "band_len": round(P.V05_TRACK_LINKS * P.V05_TRACK_PITCH, 2),
-                    "band_min_z": round(band["bbox"]["min"][2], 3), "speed_vs_wheels": round(P.V05_TRACK_PITCH_R / (P.WHEEL_D / 2), 3)}
+                    "band_min_z": round(band["bbox"]["min"][2], 3), "speed_vs_wheels": round(P.V05_TRACK_PITCH_R / r_w, 3)}
     with open(os.path.join(REPORTS, "checks.json"), "w") as fh:
         json.dump(res, fh, indent=1, default=float)
     bad = [k for k, v in res["static"].items() if v["count"] or v["unchecked"]]
@@ -302,8 +312,8 @@ PRINTED_UNIQUE = ["motor_clip_left", "aux_motor_clip", "axle_block_rear_left", "
                   "ch_plunger", "switch_knob", "light_pipe_0", "drive_pinion_left", "drive_gear_left", "axle_rear_left", "axle_front_left",
                   "aux_pinion10", f"pto_gear{P.V05_PTO_TEETH}", "pto_axle_2L", "idler_left"]
 LOADER_PRINTED = ["loader_hub_left", "loader_horn_left", "loader_o2_spacer_left", "loader_act_gear_block", "loader_act_gear16",
-                  "loader_act_tail_block", "loader_act_carriage", "loader_peg_0", "loader_act_cover"]
-DUMP_PRINTED = ["dump_tailgate_clip_left", "dump_act_gear_block", "dump_act_tail_block", "dump_act_cover"]
+                  "loader_act_tail_block", "loader_act_carriage", "loader_peg_0", "loader_act_cover", "loader_beacon", "loader_exhaust"]
+DUMP_PRINTED = ["dump_tailgate_clip_left", "dump_act_gear_block", "dump_act_tail_block", "dump_act_cover", "dump_exhaust"]
 COMBO_PRINTED = ["combo_front_carriage", "combo_act_tail_block_front", "combo_tailgate_clip_left", "combo_act_cover"]
 TRACKED_PRINTED = ["track_sprocket_rear_left"]
 
@@ -338,12 +348,12 @@ def stls(t0):
         written += [os.path.join(out, f"{f.name}_x{f.qty}.stl") for f in flats]
     s = Script()
     for pos in ("rear", "front"):
-        skate.axle_y(s, f"axle_{pos}_lego_wheel", 1, pos, 0.0, "lego", lego_end=True)
+        skate.axle_y(s, f"axle_{pos}_lego_wheel", 1, pos, 0.0, "lego", P.V05_AXLE_Y[1], lego_end=True)
         path = os.path.join(STL, "printed", f"axle_{pos}_lego_wheel.stl")
         s.cmd("file.export", path=path, bodies=[f"axle_{pos}_lego_wheel"], chord=0.02)
         written.append(path)
     tw = (P.V05_WOOD_WHEEL_DISCS - 2) * P.PLY_T
-    s.cyl_y("wood_wheel_tyre", 0.0, 0.0, P.WHEEL_D, 0.0, tw, color="#2b2b2b")
+    s.cyl_y("wood_wheel_tyre", 0.0, 0.0, P.V05_WHEEL_D, 0.0, tw, color="#2b2b2b")
     s.cyl_y("wood_wheel_tyre", 0.0, 0.0, P.V05_RIM_D, -0.1, tw + 0.1, op="cut")
     path = os.path.join(STL, "printed", "wood_wheel_tyre.stl")
     s.cmd("file.export", path=path, bodies=["wood_wheel_tyre"], chord=0.02)

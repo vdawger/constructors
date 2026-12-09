@@ -34,9 +34,21 @@ class Script:
         self.bodies: List[str] = []
         self.colors: Dict[str, str] = {}
         self.groups: Dict[str, List[str]] = {}
+        self.z_lift = 0.0
 
     def cmd(self, command: str, **params) -> None:
+        if command == "joint.create" and self.z_lift:
+            for end in ("a", "b"):
+                if "point" in params.get(end, {}):
+                    x, y, z = params[end]["point"]
+                    params[end] = dict(params[end], point=[x, y, r6(z + self.z_lift)])
         self.cmds.append({"command": command, "params": params})
+
+    def lift(self, dz: float) -> None:
+        if self.z_lift:
+            raise ValueError("the model is already lifted")
+        self.move(list(self.bodies), [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, dz])
+        self.z_lift = dz
 
     def uid(self, base: str) -> str:
         self.n += 1
