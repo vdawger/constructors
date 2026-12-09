@@ -7,6 +7,7 @@ import combo
 import etch
 import fork
 import params as P
+import remote
 import skate
 from flats import Flat, emit_etch, emit_flat
 from nest import Placed, frame_for, nest
@@ -18,7 +19,7 @@ TOP = {"target": [0, 0, 0], "yaw": 0.0, "pitch": math.pi / 2, "distance": 800.0,
 
 def kits() -> Dict[str, List[Flat]]:
     raw = {"skateboard": skate.flats(), "loader": addons.loader_flats(), "dump": addons.dump_flats(), "combo": combo.flats(), "forklift": fork.flats(),
-           "wood_wheels": skate.wood_wheel_flats()}
+           "wood_wheels": skate.wood_wheel_flats(), "remote": remote.flats()}
     return {k: [p for f in fl for p in f.laser_parts()] for k, fl in raw.items()}
 
 
