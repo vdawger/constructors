@@ -12,6 +12,7 @@ import asm  # noqa: E402
 import combo  # noqa: E402
 import fork  # noqa: E402
 import params as P  # noqa: E402
+import playground  # noqa: E402
 import remote  # noqa: E402
 import skate  # noqa: E402
 from sc import Script  # noqa: E402
@@ -45,6 +46,12 @@ def vehicle_script(which: str, tracked: bool = False) -> Script:
     asm.skate_assembly(s, with_build_sliders=False)
     asm.addon_components(s, PREFIXES[which])
     JOINTS[which](s)
+    return s
+
+
+def bridge_site_script() -> Script:
+    s = vehicle_script("loader")
+    s.finish(playground.bridge(s, "wood", 0.0, 25.0))
     return s
 
 

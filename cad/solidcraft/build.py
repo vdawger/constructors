@@ -21,6 +21,7 @@ import laser  # noqa: E402
 import linkage as L  # noqa: E402
 import make  # noqa: E402
 import params as P  # noqa: E402
+import playground  # noqa: E402
 import remote  # noqa: E402
 import scx  # noqa: E402
 import skate  # noqa: E402
@@ -101,7 +102,9 @@ def build_designs(t0):
         log(t0, f"built {name}: {len(s.cmds)} commands, {len(s.bodies)} bodies")
     for name, s, out in (("remote", remote.remote_script("wood"), DESIGNS), ("remote_pla", remote.remote_script("pla"), BUILD),
                          ("remote_exploded", remote.remote_script("wood", True), BUILD), ("remote_pair", remote.pair_script(), BUILD),
-                         ("site_loader_remotes", make.site_script(), BUILD)):
+                         ("site_loader_remotes", make.site_script(), BUILD), ("playground_bridge", make.bridge_site_script(), DESIGNS),
+                         ("playground_parts", playground.parts_script("wood"), BUILD), ("playground_parts_pla", playground.parts_script("pla"), BUILD),
+                         ("playground_plateau", playground.plateau_script("wood"), BUILD)):
         path = os.path.join(SCRIPTS, f"{name}.json")
         s.dump(path)
         scx.run_script(path, save=os.path.join(out, f"{name}.sc"), results=False)
@@ -179,8 +182,10 @@ def checks(t0):
         lows = sorted((b["bbox"]["min"][2], b["name"]) for b in m["bodies"] if not b["name"].startswith(("wheel_", "track_band_")))
         res["ground"][label] = {"min_z": lows[0][0], "body": lows[0][1], "next": [[round(z, 3), n] for z, n in lows[1:4]]}
         log(t0, f"static {label}: {r['count']} overlaps, lowest {lows[0]}")
-    for route in ("remote",):
-        r = interf(os.path.join(DESIGNS, f"{route}.sc"), {"exclude_pairs": []})
+    for route, design, extra in (("remote", os.path.join(DESIGNS, "remote.sc"), {"exclude_pairs": []}),
+                                 ("playground_bridge", os.path.join(DESIGNS, "playground_bridge.sc"), None),
+                                 ("playground_plateau", os.path.join(BUILD, "playground_plateau.sc"), {"exclude_pairs": []})):
+        r = interf(design, extra)
         res["static"][route] = {"count": r["count"], "checked": r["checked"], "pairs_intersected": r["pairs_intersected"],
                                              "pairs_excluded": r["pairs_excluded"], "unchecked": len(r.get("unchecked", [])),
                                              "hits": [{"a": i["a"], "b": i["b"], "volume_mm3": i.get("volume_mm3")} for i in r["interferences"]]}
@@ -462,8 +467,13 @@ def renders(t0):
         ("remote_pla_iso.png", os.path.join(BUILD, "remote_pla.sc"), cam([0, 0, 18], -35, 35, 260), []),
         ("remote_pair.png", os.path.join(BUILD, "remote_pair.sc"), cam([0, 0, 18], -25, 35, 420), []),
         ("site_loader_remotes.png", os.path.join(BUILD, "site_loader_remotes.sc"), cam([30, -55, 30], -25, 28, 620), []),
+        ("playground_bridge.png", os.path.join(DESIGNS, "playground_bridge.sc"), cam([25, 0, 20], -30, 28, 780), []),
+        ("playground_bridge_side.png", os.path.join(DESIGNS, "playground_bridge.sc"), cam([25, 0, 30], 0, 2, 700), []),
+        ("playground_parts.png", os.path.join(BUILD, "playground_parts.sc"), cam([80, 0, 20], -30, 35, 560), []),
+        ("playground_parts_pla.png", os.path.join(BUILD, "playground_parts_pla.sc"), cam([80, 0, 20], -30, 35, 560), []),
+        ("playground_plateau.png", os.path.join(BUILD, "playground_plateau.sc"), cam([-120, 0, 20], -30, 32, 1000), []),
     ]
-    for kit in ("skateboard", "loader", "dump", "combo", "forklift", "wood_wheels", "remote"):
+    for kit in ("skateboard", "loader", "dump", "combo", "forklift", "wood_wheels", "remote", "playground"):
         for f in sorted(os.listdir(BUILD)):
             if f.startswith(f"{kit}_sheet") and f.endswith(".sc"):
                 shots.append((f.replace(".sc", ".png"), os.path.join(BUILD, f), cam([150, 150, 0], 0, 89.9, 420, 0.0), []))
