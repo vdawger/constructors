@@ -99,9 +99,8 @@ def build_designs(t0):
         s.dump(path)
         scx.run_script(path, save=os.path.join(DESIGNS, f"{name}.sc"), results=False)
         log(t0, f"built {name}: {len(s.cmds)} commands, {len(s.bodies)} bodies")
-    for name, s, out in (("remote_printed", remote.remote_script("printed"), DESIGNS), ("remote_wood", remote.remote_script("wood"), DESIGNS),
-                         ("remote_printed_exploded", remote.remote_script("printed", True), BUILD),
-                         ("remote_wood_exploded", remote.remote_script("wood", True), BUILD), ("remote_pair", remote.pair_script(), BUILD),
+    for name, s, out in (("remote", remote.remote_script("wood"), DESIGNS), ("remote_pla", remote.remote_script("pla"), BUILD),
+                         ("remote_exploded", remote.remote_script("wood", True), BUILD), ("remote_pair", remote.pair_script(), BUILD),
                          ("site_loader_remotes", make.site_script(), BUILD)):
         path = os.path.join(SCRIPTS, f"{name}.json")
         s.dump(path)
@@ -180,12 +179,12 @@ def checks(t0):
         lows = sorted((b["bbox"]["min"][2], b["name"]) for b in m["bodies"] if not b["name"].startswith(("wheel_", "track_band_")))
         res["ground"][label] = {"min_z": lows[0][0], "body": lows[0][1], "next": [[round(z, 3), n] for z, n in lows[1:4]]}
         log(t0, f"static {label}: {r['count']} overlaps, lowest {lows[0]}")
-    for route in ("printed", "wood"):
-        r = interf(os.path.join(DESIGNS, f"remote_{route}.sc"), {"exclude_pairs": []})
-        res["static"][f"remote, {route}"] = {"count": r["count"], "checked": r["checked"], "pairs_intersected": r["pairs_intersected"],
+    for route in ("remote",):
+        r = interf(os.path.join(DESIGNS, f"{route}.sc"), {"exclude_pairs": []})
+        res["static"][route] = {"count": r["count"], "checked": r["checked"], "pairs_intersected": r["pairs_intersected"],
                                              "pairs_excluded": r["pairs_excluded"], "unchecked": len(r.get("unchecked", [])),
                                              "hits": [{"a": i["a"], "b": i["b"], "volume_mm3": i.get("volume_mm3")} for i in r["interferences"]]}
-        log(t0, f"static remote {route}: {r['count']} overlaps")
+        log(t0, f"static {route}: {r['count']} overlaps")
     for which, design in (("loader", ld), ("dump", db), ("combo", cb), ("forklift", fk)):
         mov = [f"{m}:1" for m in MOVING[which]]
         against = [f"{c}:1" for c in SKATE_COMPS + [FRAME[which]]]
@@ -331,8 +330,8 @@ LOADER_PRINTED = ["loader_hub_left", "loader_horn_left", "loader_o2_spacer_left"
 DUMP_PRINTED = ["dump_tailgate_clip_left", "dump_act_gear_block", "dump_act_tail_block", "dump_act_cover", "dump_exhaust"]
 COMBO_PRINTED = ["combo_front_carriage", "combo_act_tail_block_front", "combo_tailgate_clip_left", "combo_act_cover"]
 TRACKED_PRINTED = ["track_sprocket_rear_left"]
-REMOTE_PRINTED = ["remote_base", "remote_lid", "remote_dpad", "remote_cap_up", "remote_cap_down", "remote_cap_ch", "remote_knob", "remote_light_bar"]
-REMOTE_WOOD_PRINTED = ["remote_wood_standoff_0", "remote_wood_spacer_0"]
+REMOTE_PRINTED = ["remote_dpad", "remote_cap_up", "remote_cap_down", "remote_cap_ch", "remote_knob", "remote_light_bar", "remote_standoff_0",
+                  "remote_spacer_0"]
 
 
 def stls(t0):
@@ -342,8 +341,7 @@ def stls(t0):
     os.makedirs(os.path.join(STL, "assemblies"))
     jobs = [(os.path.join(DESIGNS, "skateboard.sc"), PRINTED_UNIQUE), (os.path.join(DESIGNS, "vehicle_loader.sc"), LOADER_PRINTED),
             (os.path.join(DESIGNS, "vehicle_dump.sc"), DUMP_PRINTED), (os.path.join(DESIGNS, "vehicle_combo.sc"), COMBO_PRINTED),
-            (os.path.join(DESIGNS, "skateboard_tracked.sc"), TRACKED_PRINTED), (os.path.join(DESIGNS, "remote_printed.sc"), REMOTE_PRINTED),
-            (os.path.join(DESIGNS, "remote_wood.sc"), REMOTE_WOOD_PRINTED)]
+            (os.path.join(DESIGNS, "skateboard_tracked.sc"), TRACKED_PRINTED), (os.path.join(DESIGNS, "remote.sc"), REMOTE_PRINTED)]
     written = []
     for design, bodies in jobs:
         cmds = []
@@ -390,7 +388,7 @@ def stls(t0):
                          ("vehicle_forklift_lowered", os.path.join(DESIGNS, "vehicle_forklift.sc")), ("vehicle_forklift_raised", os.path.join(BUILD, "vehicle_forklift_up.sc")),
                          ("skateboard_tracked", os.path.join(DESIGNS, "skateboard_tracked.sc")),
                          ("vehicle_loader_tracked", os.path.join(DESIGNS, "vehicle_loader_tracked.sc")),
-                         ("remote_printed", os.path.join(DESIGNS, "remote_printed.sc")), ("remote_wood", os.path.join(DESIGNS, "remote_wood.sc"))):
+                         ("remote", os.path.join(DESIGNS, "remote.sc"))):
         path = os.path.join(STL, "assemblies", f"{name}.stl")
         p = os.path.join(BUILD, "stl_job.json")
         with open(p, "w") as fh:
@@ -419,8 +417,7 @@ def renders(t0):
     cb_up = os.path.join(BUILD, "vehicle_combo_up.sc")
     fk = os.path.join(DESIGNS, "vehicle_forklift.sc")
     skt = os.path.join(DESIGNS, "skateboard_tracked.sc")
-    rp = os.path.join(DESIGNS, "remote_printed.sc")
-    rw = os.path.join(DESIGNS, "remote_wood.sc")
+    rw = os.path.join(DESIGNS, "remote.sc")
     ghost_walls = ["--body", "side_wall_right:opacity=0.15", "--body", "end_wall_rear:opacity=0.15"]
     shots = [
         ("skateboard_iso.png", sk, cam([0, 0, 18], 35, 28, 380), []),
@@ -457,15 +454,13 @@ def renders(t0):
         ("tracked_dump.png", os.path.join(DESIGNS, "vehicle_dump_tracked.sc"), cam([-10, 0, 40], 215, 22, 520), []),
         ("tracked_combo.png", os.path.join(DESIGNS, "vehicle_combo_tracked.sc"), cam([10, 0, 40], 140, 22, 560), []),
         ("tracked_forklift.png", os.path.join(DESIGNS, "vehicle_forklift_tracked.sc"), cam([30, 0, 40], 140, 22, 520), []),
-        ("remote_printed_iso.png", rp, cam([0, 0, 18], -35, 35, 260), []),
-        ("remote_printed_front.png", rp, cam([0, 0, 18], 145, 22, 260), []),
-        ("remote_printed_under.png", rp, cam([0, 0, 10], -35, -40, 260), []),
-        ("remote_printed_inside.png", rp, cam([0, 0, 18], -35, 40, 260), ["--body", "remote_lid:opacity=0.12"]),
-        ("remote_printed_exploded.png", os.path.join(BUILD, "remote_printed_exploded.sc"), cam([0, 0, 60], -35, 22, 380), []),
-        ("remote_wood_iso.png", rw, cam([0, 0, 18], -35, 35, 260), []),
-        ("remote_wood_front.png", rw, cam([0, 0, 18], 145, 22, 260), []),
-        ("remote_wood_inside.png", rw, cam([0, 0, 18], -35, 40, 260), ["--body", "remote_wood_top:opacity=0.12", "--body", "remote_wood_wall_back:opacity=0.12"]),
-        ("remote_wood_exploded.png", os.path.join(BUILD, "remote_wood_exploded.sc"), cam([0, 0, 60], -35, 26, 420), []),
+        ("remote_iso.png", rw, cam([0, 0, 18], -35, 35, 260), []),
+        ("remote_front.png", rw, cam([0, 0, 18], 145, 22, 260), []),
+        ("remote_corner.png", rw, cam([42, -18, 18], -45, 15, 200), []),
+        ("remote_under.png", rw, cam([0, 0, 10], -35, -40, 260), []),
+        ("remote_inside.png", rw, cam([0, 0, 18], -35, 40, 260), ["--body", "remote_top:opacity=0.12", "--body", "remote_wall_back:opacity=0.12"]),
+        ("remote_exploded.png", os.path.join(BUILD, "remote_exploded.sc"), cam([0, 0, 60], -35, 26, 420), []),
+        ("remote_pla_iso.png", os.path.join(BUILD, "remote_pla.sc"), cam([0, 0, 18], -35, 35, 260), []),
         ("remote_pair.png", os.path.join(BUILD, "remote_pair.sc"), cam([0, 0, 18], -25, 35, 420), []),
         ("site_loader_remotes.png", os.path.join(BUILD, "site_loader_remotes.sc"), cam([30, -55, 30], -25, 28, 620), []),
     ]
