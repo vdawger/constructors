@@ -14,7 +14,8 @@ FP = dict(R0603="Resistor_SMD:R_0603_1608Metric", R1206="Resistor_SMD:R_1206_321
           TACT="Button_Switch_SMD:SW_Push_1P1T_XKB_TS-1187A", PCM12="Button_Switch_SMD:SW_SPDT_PCM12",
           SLIDE_V="Button_Switch_THT:SW_Slide_SPDT_Straight_CK_OS102011MS2Q",
           TC2030="Connector:Tag-Connect_TC2030-IDC-NL_2x03_P1.27mm_Vertical", TP="TestPoint:TestPoint_Pad_D1.0mm",
-          NORA="rokenbox:NORA-B226", RAYTAC="rokenbox:AN54LQ-P05", L0603="Inductor_SMD:L_0603_1608Metric")
+          NORA="rokenbox:NORA-B226", RAYTAC="rokenbox:AN54LQ-P05", L0603="Inductor_SMD:L_0603_1608Metric",
+          BT2462="Battery:BatteryHolder_Keystone_2462_2xAA")
 CAT = {  # value -> (lcsc, mpn, lcsc_checked)
     "1k": ("C21190", "0603WAF1001T5E", True), "10k": ("C25804", "0603WAF1002T5E", True), "100k": ("C25803", "0603WAF1003T5E", True),
     "1M": ("C22935", "0603WAF1004T5E", True), "330k": ("C23137", "0603WAF3303T5E", False), "0R33": ("C22393", "RL1206FR-070R33L (0.33R 1% 0.25W)", True),
@@ -28,16 +29,16 @@ CAT = {  # value -> (lcsc, mpn, lcsc_checked)
     "TS-1187A": ("C318884", "TS-1187A-B-A-B", True), "MSK12C02": ("C431540", "MSK12C02", True),
     "SLIDE_V": ("", "C&K OS102011MS2QN1 (or SS-12D00G3 if pinout/pitch match - verify)", False),
     "PH2": ("C131337", "B2B-PH-K-S(LF)(SN)", True), "PH6": ("C131342", "B6B-PH-K-S(LF)(SN)", True), "TC2030": ("", "Tag-Connect TC2030-IDC-NL footprint (no part)", True),
-    "TP": ("", "test pad (no part)", True)}
+    "TP": ("", "test pad (no part)", True), "BT2462": ("", "Keystone 2462 (2xAA holder, PC pins)", False)}
 def mk(ref, kind, value, pins, pos=None, rot=0, side="F", fp_rot=None, sch_rot=None, cat=None, dnp=False):
     lib = {"R": "Device:R", "C": "Device:C", "LED": "Device:LED", "Q": "Transistor_FET:AO3401A", "LDO": "Regulator_Linear:HT75xx-1-SOT89",
            "DRV": "Driver_Motor:DRV8833PWP", "U": "rokenbox:NORA-B226", "UR": "rokenbox:AN54LQ-P05", "L": "Device:L", "SW": "Switch:SW_Push", "SPDT": "Switch:SW_SPDT",
            "J2": "Connector_Generic:Conn_01x02", "J6": "Connector_Generic:Conn_01x06", "TC": "Connector:Conn_ARM_SWD_TagConnect_TC2030",
-           "TP": "Connector:TestPoint", "MH": "Mechanical:MountingHole"}[kind]
+           "TP": "Connector:TestPoint", "MH": "Mechanical:MountingHole", "BT": "Device:Battery"}[kind]
     lc, mpn, ok = CAT.get(cat or value, ("", "", False))
     fp = {"R": FP["R1206"] if value == "0R33" else FP["R0603"], "C": FP["C0805"] if value in ("10u", "22u") else FP["C0603"],
           "LED": FP["LED"], "Q": FP["SOT23"], "LDO": FP["SOT89"], "DRV": FP["HTSSOP"], "U": FP["NORA"], "UR": FP["RAYTAC"], "L": FP["L0603"], "SW": FP["TACT"],
-          "J2": FP["PH2"], "J6": FP["PH6"], "TC": FP["TC2030"], "TP": FP["TP"], "MH": "MountingHole:MountingHole_3.2mm_M3"}.get(kind)
+          "J2": FP["PH2"], "J6": FP["PH6"], "TC": FP["TC2030"], "TP": FP["TP"], "MH": "MountingHole:MountingHole_3.2mm_M3", "BT": FP["BT2462"]}.get(kind)
     if kind == "SPDT":
         fp = FP["SLIDE_V"] if cat == "SLIDE_V" else FP["PCM12"]
     p = Part(ref, lib, value if kind != "LED" else {"LED_R": "red", "LED_G": "green", "LED_Y": "yellow"}[cat], fp, pins, lcsc=lc, mpn=mpn,
@@ -133,7 +134,7 @@ def vehicle():
 # ---------------------------------------------------------------- remote
 def remote():
     P = []
-    P.append(mk("J1", "J2", "BATT 2xAA", {"1": "BAT_IN", "2": "GND"}, (-1, 19.5), 0, cat="PH2"))
+    P.append(mk("BT1", "BT", "2xAA", {"1": "BAT_IN", "2": "GND"}, (27.165, -1.5), 0, side="B", cat="BT2462"))
     P.append(mk("SW1", "SPDT", "POWER", {"2": "BAT_IN", "1": "BAT_SW", "3": None}, (-22, -18.5), 0, cat="SLIDE_V"))
     P.append(mk("Q1", "Q", "AO3401A", {"1": "GND", "3": "BAT_SW", "2": "VDD"}, (-11.5, -15.5), 0))
     P.append(C("C1", "10u", "VDD", "GND", (-9.8, -11.6), 90))
@@ -174,7 +175,7 @@ def bom(d, outdir):
     with open(os.path.join(outdir, f"{d['name']}_BOM_JLC.csv"), "w", newline="") as f:
         w = csv.writer(f); w.writerow(["Comment", "Designator", "Footprint", "LCSC Part #", "MPN", "Qty", "Assembly", "Note"])
         for (v, fp, lc, mpn), ps in sorted(rows.items(), key=lambda kv: kv[1][0].ref):
-            tht = ps[0].kind in ("J2", "J6") or "THT" in fp
+            tht = ps[0].kind in ("J2", "J6", "BT") or "THT" in fp
             asm = "hand-solder (THT)" if tht else ("consigned/global sourcing" if ps[0].kind in ("U", "UR") else "JLC SMT")
             w.writerow([v, ",".join(sorted((p.ref for p in ps), key=lambda r: (r.rstrip("0123456789"), int("0" + r[len(r.rstrip("0123456789")):])))),
                         fp.split(":")[1], lc, mpn, len(ps), asm, ps[0].note])
