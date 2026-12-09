@@ -3,6 +3,7 @@ from dataclasses import dataclass, replace
 from typing import Dict, List, Tuple
 
 import addons as A
+import body as B
 import etch as E
 import g2
 import kin
@@ -183,6 +184,7 @@ def cb_saddle() -> Flat:
     f.holes += [(x, y, 7.5) for x, y in P.DECK_SCREWS]
     f.holes += [(x, y, 7.5) for x, y in skate.hatch_screws()]
     f.holes += DRIVE.saddle_holes()
+    f.cut_rects += CB_CAB.base_slots()
     return f
 
 
@@ -333,9 +335,21 @@ def cb_ear_cam() -> Flat:
     return f
 
 
+CB_CAB = B.Shell("combo_cab", "CB-CAB", "combo", 50.5, 64.0, 30.0, SZ1, 70.0, side_z0=49.5, rear=False, roof_x=(50.5, 64.0),
+                 end_tab_y=20.0, tab=4.0, windows={"side": [(53.0, 53.0, 59.5, 64.0)], "front": [(-23.0, 57.5, 23.0, 64.5), (-11.8, SZ0 - 1.0, 11.8, 55.2)]})
+CB_BEACON = (57.0, 0.0)
+
+
+def cb_body() -> Dict[str, Flat]:
+    cab = CB_CAB.flats()
+    cab["front"].etch += [E.bolts([(-20.5, 45.0), (20.5, 45.0)], 5.0), E.stripes(-26.0, 34.5, 26.0, 38.5, 2.0)]
+    cab["roof"].holes.append((CB_BEACON[0], CB_BEACON[1], P.V05_BODY_PEG_HOLE))
+    return cab
+
+
 def flats() -> List[Flat]:
     return [cb_saddle(), cb_rail(), cb_rear_plate(), cb_ear(), cb_floor(), cb_side(), cb_front_wall(), cb_hinge_lug(), cb_lift_lug(),
-            cb_bed_link(), cb_tailgate(), cb_scoop_side(), cb_scoop_floor(), cb_scoop_back(), cb_arm(), cb_ear_cam()]
+            cb_bed_link(), cb_tailgate(), cb_scoop_side(), cb_scoop_floor(), cb_scoop_back(), cb_arm(), cb_ear_cam(), *cb_body().values()]
 
 
 def _tag(side: int) -> str:
@@ -358,6 +372,8 @@ def emit(s: Script) -> Dict[str, List[str]]:
         s.cyl_y(f"combo_pivot_screw_{_tag(side)}", O[0], O[1], 2.9, side * (P.V05_COMBO_ARM_Y[0] + 0.2), side * (RAIL_Y1 + 0.8), color=STEEL, group=g)
     DRIVE.emit_fixed(s, g)
     DRIVE.emit_cover(s, g)
+    CB_CAB.emit(s, cb_body(), g)
+    B.emit_beacon(s, "combo_beacon", CB_BEACON[0], CB_BEACON[1], CB_CAB.z1, g)
     A.emit_pegs(s, "combo", P.V05_COMBO_DECK_PINS, g)
     g = "combo_scoop"
     sd = cb_scoop_side()

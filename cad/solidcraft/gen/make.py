@@ -11,6 +11,7 @@ import addons  # noqa: E402
 import asm  # noqa: E402
 import combo  # noqa: E402
 import fork  # noqa: E402
+import params as P  # noqa: E402
 import skate  # noqa: E402
 from sc import Script  # noqa: E402
 
@@ -20,6 +21,7 @@ SCRIPTS = os.path.join(SC, "scripts")
 def skateboard_script(sliders: bool = True, tracked: bool = False) -> Script:
     s = Script()
     skate.build(s, tracked)
+    s.lift(P.V05_LIFT)
     s.finish()
     asm.skate_assembly(s, with_build_sliders=sliders)
     return s
@@ -37,6 +39,7 @@ def vehicle_script(which: str, tracked: bool = False) -> Script:
     s = Script()
     skate.build(s, tracked)
     EMIT[which](s)
+    s.lift(P.V05_LIFT)
     s.finish()
     asm.skate_assembly(s, with_build_sliders=False)
     asm.addon_components(s, PREFIXES[which])
