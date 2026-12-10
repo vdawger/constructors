@@ -5,7 +5,6 @@ import addons as A
 import combo as K
 import grab as G
 import kin
-import linkage as L
 import params as P
 from sc import Script, r6
 
@@ -109,14 +108,13 @@ def _attach(s: Script, name: str, frame: str, attach: str) -> None:
 
 
 def loader_joints(s: Script, attach: str = GROUND, tool: str = "loader_bucket", level: str = "loader_level_links",
-                  q=P.LOADER_Q_DOWN, arm: str = "Loader arm", attach_name: str = "Loader attach") -> None:
+                  q=kin.Q0, arm: str = "Loader arm", attach_name: str = "Loader attach") -> None:
     def pin(name, a, b, pt, limits=None):
         _pin(s, name, a, b, pt, limits)
     _attach(s, attach_name, "loader_frame", attach)
-    travel = math.degrees(L.ALPHA_UP - L.ALPHA_DOWN)
-    pin(arm, "loader_frame", "loader_rotor", P.LOADER_O1, [[0, r6(travel)]])
+    pin(arm, "loader_frame", "loader_rotor", kin.O1, [[0, r6(math.degrees(kin.TRAVEL))]])
     pin("Bucket pivot", "loader_rotor", tool, P.LOADER_P_DOWN)
-    pin("Level link root", "loader_frame", level, P.LOADER_O2)
+    pin("Level link root", "loader_frame", level, kin.O2)
     pin("Level link tip", level, tool, q)
     c = (kin.loader_pose(0.0).carriage_x, kin.ZP)
     stroke = abs(kin.loader_pose(1.0).carriage_x - c[0])
@@ -124,7 +122,10 @@ def loader_joints(s: Script, attach: str = GROUND, tool: str = "loader_bucket", 
           a={"occurrence": "loader_frame:1", "point": [r6(c[0]), 0, r6(P.V05_ACT_Z)], "z": [1, 0, 0]},
           b={"occurrence": "loader_carriage:1", "point": [r6(c[0]), 0, r6(P.V05_ACT_Z)], "z": [1, 0, 0]}, quiet=True)
     pin("Loader link root", "loader_carriage", "loader_act_links", c)
-    pin("Loader link tip", "loader_act_links", "loader_rotor", kin.loader_pose(0.0).horn)
+    pin("Crank pivot", "loader_frame", "loader_crank", kin.OC)
+    pin("Crank pin", "loader_crank", "loader_couplers", kin.C0)
+    pin("Lever pin", "loader_couplers", "loader_rotor", kin.D0)
+    pin("Loader link tip", "loader_act_links", "loader_crank", kin.loader_pose(0.0).horn)
 
 
 def dump_joints(s: Script, attach: str = GROUND) -> None:

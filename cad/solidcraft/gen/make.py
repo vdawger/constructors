@@ -14,6 +14,7 @@ import asm  # noqa: E402
 import combo  # noqa: E402
 import fork  # noqa: E402
 import grab  # noqa: E402
+import kin  # noqa: E402
 import params as P  # noqa: E402
 import playground  # noqa: E402
 import remote  # noqa: E402
@@ -82,8 +83,8 @@ def blocks_script(which: str) -> Script:
 
 
 CRATE_X = P.V05_FORK_SHANK_X1 + 0.5 + playground.CRATE_HW
-POCKET_LIFT_DEG = 29.0
-POCKET_PYLON_X = 132.5
+POCKET_LIFT_DEG = 22.25
+POCKET_PYLON_X = 142.0
 
 
 def forklift_crate_script() -> Script:
@@ -137,6 +138,26 @@ def grabber_script(kind: str, carry: bool) -> Script:
     s.cmd("joint.drive", joint="Claw left", value=claw)
     s.cmd("joint.drive", joint="Claw right", value=-claw)
     s.cmd("joint.drive", joint="Grabber arm", value=round(grab.stop_deg(), 4))
+    return s
+
+
+PAIR_GAP = 0.5
+
+
+def loader_dump_script(dump_boxes, bed_x: float, front_x: float, sweep: bool = True) -> Script:
+    s = vehicle_script("loader")
+    half = max(hi[1] for _, hi in dump_boxes)
+    x0 = front_x + PAIR_GAP
+    names: List[str] = []
+    for i, (lo, hi) in enumerate(dump_boxes):
+        n = f"dump_ghost_{i}"
+        s.box(n, x0 + half - hi[1], lo[0] - bed_x, lo[2], x0 + half - lo[1] + (2 * half if sweep else 0.0), hi[0] - bed_x, hi[2], color="#9a9a9a")
+        names.append(n)
+    s.cmd("component.create", name="dump_ghost", parent="root", activate=False)
+    s.cmd("component.move_bodies", bodies=names, component="dump_ghost")
+    s.cmd("occurrence.ground", occurrence="dump_ghost:1", grounded=True)
+    travel = math.degrees(kin.TRAVEL)
+    s.cmd("motion.study", name="Dump", steps=24, keys=[{"joint": "Loader arm", "points": [[0, round(travel * P.V05_LOADER_CARRY_FRAC, 4)], [24, round(travel, 4)]]}])
     return s
 
 

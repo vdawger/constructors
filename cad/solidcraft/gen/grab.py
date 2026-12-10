@@ -117,7 +117,7 @@ def grip_drop(a: float) -> float:
 
 def carriage_pt(pt: L.Pt, a: float) -> L.Pt:
     t = fork.tilts(a, 60)[-1][1]
-    p = L.rot_about(P.LOADER_P_DOWN, P.LOADER_O1, a)
+    p = L.rot_about(P.LOADER_P_DOWN, kin.O1, a)
     d = L.rot_about(pt, P.LOADER_P_DOWN, t)
     return (p[0] + d[0] - P.LOADER_P_DOWN[0], p[1] + d[1] - P.LOADER_P_DOWN[1])
 
