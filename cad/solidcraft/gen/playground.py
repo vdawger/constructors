@@ -28,6 +28,10 @@ CURB = 8.0
 EDGE_TAB = 8.0
 DECK_TAB = 12.0
 UNDER = 6.0
+WALL_SLOT = 16.0
+EDGE_INSET = 5.0
+WALL_END = 9.0
+FENCE_H = 14.0
 GROOVE_PITCH, GROOVE_W = 6.0, 1.2
 
 WOOD = "#e3c99a"
@@ -65,11 +69,29 @@ def node_slots(nodes: Sequence[Pt], rect: Tuple[float, float, float, float]) -> 
     return out
 
 
+def grid_xs() -> List[float]:
+    return [-DECK_L / 2 + i * GRID for i in range(int(DECK_L / GRID) + 1)]
+
+
+def grid_ys() -> List[float]:
+    return [-DECK_W / 2 + i * GRID for i in range(int(DECK_W / GRID) + 1)]
+
+
 def deck_nodes() -> List[Pt]:
+    return [(x, y) for x in grid_xs() for y in grid_ys()]
+
+
+def line_offset(v: float, half: float) -> float:
+    return v + EDGE_INSET if v <= -half else v - EDGE_INSET if v >= half else v
+
+
+def wall_slots() -> List[List[Pt]]:
     hx, hy = DECK_L / 2, DECK_W / 2
-    xs = [-hx + i * GRID for i in range(int(DECK_L / GRID) + 1)]
-    ys = [-hy + i * GRID for i in range(int(DECK_W / GRID) + 1)]
-    return [(x, y) for x in xs for y in (-hy, hy)] + [(x, y) for x in (-hx, hx) for y in ys[1:-1]]
+    a, b = (WALL_SLOT + CLR) / 2, (T + CLR) / 2
+    xs, ys = grid_xs(), grid_ys()
+    out = [g2.rect_pts(x + GRID / 2 - a, line_offset(y, hy) - b, x + GRID / 2 + a, line_offset(y, hy) + b) for y in ys for x in xs[:-1]]
+    out += [g2.rect_pts(line_offset(x, hx) - b, y + GRID / 2 - a, line_offset(x, hx) + b, y + GRID / 2 + a) for x in xs for y in ys[:-1]]
+    return out
 
 
 def width_nodes(x: float) -> List[Pt]:
@@ -79,10 +101,31 @@ def width_nodes(x: float) -> List[Pt]:
 def deck() -> Flat:
     hx, hy = DECK_L / 2, DECK_W / 2
     f = Flat("pg_deck", "PG-DECK", kit="playground", add_rects=[(-hx, -hy, hx, hy)])
-    f.cut_polys += node_slots(deck_nodes(), (-hx, -hy, hx, hy))
-    f.etch.append(etch.frame(-hx + 8.0, -hy + 8.0, hx - 8.0, hy - 8.0, 1.2))
-    f.etch_text.append(("CONSTRUCTORS", 0.0, 0.0, 8.0))
+    f.cut_polys += node_slots(deck_nodes(), (-hx, -hy, hx, hy)) + wall_slots()
+    f.etch.append(etch.frame(-hx + 9.0, -hy + 9.0, hx - 9.0, hy - 9.0, 1.2))
     f.etch_faces = ("far",)
+    return f
+
+
+def wall(name: str, label: str, segs: int, h: float, top_tabs: bool) -> Flat:
+    f = Flat(name, label, kit="playground", add_rects=[(WALL_END, 0.0, segs * GRID - WALL_END, h)])
+    for k in range(segs):
+        u = GRID / 2 + k * GRID
+        f.add_rects.append((u - WALL_SLOT / 2, -TAB_L, u + WALL_SLOT / 2, 0.5))
+        if top_tabs:
+            f.add_rects.append((u - WALL_SLOT / 2, h - 0.5, u + WALL_SLOT / 2, h + TAB_L))
+    return f
+
+
+def brace(segs: int) -> Flat:
+    return wall(f"pg_brace_{segs}", f"PG-BR{segs}", segs, LEVEL - T, True)
+
+
+def fence(segs: int) -> Flat:
+    f = wall(f"pg_fence_{segs}", f"PG-FN{segs}", segs, FENCE_H, False)
+    f.etch.append(etch.stripes(WALL_END + 1.5, 2.0, segs * GRID - WALL_END - 1.5, FENCE_H - 2.0, 3.0))
+    f.etch_faces = ("far", "near")
+    f.qty = 2
     return f
 
 
@@ -167,13 +210,13 @@ def ramp_flats() -> Dict[str, Flat]:
 
 def flats() -> List[Flat]:
     r = ramp_flats()
-    return [deck(), blade(1), blade(2), foot(), r["deck"], r["low"], r["high"], r["wall"]]
+    return [deck(), blade(1), blade(2), foot(), brace(1), brace(2), fence(2), r["deck"], r["low"], r["high"], r["wall"]]
 
 
 def kit() -> List[Flat]:
     f = flats()
-    counts = {"pg_deck": 1, "pg_pylon_1": 8, "pg_pylon_2": 0, "pg_foot": 4, "pg_ramp_deck": 2, "pg_ramp_low": 2, "pg_ramp_high": 2,
-              "pg_ramp_wall": 4}
+    counts = {"pg_deck": 1, "pg_pylon_1": 8, "pg_pylon_2": 0, "pg_foot": 4, "pg_brace_1": 0, "pg_brace_2": 2, "pg_fence_2": 2, "pg_ramp_deck": 2,
+              "pg_ramp_low": 2, "pg_ramp_high": 2, "pg_ramp_wall": 4}
     out = []
     for p in f:
         n = counts[p.name]
@@ -228,6 +271,16 @@ class Builder:
 
         return self.added(emit)
 
+    def wall(self, kind: str, start: Pt, axis: str, z0: float, flip: bool = False) -> List[str]:
+        f = self.f[kind]
+        x, y = start
+        if axis == "x":
+            fr = frame_custom((x, y + T / 2, z0), (1, 0, 0), (0, 0, 1))
+        else:
+            fr = frame_custom((x - T / 2, y, z0), (0, 1, 0), (0, 0, 1))
+        color = self.c["wall"] if kind.startswith("pg_fence") else self.c["pylon"]
+        return self.added(lambda: emit_flat(self.s, f, fr, self.name(kind[3:]), T, color, "playground", copy=1 if flip else 0))
+
     def ramp(self, x0: float, y0: float, z0: float, heading: int) -> List[str]:
         r = self.r
         hx, hy = (1.0, 0.0) if heading > 0 else (-1.0, 0.0)
@@ -272,15 +325,30 @@ def plateau(s: Script, material: str) -> List[str]:
     b = Builder(s, material)
     top = LEVEL + T
     out: List[str] = []
-    for x in (-DECK_L / 2, DECK_L / 2):
-        for y in (-DECK_W / 2, DECK_W / 2):
-            out += b.deck(x, y, top)
+    cells = [(x, y) for x in (-DECK_L / 2, DECK_L / 2) for y in (-DECK_W / 2, DECK_W / 2)]
+    for x, y in cells:
+        out += b.deck(x, y, T)
+        out += b.deck(x, y, top)
     for x in (-DECK_L, 0.0, DECK_L):
         for y in (-DECK_W, 0.0, DECK_W):
-            out += b.foot(x, y)
             out += b.pylon(x, y, T, 1)
-    out += b.ramp(-DECK_L - RAMP_RUN, -DECK_W / 2, T, 1)
-    out += b.deck(-DECK_L - RAMP_RUN - DECK_L / 2, -DECK_W / 2, T)
+    out += b.pylon(-DECK_L + 2 * GRID, -DECK_W / 2, T, 1)
+    out += b.pylon(DECK_L - 2 * GRID, DECK_W / 2, T, 1)
+    y_out = DECK_W - EDGE_INSET
+    x_out = DECK_L - EDGE_INSET
+    for sy in (-1, 1):
+        out += b.wall("pg_brace_2", (-DECK_L + GRID, sy * y_out), "x", T)
+        out += b.wall("pg_brace_2", (GRID, sy * y_out), "x", T)
+    out += b.wall("pg_brace_2", (x_out, -2 * GRID), "y", T)
+    out += b.wall("pg_brace_1", (EDGE_INSET, -DECK_W + GRID), "y", T)
+    out += b.wall("pg_brace_1", (-EDGE_INSET, DECK_W - 2 * GRID), "y", T)
+    for sy in (-1, 1):
+        for x0 in (-DECK_L, -DECK_L + 2 * GRID, 0.0, 2 * GRID):
+            out += b.wall("pg_fence_2", (x0, sy * y_out), "x", top, flip=sy < 0)
+    for y0 in (-DECK_W, -DECK_W + 2 * GRID, 0.0, 2 * GRID):
+        out += b.wall("pg_fence_2", (x_out, y0), "y", top)
+    out += b.ramp(-DECK_L - RAMP_RUN, DECK_W / 2, T, 1)
+    out += b.deck(-DECK_L - RAMP_RUN - DECK_L / 2, DECK_W / 2, T)
     return out
 
 
