@@ -8,12 +8,16 @@ import bmesh
 import bpy
 import numpy as np
 from bpy_extras import anim_utils
-from mathutils import Matrix, Vector
+from mathutils import Euler, Matrix, Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from physics import Physics
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, "cache")
 MM = 0.001
-TABLE_Z = 0.42
+TABLE_Z = 0.315
+RUG_T = 0.006
 FPS = 24
 random.seed(7)
 
@@ -26,6 +30,17 @@ def load_meta() -> dict:
 META = load_meta()
 LV = META["levels"]
 TOP1, TOP2, RAMP_RUN, LANDING = LV["top1"], LV["top2"], LV["ramp_run"], LV["landing"]
+FLOOR = (RUG_T - TABLE_Z) / MM
+PLY = 4.0
+RAMP_W = 180.0
+LAND = 220.0
+L1_Z = 105.0 - TABLE_Z / MM + PLY
+L2_Z = 210.0 - TABLE_Z / MM + PLY
+LEGS = (((-1100.0, -400.0), (-1100.0, -780.0), FLOOR + PLY, L1_Z),
+        ((-990.0, -890.0), (-610.0, -890.0), L1_Z, L2_Z),
+        ((-500.0, -780.0), (-500.0, -400.0), L2_Z, LV["t"]))
+LANDINGS = ((-1100.0, -890.0, L1_Z), (-500.0, -890.0, L2_Z))
+FLAP = (-590.0, -400.0, -410.0, -320.0)
 
 
 def srgb_to_lin(c: float) -> float:
@@ -299,19 +314,33 @@ def smoother(t):
 
 
 def height(x, y):
+    for cx, cy, z in LANDINGS:
+        if abs(x - cx) <= LAND / 2 and abs(y - cy) <= LAND / 2:
+            return z
+    for (x0, y0), (x1, y1), z0, z1 in LEGS:
+        ln = math.dist((x0, y0), (x1, y1))
+        ux, uy = (x1 - x0) / ln, (y1 - y0) / ln
+        u = (x - x0) * ux + (y - y0) * uy
+        w = (y - y0) * ux - (x - x0) * uy
+        if 0 <= u <= ln and abs(w) <= RAMP_W / 2:
+            return z0 + (z1 - z0) * u / ln
+    if abs(x) <= 700 and abs(y) <= 400:
+        return table_height(x, y)
+    return FLOOR
+
+
+def table_height(x, y):
     t = LV["t"]
+    if FLAP[0] <= x <= FLAP[2] and FLAP[1] <= y <= FLAP[3]:
+        return t
     if -RAMP_RUN - 200 <= x <= -200 and 0 <= y <= 160:
         return ramp_z(x - (-RAMP_RUN - 200), t, TOP1)
-    if -400 <= x < -RAMP_RUN - 200 and 0 <= y <= 160:
-        return 0.0
     if -RAMP_RUN <= x <= 0 and 0 <= y <= 160:
         return ramp_z(x + RAMP_RUN, TOP1, TOP2)
     if 0 <= x <= 200 and 0 <= y <= 160:
         return TOP2
     if 200 <= x <= 200 + RAMP_RUN and -160 <= y <= 0:
         return ramp_z(200 + RAMP_RUN - x, t, TOP1)
-    if 200 + RAMP_RUN < x <= 400 and -160 <= y <= 0:
-        return 0.0
     if -200 <= x <= 200 and -160 <= y <= 160:
         return TOP1
     if -600 <= x <= 600 and -320 <= y <= 320:
@@ -447,7 +476,26 @@ class Vehicle:
         self.drive = []
         self.acts = []
         self.leds = []
+        self.top = set()
+        self.mount_spec = None
+        self.mount_mats = None
         self.setup_leds()
+
+    def mount_top(self, t0, t1, rise):
+        self.top = {c for c in set(self.occ_of.values()) if c.startswith(f"{self.name}_")}
+        self.mount = empty(f"{self.name}_mount", self.root)
+        self.mount_spec = (t0, t1, rise)
+        f0 = int(round(t0 * FPS)) + 1
+        for occ in self.top:
+            if occ in self.occ_empties:
+                self.occ_empties[occ].parent = self.mount
+        for bname, o in self.meshes.items():
+            if self.occ_of.get(bname) in self.top:
+                if self.occ_of[bname] not in self.occ_empties:
+                    o.parent = self.mount
+                for fr, hide in ((1, True), (f0, False)):
+                    o.hide_render = hide
+                    o.keyframe_insert("hide_render", frame=fr)
 
     def setup_leds(self):
         pattern = [(self.channel >> b) & 1 for b in range(3)]
@@ -530,6 +578,10 @@ class Vehicle:
             poses.append(p)
         self.root_mats = mats
         bake_matrices(self.root, mats)
+        if self.mount_spec:
+            t0, t1, rise = self.mount_spec
+            self.mount_mats = [Matrix.Translation((0, 0, rise * MM * (1.0 - smoother((t - t0) / (t1 - t0))))) for t in tl.times]
+            bake_matrices(self.mount, self.mount_mats)
         if self.motion:
             self.us = [self.u_at(t) for t in tl.times]
             self.occ_mats = {}
@@ -551,9 +603,20 @@ class Vehicle:
 
     def world_of(self, occ, frame_index, rest=Matrix.Identity(4)):
         m = self.root_mats[frame_index]
-        if occ:
+        if occ in self.top:
+            m = m @ self.mount_mats[frame_index]
+        if occ in self.occ_mats:
             m = m @ self.occ_mats[occ][frame_index]
         return m @ rest
+
+    def collider_parts(self, skip=("screw", "nylock", "bushing", "nut", "washer", "_ring", "pin", "light_pipe", "pcb", "battery", "motor", "gear",
+                                   "bearing", "belt", "led", "ic_", "cell", "switch", "wire", "magnet")):
+        groups = {}
+        for bname, o in self.meshes.items():
+            if any(k in bname for k in skip) or o.parent is not None and o.parent.name.startswith(f"{self.name}_spin"):
+                continue
+            groups.setdefault(self.occ_of.get(bname), []).append((o.data, Matrix.Identity(4)))
+        return groups
 
     def bodies_in(self, occ):
         return [o for n, o in self.meshes.items() if self.occ_of.get(n) == occ]
@@ -617,7 +680,7 @@ def room_materials():
     m["frame"] = MATS.principled("window_frame", (0.015, 0.015, 0.016, 1), rough=0.4)
     m["fabric"] = fabric("fabric", (0.20, 0.215, 0.19, 1))
     m["cushion"] = fabric("cushion", (0.26, 0.275, 0.24, 1))
-    m["rug"] = fabric("rug", (0.50, 0.47, 0.42, 1), bump=0.35)
+    m["rug"] = fabric("rug", (0.40, 0.37, 0.33, 1), bump=0.35)
     m["chair"] = fabric("chair", (0.42, 0.20, 0.11, 1))
     m["ceramic"] = MATS.principled("ceramic", (0.82, 0.8, 0.76, 1), rough=0.3)
     m["clay"] = MATS.principled("clay", (0.55, 0.3, 0.2, 1), rough=0.8)
@@ -692,7 +755,7 @@ def build_room():
         box(f"mullion_w_{y}", (0.08, 0.05, 2.65), (ww + 0.02, y, 1.325), m["frame"])
     for z in (0.02, 2.3, 2.63):
         box(f"rail_w_{z}", (0.08, 4.4, 0.04), (ww + 0.02, 0.9, z), m["frame"])
-    box("rug", (2.7, 1.9, 0.012), (0.0, 0.15, 0.006), m["rug"], bevel=0.004)
+    box("rug", (3.0, 2.4, RUG_T), (-0.1, -0.1, RUG_T / 2), m["rug"], bevel=0.003)
     box("table_top", (1.4, 0.8, 0.038), (0, 0, TABLE_Z - 0.019), m["oak"], bevel=0.012, segs=4)
     for sx in (-1, 1):
         for sy in (-1, 1):
@@ -760,6 +823,78 @@ def plant(m, at):
         ellipsoid(f"plant_leaf_{i}", (0.14, 0.09, 0.012), (cx, cy, h), m["leaf"], rot=(rng.uniform(-0.5, 0.5), rng.uniform(-0.7, 0.2), a))
 
 
+def slab(name, top, thick, mat):
+    def fn(bm):
+        up = [bm.verts.new(p) for p in top]
+        dn = [bm.verts.new((p[0], p[1], p[2] - thick)) for p in top]
+        bm.faces.new(up)
+        bm.faces.new(dn[::-1])
+        for i in range(4):
+            j = (i + 1) % 4
+            bm.faces.new((up[j], up[i], dn[i], dn[j]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    ob = solid(name, fn, (0, 0, 0), mat)
+    if mat.name.startswith("plywood"):
+        mark_char(ob)
+    return ob
+
+
+def strip(p0, p1, w0, w1, z0, z1):
+    (x0, y0), (x1, y1) = p0, p1
+    ln = math.dist(p0, p1)
+    nx, ny = -(y1 - y0) / ln, (x1 - x0) / ln
+    return [to_world(x0 + nx * w0, y0 + ny * w0, z0), to_world(x0 + nx * w1, y0 + ny * w1, z0),
+            to_world(x1 + nx * w1, y1 + ny * w1, z1), to_world(x1 + nx * w0, y1 + ny * w0, z1)]
+
+
+def build_ramp():
+    ply = MATS.get("ply")
+    objs = []
+    for i, (p0, p1, z0, z1) in enumerate(LEGS):
+        h = RAMP_W / 2
+        objs.append(slab(f"ramp_leg_{i}", strip(p0, p1, -h, h, z0, z1), PLY * MM, ply))
+        for side, (a, b) in enumerate(((-h, -h + 3.0), (h - 3.0, h))):
+            objs.append(slab(f"ramp_rail_{i}_{side}", strip(p0, p1, a, b, z0 + 14.0, z1 + 14.0), (14.0 + PLY) * MM, ply))
+    for i, (cx, cy, z) in enumerate(LANDINGS):
+        h = LAND / 2
+        objs.append(slab(f"ramp_landing_{i}", [to_world(cx - h, cy - h, z), to_world(cx + h, cy - h, z), to_world(cx + h, cy + h, z),
+                                               to_world(cx - h, cy + h, z)], PLY * MM, ply))
+        objs += book_stack(f"books_{i}", cx, cy, z - PLY - FLOOR, random.Random(20 + i))
+    x0, y0, x1, y1 = FLAP
+    t = LV["t"]
+    objs.append(slab("ramp_flap", [to_world(x0, y0, t), to_world(x1, y0, t), to_world(x1, y1, t), to_world(x0, y1, t)], t * MM, ply))
+    return objs
+
+
+BOOK_COLORS = ("#2f4a3a", "#a4472e", "#26344d", "#c89b3c", "#6b6f72", "#7a2e35", "#3d5f6e", "#b8a98a")
+
+
+def book_stack(name, cx, cy, total, rng):
+    n = max(2, round(total / 34.0))
+    hs = [rng.uniform(28.0, 40.0) for _ in range(n)]
+    k = total / sum(hs)
+    hs = [h * k for h in hs]
+    pages = MATS.principled("pages", (0.86, 0.82, 0.72, 1), rough=0.85, spec=0.2)
+    objs = []
+    z = FLOOR
+    for i, h in enumerate(hs):
+        w, d = rng.uniform(235.0, 275.0), rng.uniform(172.0, 188.0)
+        bx, by = cx + rng.uniform(-8.0, 8.0), cy + rng.uniform(-4.0, 4.0)
+        rot = math.radians(rng.uniform(-3.0, 3.0)) + (math.pi if rng.random() < 0.5 else 0.0)
+        cover = MATS.principled(f"{name}_cover_{i}", hex_lin(rng.choice(BOOK_COLORS)), rough=0.72, spec=0.3)
+        c, s_ = math.cos(rot), math.sin(rot)
+
+        def at(dx, dy, dz, bx=bx, by=by, z=z, c=c, s_=s_):
+            return to_world(bx + c * dx - s_ * dy, by + s_ * dx + c * dy, z + dz)
+        b = 2.6
+        objs.append(box(f"{name}_{i}_bottom", (w * MM, d * MM, b * MM), at(0, 0, b / 2), cover, bevel=0.0006, segs=2, rot=rot))
+        objs.append(box(f"{name}_{i}_top", (w * MM, d * MM, b * MM), at(0, 0, h - b / 2), cover, bevel=0.0006, segs=2, rot=rot))
+        objs.append(box(f"{name}_{i}_spine", (w * MM, b * MM, h * MM), at(0, -d / 2 + b / 2, h / 2), cover, bevel=0.0008, segs=2, rot=rot))
+        objs.append(box(f"{name}_{i}_pages", ((w - 6) * MM, (d - 4) * MM, (h - 2 * b) * MM), at(0, 0.5, h / 2), pages, rot=rot))
+        z += h
+    return objs
+
+
 def build_lights():
     w = bpy.data.worlds.new("sky")
     bpy.context.scene.world = w
@@ -806,10 +941,15 @@ def build_lights():
 
 
 GRAY = [n ^ (n >> 1) for n in range(8)]
-PRESSES = [(2.2, 1), (12.2, 2), (21.7, 3), (31.2, 4), (40.7, 5), (50.2, 6)]
-REMOTE_AT = (-470.0, -356.0, 8.0)
-DURATION = 67.0
-LOOP = (68.0, 72.0)
+PRESSES = [(2.2, 1), (13.0, 2), (25.6, 1), (36.0, 3), (48.0, 4), (57.8, 5)]
+REMOTE_AT = (-800.0, -610.0, 25.0)
+DURATION = 76.0
+LOOP = (77.0, 81.0)
+BAY = (-1109.0, -1062.0)
+HEAP = (-1310.0, -180.0)
+COMBO_SPOT = (-345.0, -250.0)
+PHYS_END = 48.5
+MID = (-330.0, -420.0, -150.0)
 
 
 def build_site():
@@ -862,31 +1002,24 @@ def carried(v, occ, tl, hold, rest_fn, u_c=0.0):
     return out
 
 
-def tumble(m_exit, vel, t_exit, ground_fn, yaw, tl, settle=0.25, spin=1.0):
-    loc0, q0, _ = m_exit.decompose()
-    g = 9.81
-    z_end = ground_fn(loc0.x, loc0.y)
-    dz = loc0.z - z_end
-    vz = vel.z
-    t_fall = (vz + math.sqrt(max(vz * vz + 2 * g * dz, 0.0))) / g
-    land = Vector((loc0.x + vel.x * t_fall, loc0.y + vel.y * t_fall, z_end))
-    z_end = ground_fn(land.x, land.y)
-    slide = Vector((vel.x, vel.y, 0.0)) * 0.06
-    q1 = Matrix.Rotation(math.radians(yaw), 4, "Z").to_quaternion()
+def bezier(p0, p1, p2, p3, n=24):
+    pts = []
+    for i in range(1, n + 1):
+        t = i / n
+        w = ((1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t ** 3)
+        pts.append(tuple(sum(wk * p[j] for wk, p in zip(w, (p0, p1, p2, p3))) for j in (0, 1)))
+    return pts
 
-    def at(t):
-        if t <= t_exit:
-            return None
-        s = t - t_exit
-        if s < t_fall:
-            p = Vector((loc0.x + vel.x * s, loc0.y + vel.y * s, loc0.z + vz * s - 0.5 * g * s * s))
-            p.z = max(p.z, z_end)
-            q = q0.slerp(q1, min(1.0, (s / t_fall) ** 0.7 * spin))
-            return Matrix.LocRotScale(p, q, None)
-        a = smooth((s - t_fall) / settle)
-        p = Vector((land.x, land.y, z_end)) + slide * a
-        return Matrix.LocRotScale(p, q1, None)
-    return at
+
+def lip_wedge(v, body, reach=20.0):
+    lo, hi = bbox([v.meshes[body]], Matrix.Identity(4))
+    x0, x1 = hi.x - 2 * MM, hi.x + reach * MM
+    y0, y1 = lo.y + MM, hi.y - MM
+    zt, zb = hi.z, -1.5 * MM
+    me = bpy.data.meshes.new(f"{body}_wedge")
+    me.from_pydata([(x0, y0, zt), (x0, y1, zt), (x1, y1, zb), (x1, y0, zb), (x0, y0, zb), (x0, y1, zb)], [],
+                   [(0, 1, 2, 3), (4, 3, 2, 5), (0, 4, 5, 1), (0, 3, 4), (1, 5, 2)])
+    return me
 
 
 class Show:
@@ -898,15 +1031,17 @@ class Show:
         sc.frame_end = self.tl.n
         build_room()
         build_lights()
+        self.ramp = build_ramp()
         self.site = build_site()
         self.cargo = Cargo()
         self.v = {}
-        specs = (("skateboard", 1, False), ("loader", 2, True), ("dump", 3, False), ("combo", 4, False), ("forklift", 5, False), ("grabber", 6, False))
-        for name, ch, tracked in specs:
+        for name, ch, tracked in (("dump", 1, False), ("loader", 2, True), ("combo", 3, False), ("forklift", 4, False), ("grabber", 5, False)):
             self.v[name] = Vehicle(name, self.tl, GRAY[ch], tracked)
+        self.v["dump"].mount_top(6.9, 8.7, 230.0)
         self.choreograph()
         for v in self.v.values():
             v.bake(self.tl)
+        self.tailgates()
         self.cargo_motion()
         self.remote()
         self.rings()
@@ -915,81 +1050,114 @@ class Show:
 
     def choreograph(self):
         v = self.v
-        sk = v["skateboard"]
-        sk.at_rest((-540.0, 80.0), 0.0)
-        sk.move(5.0, 10.5, [(-380.0, 80.0), (-200.0, 80.0), (-160.0, 80.0), (0.0, 80.0), (80.0, 76.0)])
-        ld = v["loader"]
-        ld.at_rest((-330.0, -245.0), 0.0)
-        ld.move(14.2, 16.4, [(-230.0, -245.0)])
-        ld.act(16.7, 19.7, 0.0, 1.0)
-        ld.move(19.9, 21.0, [(-250.0, -245.0)], reverse=True)
-        ld.act(61.0, 64.0, 1.0, 0.55)
         du = v["dump"]
-        du.at_rest((550.0, -80.0), 180.0)
-        du.move(23.2, 27.0, [(360.0, -80.0), (200.0, -80.0), (-40.0, -80.0)])
-        du.act(27.3, 29.4, 0.0, 1.0)
-        du.act(29.9, 31.6, 1.0, 0.0)
+        du.at_rest((-60.0, -1085.0), 180.0)
+        du.move(3.8, 6.4, [(-330.0, -1085.0)])
+        du.move(9.2, 12.2, bezier((-330.0, -1085.0), (-600.0, -1085.0), (-850.0, BAY[1]), BAY))
+        du.move(26.5, 30.3, bezier(BAY, (-850.0, BAY[1]), (-650.0, -1105.0), (-380.0, -1105.0)), reverse=True)
+        du.act(30.6, 32.4, 0.0, 1.0)
+        du.move(32.9, 33.8, [(-470.0, -1105.0)])
+        du.act(33.9, 35.3, 1.0, 0.0)
+        ld = v["loader"]
+        ld.at_rest((-1060.0, HEAP[1]), 180.0)
+        ld.move(14.0, 15.6, [(-1194.0, HEAP[1])])
+        ld.act(15.5, 16.4, 0.0, 0.4)
+        ld.move(16.6, 17.5, [(-1100.0, HEAP[1])], reverse=True)
+        ld.turn(17.6, 18.5, 180.0, 270.0)
+        ld.move(18.6, 21.5, [(-1100.0, -930.0)], heading=270.0)
+        ld.act(21.7, 22.9, 0.4, 0.78)
+        ld.act(23.0, 23.7, 0.78, 1.0)
+        ld.act(23.8, 24.05, 1.0, 0.9)
+        ld.act(24.05, 24.3, 0.9, 1.0)
+        ld.act(24.6, 25.4, 1.0, 0.55)
         cb = v["combo"]
-        cb.at_rest((180.0, -270.0), 0.0)
-        cb.move(32.6, 34.0, [(300.0, -270.0)])
-        cb.act(34.2, 36.2, 0.0, 0.36, ease=smooth)
-        cb.act(36.4, 38.8, 0.36, 1.0, ease=smooth)
-        cb.act(39.2, 40.4, 1.0, 0.36)
+        cb.at_rest((-500.0, -890.0), 90.0)
+        cb.move(37.0, 39.8, [(-500.0, -250.0)])
+        cb.turn(39.9, 40.7, 90.0, 0.0)
+        cb.move(40.9, 41.8, [(-430.0, -250.0)])
+        cb.act(42.0, 43.8, 0.0, 0.4)
+        cb.act(44.4, 45.6, 0.4, 0.0)
+        cb.move(45.9, 47.5, [(-300.0, -250.0)])
         fk = v["forklift"]
         fk.at_rest((540.0, 250.0), 180.0)
-        fk.move(42.0, 43.6, [(420.0, 250.0)])
-        fk.act(43.8, 45.3, 0.0, 0.5)
-        fk.move(45.5, 47.6, [(290.0, 250.0)])
-        fk.act(47.8, 49.0, 0.5, 0.0)
-        fk.move(49.2, 50.4, [(380.0, 250.0)], reverse=True)
+        fk.move(49.0, 50.6, [(420.0, 250.0)])
+        fk.act(50.8, 52.3, 0.0, 0.5)
+        fk.move(52.5, 54.6, [(290.0, 250.0)])
+        fk.act(54.8, 56.0, 0.5, 0.0)
+        fk.move(56.2, 57.2, [(380.0, 250.0)], reverse=True)
         gb = v["grabber"]
         gb.at_rest((-260.0, 250.0), 180.0)
-        gb.move(51.5, 52.6, [(-310.0, 250.0)])
-        gb.act(52.8, 54.0, 0.0, 1.0)
-        gb.move(54.2, 56.4, [(-400.0, 250.0)])
-        gb.act(56.6, 57.8, 1.0, 0.0)
-        gb.move(58.0, 59.2, [(-330.0, 250.0)], reverse=True)
-        sk.turn(60.0, 61.5, 0.0, 30.0)
+        gb.move(59.1, 60.2, [(-310.0, 250.0)])
+        gb.act(60.4, 61.6, 0.0, 1.0)
+        gb.move(61.8, 64.0, [(-400.0, 250.0)])
+        gb.act(64.2, 65.4, 1.0, 0.0)
+        gb.move(65.6, 66.8, [(-330.0, 250.0)], reverse=True)
+
+    def tailgates(self):
+        for name, gain, start, limit in (("dump", 1.5, 12.0, 60.0),):
+            v = self.v[name]
+            occ = f"{name}_tailgate:1"
+            bodies = v.bodies_in(occ)
+            rods = [o for o in bodies if "rod" in o.name] or bodies
+            lo, hi = bbox(rods, Matrix.Identity(4))
+            hinge = (lo + hi) / 2 if rods is not bodies else Vector(((lo.x + hi.x) / 2, 0.0, hi.z))
+            mats = []
+            for i, u in enumerate(v.us):
+                th = math.radians(min(limit, max(0.0, gain * (v.motion.joint("Bed hinge", u) - start))))
+                mats.append(v.occ_mats[occ][i] @ Matrix.Translation(hinge) @ Matrix.Rotation(th, 4, "Y") @ Matrix.Translation(-hinge))
+            v.occ_mats[occ] = mats
+            v.occ_empties[occ].animation_data_clear()
+            bake_matrices(v.occ_empties[occ], mats)
 
     def cargo_motion(self):
         c, v, tl = self.cargo, self.v, self.tl
-        rng = random.Random(11)
-        for i, (x, y, yaw) in enumerate(((-60, -300, 10), (-35, -255, 50), (-70, -210, 20), (-20, -215, 70), (-5, -290, 35), (-45, -335, 5))):
-            c.loose("loose_blocks", 4 + i, x, y, yaw)
-        c.loose("loose_blocks", 10, -40.0, -255.0, 5.0, z=16.0 + LV["t"])
-        for i, (x, y, yaw) in enumerate(((450.0, -250.0, 15.0), (490.0, -205.0, 60.0), (515.0, -265.0, 30.0))):
-            c.loose("loose_blocks", 11 + i, x, y, yaw)
-        for i, (x, y, yaw) in enumerate(((60.0, 330.0, 0.0), (-150.0, 330.0, 20.0))):
+        lb = c.pieces["loose_blocks"]
+        decor = ((3, -60.0, -290.0, 10.0, None), (8, -30.0, -250.0, 50.0, None), (9, -32.0, -252.0, 5.0, 16.0 + LV["t"]),
+                 (10, 450.0, -250.0, 15.0, None), (11, 490.0, -205.0, 60.0, None), (12, 515.0, -265.0, 30.0, None), (13, -660.0, -150.0, 25.0, None))
+        for i, x, y, yaw, z in decor:
+            c.loose("loose_blocks", i, x, y, yaw, z)
+        for i, (x, y, yaw) in enumerate(((60.0, 330.0, 0.0), (-150.0, 330.0, 20.0), (140.0, -340.0, 10.0))):
             c.loose("loose_pylons", i, x, y, yaw)
-        c.loose("loose_pylons", 2, 140.0, -340.0, 10.0)
-        ld = v["loader"]
-        lift_in = 0.5
-        for o in c.pieces["loader_blocks"]:
-            def ld_rest(k, o=o):
-                dz = 4.0 * MM * (1.0 - smooth((self.tl.times[k] - (16.4 - lift_in)) / lift_in))
-                return Matrix.Translation((0, 0, -dz)) @ rest_of(o)
-            bake_matrices(o, carried(ld, "loader_bucket:1", tl, (16.4, DURATION), ld_rest))
-        self.slide_out(v["dump"], "dump_bed:1", c.pieces["dump_blocks"], -95.0, rng)
-        cb = v["combo"]
-        sc_lo, sc_hi = bbox(cb.bodies_in("combo_scoop:1"), Matrix.Identity(4))
-        bd_lo, bd_hi = bbox(cb.bodies_in("combo_bed:1"), Matrix.Identity(4))
-        scoop_blocks = [c.pieces["loose_blocks"][i] for i in (0, 1)]
-        for k, o in enumerate(scoop_blocks):
-            y = (-15.5 if k == 0 else 15.5) * MM
-            in_scoop = Matrix.Translation(((sc_lo.x + sc_hi.x) / 2 + 0.004, y, sc_lo.z + 0.0045))
-            in_bed = Matrix.Translation(((bd_lo.x + bd_hi.x) / 2 + (0.02 if k == 0 else -0.01), y * 1.1, bd_lo.z + 0.0045))
-            self.combo_path(cb, o, in_scoop, in_bed, k, rng)
-        for k, i in enumerate((2, 3)):
-            o = c.pieces["loose_blocks"][i]
-            o.matrix_world = Matrix.Translation(to_world(380.0 + 40 * k, -330.0 + 25 * k, 0.0)) @ Matrix.Rotation(0.4 * k, 4, "Z")
+        heap = c.pieces["loader_blocks"] + c.pieces["dump_blocks"] + [lb[i] for i in range(4, 8)]
+        self.physics(heap, lb[0:3])
         fk = v["forklift"]
         u_c = self.u_for_rise(fk, "fork_carriage:1", Vector((0.12, 0, 0)), 2.5)
         for o in c.pieces["crate"] + c.pieces["crate_blocks"]:
-            bake_matrices(o, carried(fk, "fork_carriage:1", tl, (43.6, 49.2), lambda k, o=o: rest_of(o), u_c))
+            bake_matrices(o, carried(fk, "fork_carriage:1", tl, (50.6, 56.2), lambda k, o=o: rest_of(o), u_c))
         gb = v["grabber"]
         py = c.pieces["grab_pylon"][0]
         u_g = self.u_for_rise(gb, "grab_carriage:1", Vector(py["rest"]), META["grab_drop"])
-        bake_matrices(py, carried(gb, "grab_carriage:1", tl, (52.6, 58.0), lambda k: rest_of(py), u_g))
+        bake_matrices(py, carried(gb, "grab_carriage:1", tl, (60.2, 65.6), lambda k: rest_of(py), u_g))
+
+    def physics(self, heap, spot):
+        tl, v = self.tl, self.v
+        rng = random.Random(5)
+        pre = Physics(72, FPS, CACHE, bake_matrices)
+        pre.static("ground", [bpy.data.objects["rug"]])
+        slots = [(i, j, 0) for i in (-1, 0, 1) for j in (-1, 0, 1)] + [(i, j, 1) for i in (-0.5, 0.5) for j in (-0.5, 0.5)] + [(0, 0, 2)]
+        for o, (i, j, k) in zip(heap, slots):
+            x, y = HEAP[0] + 30.0 * i + rng.uniform(-3, 3), HEAP[1] + 30.0 * j + rng.uniform(-3, 3)
+            rot = Euler((rng.uniform(-0.25, 0.25), rng.uniform(-0.25, 0.25), rng.uniform(0, 2 * math.pi))).to_matrix().to_4x4()
+            pre.active(o.name, o.data, Matrix.Translation(to_world(x, y, FLOOR + 2.0 + 24.0 * k)) @ rot)
+        settled = [ms[-1] for ms in pre.run()]
+        n = int(round(PHYS_END * FPS)) + 1
+        ph = Physics(n, FPS, CACHE, bake_matrices)
+        ph.static("world", [bpy.data.objects["rug"], bpy.data.objects["table_top"]] + self.ramp + list(self.site.values()))
+        wedges = {("loader", "loader_bucket:1"): "loader_bucket_floor", ("combo", "combo_scoop:1"): "combo_scoop_floor"}
+        for name in ("loader", "dump", "combo"):
+            vv = v[name]
+            for occ, parts in vv.collider_parts().items():
+                if (name, occ) in wedges:
+                    parts = parts + [(lip_wedge(vv, wedges[(name, occ)]), Matrix.Identity(4))]
+                ph.kinematic(f"{name}_{occ}", parts, [vv.world_of(occ, i) for i in range(n)], friction=0.2 if occ == "combo_scoop:1" else 0.4)
+        for o, m in zip(heap, settled):
+            ph.active(o.name, o.data, m, sleeping=True)
+        for (dx, dy, yaw), o in zip(((0.0, -15.6, 1.5), (2.0, 15.6, -1.0), (75.0, 58.0, 30.0)), spot):
+            x, y = COMBO_SPOT[0] + dx, COMBO_SPOT[1] + dy
+            ph.active(o.name, o.data, Matrix.Translation(to_world(x, y, height(x, y) + 0.3)) @ Matrix.Rotation(math.radians(yaw), 4, "Z"),
+                      sleeping=True)
+        for o, ms in zip(heap + spot, ph.run()):
+            bake_matrices(o, ms + [ms[-1]] * (tl.n - n))
 
     def u_for_rise(self, v, occ, p, rise_mm):
         for i in range(401):
@@ -998,94 +1166,10 @@ class Show:
                 return u
         return 1.0
 
-    def slide_out(self, v, occ, blocks, exit_x, rng):
-        tl = self.tl
-        us = v.us
-        thr = 0.62 * max(v.motion.joints["Bed hinge"])
-        i_rel = next(i for i, u in enumerate(us) if v.motion.joint("Bed hinge", u) >= thr)
-        for n, o in enumerate(sorted(blocks, key=lambda b: b["rest"][0])):
-            rest = rest_of(o)
-            cx = o["rest"][0]
-            delay = 0.05 * (n // 2) + rng.uniform(0.0, 0.05)
-            i0 = min(i_rel + int(round(delay * FPS)), len(us) - 1)
-            acc = 2.6
-            dist = cx - exit_x * MM
-            t_slide = math.sqrt(2 * dist / acc)
-            mats = []
-            for i, t in enumerate(tl.times):
-                if i <= i0:
-                    mats.append(v.world_of(occ, i, rest))
-                    continue
-                s = (i - i0) / FPS
-                if s < t_slide:
-                    mats.append(v.world_of(occ, i, Matrix.Translation((-0.5 * acc * s * s, 0, 0)) @ rest))
-                    continue
-                break
-            i_exit = len(mats) - 1
-            m_exit = mats[-1]
-            prev = mats[-2] if len(mats) > 1 else m_exit
-            vel = (m_exit.to_translation() - prev.to_translation()) * FPS
-            yaw = math.degrees(m_exit.to_euler().z) + rng.uniform(-35, 35)
-            fn = tumble(m_exit, vel, tl.times[i_exit], lambda x, y: TABLE_Z + height(x / MM, (y) / MM) * MM, yaw, tl)
-            for t in tl.times[len(mats):]:
-                mats.append(fn(t))
-            bake_matrices(o, mats)
-
-    def combo_path(self, cb, o, in_scoop, in_bed, k, rng):
-        tl = self.tl
-        t_arrive = 34.0
-        i_arrive = int(round(t_arrive * FPS))
-        scoop_deg = [cb.motion.joint("Scoop pivot", u) for u in cb.us]
-        top = max(scoop_deg)
-        i_pour = next((i for i, d in enumerate(scoop_deg) if d >= 0.8 * top), len(scoop_deg) - 1)
-        i_pour += 2 * k
-        n_pour = int(0.45 * FPS)
-        bed_deg = [cb.motion.joint("Bed hinge", u) for u in cb.us]
-        i_tip = next((i for i, d in enumerate(bed_deg) if d >= 0.7 * max(bed_deg)), len(bed_deg) - 1) + 3 * k
-        mats = []
-        for i, t in enumerate(tl.times):
-            if i <= i_arrive:
-                dz = 0.004 * (1.0 - smooth((t - (t_arrive - 0.4)) / 0.4))
-                mats.append(cb.world_of("combo_scoop:1", i_arrive, in_scoop) @ Matrix.Translation((0, 0, -dz)) if t > t_arrive - 0.4 else
-                            cb.world_of("combo_scoop:1", i_arrive, in_scoop) @ Matrix.Translation((0, 0, -0.004)))
-            elif i <= i_pour:
-                mats.append(cb.world_of("combo_scoop:1", i, in_scoop))
-            elif i <= i_pour + n_pour:
-                a = (i - i_pour) / n_pour
-                ma = cb.world_of("combo_scoop:1", i, in_scoop)
-                mb = cb.world_of("combo_bed:1", i, in_bed)
-                la, qa, _ = ma.decompose()
-                lb, qb, _ = mb.decompose()
-                p = la.lerp(lb, smooth(a))
-                p.z += 0.03 * math.sin(math.pi * a)
-                mats.append(Matrix.LocRotScale(p, qa.slerp(qb, smooth(a)), None))
-            elif i <= i_tip:
-                mats.append(cb.world_of("combo_bed:1", i, in_bed))
-            else:
-                break
-        acc = 1.8
-        i0 = len(mats) - 1
-        bed_lo, _ = bbox(cb.bodies_in("combo_bed:1"), Matrix.Identity(4))
-        dist = in_bed.to_translation().x - bed_lo.x + 0.01
-        t_slide = math.sqrt(2 * dist / acc)
-        while len(mats) < len(tl.times):
-            i = len(mats)
-            s = (i - i0) / FPS
-            if s >= t_slide:
-                break
-            mats.append(cb.world_of("combo_bed:1", i, in_bed @ Matrix.Translation((-0.5 * acc * s * s, 0, 0))))
-        m_exit = mats[-1]
-        vel = (m_exit.to_translation() - mats[-2].to_translation()) * FPS
-        yaw = math.degrees(m_exit.to_euler().z) + rng.uniform(-40, 40)
-        fn = tumble(m_exit, vel, tl.times[len(mats) - 1], lambda x, y: TABLE_Z + height(x / MM, y / MM) * MM, yaw, tl)
-        for t in tl.times[len(mats):]:
-            mats.append(fn(t))
-        bake_matrices(o, mats)
-
     def remote(self):
         meshes, _ = import_glb("remote", "remote")
         x, y, yaw = REMOTE_AT
-        self.remote_mat = Matrix.Translation(to_world(x, y, 0.0)) @ Matrix.Rotation(math.radians(yaw), 4, "Z")
+        self.remote_mat = Matrix.Translation(to_world(x, y, FLOOR)) @ Matrix.Rotation(math.radians(yaw), 4, "Z")
         root = empty("remote_root")
         root.matrix_basis = self.remote_mat
         for o in meshes.values():
@@ -1094,8 +1178,6 @@ class Show:
         leds = [meshes[f"remote_led_d{i}"] for i in range(1, 5)]
         lo, hi = bbox(leds)
         self.remote_led = (lo + hi) / 2
-        lo, hi = bbox(list(meshes.values()))
-        self.remote_center = (lo + hi) / 2
         self.remote_led_mats = []
         for i, o in enumerate(leds):
             m = MATS.emissive(f"remote_led_{i}", hex_lin("#ff3a20" if i == 0 else "#29e06a"), 0.0, base=(0.8, 0.85, 0.8, 1))
@@ -1103,11 +1185,14 @@ class Show:
             o.data.materials.append(m)
             self.remote_led_mats.append(m)
         sw = meshes["remote_switch_sw8"]
-        f = [int(round(t * FPS)) + 1 for t, _ in PRESSES]
-        for fr in f:
+        for t, _ in PRESSES:
+            fr = int(round(t * FPS)) + 1
             for df, dz in ((-3, 0.0), (0, -0.0004), (3, -0.0004), (6, 0.0)):
                 sw.location = (0, 0, dz)
                 sw.keyframe_insert("location", index=2, frame=fr + df)
+
+    def selections(self, v):
+        return [int(round(t * FPS)) + 1 for t, ch in PRESSES if GRAY[ch] == v.channel]
 
     def leds(self):
         on = 90.0
@@ -1121,19 +1206,18 @@ class Show:
             sock.keyframe_insert("default_value", frame=1)
             for t, ch in PRESSES:
                 fr = int(round(t * FPS)) + 1
-                val = on if (GRAY[ch] >> bit) & 1 else 0.0
-                sock.default_value = sock.default_value
                 sock.keyframe_insert("default_value", frame=fr)
-                sock.default_value = val
+                sock.default_value = on if (GRAY[ch] >> bit) & 1 else 0.0
                 sock.keyframe_insert("default_value", frame=fr + 2)
         base = 6.0
-        for name, v in self.v.items():
-            t_sel = next(t for t, ch in PRESSES if GRAY[ch] == v.channel)
-            fr = int(round(t_sel * FPS)) + 1
+        for v in self.v.values():
+            sels = self.selections(v)
             for m, lit in v.leds:
                 sock = m.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"]
-                keys = [(1, base * lit), (fr, base * lit), (fr + 3, 40.0 * lit), (fr + int(0.5 * FPS), 12.0 * lit), (fr + int(1.0 * FPS), 40.0 * lit),
-                        (fr + int(2.5 * FPS), base * lit)]
+                keys = [(1, base * lit)]
+                for fr in sels:
+                    keys += [(fr, base * lit), (fr + 3, 40.0 * lit), (fr + int(0.5 * FPS), 12.0 * lit), (fr + int(1.0 * FPS), 40.0 * lit),
+                             (fr + int(2.5 * FPS), base * lit)]
                 for k, val in keys:
                     sock.default_value = val
                     sock.keyframe_insert("default_value", frame=k)
@@ -1145,9 +1229,10 @@ class Show:
             ring.parent = v.root
             ring.location = (0, 0, 0.6 * MM)
             glow = ring.data.materials[0].node_tree.nodes["glow"].outputs[0]
-            t_sel = next(t for t, ch in PRESSES if GRAY[ch] == v.channel)
-            fr = int(round(t_sel * FPS)) + 1
-            for k, val in ((1, 0.0), (fr + 3, 0.0), (fr + 10, 1.0), (fr + int(2.6 * FPS), 1.0), (fr + int(3.6 * FPS), 0.0)):
+            keys = [(1, 0.0)]
+            for fr in self.selections(v):
+                keys += [(fr + 3, 0.0), (fr + 10, 1.0), (fr + int(2.6 * FPS), 1.0), (fr + int(3.6 * FPS), 0.0)]
+            for k, val in keys:
                 glow.default_value = val
                 glow.keyframe_insert("default_value", frame=k)
 
@@ -1175,36 +1260,34 @@ class Show:
                   [(0.0, 160), (3.5, 82)], 2.8)]
         for n, (t, ch) in enumerate(PRESSES[1:]):
             side = -1 if n % 2 else 1
-            shots.append((f"remote_{ch}", t - 0.7, t + 0.8, remote_t, [(t - 0.7, yaw - 90 + side * 28), (t + 0.8, yaw - 90 + side * 12)],
+            shots.append((f"remote_{n}", t - 0.7, t + 0.8, remote_t, [(t - 0.7, yaw - 90 + side * 28), (t + 0.8, yaw - 90 + side * 12)],
                           [(t - 0.7, 44), (t + 0.8, 38)], [(t - 0.7, 200), (t + 0.8, 165)], [(t - 0.7, 88), (t + 0.8, 74)], 2.8))
         vt = self.vehicle_target
         shots += [
-            ("skateboard", 3.5, 11.5, vt("skateboard"), [(3.5, -95), (6.0, -80), (11.5, -50)], [(3.5, 14), (6.0, 20), (11.5, 32)],
-             [(3.5, 1500), (6.0, 380), (11.5, 520)], [(3.5, 300), (6.0, 300), (11.5, 420)], 5.6),
-            ("loader", 13.0, 21.0, vt("loader", (60.0, 0.0, 30.0)), [(13.0, -20), (15.2, -35), (21.0, -60)], [(13.0, 10), (15.2, 16), (21.0, 22)],
-             [(13.0, 1400), (15.2, 400), (21.0, 460)], [(13.0, 380), (15.2, 380), (21.0, 460)], 5.6),
-            ("dump", 22.5, 30.5, vt("dump"), [(22.5, -60), (24.8, -75), (27.5, -60), (30.5, -25)], [(22.5, 12), (24.8, 18), (30.5, 26)],
-             [(22.5, 1500), (24.8, 450), (27.5, 480), (30.5, 540)], [(22.5, 420), (24.8, 420), (30.5, 500)], 5.6),
-            ("combo", 32.0, 40.0, vt("combo"), [(32.0, -130), (34.5, -105), (40.0, -85)], [(32.0, 8), (34.5, 14), (40.0, 18)],
-             [(32.0, 1300), (34.5, 420), (40.0, 470)], [(32.0, 420), (34.5, 420), (40.0, 470)], 5.6),
-            ("forklift", 41.5, 49.5, vt("forklift", (40.0, 0.0, 30.0)), [(41.5, 40), (44.0, 60), (49.5, 95)], [(41.5, 12), (44.0, 18), (49.5, 24)],
-             [(41.5, 1400), (44.0, 430), (49.5, 480)], [(41.5, 430), (44.0, 430), (49.5, 480)], 5.6),
-            ("grabber", 51.0, 59.0, vt("grabber", (60.0, 0.0, 25.0)), [(51.0, 150), (53.5, 130), (59.0, 105)], [(51.0, 12), (53.5, 18), (59.0, 22)],
-             [(51.0, 1400), (53.5, 400), (59.0, 460)], [(51.0, 400), (53.5, 400), (59.0, 460)], 5.6),
+            ("assemble", 3.5, 12.3, vt("dump", (0.0, 0.0, 45.0)), [(3.5, -30), (6.4, -60), (8.7, -75), (12.3, -110)],
+             [(3.5, 10), (6.4, 18), (8.7, 20), (12.3, 22)], [(3.5, 1500), (6.4, 520), (8.7, 560), (12.3, 600)],
+             [(3.5, 300), (6.4, 380), (8.7, 380), (12.3, 460)], 5.6),
+            ("loader", 13.7, 24.9, vt("loader", (60.0, 0.0, 30.0)), [(13.7, -140), (15.5, -120), (18.0, -150), (21.0, -170), (24.9, -140)],
+             [(13.7, 10), (15.5, 14), (18.0, 18), (21.0, 22), (24.9, 28)], [(13.7, 1400), (15.5, 480), (18.0, 520), (21.0, 560), (24.9, 620)],
+             [(13.7, 420), (15.5, 420), (18.0, 460), (21.0, 520), (24.9, 580)], 5.6),
+            ("unload", 26.3, 35.3, vt("dump"), [(26.3, -120), (29.0, -100), (32.0, -70), (35.3, -55)], [(26.3, 12), (32.0, 20), (35.3, 24)],
+             [(26.3, 1400), (28.5, 480), (35.3, 560)], [(26.3, 420), (28.5, 440), (35.3, 520)], 5.6),
+            ("combo", 36.7, 47.3, vt("combo"), [(36.7, -30), (39.5, -10), (42.0, -80), (47.3, -120)], [(36.7, 14), (39.5, 18), (47.3, 22)],
+             [(36.7, 1400), (38.5, 480), (47.3, 480)], [(36.7, 420), (38.5, 420), (47.3, 460)], 5.6),
+            ("forklift", 48.7, 57.1, vt("forklift", (40.0, 0.0, 30.0)), [(48.7, 40), (51.2, 60), (57.1, 95)], [(48.7, 12), (51.2, 18), (57.1, 24)],
+             [(48.7, 1400), (51.2, 430), (57.1, 480)], [(48.7, 430), (51.2, 430), (57.1, 480)], 5.6),
+            ("grabber", 58.5, 66.6, vt("grabber", (60.0, 0.0, 25.0)), [(58.5, 150), (61.0, 130), (66.6, 105)], [(58.5, 12), (61.0, 18), (66.6, 22)],
+             [(58.5, 1400), (61.0, 400), (66.6, 460)], [(58.5, 400), (61.0, 400), (66.6, 460)], 5.6),
         ]
         g_t = vt("grabber", (60.0, 0.0, 25.0))
-        center = to_world(0.0, 0.0, 50.0)
-        room = Vector((0.0, 0.2, TABLE_Z + 0.02))
+        center = to_world(*MID)
 
         def final_t(t):
-            a = smoother((t - 59.0) / 4.0)
-            b = smoother((t - 62.0) / 5.0)
-            p = g_t(min(t, 59.2)).lerp(center, a)
-            return p.lerp(room, b)
-        shots.append(("final", 59.0, DURATION, final_t, [(59.0, 105), (62.0, 190), (67.0, 305)], [(59.0, 22), (63.0, 20), (67.0, 23)],
-                      [(59.0, 460), (62.0, 1000), (67.0, 3300)], [(59.0, 460), (62.0, 900), (67.0, 2900)], 8.0))
-        shots.append(("loop", LOOP[0], LOOP[1], lambda t: to_world(10.0, -10.0, 45.0), [(LOOP[0], -78), (LOOP[1], -52)], [(LOOP[0], 31), (LOOP[1], 27)],
-                      1150, 980, 8.0))
+            return g_t(min(t, 66.8)).lerp(center, smoother((t - 66.6) / 6.0))
+        shots.append(("final", 66.6, DURATION, final_t, [(66.6, 105), (69.6, 170), (DURATION, 232)], [(66.6, 22), (70.6, 24), (DURATION, 27)],
+                      [(66.6, 460), (69.6, 1100), (DURATION, 3500)], [(66.6, 460), (69.6, 1000), (DURATION, 3000)], 8.0))
+        shots.append(("loop", LOOP[0], LOOP[1], lambda t: center, [(LOOP[0], 218), (LOOP[1], 246)], [(LOOP[0], 25), (LOOP[1], 23)],
+                      [(LOOP[0], 2900), (LOOP[1], 2700)], 2300, 8.0))
         for name, t0, t1, target, az, el, dist, width, fstop in shots:
             make_shot(sc, name, t0, t1, target, az, el, dist, width, fstop)
 
@@ -1385,8 +1468,10 @@ def parse_args():
 
 
 def frame_list(spec, n):
-    if not spec:
-        return list(range(1, n + 1))
+    named = {"": range(1, n + 1), "main": range(1, n + 1), "loop": range(int(round(LOOP[0] * FPS)) + 1, int(round(LOOP[1] * FPS)) + 2),
+             "sheet": [int(round(k * DURATION / 28 * FPS)) + 1 for k in range(28)]}
+    if spec in named:
+        return list(named[spec])
     out = []
     for part in spec.split(","):
         if "-" in part:

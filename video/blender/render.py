@@ -12,10 +12,6 @@ BLENDER = os.environ.get("BLENDER", "/Applications/Blender.app/Contents/MacOS/Bl
 FFMPEG = os.environ.get("FFMPEG", "/opt/homebrew/bin/ffmpeg")
 VENV_PY = os.path.join(ROOT, ".venv", "bin", "python")
 FPS = 24
-MAIN = (1, 1609)
-LOOP = (1633, 1729)
-SHEET_TIMES = [0.5, 2.4, 4.5, 6.5, 9.0, 11.0, 12.3, 14.0, 16.0, 18.5, 20.5, 23.0, 25.0, 28.0, 29.5, 33.0, 35.5, 37.5, 39.0, 42.5, 44.5, 47.0, 52.0,
-               54.0, 56.5, 60.0, 63.0, 66.9]
 
 
 def run(cmd):
@@ -28,9 +24,12 @@ def blender(frames, out, engine, samples, pct):
          "--out", out])
 
 
-def encode(frames_dir, mp4, start, crf=18, extra=()):
-    run([FFMPEG, "-y", "-loglevel", "error", "-framerate", str(FPS), "-start_number", str(start), "-i", os.path.join(frames_dir, "f_%04d.png"),
-         *extra, "-c:v", "libx264", "-preset", "slow", "-crf", str(crf), "-pix_fmt", "yuv420p", "-movflags", "+faststart", mp4])
+def frames_in(d):
+    return ["-framerate", str(FPS), "-pattern_type", "glob", "-i", os.path.join(d, "f_*.png")]
+
+
+def encode(frames_dir, mp4, crf=18, extra=()):
+    run([FFMPEG, "-y", "-loglevel", "error", *frames_in(frames_dir), *extra, "-c:v", "libx264", "-preset", "slow", "-crf", str(crf), "-pix_fmt", "yuv420p", "-movflags", "+faststart", mp4])
 
 
 def stage_cad():
@@ -40,8 +39,7 @@ def stage_cad():
 
 def stage_sheet(engine, samples, pct):
     d = os.path.join(OUT, "sheet_frames")
-    frames = ",".join(str(int(round(t * FPS)) + 1) for t in SHEET_TIMES)
-    blender(frames, d, engine, samples, pct)
+    blender("sheet", d, engine, samples, pct)
     run([FFMPEG, "-y", "-loglevel", "error", "-pattern_type", "glob", "-i", os.path.join(d, "f_*.png"), "-vf", "scale=640:-1,tile=4x7:padding=4",
          "-frames:v", "1", os.path.join(OUT, "constructors_sheet.png")])
     shutil.rmtree(d)
@@ -49,19 +47,18 @@ def stage_sheet(engine, samples, pct):
 
 def stage_movie(name, engine, samples, pct, crf):
     d = os.path.join(OUT, f"{name}_frames")
-    blender(f"{MAIN[0]}-{MAIN[1]}", d, engine, samples, pct)
-    encode(d, os.path.join(OUT, f"constructors_{name}.mp4"), MAIN[0], crf)
+    blender("main", d, engine, samples, pct)
+    encode(d, os.path.join(OUT, f"constructors_{name}.mp4"), crf)
     shutil.rmtree(d)
 
 
 def stage_loop(engine, samples, pct):
     d = os.path.join(OUT, "loop_frames")
-    blender(f"{LOOP[0]}-{LOOP[1]}", d, engine, samples, pct)
-    shutil.copy(os.path.join(d, f"f_{LOOP[0]:04d}.png"), os.path.join(OUT, "constructors_poster.png"))
+    blender("loop", d, engine, samples, pct)
+    shutil.copy(os.path.join(d, sorted(os.listdir(d))[0]), os.path.join(OUT, "constructors_poster.png"))
     run([FFMPEG, "-y", "-loglevel", "error", "-i", os.path.join(OUT, "constructors_poster.png"), "-q:v", "2", os.path.join(OUT, "constructors_poster.jpg")])
     filt = "[0:v]split[a][b];[b]reverse[r];[a][r]concat=n=2:v=1[v]"
-    run([FFMPEG, "-y", "-loglevel", "error", "-framerate", str(FPS), "-start_number", str(LOOP[0]), "-i", os.path.join(d, "f_%04d.png"),
-         "-filter_complex", filt, "-map", "[v]", "-an", "-c:v", "libx264", "-preset", "slow", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+    run([FFMPEG, "-y", "-loglevel", "error", *frames_in(d), "-filter_complex", filt, "-map", "[v]", "-an", "-c:v", "libx264", "-preset", "slow", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
          os.path.join(OUT, "constructors_loop.mp4")])
     run([FFMPEG, "-y", "-loglevel", "error", "-i", os.path.join(OUT, "constructors_loop.mp4"), "-c:v", "libvpx-vp9", "-crf", "34", "-b:v", "0", "-an",
          os.path.join(OUT, "constructors_loop.webm")])
