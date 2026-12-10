@@ -62,8 +62,9 @@ SIDE_TOP = min(p[1] for p in _chute_points()) - P.V05_COMBO_RIM_DROP
 TG = (H[0] - 2.0, SIDE_TOP - 4.0)
 TG_HALF_Y = BY0 - 0.2
 TG_Z = (FLOOR_Z1 + 0.2, TG[1] - 4.0)
-LINK_LEN = L.norm(L.sub(LUG, (REAR0 + STROKE_A, ZP)))
-LUG_SLOT0 = (LUG[0] - STROKE_A, LUG[1])
+BED_S0 = STROKE_A + P.V05_COMBO_BED_DWELL
+LINK_LEN = L.norm(L.sub(LUG, (REAR0 + BED_S0, ZP)))
+LUG_SLOT0 = (LUG[0] - BED_S0, LUG[1])
 LINK_C0 = (REAR0, ZP)
 LINK_PSI0 = L.ang(L.sub(LUG_SLOT0, LINK_C0))
 
@@ -122,7 +123,7 @@ def scoop_angle(s: float) -> float:
 
 
 def bed_angle(s: float) -> float:
-    if s <= STROKE_A:
+    if s <= BED_S0:
         return 0.0
     p = (REAR0 + s, ZP)
 
@@ -140,7 +141,7 @@ def bed_angle(s: float) -> float:
 
 def pose(s: float) -> ComboPose:
     b = bed_angle(s)
-    top = L.rot_about(LUG, H, b) if s > STROKE_A else (LUG_SLOT0[0] + s, LUG_SLOT0[1])
+    top = L.rot_about(LUG, H, b) if s > BED_S0 else (LUG_SLOT0[0] + s, LUG_SLOT0[1])
     psi = L.ang(L.sub(top, (REAR0 + s, ZP)))
     rel = (psi - LINK_PSI0 + math.pi) % (2 * math.pi) - math.pi
     return ComboPose(s, scoop_angle(s), b, rel)
@@ -158,6 +159,8 @@ def check_layout(holes) -> None:
     z0, z1 = P.V05_COMBO_EAR_Z
     if PIN_LOW_Z - SLOT_R < z0 + 1.5 or PIN_TOP_Z + SLOT_R > z1 - 1.5:
         raise SystemExit("combo ear wall under 1.5 mm around the cam slot")
+    if P.V05_COMBO_BED_DWELL < P.V05_COMBO_MIN_BED_DWELL:
+        raise SystemExit(f"combo bed starts {P.V05_COMBO_BED_DWELL:.1f} mm after the scoop parks, under {P.V05_COMBO_MIN_BED_DWELL:.1f} mm")
     if math.degrees(bed_angle(STROKE)) < 30.0:
         raise SystemExit(f"combo bed tips only {math.degrees(bed_angle(STROKE)):.1f} deg")
 
@@ -336,7 +339,7 @@ def cb_ear_cam() -> Flat:
     return f
 
 
-CB_CAB = B.Shell("combo_cab", "CB-CAB", "combo", 50.5, 64.0, 30.0, SZ1, 70.0, side_z0=50.5, rear=False, roof_x=(50.5, 64.0),
+CB_CAB = B.Shell("combo_cab", "CB-CAB", "combo", 50.5, 64.0, 30.0, SZ1, 70.0, side_z0=51.3, rear=False, roof_x=(50.5, 64.0),
                  end_tab_y=20.0, tab=4.0, windows={"side": [(53.0, 53.0, 59.5, 64.0)], "front": [(-23.0, 57.5, 23.0, 64.5), (-11.8, SZ0 - 1.0, 11.8, 55.2)]})
 CB_BEACON = (57.0, 0.0)
 
