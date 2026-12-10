@@ -44,16 +44,16 @@ An open crate for the forklift: 72 × 72 mm, 34 mm tall, holding four blocks (`f
 ## Parts
 
 - **Platform:** 200 × 160 mm (5 × 4 grid). Every vehicle with its tool lowered fits on one: the loader is the longest at 192 mm, the tracked base the widest at 138 mm. The forklift with forks out (206 mm) overhangs a little.
-- **Ramp:** one level up over four grid steps (160 mm), 160 mm wide so it matches the platform's short edge. A 36 mm flat landing at each end sits flush with the surface it meets and carries a row of nodes, so a portal can hold a ramp landing and a platform together. Between the landings the deck slopes at 24.4°.
+- **Ramp:** one level up over one platform length (200 mm, five grid steps), 160 mm wide. Its footprint is exactly one platform, so a ramp drops into any platform's spot in a layout with no gap at either end. A 36 mm flat landing at each end sits flush with the surface it meets and carries a row of nodes, so a portal can hold a ramp landing and a platform together. Between the landings the deck slopes at 17.4°.
   - It is five glued flats: deck, two landings and two side walls. The walls rise 8 mm above the deck as curbs and carry hazard stripes. The deck has engraved grooves across it for grip.
 - **Blades:** short (one and two levels) and long (one level). **Feet.**
 - **Starter kit (3 laser sheets):** one platform, two ramps, eight short blades, four long blades, eight feet, eight blocks and a crate: enough for the bridge and a load of cargo.
 
-## Why 24° and not 30° or 45°
+## Why 17° and not 24°, 30° or 45°
 
 - **45° grounds the cars.** At a crest, the deck's 15 mm ground clearance and 90 mm wheelbase hit the edge once the slope changes by more than about 40°. A 45° ramp meeting a flat platform would leave cars stuck on the crest.
-- **Grip.** To climb a slope, the tyre grip coefficient must be at least the slope's tangent: 0.45 at 24.4°, 0.58 at 30° and 1.0 at 45°. TPU on plywood should clear 0.45, but it is untested. On smoother printed ramps, 30° would be marginal.
-- **The grid.** 30° gives no whole-grid run for a 40 mm rise. One level over four grid steps, with the landings taken off, stays on the grid.
+- **Grip.** To climb a slope, the tyre grip coefficient must be at least the slope's tangent: 0.31 at 17.4°, 0.45 at 24.4°, 0.58 at 30° and 1.0 at 45°. TPU on plywood should clear 0.31 easily, and so should printed ramps. It is still untested.
+- **The grid.** A ramp that is shorter than a platform leaves a gap when it sits in a row of platforms. The earlier 160 mm ramp (24.4°) left a 40 mm gap along a platform's long edge. One level over one platform length, with the landings taken off, keeps every layout on whole platforms.
 
 ## Videos
 
