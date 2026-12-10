@@ -135,7 +135,7 @@ def ramp_clip() -> Clip:
     q.add(deck, SIDE, 120.0)
     q.beat("The second wall closes it; glue the five flats")
     q.add(wall_b, SIDE, 120.0)
-    return q.clip("4_ramp", "Ramp: five flats, one level over four grid steps", ((80.0, 0.0, 20.0), -40.0, 30.0, 620.0))
+    return q.clip("4_ramp", "Ramp: five flats, one level over one platform length", ((80.0, 0.0, 20.0), -40.0, 30.0, 620.0))
 
 
 def plateau_clip() -> Clip:
