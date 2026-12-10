@@ -5,7 +5,7 @@ The vehicles drive on a building system made of the same flat 3 mm parts as the 
 ## The grid
 
 - **40 mm grid, 40 mm levels.** 40 mm is 5 LEGO studs, so the playground lines up with the LEGO-compatible deck holes. Every surface is a whole number of levels above the table.
-- **Nodes sit at cell centres, 20 mm in from every edge.** Each node has four straight slots in a "+" (along both grid lines, 11 mm from the node). A 200 × 160 platform has 20 nodes, so a part can stand anywhere under it or on top of it, on a 40 mm step. Because nodes are inside the edges, nothing straddles the seam between two platforms. The grid carries straight on across the seam, 40 mm from the last node of one platform to the first of the next.
+- **Nodes sit at cell centres, 20 mm in from every edge.** Each node has four straight slots in a "+" (along both grid lines, 11 mm from the node). A 160 × 160 platform has 16 nodes, so a part can stand anywhere under it or on top of it, on a 40 mm step. Because nodes are inside the edges, nothing straddles the seam between two platforms. The grid carries straight on across the seam, 40 mm from the last node of one platform to the first of the next.
 
 ## One piece for pylons, ties and fences
 
@@ -43,17 +43,19 @@ An open crate for the forklift: 72 × 72 mm, 34 mm tall, holding four blocks (`f
 
 ## Parts
 
-- **Platform:** 200 × 160 mm (5 × 4 grid). Every vehicle with its tool lowered fits on one: the loader is the longest at 192 mm, the tracked base the widest at 138 mm. The forklift with forks out (206 mm) overhangs a little.
-- **Ramp:** one level up over one platform length (200 mm, five grid steps), 160 mm wide. Its footprint is exactly one platform, so a ramp drops into any platform's spot in a layout with no gap at either end. A 36 mm flat landing at each end sits flush with the surface it meets and carries a row of nodes, so a portal can hold a ramp landing and a platform together. Between the landings the deck slopes at 17.4°.
+- **Platform:** 160 × 160 mm (4 × 4 grid). It is square so platforms and ramps can face any way, and it prints on a 180 × 180 mm bed (Bambu A1 mini) with 10 mm to spare on every side. 180 would not work: platform sizes must be whole 40 mm grid steps.
+  - The tracked base (138 mm wide) fits on one platform. The loader (192 mm) and the forklift with forks out (206 mm) overhang a lone platform; on a layout of two or more they don't.
+- **Ramp:** one level up over one platform length (160 mm, four grid steps), 160 mm wide. Its footprint is exactly one platform, so a ramp drops into any platform's spot in a layout with no gap at either end. A 36 mm flat landing at each end sits flush with the surface it meets and carries a row of nodes, so a portal can hold a ramp landing and a platform together. Between the landings the deck slopes at 24.4°.
   - It is five glued flats: deck, two landings and two side walls. The walls rise 8 mm above the deck as curbs and carry hazard stripes. The deck has engraved grooves across it for grip.
 - **Blades:** short (one and two levels) and long (one level). **Feet.**
 - **Starter kit (3 laser sheets):** one platform, two ramps, eight short blades, four long blades, eight feet, eight blocks and a crate: enough for the bridge and a load of cargo.
 
-## Why 17° and not 24°, 30° or 45°
+## Why 24° and not 17°, 30° or 45°
 
+- **The ramp follows the platform.** A ramp climbs one level over one platform length, so its footprint is exactly one platform and every layout stays on whole platforms. With 160 mm platforms that makes 24.4°. The earlier 200 mm platform gave 17.4°.
 - **45° grounds the cars.** At a crest, the deck's 15 mm ground clearance and 90 mm wheelbase hit the edge once the slope changes by more than about 40°. A 45° ramp meeting a flat platform would leave cars stuck on the crest.
-- **Grip.** To climb a slope, the tyre grip coefficient must be at least the slope's tangent: 0.31 at 17.4°, 0.45 at 24.4°, 0.58 at 30° and 1.0 at 45°. TPU on plywood should clear 0.31 easily, and so should printed ramps. It is still untested.
-- **The grid.** A ramp that is shorter than a platform leaves a gap when it sits in a row of platforms. The earlier 160 mm ramp (24.4°) left a 40 mm gap along a platform's long edge. One level over one platform length, with the landings taken off, keeps every layout on whole platforms.
+- **Grip.** To climb a slope, the tyre grip coefficient must be at least the slope's tangent: 0.31 at 17.4°, 0.45 at 24.4°, 0.58 at 30° and 1.0 at 45°. The deck's engraved grooves help. Whether TPU on plywood or on a printed deck clears 0.45 is untested.
+- **Fallback:** if cars slip, a gentler ramp has to span two platforms (about 9°). It would be glued from more pieces so each still prints on a 180 mm bed.
 
 ## Videos
 

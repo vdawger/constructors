@@ -17,7 +17,7 @@ T = P.PLY_T
 CLR = P.SLOT_CLR
 GRID = 40.0
 LEVEL = 40.0
-DECK_L, DECK_W = 200.0, 160.0
+DECK_L, DECK_W = 160.0, 160.0
 ARM_R = 11.0
 TAB_W, TAB_L = 6.0, T / 2
 RAMP_RUN = DECK_L
@@ -247,6 +247,14 @@ def flats() -> List[Flat]:
             r["wall"]]
 
 
+def check_print_fit() -> None:
+    room = P.PG_PRINT_BED - 2 * P.PG_PRINT_MARGIN
+    for f in flats():
+        x0, y0, x1, y1 = f.bbox()
+        if max(x1 - x0, y1 - y0) > room + 1e-6:
+            raise SystemExit(f"{f.name} is {x1 - x0:.1f} x {y1 - y0:.1f} mm, over {room:.0f} mm: it no longer prints on a {P.PG_PRINT_BED:.0f} mm bed with {P.PG_PRINT_MARGIN:.0f} mm margins")
+
+
 def kit() -> List[Flat]:
     counts = {"pg_deck": 1, "pg_short_1": 8, "pg_short_2": 0, "pg_long_1": 4, "pg_foot": 8, "pg_block_a": 8, "pg_block_b": 8, "pg_crate_floor": 1, "pg_crate_runner_mid": 1,
               "pg_crate_runner_side": 2, "pg_crate_side": 2, "pg_crate_end": 2, "pg_ramp_deck": 2, "pg_ramp_low": 2, "pg_ramp_high": 2,
@@ -409,7 +417,7 @@ def plateau(s: Script, material: str) -> List[Step]:
             b.portal(x, 0.0, "y", T)
 
     def pylons() -> None:
-        for x, y in ((edge_x, edge_y), (edge_x, -edge_y), (-edge_x, -edge_y), (DECK_L / 2, DECK_W / 2 - GRID / 2), (-DECK_L / 2, -DECK_W / 2 + GRID / 2)):
+        for x, y in ((edge_x, edge_y), (edge_x, -edge_y), (-edge_x, -edge_y), (DECK_L / 2 - GRID / 2, DECK_W / 2 - GRID / 2), (-DECK_L / 2 + GRID / 2, -DECK_W / 2 + GRID / 2)):
             b.pylon(x, y, T)
 
     def fences() -> None:

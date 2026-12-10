@@ -44,6 +44,7 @@ def vehicle_script(which: str, tracked: bool = False, cargo: Optional[Callable[[
     combo.check_layout(set(skate.lego_holes()))
     fork.check_layout()
     grab.check_layout()
+    playground.check_print_fit()
     s = Script()
     skate.build(s, tracked)
     EMIT[which](s)
