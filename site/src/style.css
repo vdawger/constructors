@@ -1209,6 +1209,23 @@ input[type="range"] {
   .kind-art.sheet {
     width: 50%;
   }
+
+  .kinds {
+    gap: 8px;
+  }
+
+  .kind {
+    padding: 12px;
+  }
+
+  .kind-count {
+    font-size: 30px;
+  }
+
+  .kind-name {
+    font-size: 12px;
+    hyphens: auto;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

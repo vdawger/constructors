@@ -123,6 +123,6 @@ export async function mount(host: HTMLElement): Promise<void> {
     }
   });
 
-  stage.frame(model.root, { elevation: 0.5, azimuth: 0.7, fill: 1.45 });
+  stage.frame(model.root, { elevation: 0.5, azimuth: 0.7, fill: 1.62 });
   stage.ready();
 }
