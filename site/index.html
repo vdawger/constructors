@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Constructors</title>
+    <meta
+      name="description"
+      content="Open-source RC construction machines you laser-cut, print and glue together at home. One skateboard, five add-ons, one remote."
+    />
+    <meta name="theme-color" content="#f2b705" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" href="/models/loader.webp" as="image" />
+  </head>
+  <body>
+    <svg width="0" height="0" class="sprite" aria-hidden="true">
+      <defs>
+        <symbol id="i-loader" viewBox="0 0 32 32">
+          <path d="M5 21V12h7l3 5h4v4" />
+          <path d="M7 12V8h5v4" />
+          <path d="M19 17l5-7h3" />
+          <path d="M25 10l3 3-1 7h-5" />
+          <circle cx="9" cy="23" r="3" />
+          <circle cx="19" cy="23" r="3" />
+        </symbol>
+        <symbol id="i-dump" viewBox="0 0 32 32">
+          <path d="M3 20h26" />
+          <path d="M5 17l3-9 14 4-2 6" />
+          <path d="M22 13h4l3 4v3" />
+          <circle cx="9" cy="23" r="3" />
+          <circle cx="23" cy="23" r="3" />
+        </symbol>
+        <symbol id="i-combo" viewBox="0 0 32 32">
+          <path d="M8 20V9h14l3 6v5" />
+          <path d="M8 13h14" />
+          <path d="M8 16l-5-5 3-3 5 4" />
+          <path d="M3 20h26" />
+          <circle cx="11" cy="23" r="3" />
+          <circle cx="23" cy="23" r="3" />
+        </symbol>
+        <symbol id="i-forklift" viewBox="0 0 32 32">
+          <path d="M12 20V9h7l3 7v4" />
+          <path d="M8 4v18" />
+          <path d="M8 22h-5" />
+          <path d="M8 15h-5" />
+          <path d="M12 20h11" />
+          <circle cx="15" cy="23" r="3" />
+          <circle cx="24" cy="23" r="3" />
+        </symbol>
+        <symbol id="i-grabber" viewBox="0 0 32 32">
+          <path d="M16 3v9" />
+          <path d="M10 12h12" />
+          <path d="M11 12c-4 4-4 9 0 13l2-2c-2-3-2-6 0-8" />
+          <path d="M21 12c4 4 4 9 0 13l-2-2c2-3 2-6 0-8" />
+        </symbol>
+        <symbol id="i-wheels" viewBox="0 0 32 32">
+          <circle cx="9" cy="16" r="6" />
+          <circle cx="9" cy="16" r="2" />
+          <circle cx="23" cy="16" r="6" />
+          <circle cx="23" cy="16" r="2" />
+        </symbol>
+        <symbol id="i-tracks" viewBox="0 0 32 32">
+          <rect x="3" y="10" width="26" height="12" rx="6" />
+          <circle cx="9" cy="16" r="3" />
+          <circle cx="23" cy="16" r="3" />
+          <path d="M13 10v-2M17 10v-2M21 10v-2M13 24v-2M17 24v-2M21 24v-2" />
+        </symbol>
+        <symbol id="i-laser" viewBox="0 0 32 32">
+          <path d="M16 3v10" />
+          <path d="M12 3h8" />
+          <path d="M16 13l-3 6h6z" />
+          <path d="M4 24h24l-3 4H7z" />
+          <path d="M16 19v5" stroke-dasharray="1 2" />
+        </symbol>
+        <symbol id="i-printer" viewBox="0 0 32 32">
+          <rect x="4" y="4" width="24" height="24" rx="3" />
+          <path d="M4 10h24" />
+          <path d="M13 10v5h6v-5" />
+          <path d="M16 15v3" />
+          <path d="M10 24h12v-4H10z" />
+        </symbol>
+        <symbol id="i-chip" viewBox="0 0 32 32">
+          <rect x="7" y="7" width="18" height="18" rx="2" />
+          <rect x="12" y="12" width="8" height="8" />
+          <path d="M11 3v4M16 3v4M21 3v4M11 25v4M16 25v4M21 25v4M3 11h4M3 16h4M3 21h4M25 11h4M25 16h4M25 21h4" />
+        </symbol>
+        <symbol id="i-bag" viewBox="0 0 32 32">
+          <path d="M6 11h20l-2 17H8z" />
+          <path d="M11 11V8a5 5 0 0110 0v3" />
+        </symbol>
+        <symbol id="i-glue" viewBox="0 0 32 32">
+          <path d="M11 13h10v14a2 2 0 01-2 2h-6a2 2 0 01-2-2z" />
+          <path d="M13 13V9h6v4" />
+          <path d="M16 9V3" />
+          <path d="M16 3l-1 2h2z" />
+        </symbol>
+        <symbol id="i-screw" viewBox="0 0 32 32">
+          <path d="M9 6h14v4H9z" />
+          <path d="M13 10v16l3 3 3-3V10" />
+          <path d="M13 14l6 2M13 18l6 2M13 22l6 2" />
+        </symbol>
+        <symbol id="i-snap" viewBox="0 0 32 32">
+          <path d="M16 3v12" />
+          <path d="M11 10l5 5 5-5" />
+          <rect x="5" y="19" width="22" height="8" rx="2" />
+          <path d="M10 19v-2M16 19v-2M22 19v-2" />
+        </symbol>
+        <symbol id="i-upload" viewBox="0 0 32 32">
+          <path d="M16 21V5" />
+          <path d="M10 11l6-6 6 6" />
+          <path d="M5 21v6h22v-6" />
+        </symbol>
+        <symbol id="i-tag" viewBox="0 0 32 32">
+          <path d="M4 16V5h11l13 13-11 11z" />
+          <circle cx="10" cy="11" r="2" />
+        </symbol>
+        <symbol id="i-gift" viewBox="0 0 32 32">
+          <rect x="4" y="12" width="24" height="6" />
+          <path d="M6 18v10h20V18" />
+          <path d="M16 12v16" />
+          <path d="M16 12c-6 0-8-6-4-6 3 0 4 6 4 6zM16 12c6 0 8-6 4-6-3 0-4 6-4 6z" />
+        </symbol>
+        <symbol id="i-bell" viewBox="0 0 32 32">
+          <path d="M8 22V14a8 8 0 0116 0v8l3 3H5z" />
+          <path d="M13 27a3 3 0 006 0" />
+        </symbol>
+        <symbol id="i-play" viewBox="0 0 32 32">
+          <path d="M11 7l15 9-15 9z" />
+        </symbol>
+        <symbol id="i-pause" viewBox="0 0 32 32">
+          <path d="M10 7v18M22 7v18" />
+        </symbol>
+        <symbol id="i-signal" viewBox="0 0 32 32">
+          <path d="M16 20v8" />
+          <circle cx="16" cy="17" r="2" />
+          <path d="M11 12a7 7 0 0010 0M7 8a12 12 0 0018 0" transform="rotate(180 16 11)" />
+        </symbol>
+        <symbol id="i-code" viewBox="0 0 32 32">
+          <path d="M11 9l-7 7 7 7M21 9l7 7-7 7M18 6l-4 20" />
+        </symbol>
+        <symbol id="i-down" viewBox="0 0 32 32">
+          <path d="M16 5v21M8 18l8 8 8-8" />
+        </symbol>
+        <symbol id="i-explode" viewBox="0 0 32 32">
+          <rect x="12" y="12" width="8" height="8" />
+          <path d="M9 9L4 4M23 9l5-5M9 23l-5 5M23 23l5 5M4 4h5M4 4v5M28 4h-5M28 4v5M4 28h5M4 28v-5M28 28h-5M28 28v-5" />
+        </symbol>
+        <symbol id="i-check" viewBox="0 0 32 32">
+          <path d="M6 17l6 6 14-14" />
+        </symbol>
+      </defs>
+    </svg>
+
+    <header class="bar">
+      <a class="brand" href="#top" aria-label="Constructors home">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>CONSTRUCTORS</span>
+      </a>
+      <nav class="bar-links" aria-label="Sections">
+        <a href="#modular"><svg aria-hidden="true"><use href="#i-loader" /></svg><span>Machines</span></a>
+        <a href="#make"><svg aria-hidden="true"><use href="#i-laser" /></svg><span>Make</span></a>
+        <a href="#remote"><svg aria-hidden="true"><use href="#i-signal" /></svg><span>Remote</span></a>
+        <a href="#build"><svg aria-hidden="true"><use href="#i-glue" /></svg><span>Build</span></a>
+        <a href="#market"><svg aria-hidden="true"><use href="#i-bag" /></svg><span>Market</span></a>
+      </nav>
+      <a class="bar-cta" href="#notify"><svg aria-hidden="true"><use href="#i-bell" /></svg><span>Notify me</span></a>
+    </header>
+
+    <main id="top">
+      <section class="hero" id="hero" aria-label="Constructors">
+        <div class="hero-media" data-hero>
+          <img class="poster" src="/models/loader.webp" alt="" />
+        </div>
+        <div class="hero-copy">
+          <h1>Build it.<br />Drive it.<br /><em>Make it yours.</em></h1>
+          <p>Open-source RC construction machines you make at home.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#modular"><svg aria-hidden="true"><use href="#i-down" /></svg>See the machines</a>
+            <a class="btn btn-ghost" href="#make"><svg aria-hidden="true"><use href="#i-code" /></svg>Open source</a>
+          </div>
+        </div>
+        <div class="stripe" aria-hidden="true"></div>
+      </section>
+
+      <section class="section" id="modular">
+        <header class="section-head">
+          <span class="kicker"><svg aria-hidden="true"><use href="#i-snap" /></svg>One chassis</span>
+          <h2>One skateboard. Five machines.</h2>
+          <p>Drop an add-on on. Its gear meets the deck's drive gear. Go.</p>
+        </header>
+        <div class="viewer viewer-tall" data-view="modular">
+          <img class="poster" src="/models/loader.webp" alt="Loader on the skateboard" loading="lazy" />
+          <div class="viewer-hint" aria-hidden="true">drag to spin</div>
+        </div>
+        <fieldset class="picker" data-radios="picker"><legend class="sr-only">Add-on</legend>
+          <label><input type="radio" name="addon" value="loader" checked /><svg aria-hidden="true"><use href="#i-loader" /></svg><span>Loader</span></label>
+          <label><input type="radio" name="addon" value="dump" /><svg aria-hidden="true"><use href="#i-dump" /></svg><span>Dump</span></label>
+          <label><input type="radio" name="addon" value="combo" /><svg aria-hidden="true"><use href="#i-combo" /></svg><span>Garbage</span></label>
+          <label><input type="radio" name="addon" value="forklift" /><svg aria-hidden="true"><use href="#i-forklift" /></svg><span>Forklift</span></label>
+          <label><input type="radio" name="addon" value="grabber" /><svg aria-hidden="true"><use href="#i-grabber" /></svg><span>Grabber</span></label>
+        </fieldset>
+        <fieldset class="toggle" data-radios="toggle"><legend class="sr-only">Drive</legend>
+          <label><input type="radio" name="drive" value="wheels" checked /><svg aria-hidden="true"><use href="#i-wheels" /></svg><span>Wheels</span></label>
+          <label><input type="radio" name="drive" value="tracks" /><svg aria-hidden="true"><use href="#i-tracks" /></svg><span>Tracks</span></label>
+        </fieldset>
+      </section>
+
+      <section class="section section-ply" id="make">
+        <header class="section-head">
+          <span class="kicker"><svg aria-hidden="true"><use href="#i-code" /></svg>Open source</span>
+          <h2>Make every part yourself.</h2>
+          <p>Cut the wood. Print the plastic. Order the open board.</p>
+        </header>
+        <div class="make-grid">
+          <div class="viewer" data-view="make">
+            <img class="poster" src="/models/skateboard.webp" alt="The skateboard chassis" loading="lazy" />
+            <label class="explode" aria-label="Explode">
+              <svg aria-hidden="true"><use href="#i-snap" /></svg>
+              <input type="range" min="0" max="1" step="0.001" value="0" data-explode />
+              <svg aria-hidden="true"><use href="#i-explode" /></svg>
+            </label>
+          </div>
+          <div class="kinds">
+            <button type="button" class="kind kind-ply" data-kind="ply">
+              <span class="kind-art sheet"><img src="/models/skateboard_sheet.svg" alt="Laser cutting sheet" loading="lazy" /></span>
+              <span class="kind-icon"><svg aria-hidden="true"><use href="#i-laser" /></svg></span>
+              <span class="kind-count" data-count="ply">6</span>
+              <span class="kind-name">Laser-cut plywood</span>
+            </button>
+            <button type="button" class="kind kind-print" data-kind="print">
+              <span class="kind-icon"><svg aria-hidden="true"><use href="#i-printer" /></svg></span>
+              <span class="kind-count" data-count="print">—</span>
+              <span class="kind-name">3D printed</span>
+            </button>
+            <button type="button" class="kind kind-pcb" data-kind="pcb">
+              <span class="kind-icon"><svg aria-hidden="true"><use href="#i-chip" /></svg></span>
+              <span class="kind-count">1</span>
+              <span class="kind-name">Open-source PCB, order it</span>
+            </button>
+            <button type="button" class="kind kind-bought" data-kind="bought">
+              <span class="kind-icon"><svg aria-hidden="true"><use href="#i-bag" /></svg></span>
+              <span class="kind-count" data-count="bought">—</span>
+              <span class="kind-name">Motors, AAA cells, belts, M3 screws</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="remote">
+        <header class="section-head">
+          <span class="kicker"><svg aria-hidden="true"><use href="#i-signal" /></svg>Wireless</span>
+          <h2>One remote. Every machine.</h2>
+          <p>Tap CH to hop between machines.</p>
+        </header>
+        <div class="viewer viewer-tall" data-view="remote">
+          <img class="poster" src="/models/remote.webp" alt="The wireless remote" loading="lazy" />
+        </div>
+        <fieldset class="channels" data-radios="channels"><legend class="sr-only">Channel</legend>
+          <label><input type="radio" name="channel" value="0" aria-label="Loader" checked /><i class="led"></i><svg aria-hidden="true"><use href="#i-loader" /></svg></label>
+          <label><input type="radio" name="channel" value="1" aria-label="Dump" /><i class="led"></i><svg aria-hidden="true"><use href="#i-dump" /></svg></label>
+          <label><input type="radio" name="channel" value="2" aria-label="Forklift" /><i class="led"></i><svg aria-hidden="true"><use href="#i-forklift" /></svg></label>
+        </fieldset>
+      </section>
+
+      <section class="section section-sky" id="build">
+        <header class="section-head">
+          <span class="kicker"><svg aria-hidden="true"><use href="#i-glue" /></svg>At home</span>
+          <h2>Glued together at your table.</h2>
+          <p>Tab-and-slot plywood, a little glue, M3 screws at every pivot.</p>
+        </header>
+        <div class="build-grid">
+          <div class="viewer" data-view="build">
+            <img class="poster" src="/models/skateboard.webp" alt="Skateboard assembly" loading="lazy" />
+            <div class="build-controls">
+              <button type="button" class="round" data-build-play aria-label="Pause">
+                <svg aria-hidden="true"><use href="#i-pause" /></svg>
+              </button>
+              <input type="range" min="0" max="1" step="0.001" value="0" data-build-scrub aria-label="Build step" />
+            </div>
+            <ol class="steps" data-steps aria-label="Build steps"></ol>
+          </div>
+          <div class="video-slot" data-build-video>
+            <div class="video-empty">
+              <svg aria-hidden="true"><use href="#i-play" /></svg>
+              <span>Build video</span>
+              <small>coming soon</small>
+            </div>
+          </div>
+        </div>
+        <ul class="tools" aria-label="What you need">
+          <li><svg aria-hidden="true"><use href="#i-glue" /></svg><span>Wood glue</span></li>
+          <li><svg aria-hidden="true"><use href="#i-screw" /></svg><span>M3 + lock nuts</span></li>
+          <li><svg aria-hidden="true"><use href="#i-snap" /></svg><span>Snap-on add-ons</span></li>
+        </ul>
+      </section>
+
+      <section class="section" id="market">
+        <header class="section-head">
+          <span class="kicker"><svg aria-hidden="true"><use href="#i-bag" /></svg>Coming soon</span>
+          <h2>Share what you build.</h2>
+          <p>Upload your designs or finished machines. Sell them or give them away.</p>
+        </header>
+        <ol class="flow" aria-label="How it will work">
+          <li><span class="flow-icon"><svg aria-hidden="true"><use href="#i-upload" /></svg></span><span>Upload</span></li>
+          <li><span class="flow-icon"><svg aria-hidden="true"><use href="#i-tag" /></svg></span><span>Sell</span></li>
+          <li><span class="flow-icon"><svg aria-hidden="true"><use href="#i-gift" /></svg></span><span>or give</span></li>
+        </ol>
+        <div class="shelf">
+          <article class="card">
+            <div class="card-art"><img src="/models/grabber.webp" alt="" loading="lazy" /></div>
+            <div class="card-body">
+              <span class="avatar a1"></span><span class="bar-skel"></span>
+              <span class="price free"><svg aria-hidden="true"><use href="#i-gift" /></svg>Free</span>
+            </div>
+          </article>
+          <article class="card">
+            <div class="card-art"><img src="/models/combo.webp" alt="" loading="lazy" /></div>
+            <div class="card-body">
+              <span class="avatar a2"></span><span class="bar-skel"></span>
+              <span class="price"><svg aria-hidden="true"><use href="#i-tag" /></svg>Files</span>
+            </div>
+          </article>
+          <article class="card">
+            <div class="card-art"><img src="/models/dump.webp" alt="" loading="lazy" /></div>
+            <div class="card-body">
+              <span class="avatar a3"></span><span class="bar-skel"></span>
+              <span class="price"><svg aria-hidden="true"><use href="#i-bag" /></svg>Built</span>
+            </div>
+          </article>
+          <article class="card card-new">
+            <div class="card-art"><svg aria-hidden="true"><use href="#i-upload" /></svg></div>
+            <div class="card-body"><span>Yours here</span></div>
+          </article>
+        </div>
+        <form class="notify" id="notify" data-notify novalidate>
+          <svg class="notify-icon" aria-hidden="true"><use href="#i-bell" /></svg>
+          <input type="email" name="email" required placeholder="you@example.com" aria-label="Email" autocomplete="email" />
+          <button type="submit" class="btn btn-primary">Notify me</button>
+          <p class="notify-done" role="status" hidden>
+            <svg aria-hidden="true"><use href="#i-check" /></svg><span>Sign-ups aren't open yet. <a href="https://github.com/vdawger/constructors">Watch the repo</a> to hear first.</span>
+          </p>
+        </form>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="stripe" aria-hidden="true"></div>
+      <div class="foot-row">
+        <span class="brand"><span class="brand-mark" aria-hidden="true"></span>CONSTRUCTORS</span>
+        <a href="https://github.com/vdawger/constructors"><svg aria-hidden="true"><use href="#i-code" /></svg>Source, CAD and PCBs</a>
+      </div>
+      <p>Hardware and software are open source. See the repository for licenses.</p>
+    </footer>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
