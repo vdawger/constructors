@@ -12,7 +12,7 @@ const CREW: readonly { id: AddonId; x: number; z: number; yaw: number; hold: num
   { id: "forklift", x: 0.24, z: -0.14, yaw: 2.6, hold: 1.1 },
 ];
 
-function mountVideo(host: HTMLElement, src: string): void {
+function mountVideo(host: HTMLElement, src: string, fallback: () => void): void {
   const video = document.createElement("video");
   video.src = src;
   video.muted = true;
@@ -23,14 +23,23 @@ function mountVideo(host: HTMLElement, src: string): void {
   const poster = host.querySelector("img");
   if (poster) video.poster = poster.src;
   video.addEventListener("canplay", () => host.classList.add("ready"), { once: true });
+  video.addEventListener(
+    "error",
+    () => {
+      video.remove();
+      fallback();
+    },
+    { once: true },
+  );
   host.prepend(video);
 }
 
 export async function mount(host: HTMLElement): Promise<void> {
-  if (HERO_VIDEO) {
-    mountVideo(host, HERO_VIDEO);
-    return;
-  }
+  if (HERO_VIDEO) mountVideo(host, HERO_VIDEO, () => void mountScene(host));
+  else await mountScene(host);
+}
+
+async function mountScene(host: HTMLElement): Promise<void> {
   const stage = new Stage(host, {
     spin: false,
     autoSpin: 0.08,

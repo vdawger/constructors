@@ -20,7 +20,7 @@ npm run ci
 
 ## Swapping in videos
 
-- Hero: set `HERO_VIDEO` in [`src/config.ts`](src/config.ts) to `/media/<file>.mp4`. `npm run models` copies every clip in `video/blender/out/` into `public/media/`. With no video, the hero shows the live 3D scene.
+- Hero: `HERO_VIDEO` in [`src/config.ts`](src/config.ts) points at `/media/constructors_loop.mp4`, the loop the Blender pipeline renders to `video/blender/out/`. `npm run models` copies every clip from there into `public/media/`. If the file is missing or fails to load, the hero falls back to the live 3D scene; set `HERO_VIDEO` to `null` to always use the scene.
 - Build video: set `BUILD_VIDEO` the same way. Until then the slot shows a placeholder next to the 3D build animation.
 
 ## Not wired yet
