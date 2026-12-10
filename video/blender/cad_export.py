@@ -180,6 +180,24 @@ def cargo() -> Tuple[Script, Dict[str, List[List[str]]]]:
     return s, roles
 
 
+KIT_PITCH = 400.0
+
+
+def kit() -> Tuple[Script, Dict[str, List[List[str]]]]:
+    s = Script()
+    b = PG.Builder(s, "wood", prefix="kit")
+    roles: Dict[str, List[List[str]]] = {}
+    pieces = (("ramp", lambda x: b.ramp(x, 0.0, 0.0, 1)), ("deck", lambda x: b.deck(x, 0.0, 0.0)), ("foot", lambda x: b.foot(x, 0.0)),
+              ("pylon_1", lambda x: b.pylon(x, 0.0, 0.0, 1)), ("pylon_2", lambda x: b.pylon(x, 0.0, 0.0, 2)),
+              ("portal", lambda x: b.portal(x, 0.0, "x", 0.0)))
+    for i, (role, fn) in enumerate(pieces):
+        n0 = len(b.pieces)
+        fn(i * KIT_PITCH)
+        roles[role] = [[n for p in b.pieces[n0:] for n in p]]
+    s.finish()
+    return s, roles
+
+
 def main() -> None:
     os.makedirs(CACHE, exist_ok=True)
     meta: Dict[str, object] = {"vehicles": {}, "units": "mm"}
@@ -194,7 +212,7 @@ def main() -> None:
             entry["motion"] = f"{name}_motion.json"
         meta["vehicles"][name] = entry
         print(f"exported {name}", flush=True)
-    for name, fn in (("site", site), ("cargo", cargo)):
+    for name, fn in (("site", site), ("cargo", cargo), ("kit", kit)):
         s, roles = fn()
         sc = run_script(s, name)
         export_glb(sc, os.path.join(CACHE, f"{name}.glb"))
@@ -205,6 +223,7 @@ def main() -> None:
     meta["grab_drop"] = drop
     meta["levels"] = {"t": T, "top1": TOP1, "top2": TOP2, "grid": PG.GRID, "deck_l": PG.DECK_L, "deck_w": PG.DECK_W,
                       "ramp_run": PG.RAMP_RUN, "landing": PG.LANDING, "slope": PG.SLOPE}
+    meta["kit_pitch"] = KIT_PITCH
     meta["wheel_r"] = P.V05_WHEEL_D / 2
     meta["crate_runner_h"] = PG.RUNNER_H
     with open(os.path.join(CACHE, "meta.json"), "w") as fh:
