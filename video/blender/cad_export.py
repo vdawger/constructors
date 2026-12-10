@@ -28,7 +28,7 @@ T = PG.T
 TOP1 = PG.LEVEL + T
 TOP2 = TOP1 + PG.LEVEL
 
-VEHICLES = {"skateboard": "skateboard.sc", "loader": "vehicle_loader_tracked.sc", "dump": "vehicle_dump.sc", "combo": "vehicle_combo.sc",
+VEHICLES = {"loader": "vehicle_loader_tracked.sc", "dump": "vehicle_dump.sc", "combo": "vehicle_combo.sc",
             "forklift": "vehicle_forklift.sc", "grabber": "vehicle_grabber.sc", "remote": "remote.sc"}
 
 
