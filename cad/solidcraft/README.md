@@ -42,7 +42,7 @@ bash cad/solidcraft/ci.sh
 | `gen/asm.py` | Components, joints (hatch, build-in sliders, loader, forklift, dump and garbage truck), motion studies |
 | `gen/laser.py`, `gen/nest.py`, `gen/dxf2svg.py` | Laser scripts, MaxRects placement, DXF→SVG conversion (SolidCraft has no SVG export) |
 | `gen/etch.py` | Engraving artwork (pixel font, stripes, chevrons, bolts, grilles, tread plate) as shapely shapes on each flat |
-| `gen/playground.py` | Playground parts on a 40 mm grid: platform, crossed-blade pylons, feet, braces, fences and ramps, plus the bridge and plateau scenes |
+| `gen/playground.py` | Playground parts on a 40 mm grid: platform, short and long blades (pylons, portals, fences), feet and ramps, plus the bridge and plateau scenes |
 | `gen/remote.py` | Remote from `pcb/gen.py`: the PCB is the top face (switches, silkscreen and wall slots from the board), plus a base, four open-corner walls and printed standoffs; wood or print |
 | `gen/body.py` | Decorative body boxes (sides, ends, roof, tab-and-slot) and the printed beacon and exhaust stack |
 | `gen/load05.py` | Actuator load from SolidCraft masses and poses, through the aux motor and gear chain |
