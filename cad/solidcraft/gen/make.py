@@ -1,3 +1,4 @@
+import math
 import os
 import sys
 from typing import Callable, List, Optional
@@ -97,32 +98,45 @@ def forklift_crate_script() -> Script:
     return s
 
 
-def forklift_pylon_script() -> Script:
+def forklift_pylon_script(fence: bool = False) -> Script:
     s = vehicle_script("forklift")
     b = playground.Builder(s, "wood", prefix="cargo")
-    out = b.foot(POCKET_PYLON_X, 0.0) + b.pylon(POCKET_PYLON_X, 0.0, playground.T)
+    if fence:
+        y = playground.GRID / 2
+        out = b.foot(POCKET_PYLON_X, y) + b.foot(POCKET_PYLON_X, -y) + b.blade("pg_long_1", POCKET_PYLON_X, 0.0, "y", playground.T)
+    else:
+        out = b.foot(POCKET_PYLON_X, 0.0) + b.pylon(POCKET_PYLON_X, 0.0, playground.T)
     s.finish(out)
     s.cmd("joint.drive", joint="Forklift arm", value=POCKET_LIFT_DEG)
     return s
 
 
-def grabber_pylon_script(carry: bool) -> Script:
+def grabber_script(kind: str, carry: bool) -> Script:
+    xc, ob = grab.obstacle(kind)
+    a = grab.grip_angle(ob)
+    dz = -grab.grip_drop(a) if carry else 0.0
+
+    def place(s: Script, z: float) -> List[str]:
+        b = playground.Builder(s, "wood", prefix="cargo")
+        if kind == "pylon":
+            return b.foot(xc, 0.0, z) + b.pylon(xc, 0.0, z + playground.T)
+        return b.block(xc, 0.0, z + playground.TAB_L)
+
+    def cargo(s: Script) -> None:
+        out = place(s, dz - P.V05_LIFT)
+        s.groups.pop("playground")
+        s.groups["grab_carriage"] += out
+
     if not carry:
         s = vehicle_script("grabber")
-        b = playground.Builder(s, "wood", prefix="cargo")
-        s.finish(b.foot(grab.GRAB_X, 0.0) + b.pylon(grab.GRAB_X, 0.0, playground.T))
+        s.finish(place(s, 0.0))
         return s
-    h = grab.grip_h()
-
-    def gripped(s: Script) -> None:
-        b = playground.Builder(s, "wood", prefix="cargo")
-        x = grab.ROD_X + P.PLY_T + 0.2 + playground.FOOT_HW
-        z = h - grab.RISE - P.V05_LIFT
-        s.groups["grab_carriage"] += b.foot(x, 0.0, z) + b.pylon(x, 0.0, z + playground.T)
-
-    s = vehicle_script("grabber", cargo=gripped)
-    s.cmd("joint.drive", joint="Grab rod", value=round(h - grab.RISE, 4))
-    s.cmd("joint.drive", joint="Grabber arm", value=round(grab.TRAVEL, 4))
+    s = vehicle_script("grabber", cargo=cargo)
+    claw = round(math.degrees(a - grab.open_a()), 4)
+    s.cmd("joint.drive", joint="Grab rod", value=-grab.RISE)
+    s.cmd("joint.drive", joint="Claw left", value=claw)
+    s.cmd("joint.drive", joint="Claw right", value=-claw)
+    s.cmd("joint.drive", joint="Grabber arm", value=round(grab.stop_deg(), 4))
     return s
 
 

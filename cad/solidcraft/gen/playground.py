@@ -33,8 +33,9 @@ FOOT_HW = 17.0
 BLOCK_HW = ARM_R + TAB_W / 2
 BLOCK_H = 16.0
 POCKET_U = (P.V05_FORK_TINE_Y[0] + P.V05_FORK_TINE_Y[1]) / 2
+POCKET_U_OUTER = (P.V05_FORK_TINE_Y_OUTER[0] + P.V05_FORK_TINE_Y_OUTER[1]) / 2
 POCKET_W, POCKET_H, POCKET_V = 7.0, 6.0, 8.0
-CRATE, CRATE_H, RUNNER_H, CRATE_TAB = 64.0, 24.0, 7.0, 8.0
+CRATE, CRATE_H, RUNNER_H, CRATE_TAB = 72.0, 24.0, 7.0, 8.0
 GROOVE_PITCH, GROOVE_W = 6.0, 1.2
 
 WOOD = "#e3c99a"
@@ -87,12 +88,12 @@ def blade(name: str, label: str, nodes: Sequence[float], hw: float, levels: int)
         for u in (n - ARM_R, n + ARM_R):
             f.add_rects += [(u - TAB_W / 2, -TAB_L, u + TAB_W / 2, 0.5), (u - TAB_W / 2, h - 0.5, u + TAB_W / 2, h + TAB_L)]
         f.cut_rects.append((n - (T + CLR) / 2, h / 2, n + (T + CLR) / 2, h + TAB_L + 1.0))
-    f.cut_rects += fork_pockets(h)
+    f.cut_rects += fork_pockets(h, (POCKET_U, POCKET_U_OUTER) if hw > POCKET_U_OUTER + POCKET_W else (POCKET_U,))
     return f
 
 
-def fork_pockets(h: float) -> List[Tuple[float, float, float, float]]:
-    return [(s * POCKET_U - POCKET_W / 2, v - POCKET_H / 2, s * POCKET_U + POCKET_W / 2, v + POCKET_H / 2) for s in (-1, 1) for v in (POCKET_V, h - POCKET_V)]
+def fork_pockets(h: float, us: Sequence[float]) -> List[Tuple[float, float, float, float]]:
+    return [(s * u - POCKET_W / 2, v - POCKET_H / 2, s * u + POCKET_W / 2, v + POCKET_H / 2) for u in us for s in (-1, 1) for v in (POCKET_V, h - POCKET_V)]
 
 
 def tab_rects(us: Sequence[float], v0: float, v1: float) -> List[Tuple[float, float, float, float]]:
