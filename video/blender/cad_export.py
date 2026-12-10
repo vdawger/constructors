@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.join(ROOT, "cad"))
 
 import combo  # noqa: E402
 import grab  # noqa: E402
-import linkage as L  # noqa: E402
+import kin  # noqa: E402
 import make  # noqa: E402
 import params as P  # noqa: E402
 import playground as PG  # noqa: E402
@@ -70,7 +70,7 @@ def grabber_keys() -> Tuple[List[dict], float]:
 
 
 def study_keys() -> Dict[str, List[dict]]:
-    travel = math.degrees(L.ALPHA_UP - L.ALPHA_DOWN)
+    travel = math.degrees(kin.TRAVEL)
     _, ck = combo.keys(SAMPLES - 1)
     gk, _ = grabber_keys()
     return {"loader": lin_keys("Loader arm", travel), "forklift": lin_keys("Forklift arm", travel),
