@@ -6,6 +6,7 @@ import addons as A
 import body as B
 import etch as E
 import g2
+import hw
 import kin
 import linkage as L
 import params as P
@@ -335,7 +336,7 @@ def cb_ear_cam() -> Flat:
     return f
 
 
-CB_CAB = B.Shell("combo_cab", "CB-CAB", "combo", 50.5, 64.0, 30.0, SZ1, 70.0, side_z0=49.5, rear=False, roof_x=(50.5, 64.0),
+CB_CAB = B.Shell("combo_cab", "CB-CAB", "combo", 50.5, 64.0, 30.0, SZ1, 70.0, side_z0=50.5, rear=False, roof_x=(50.5, 64.0),
                  end_tab_y=20.0, tab=4.0, windows={"side": [(53.0, 53.0, 59.5, 64.0)], "front": [(-23.0, 57.5, 23.0, 64.5), (-11.8, SZ0 - 1.0, 11.8, 55.2)]})
 CB_BEACON = (57.0, 0.0)
 
@@ -367,9 +368,9 @@ def emit(s: Script) -> Dict[str, List[str]]:
     er = cb_ear()
     for side, fr in _pair(*P.DUMP_EAR_Y):
         emit_flat(s, er, fr, f"combo_hinge_ear_{_tag(side)}", T, W, g, copy=0 if side > 0 else 1)
-    s.cyl_y("combo_hinge_pin_m3", H[0], H[1], 2.9, -P.DUMP_EAR_Y[1] - 1.0, P.DUMP_EAR_Y[1] + 1.0, color=STEEL, group=g)
+    hw.rod_nuts(s, "combo_hinge", "y", H, -P.DUMP_EAR_Y[1], P.DUMP_EAR_Y[1], g)
     for side in (1, -1):
-        s.cyl_y(f"combo_pivot_screw_{_tag(side)}", O[0], O[1], 2.9, side * (P.V05_COMBO_ARM_Y[0] + 0.2), side * (RAIL_Y1 + 0.8), color=STEEL, group=g)
+        hw.bolt(s, f"combo_scoop_pivot_{_tag(side)}", "y", O, side * P.V05_COMBO_ARM_Y[0], side * RAIL_Y1, g)
     DRIVE.emit_fixed(s, g)
     DRIVE.emit_cover(s, g)
     CB_CAB.emit(s, cb_body(), g)
@@ -404,7 +405,7 @@ def emit(s: Script) -> Dict[str, List[str]]:
         s.box(b, px - 3.5, y0, TG_Z[1] - 3.5, px + 3.5, y1, pz + 3.5, color=PRINTED, group=g)
         s.box(b, px - T / 2 - 0.05, y0 - 0.1, TG_Z[1] - 3.6, px + T / 2 + 0.05, y1 + 0.1, TG_Z[1] + 0.1, op="cut")
         s.cyl_y(b, px, pz, P.HOLE_M3, y0 - 0.1, y1 + 0.1, op="cut")
-    s.cyl_y("combo_tailgate_rod_m3", px, pz, 2.9, -BY1 - 0.8, BY1 + 0.8, color=STEEL, group=g)
+    hw.rod_nuts(s, "combo_tailgate", "y", TG, -BY1, BY1, g)
     g = "combo_bed_links"
     lk = cb_bed_link()
     for side, fr in _pair(*P.V05_COMBO_BED_LINK_Y):
@@ -415,6 +416,7 @@ def emit(s: Script) -> Dict[str, List[str]]:
     for side, fr in _pair(*P.V05_COMBO_EAR_Y):
         emit_flat(s, ce, fr, f"combo_cam_ear_{_tag(side)}", T, W, g, copy=0 if side > 0 else 1)
     DRIVE.emit_carriage(s, REAR0, "combo_rear_carriage")
+    A.link_bolt(s, "combo_link_root", LINK_C0, "combo_bed_links", "combo_rear_carriage")
     return s.groups
 
 

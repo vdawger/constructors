@@ -9,6 +9,7 @@ import addons as A
 import etch as E
 import fork
 import g2
+import hw
 import kin
 import linkage as L
 import params as P
@@ -267,7 +268,7 @@ def emit(s: Script) -> Dict[str, List[str]]:
     s.box("grab_stop_clip", x0 - 0.1, -0.8, ACT_Z, x1 + 0.1, 0.8, ACT_Z + CLIP_D, op="cut")
     g = "grab_level_links"
     lv = gr_level()
-    for side, fr in A.pair_frames_xz(*P.LOADER_LEVEL_Y):
+    for side, fr in A.pair_frames_xz(*P.V05_LEVEL_Y):
         emit_flat(s, lv, fr, f"grab_level_link_{'left' if side > 0 else 'right'}", T, W, g, copy=0 if side > 0 else 1)
     g = "grab_carriage"
     sd = gr_side()
@@ -278,10 +279,11 @@ def emit(s: Script) -> Dict[str, List[str]]:
     emit_flat(s, gr_top(), {**flat_xy, "origin": [0, 0, pre(TOP_Z)]}, "grab_top", T, W, g)
     emit_flat(s, gr_guide(), {**flat_xy, "origin": [0, 0, pre(GUIDE_Z)]}, "grab_guide", T, W, g)
     for sg, tag in ((1, "left"), (-1, "right")):
-        s.cyl_z(f"grab_pivot_pin_{tag}", PIVOT[0], sg * PIVOT[1], PIN_D, pre(CLAW_Z - 1.0), pre(TOP_Z + T + 1.0), color=A.STEEL, group=g)
+        hw.bolt(s, f"grab_pivot_{tag}", "z", (PIVOT[0], sg * PIVOT[1]), pre(CLAW_Z), pre(TOP_Z + T), g)
         s.cyl_z(f"grab_spacer_{tag}", PIVOT[0], sg * PIVOT[1], 6.0, pre(CLAW_Z + T + 0.05), pre(TOP_Z - 0.05), color=A.PRINTED, group=g)
         s.cyl_z(f"grab_spacer_{tag}", PIVOT[0], sg * PIVOT[1], PIN_D + 0.2, pre(CLAW_Z), pre(TOP_Z), op="cut")
         s.cyl_z(f"grab_anchor_{tag}", ANCHOR[0], sg * ANCHOR[1], PIN_D, pre(CLAW_Z - 3.0), pre(TOP_Z + T + 1.0), color=A.STEEL, group=g)
+    A.emit_loader_pivots(s, "grab_carriage", "grab_level_links", P.V05_FORK_Q)
     emit_flat(s, gr_rod(), frame_yz(WEDGE_X), "grab_wedge", T, A.PRINTED, "grab_rod")
     a = open_a()
     cl = gr_claw()

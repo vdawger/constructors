@@ -96,7 +96,7 @@ def emit(s: Script) -> Dict[str, List[str]]:
     A.emit_loader_base(s)
     g = "fork_level_links"
     lv = fk_level()
-    for side, fr in A.pair_frames_xz(*P.LOADER_LEVEL_Y):
+    for side, fr in A.pair_frames_xz(*P.V05_LEVEL_Y):
         emit_flat(s, lv, fr, f"fork_level_link_{'left' if side > 0 else 'right'}", T, W, g, copy=0 if side > 0 else 1)
     g = "fork_carriage"
     sd = fk_side()
@@ -107,4 +107,5 @@ def emit(s: Script) -> Dict[str, List[str]]:
     for (t0, t1), pos in zip(TINE_PAIRS, ("", "_outer")):
         for side, fr in A.pair_frames_xz(t0, t1):
             emit_flat(s, tn, fr, f"fork_tine{pos}_{'left' if side > 0 else 'right'}", T, W, g)
+    A.emit_loader_pivots(s, "fork_carriage", "fork_level_links", Q0)
     return s.groups

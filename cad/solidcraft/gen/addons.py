@@ -4,6 +4,7 @@ from typing import Dict, List, Tuple
 import body as B
 import etch as E
 import g2
+import hw
 import kin
 import linkage as L
 import params as P
@@ -501,7 +502,7 @@ def emit_loader_base(s: Script) -> None:
     emit_flat(s, ld_brace(), frame_yz(P.LOADER_BRACE_X), "loader_brace", T, W, g)
     for side in (1, -1):
         tag = "left" if side > 0 else "right"
-        a, b = (P.LOADER_TOWER_Y[1] + P.BUSHING_FLANGE_T + 0.05, P.LOADER_LEVEL_Y[0] - 0.05)
+        a, b = (P.LOADER_TOWER_Y[1] + P.BUSHING_FLANGE_T + 0.05, P.V05_LEVEL_Y[0] - 0.05)
         s.cyl_y(f"loader_o2_spacer_{tag}", O2[0], O2[1], 6.0, side * a, side * b, color=PRINTED, group=g)
         s.cyl_y(f"loader_o2_spacer_{tag}", O2[0], O2[1], 3.3, side * (a - 0.1), side * (b + 0.1), op="cut")
     LD_DRIVE.emit_fixed(s, g)
@@ -537,12 +538,29 @@ def emit_loader_base(s: Script) -> None:
     LD_DRIVE.emit_carriage(s, LD_DOWN.carriage_x, "loader_carriage")
 
 
+def link_bolt(s: Script, name: str, c, links: str, carriage: str) -> None:
+    for sg, tag in ((1, "left"), (-1, "right")):
+        hw.boss_screw(s, f"{name}_{tag}", c, sg * P.V05_LINK_Y[1], P.PLY_T, carriage)
+    hw.bushings(s, name, c, [((sg * P.V05_LINK_Y[0], sg * P.V05_LINK_Y[1]), links) for sg in (1, -1)])
+
+
+def emit_loader_pivots(s: Script, tool: str, level: str, q) -> None:
+    fr, rot = "loader_frame", "loader_rotor"
+    hw.side_pivot(s, "loader_o2", O2, [(P.LOADER_TOWER_Y, fr, True), (P.V05_LEVEL_Y, level, True)], fr)
+    hw.side_pivot(s, "loader_p", P0, [(P.LOADER_ARM_Y, rot, True), (P.LOADER_BUCKET_Y, tool, True)], rot, head_out=True)
+    hw.side_pivot(s, "loader_q", q, [(P.LOADER_BUCKET_Y, tool, True), (P.V05_LEVEL_Y, level, True)], level)
+    hw.spacers(s, "loader_q", q, P.LOADER_BUCKET_Y[1], P.V05_LEVEL_Y[0], level)
+    link_bolt(s, "loader_link_root", (LD_DOWN.carriage_x, ZP), "loader_act_links", "loader_carriage")
+    hw.side_pivot(s, "loader_link_tip", LD_DOWN.horn, [(P.V05_LINK_Y, "loader_act_links", True), (P.V05_CHEEK_Y, rot, False)], "loader_act_links")
+
+
 def emit_loader(s: Script) -> Dict[str, List[str]]:
     W, WD = WOOD, WOOD_DARK
     emit_loader_base(s)
+    emit_loader_pivots(s, "loader_bucket", "loader_level_links", Q0)
     g = "loader_level_links"
     lv = ld_level()
-    for side, fr in pair_frames_xz(*P.LOADER_LEVEL_Y):
+    for side, fr in pair_frames_xz(*P.V05_LEVEL_Y):
         emit_flat(s, lv, fr, f"loader_level_link_{'left' if side > 0 else 'right'}", T, W, g, copy=0 if side > 0 else 1)
     g = "loader_bucket"
     bs = ld_bucket_side()
@@ -573,7 +591,8 @@ def emit_dump(s: Script) -> Dict[str, List[str]]:
     er = db_ear()
     for side, fr in pair_frames_xz(*P.DUMP_EAR_Y):
         emit_flat(s, er, fr, f"dump_hinge_ear_{'left' if side > 0 else 'right'}", T, W, g, copy=0 if side > 0 else 1)
-    s.cyl_y("dump_hinge_pin_m3", H[0], H[1], 2.9, -P.DUMP_EAR_Y[1] - 1.0, P.DUMP_EAR_Y[1] + 1.0, color=STEEL, group=g)
+    hw.rod_nuts(s, "dump_hinge", "y", H, -P.DUMP_EAR_Y[1], P.DUMP_EAR_Y[1], g)
+    hw.bushings(s, "dump_hinge", H, [((sg * P.DUMP_HINGE_LUG_Y[0], sg * P.DUMP_HINGE_LUG_Y[1]), "dump_bed") for sg in (1, -1)])
     DB_DRIVE.emit_fixed(s, g)
     DB_DRIVE.emit_cover(s, g)
     emit_dump_body(s, g)
@@ -596,10 +615,12 @@ def emit_dump(s: Script) -> Dict[str, List[str]]:
         s.box(b, px - 3.5, y0, TG_Z[1] - 3.5, px + 3.5, y1, pz + 3.5, color=PRINTED, group=g)
         s.box(b, px - T / 2 - 0.05, y0 - 0.1, TG_Z[1] - 3.6, px + T / 2 + 0.05, y1 + 0.1, TG_Z[1] + 0.1, op="cut")
         s.cyl_y(b, px, pz, P.HOLE_M3, y0 - 0.1, y1 + 0.1, op="cut")
-    s.cyl_y("dump_tailgate_rod_m3", px, pz, 2.9, -HWB - 1.0, HWB + 1.0, color=STEEL, group=g)
+    hw.rod_nuts(s, "dump_tailgate", "y", TG_PIVOT, -HWB, HWB, g)
     g = "dump_act_links"
     lk = db_link()
     for side, fr in pair_frames_xz(*P.V05_LINK_Y):
         emit_flat(s, lk, fr, f"dump_act_link_{'left' if side > 0 else 'right'}", T, W, g, copy=0 if side > 0 else 1)
     DB_DRIVE.emit_carriage(s, DB_DOWN.carriage_x, "dump_carriage")
+    link_bolt(s, "dump_link_root", (DB_DOWN.carriage_x, ZP), g, "dump_carriage")
+    hw.side_pivot(s, "dump_link_tip", B0, [(P.V05_LINK_Y, g, True), (P.V05_CHEEK_Y, "dump_bed", True)], g)
     return s.groups
