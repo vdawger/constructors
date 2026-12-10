@@ -1,6 +1,6 @@
 import os
 import sys
-from typing import List
+from typing import Callable, List, Optional
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SC = os.path.dirname(HERE)
@@ -12,6 +12,7 @@ import addons  # noqa: E402
 import asm  # noqa: E402
 import combo  # noqa: E402
 import fork  # noqa: E402
+import grab  # noqa: E402
 import params as P  # noqa: E402
 import playground  # noqa: E402
 import remote  # noqa: E402
@@ -30,18 +31,22 @@ def skateboard_script(sliders: bool = True, tracked: bool = False) -> Script:
     return s
 
 
-EMIT = {"loader": addons.emit_loader, "dump": addons.emit_dump, "combo": combo.emit, "forklift": fork.emit}
-PREFIXES = {"loader": ("loader_",), "dump": ("dump_",), "combo": ("combo_",), "forklift": ("loader_", "fork_")}
-JOINTS = {"loader": asm.loader_joints, "dump": asm.dump_joints, "combo": asm.combo_joints, "forklift": asm.forklift_joints}
+EMIT = {"loader": addons.emit_loader, "dump": addons.emit_dump, "combo": combo.emit, "forklift": fork.emit, "grabber": grab.emit}
+PREFIXES = {"loader": ("loader_",), "dump": ("dump_",), "combo": ("combo_",), "forklift": ("loader_", "fork_"), "grabber": ("loader_", "grab_")}
+JOINTS = {"loader": asm.loader_joints, "dump": asm.dump_joints, "combo": asm.combo_joints, "forklift": asm.forklift_joints,
+          "grabber": asm.grabber_joints}
 
 
-def vehicle_script(which: str, tracked: bool = False) -> Script:
+def vehicle_script(which: str, tracked: bool = False, cargo: Optional[Callable[[Script], None]] = None) -> Script:
     addons.check_layout()
     combo.check_layout(set(skate.lego_holes()))
     fork.check_layout()
+    grab.check_layout()
     s = Script()
     skate.build(s, tracked)
     EMIT[which](s)
+    if cargo:
+        cargo(s)
     s.lift(P.V05_LIFT)
     s.finish()
     asm.skate_assembly(s, with_build_sliders=False)
@@ -101,6 +106,26 @@ def forklift_pylon_script() -> Script:
     return s
 
 
+def grabber_pylon_script(carry: bool) -> Script:
+    if not carry:
+        s = vehicle_script("grabber")
+        b = playground.Builder(s, "wood", prefix="cargo")
+        s.finish(b.foot(grab.GRAB_X, 0.0) + b.pylon(grab.GRAB_X, 0.0, playground.T))
+        return s
+    h = grab.grip_h()
+
+    def gripped(s: Script) -> None:
+        b = playground.Builder(s, "wood", prefix="cargo")
+        x = grab.ROD_X + P.PLY_T + 0.2 + playground.FOOT_HW
+        z = h - grab.RISE - P.V05_LIFT
+        s.groups["grab_carriage"] += b.foot(x, 0.0, z) + b.pylon(x, 0.0, z + playground.T)
+
+    s = vehicle_script("grabber", cargo=gripped)
+    s.cmd("joint.drive", joint="Grab rod", value=round(h - grab.RISE, 4))
+    s.cmd("joint.drive", joint="Grabber arm", value=round(grab.TRAVEL, 4))
+    return s
+
+
 def site_script() -> Script:
     s = vehicle_script("loader")
     remote.add_to_site(s, {"pla": (-45.0, -135.0, 0.0), "wood": (95.0, -135.0, 0.0)})
@@ -114,7 +139,7 @@ def main(argv):
         skateboard_script().dump(os.path.join(SCRIPTS, "skateboard.json"))
     if which in ("loader", "all"):
         vehicle_script("loader").dump(os.path.join(SCRIPTS, "vehicle_loader.json"))
-    for name in ("dump", "combo", "forklift"):
+    for name in ("dump", "combo", "forklift", "grabber"):
         if which in (name, "all"):
             vehicle_script(name).dump(os.path.join(SCRIPTS, f"vehicle_{name}.json"))
 
