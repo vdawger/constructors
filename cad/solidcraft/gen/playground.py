@@ -11,6 +11,7 @@ from sc import Script, frame_custom, frame_xy
 
 Pt = Tuple[float, float]
 Vec = Tuple[float, float, float]
+Step = Tuple[str, List[List[str]]]
 
 T = P.PLY_T
 CLR = P.SLOT_CLR
@@ -183,6 +184,7 @@ class Builder:
         self.c = MATERIALS[material]
         self.p = prefix
         self.n: Dict[str, int] = {}
+        self.pieces: List[List[str]] = []
         self.f = {f.name: f for f in flats()}
         self.r = ramp_flats()
 
@@ -194,7 +196,9 @@ class Builder:
     def added(self, fn: Callable[[], None]) -> List[str]:
         n0 = len(self.s.bodies)
         fn()
-        return self.s.bodies[n0:]
+        new = self.s.bodies[n0:]
+        self.pieces.append(list(new))
+        return new
 
     def deck(self, x: float, y: float, top: float) -> List[str]:
         f = self.f["pg_deck"]
@@ -234,20 +238,25 @@ class Builder:
         def wdir(dx: float, dy: float, dz: float) -> Vec:
             return (hx * dx - hy * dy, hy * dx + hx * dy, dz)
 
-        def emit() -> None:
-            for key, xf in (("low", 0.0), ("high", LEVEL)):
-                f = r[key]
-                o = world(0.0, 0.0, xf - T)
-                fr = frame_custom(o, wdir(1, 0, 0), wdir(0, 1, 0))
-                emit_flat(self.s, f, fr, self.name(f"ramp_{key}"), T, self.c["ramp"], "playground")
+        def landing(key: str, xf: float) -> None:
+            fr = frame_custom(world(0.0, 0.0, xf - T), wdir(1, 0, 0), wdir(0, 1, 0))
+            emit_flat(self.s, r[key], fr, self.name(f"ramp_{key}"), T, self.c["ramp"], "playground")
+
+        def deck() -> None:
             bx, bz = LANDING + T * math.sin(SLOPE), -T * math.cos(SLOPE)
             fr = frame_custom(world(bx, 0.0, bz), wdir(math.cos(SLOPE), 0, math.sin(SLOPE)), wdir(0, 1, 0))
             emit_flat(self.s, r["deck"], fr, self.name("ramp_deck"), T, self.c["ramp"], "playground")
-            for side, copy in ((1, 0), (-1, 1)):
-                fr = frame_custom(world(0.0, WALL_IN + T if side > 0 else -WALL_IN, 0.0), wdir(1, 0, 0), (0, 0, 1))
-                emit_flat(self.s, r["wall"], fr, self.name("ramp_wall"), T, self.c["wall"], "playground", copy=copy)
 
-        return self.added(emit)
+        def wall(side: int) -> None:
+            fr = frame_custom(world(0.0, WALL_IN + T if side > 0 else -WALL_IN, 0.0), wdir(1, 0, 0), (0, 0, 1))
+            emit_flat(self.s, r["wall"], fr, self.name("ramp_wall"), T, self.c["wall"], "playground", copy=0 if side > 0 else 1)
+
+        out = self.added(lambda: wall(1))
+        out += self.added(lambda: landing("low", 0.0))
+        out += self.added(lambda: landing("high", LEVEL))
+        out += self.added(deck)
+        out += self.added(lambda: wall(-1))
+        return out
 
 
 def bridge(s: Script, material: str, top: float, x0: float = 0.0) -> List[str]:
@@ -265,32 +274,54 @@ def bridge(s: Script, material: str, top: float, x0: float = 0.0) -> List[str]:
     return out
 
 
-def plateau(s: Script, material: str) -> List[str]:
+def plateau(s: Script, material: str) -> List[Step]:
     b = Builder(s, material)
     top = LEVEL + T
-    out: List[str] = []
-    for x in (-DECK_L / 2, DECK_L / 2):
-        for y in (-DECK_W / 2, DECK_W / 2):
-            out += b.deck(x, y, T)
-            out += b.deck(x, y, top)
     edge_x, edge_y = DECK_L - GRID / 2, DECK_W - GRID / 2
-    for y in (-edge_y + GRID, edge_y - GRID):
-        out += b.portal(0.0, y, "x", T)
-    for x in (-edge_x + GRID, edge_x - GRID):
-        out += b.portal(x, 0.0, "y", T)
-    for x, y in ((edge_x, edge_y), (edge_x, -edge_y), (-edge_x, -edge_y), (DECK_L / 2, DECK_W / 2 - GRID / 2), (-DECK_L / 2, -DECK_W / 2 + GRID / 2)):
-        out += b.pylon(x, y, T)
     ramp_x = -DECK_L - RAMP_RUN
-    for y in (GRID / 2, DECK_W - GRID / 2):
-        out += b.foot(-DECK_L - GRID / 2, y)
-        out += b.portal(-DECK_L, y, "x", T)
-    out += b.ramp(ramp_x, DECK_W / 2, T, 1)
-    out += b.deck(ramp_x - DECK_L / 2, DECK_W / 2, T)
-    for xc in (-DECK_L + GRID, -GRID, GRID, DECK_L - GRID):
-        out += b.blade("pg_long_1", xc, -edge_y, "x", top)
-    for yc in (-DECK_W + GRID, -GRID, GRID, DECK_W - GRID):
-        out += b.blade("pg_long_1", edge_x, yc, "y", top, flip=True)
-    return out
+    steps: List[Step] = []
+
+    def step(caption: str, fn: Callable[[], None], glued: bool = False) -> None:
+        n0 = len(b.pieces)
+        fn()
+        new = b.pieces[n0:]
+        steps.append((caption, [[n for p in new for n in p]] if glued else new))
+
+    def decks(z: float) -> None:
+        for x in (-DECK_L / 2, DECK_L / 2):
+            for y in (-DECK_W / 2, DECK_W / 2):
+                b.deck(x, y, z)
+
+    def portals() -> None:
+        for y in (-edge_y + GRID, edge_y - GRID):
+            b.portal(0.0, y, "x", T)
+        for x in (-edge_x + GRID, edge_x - GRID):
+            b.portal(x, 0.0, "y", T)
+
+    def pylons() -> None:
+        for x, y in ((edge_x, edge_y), (edge_x, -edge_y), (-edge_x, -edge_y), (DECK_L / 2, DECK_W / 2 - GRID / 2), (-DECK_L / 2, -DECK_W / 2 + GRID / 2)):
+            b.pylon(x, y, T)
+
+    def fences() -> None:
+        for xc in (-DECK_L + GRID, -GRID, GRID, DECK_L - GRID):
+            b.blade("pg_long_1", xc, -edge_y, "x", top)
+        for yc in (-DECK_W + GRID, -GRID, GRID, DECK_W - GRID):
+            b.blade("pg_long_1", edge_x, yc, "y", top, flip=True)
+
+    def ramp_supports() -> None:
+        for y in (GRID / 2, DECK_W - GRID / 2):
+            b.foot(-DECK_L - GRID / 2, y)
+            b.portal(-DECK_L, y, "x", T)
+
+    step("Four platforms flat on the table", lambda: decks(T))
+    step("Portals across both seams", portals)
+    step("Pylons at the corners and mid-platform", pylons)
+    step("Four platforms drop onto the blade tabs", lambda: decks(top))
+    step("Long blades in the top slots make fences", fences)
+    step("Feet and portals for the ramp", ramp_supports)
+    step("The glued ramp rests on the portals", lambda: b.ramp(ramp_x, DECK_W / 2, T, 1), glued=True)
+    step("An approach tile at the bottom", lambda: b.deck(ramp_x - DECK_L / 2, DECK_W / 2, T))
+    return steps
 
 
 def parts_script(material: str) -> Script:

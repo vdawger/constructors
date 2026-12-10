@@ -1,6 +1,6 @@
 # Playground: platforms, blades and ramps
 
-The vehicles drive on a building system made of the same flat 3 mm parts as the cars: laser-cut from plywood or printed as plates from the same outlines. There are no fasteners. Blades slot into each other and into platforms, so parts lock together at fixed 40 mm steps. Source: [`gen/playground.py`](../cad/solidcraft/gen/playground.py). Stationary remote-controlled pieces come later.
+The vehicles drive on a building system made of the same flat 3 mm parts as the cars: laser-cut from plywood or printed as plates from the same outlines. There are no fasteners, snaps or glue between pieces: blades slot into each other and into platforms, and the friction of a snug slot holds them, so parts lock together at fixed 40 mm steps and pull apart again. Only the ramp's five flats are glued, into one piece. Source: [`gen/playground.py`](../cad/solidcraft/gen/playground.py). Stationary remote-controlled pieces come later.
 
 ## The grid
 
@@ -34,6 +34,11 @@ There is one kind of piece: a blade. A blade has 1.5 mm tabs top and bottom at 1
 - **Grip.** To climb a slope, the tyre grip coefficient must be at least the slope's tangent: 0.45 at 24.4°, 0.58 at 30° and 1.0 at 45°. TPU on plywood should clear 0.45, but it is untested. On smoother printed ramps, 30° would be marginal.
 - **The grid.** 30° gives no whole-grid run for a 40 mm rise. One level over four grid steps, with the landings taken off, stays on the grid.
 
+## Videos
+
+- [`constructors_playground_connections.mp4`](../video/constructors_playground_connections.mp4): how each piece joins: pylon, portal, platform with a stacked pylon and a fence, and the glued ramp.
+- [`constructors_playground_plateau_build.mp4`](../video/constructors_playground_plateau_build.mp4): the plateau, built step by step.
+
 ## Builds this makes
 
 - **Bridge:** ramp, platform, ramp. Each ramp joins the platform through two portals standing on feet (`playground_bridge.png`, with a loader on it).
@@ -45,6 +50,5 @@ There is one kind of piece: a blade. A blade has 1.5 mm tabs top and bottom at 1
 
 ## Not done yet
 
-- **Fit.** The slot clearance (0.1 mm) and the 1.5 mm tab depth are untested in real parts. Cut a platform corner, a foot and two blades first, and check that they nest without forcing and don't rock.
+- **Fit.** The slot clearance (0.1 mm) and the 1.5 mm tab depth are untested in real parts. Cut a platform corner, a foot and two blades first: they should press together by hand, hold without rocking, and pull apart again. Tune the clearance to the test cut, and expect printed parts to need a different value from plywood.
 - **Fence height.** A fence is a one-level blade, 37 mm tall: more a wall than a rail. A lower blade would need its own height step.
-- **Click.** Parts nest at fixed steps but don't snap. A printed variant could add a small bump on each tab.
