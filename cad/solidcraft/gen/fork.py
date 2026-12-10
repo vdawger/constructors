@@ -5,6 +5,7 @@ import math
 import addons as A
 import etch as E
 import g2
+import kin
 import linkage as L
 import params as P
 from flats import Flat, emit_flat
@@ -12,7 +13,7 @@ from sc import Script, frame_yz
 
 T = P.PLY_T
 C = P.SLOT_CLR
-O1, O2 = P.LOADER_O1, P.LOADER_O2
+O1, O2 = kin.O1, kin.O2
 P0 = P.LOADER_P_DOWN
 Q0 = P.V05_FORK_Q
 BX = P.V05_FORK_BACK_X
@@ -40,7 +41,7 @@ def tilts(travel: float, n: int = 81) -> List[Tuple[float, float, float]]:
 
 
 def check_layout() -> None:
-    ts = tilts(L.ALPHA_UP - L.ALPHA_DOWN)
+    ts = tilts(kin.TRAVEL)
     lo, hi = (math.degrees(min(t for _, t, _ in ts)), math.degrees(max(t for _, t, _ in ts)))
     if lo < P.V05_FORK_TILT_DEG[0] or hi > P.V05_FORK_TILT_DEG[1]:
         raise SystemExit(f"forks tilt {lo:.1f}..{hi:.1f} deg over the lift")

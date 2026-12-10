@@ -13,14 +13,15 @@ ROOT = os.path.dirname(CAD)
 sys.path.insert(0, os.path.join(HERE, "gen"))
 sys.path.insert(0, CAD)
 
+import addons  # noqa: E402
 import asm  # noqa: E402
 import combo  # noqa: E402
 import fork  # noqa: E402
 import grab  # noqa: E402
 import hw  # noqa: E402
+import kin  # noqa: E402
 import dxf2svg  # noqa: E402
 import laser  # noqa: E402
-import linkage as L  # noqa: E402
 import make  # noqa: E402
 import params as P  # noqa: E402
 import pg_video  # noqa: E402
@@ -41,18 +42,18 @@ VIDEO = os.path.join(ROOT, "video")
 FFMPEG = "/opt/homebrew/bin/ffmpeg"
 
 SKATE_COMPS = list(asm.skate_groups(make.skateboard_script(False)).keys())
-MOVING = {"loader": ["loader_rotor", "loader_bucket", "loader_level_links", "loader_act_links", "loader_carriage"],
+MOVING = {"loader": ["loader_rotor", "loader_crank", "loader_couplers", "loader_bucket", "loader_level_links", "loader_act_links", "loader_carriage"],
           "dump": ["dump_bed", "dump_tailgate", "dump_act_links", "dump_carriage"],
           "combo": ["combo_scoop", "combo_bed", "combo_tailgate", "combo_bed_links", "combo_front_carriage", "combo_rear_carriage"],
-          "forklift": ["loader_rotor", "fork_carriage", "fork_level_links", "loader_act_links", "loader_carriage"],
-          "grabber": ["loader_rotor", "grab_carriage", "grab_level_links", "loader_act_links", "loader_carriage", "grab_rod", "grab_claw_left",
+          "forklift": ["loader_rotor", "loader_crank", "loader_couplers", "fork_carriage", "fork_level_links", "loader_act_links", "loader_carriage"],
+          "grabber": ["loader_rotor", "loader_crank", "loader_couplers", "grab_carriage", "grab_level_links", "loader_act_links", "loader_carriage", "grab_rod", "grab_claw_left",
                       "grab_claw_right"]}
 PAYLOAD_G = {"loader": P.LOADER_PAYLOAD_G, "dump": P.DUMP_PAYLOAD_G, "combo": P.DUMP_PAYLOAD_G, "forklift": P.LOADER_PAYLOAD_G, "grabber": P.LOADER_PAYLOAD_G}
 FRAME = {"loader": "loader_frame", "dump": "dump_frame", "combo": "combo_frame", "forklift": "loader_frame", "grabber": "loader_frame"}
 CB_SCOOP_UP = {"Front carriage": combo.STROKE_A, "Rear carriage": combo.STROKE_A, "Scoop pivot": math.degrees(combo.TH)}
 CB_TIPPED = {"Front carriage": combo.STROKE, "Rear carriage": combo.STROKE, "Scoop pivot": math.degrees(combo.TH),
              "Bed hinge": math.degrees(combo.pose(combo.STROKE).bed), "Bed link pivot": math.degrees(combo.pose(combo.STROKE).link)}
-LD_TRAVEL = math.degrees(L.ALPHA_UP - L.ALPHA_DOWN)
+LD_TRAVEL = math.degrees(kin.TRAVEL)
 DB_TRAVEL = P.DUMP_BETA_UP_DEG
 CONTROLS = ["light_pipe_0", "light_pipe_3", "ch_plunger", "switch_knob"]
 ADDONS = ("loader", "dump", "combo", "forklift", "grabber")
@@ -244,6 +245,34 @@ def checks(t0):
         out["moving vs tracks (tracked build)"]["collisions"] = r.get("collisions", [])
         res["motion"][which] = out
         log(t0, f"motion {which}: " + ", ".join(f"{k} clear={v['clear']}" for k, v in out.items()))
+    ld_moving = {b for k in MOVING["loader"] for b in make.vehicle_script("loader").groups.get(k, [])}
+    front = max(b["bbox"]["max"][0] for b in measure(ld)["bodies"] if b["name"] not in ld_moving)
+    dbb = measure(db)["bodies"]
+    bed = next(b for b in dbb if b["name"] == "dump_floor")["bbox"]
+    pair_s = make.loader_dump_script([(b["bbox"]["min"], b["bbox"]["max"]) for b in dbb], (bed["min"][0] + bed["max"][0]) / 2, front)
+    pair = os.path.join(BUILD, "loader_beside_dump.sc")
+    pair_s.dump(os.path.join(SCRIPTS, "loader_beside_dump.json"))
+    scx.run_script(os.path.join(SCRIPTS, "loader_beside_dump.json"), save=pair, results=False)
+    r = scx.exec_cmd(pair, "motion.interference", {"study": "Dump", "occurrences": [f"{m}:1" for m in MOVING["loader"]], "against": ["dump_ghost:1"],
+                                                   "budget_s": 1500}, timeout=4000)
+    res["motion"]["loader drives in at carry height and dumps into the dump bed"] = {k: r.get(k) for k in ("clear", "pairs", "samples", "truncated")}
+    res["motion"]["loader drives in at carry height and dumps into the dump bed"]["collisions"] = r.get("collisions", [])
+    log(t0, f"motion loader into dump bed clear={r.get('clear')}")
+    look = make.loader_dump_script([(b["bbox"]["min"], b["bbox"]["max"]) for b in dbb], (bed["min"][0] + bed["max"][0]) / 2, front, sweep=False)
+    look.dump(os.path.join(SCRIPTS, "loader_dumps_into_dump.json"))
+    scx.run_script(os.path.join(SCRIPTS, "loader_dumps_into_dump.json"), save=os.path.join(BUILD, "loader_dumps_into_dump_down.sc"), results=False)
+    drive(os.path.join(BUILD, "loader_dumps_into_dump_down.sc"), "Loader arm", LD_TRAVEL, os.path.join(BUILD, "loader_dumps_into_dump.sc"))
+    top = kin.loader_pose(1.0)
+    ca, sa = math.cos(top.phi), math.sin(top.phi)
+    pts = [(top.p[0] + ca * (x - kin.P0[0]) - sa * (z - kin.P0[1]), top.p[1] + sa * (x - kin.P0[0]) + ca * (z - kin.P0[1]) + P.V05_LIFT)
+           for x, z in addons.bucket_outline()]
+    lx, lz = min(pts, key=lambda q: q[1])
+    wall = next(b for b in dbb if b["name"] == "dump_side_left")["bbox"]
+    half = max(b["bbox"]["max"][1] for b in dbb)
+    res["pair"] = {"bucket low edge raised, x": round(lx, 2), "bucket low edge raised, z": round(lz, 2), "dump wall top z": round(wall["max"][2], 2),
+                   "low edge inside dump wall by": round(lx - (front + make.PAIR_GAP + half - wall["min"][1]), 2),
+                   "low edge above dump wall by": round(lz - wall["max"][2], 2)}
+    log(t0, f"pair: {res['pair']}")
     r = scx.exec_cmd(sk, "motion.interference", {"study": "Hatch", "occurrences": [f"{asm.HATCH}:1"],
                                                  "against": [f"{c}:1" for c in SKATE_COMPS if c != asm.HATCH], "budget_s": 900}, timeout=3000)
     res["motion"]["battery hatch lift"] = {k: r.get(k) for k in ("clear", "pairs", "samples", "truncated")}
@@ -325,6 +354,7 @@ def checks(t0):
         subs = [v] if "clear" in v else list(v.values())
         bad += [k for sv in subs if not sv["clear"] or sv["truncated"]]
     bad += [k for k, v in res["near"].items() if v["overlaps"]]
+    bad += [k for k in ("low edge inside dump wall by", "low edge above dump wall by") if res["pair"][k] < 3.0]
     bad += [k for k, v in res["pose"].items() if abs(v["error_deg"]) > 0.5]
     if abs(res["track"]["band_min_z"]) > 0.05:
         bad.append("track band does not reach the ground")
@@ -381,7 +411,7 @@ PRINTED_UNIQUE = ["motor_clip_left", "aux_motor_clip", "axle_block_rear_left", "
                   "pulley_rear_left", "wheel_rim_rear_left", "wheel_tyre_rear_left", "end_nut_block_front_left", "deck_corner_fl", "hatch_post_left",
                   "ch_plunger", "switch_knob", "light_pipe_0", "drive_pinion_left", "drive_gear_left", "axle_rear_left", "axle_front_left",
                   "aux_pinion10", f"pto_gear{P.V05_PTO_TEETH}", "pto_axle_2L", "idler_left"]
-LOADER_PRINTED = ["loader_hub_left", "loader_horn_left", "loader_o2_spacer_left", "loader_act_gear_block", "loader_act_gear16",
+LOADER_PRINTED = ["loader_hub_left", "loader_crank_hub_left", "loader_horn_left", "loader_lever_left", "loader_o2_spacer_left", "loader_act_gear_block", "loader_act_gear16",
                   "loader_act_tail_block", "loader_act_carriage", "loader_peg_0", "loader_act_cover", "loader_beacon", "loader_exhaust"]
 DUMP_PRINTED = ["dump_tailgate_clip_left", "dump_act_gear_block", "dump_act_tail_block", "dump_act_cover", "dump_exhaust"]
 COMBO_PRINTED = ["combo_front_carriage", "combo_act_tail_block_front", "combo_tailgate_clip_left", "combo_act_cover"]
@@ -536,6 +566,8 @@ def renders(t0):
         ("grabber_side_carry.png", os.path.join(BUILD, "grabber_pylon_carry.sc"), cam([100, 0, 25], 180, 0, 260, 0.0), []),
         ("grabber_side_lowered.png", os.path.join(DESIGNS, "vehicle_grabber.sc"), cam([30, 0, 45], 180, 0, 600, 0.0), []),
         ("tracked_grabber.png", os.path.join(DESIGNS, "vehicle_grabber_tracked.sc"), cam([30, 0, 40], 140, 22, 520), []),
+        ("loader_dumps_into_dump.png", os.path.join(BUILD, "loader_dumps_into_dump.sc"), cam([110, 0, 80], 180, 0, 700, 0.0), []),
+        ("loader_dumps_into_dump_iso.png", os.path.join(BUILD, "loader_dumps_into_dump.sc"), cam([110, 0, 70], 140, 24, 700), []),
     ]
     for kit in ("skateboard", "loader", "dump", "combo", "forklift", "grabber", "wood_wheels", "remote", "playground"):
         for f in sorted(os.listdir(BUILD)):
