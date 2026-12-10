@@ -73,7 +73,8 @@ def fk_back() -> Flat:
         a, b = sorted((s * TY0, s * TY1))
         f.cut_rects.append((a - C / 2, TINE_TAB_Z[0] - C / 2, b + C / 2, TINE_TAB_Z[1] + C / 2))
     f.etch.append(E.stripes(-YI + 3.0, BZ1 - 8.0, YI - 3.0, BZ1 - 2.5, 3.0))
-    f.etch_text += [(f"MAX {P.LOADER_PAYLOAD_G:.0f}G", 0.0, BZ1 - 13.0, 4.0), ("CONSTRUCTORS", 0.0, BZ0 + 5.5, 4.0)]
+    side = 0.5 * (TY1 + YI)
+    f.etch_text += [(f"MAX {P.LOADER_PAYLOAD_G:.0f}G", -side, BZ1 - 13.0, 4.0), ("CONSTRUCTORS", side, BZ1 - 13.0, 2.6)]
     f.etch_faces = ("far",)
     return f
 
