@@ -80,9 +80,22 @@ def log(t0, msg):
     print(f"[{time.time() - t0:6.1f}s] {msg}", flush=True)
 
 
+def fresh(*dirs):
+    for d in dirs:
+        if os.path.isdir(d):
+            shutil.rmtree(d)
+        os.makedirs(d)
+
+
+def fresh_videos(prefix):
+    os.makedirs(VIDEO, exist_ok=True)
+    for name in os.listdir(VIDEO):
+        if name.startswith(prefix) and name.endswith(".mp4"):
+            os.remove(os.path.join(VIDEO, name))
+
+
 def build_designs(t0):
-    for d in (SCRIPTS, DESIGNS, BUILD):
-        os.makedirs(d, exist_ok=True)
+    fresh(SCRIPTS, DESIGNS, BUILD)
     jobs = [("skateboard", make.skateboard_script(True)), ("skateboard_tracked", make.skateboard_script(False, True))]
     jobs += [(f"vehicle_{w}{t}", make.vehicle_script(w, t == "_tracked")) for t in ("", "_tracked") for w in ADDONS]
     for name, s in jobs:
@@ -156,7 +169,7 @@ def interf(design, extra=None):
 
 
 def checks(t0):
-    os.makedirs(REPORTS, exist_ok=True)
+    fresh(REPORTS)
     res = {"static": {}, "motion": {}, "ground": {}, "near": {}, "pose": {}}
     sk = os.path.join(DESIGNS, "skateboard.sc")
     skt = os.path.join(DESIGNS, "skateboard_tracked.sc")
@@ -320,8 +333,7 @@ def checks(t0):
 
 
 def lasers(t0):
-    if os.path.isdir(LASER):
-        shutil.rmtree(LASER)
+    fresh(LASER)
     out = {}
     for kit, flats in laser.kits().items():
         pdir = os.path.join(LASER, "parts", kit)
@@ -369,8 +381,7 @@ REMOTE_PRINTED = ["remote_standoff_0"]
 
 
 def stls(t0):
-    if os.path.isdir(STL):
-        shutil.rmtree(STL)
+    fresh(STL)
     os.makedirs(os.path.join(STL, "printed"))
     os.makedirs(os.path.join(STL, "assemblies"))
     jobs = [(os.path.join(DESIGNS, "skateboard.sc"), PRINTED_UNIQUE), (os.path.join(DESIGNS, "vehicle_loader.sc"), LOADER_PRINTED),
@@ -443,7 +454,7 @@ GHOST_LID = ["--body", "deck:opacity=0.08", "--body", "battery_hatch:opacity=0.0
 
 
 def renders(t0):
-    os.makedirs(RENDERS, exist_ok=True)
+    fresh(RENDERS)
     sk = os.path.join(DESIGNS, "skateboard.sc")
     ld = os.path.join(DESIGNS, "vehicle_loader.sc")
     db = os.path.join(DESIGNS, "vehicle_dump.sc")
@@ -578,7 +589,7 @@ def render_clip(t0, clip, width, height, fps, prefix):
 
 
 def playground_video(t0, width=1280, height=800, fps=20):
-    os.makedirs(VIDEO, exist_ok=True)
+    fresh_videos("constructors_playground_")
     clips = [render_clip(t0, make_clip(), width, height, fps, "constructors_playground_") for make_clip in pg_video.CONNECTIONS]
     out = [concat(clips, "constructors_playground_connections.mp4")]
     for c in clips:
@@ -588,7 +599,7 @@ def playground_video(t0, width=1280, height=800, fps=20):
 
 
 def video(t0, width=1280, height=800, fps=20):
-    os.makedirs(VIDEO, exist_ok=True)
+    fresh_videos("constructors_v05_")
     clips = []
     sk = os.path.join(DESIGNS, "skateboard.sc")
     ld = os.path.join(DESIGNS, "vehicle_loader.sc")
