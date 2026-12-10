@@ -21,6 +21,7 @@ SIDE_TAB_Z = ((BZ0 + 6.0, BZ0 + 14.0), (BZ1 - 14.0, BZ1 - 6.0))
 TINE_TAB_Z = (BZ0 + 12.0, BZ0 + 30.0)
 YI, YO = P.LOADER_BUCKET_Y
 TY0, TY1 = P.V05_FORK_TINE_Y
+TINE_PAIRS = (P.V05_FORK_TINE_Y, P.V05_FORK_TINE_Y_OUTER)
 
 
 def tilts(travel: float, n: int = 81) -> List[Tuple[float, float, float]]:
@@ -69,18 +70,17 @@ def fk_back() -> Flat:
     f = Flat("fork_back", "FK-BACK", kit="forklift")
     f.add_rects.append((-YI + C, BZ0, YI - C, BZ1))
     f.add_rects += [(-YO, z0, YO, z1) for z0, z1 in SIDE_TAB_Z]
-    for s in (1, -1):
-        a, b = sorted((s * TY0, s * TY1))
+    for s, (t0, t1) in ((s, p) for s in (1, -1) for p in TINE_PAIRS):
+        a, b = sorted((s * t0, s * t1))
         f.cut_rects.append((a - C / 2, TINE_TAB_Z[0] - C / 2, b + C / 2, TINE_TAB_Z[1] + C / 2))
     f.etch.append(E.stripes(-YI + 3.0, BZ1 - 8.0, YI - 3.0, BZ1 - 2.5, 3.0))
-    side = 0.5 * (TY1 + YI)
-    f.etch_text += [(f"MAX {P.LOADER_PAYLOAD_G:.0f}G", -side, BZ1 - 13.0, 4.0), ("CONSTRUCTORS", side, BZ1 - 13.0, 2.6)]
+    f.etch_text.append((f"MAX {P.LOADER_PAYLOAD_G:.0f}G", 0.0, BZ1 - 13.0, 2.6))
     f.etch_faces = ("far",)
     return f
 
 
 def fk_tine() -> Flat:
-    f = Flat("fork_tine", "FK-TINE", qty=2, kit="forklift")
+    f = Flat("fork_tine", "FK-TINE", qty=4, kit="forklift")
     x1 = BX + T
     f.add_rects += [(x1, BZ0, P.V05_FORK_SHANK_X1, P.V05_FORK_SHANK_Z1), (x1, BZ0, P.V05_FORK_TINE_TIP_X, BZ0 + P.V05_FORK_TINE_T),
                     (BX, TINE_TAB_Z[0], x1 + 1.0, TINE_TAB_Z[1])]
@@ -104,6 +104,7 @@ def emit(s: Script) -> Dict[str, List[str]]:
         emit_flat(s, sd, fr, f"fork_side_{'left' if side > 0 else 'right'}", T, WD, g, copy=0 if side > 0 else 1)
     emit_flat(s, fk_back(), frame_yz(BX), "fork_back", T, WD, g)
     tn = fk_tine()
-    for side, fr in A.pair_frames_xz(TY0, TY1):
-        emit_flat(s, tn, fr, f"fork_tine_{'left' if side > 0 else 'right'}", T, W, g, copy=0 if side > 0 else 1)
+    for (t0, t1), pos in zip(TINE_PAIRS, ("", "_outer")):
+        for side, fr in A.pair_frames_xz(t0, t1):
+            emit_flat(s, tn, fr, f"fork_tine{pos}_{'left' if side > 0 else 'right'}", T, W, g)
     return s.groups

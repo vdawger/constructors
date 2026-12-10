@@ -39,7 +39,7 @@ bash cad/solidcraft/ci.sh
 | `gen/addons.py`, `gen/sc_actuator.py` | Front loader and dump bed parts, and the shared motorless leadscrew actuator driven from the PTO gear |
 | `gen/combo.py` | Garbage truck: scoop on a cam slot, bed on slotted lift lugs, both from one screw with two carriages |
 | `gen/fork.py` | Forklift: fork carriage and level links on the loader frame |
-| `gen/grab.py` | Grabber: forklift carriage with a rod that opens two jaws when it touches down |
+| `gen/grab.py` | Grabber: flat claws that a floor-pushed wedge opens and bands close, with a stop clip for a short lift |
 | `gen/asm.py` | Components, joints (hatch, build-in sliders, loader, forklift, dump and garbage truck), motion studies |
 | `gen/laser.py`, `gen/nest.py`, `gen/dxf2svg.py` | Laser scripts, MaxRects placement, DXF→SVG conversion (SolidCraft has no SVG export) |
 | `gen/etch.py` | Engraving artwork (pixel font, stripes, chevrons, bolts, grilles, tread plate) as shapely shapes on each flat |

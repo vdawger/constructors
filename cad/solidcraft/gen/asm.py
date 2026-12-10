@@ -155,28 +155,18 @@ def forklift_joints(s: Script, attach: str = GROUND) -> None:
     loader_joints(s, attach, "fork_carriage", "fork_level_links", P.V05_FORK_Q, "Forklift arm", "Forklift attach")
 
 
-def _x_pin(s: Script, name: str, a: str, b: str, y: float, z: float, x: float, limits=None) -> None:
-    p = dict(type="revolute", name=name, flip=True,
-             a={"occurrence": f"{a}:1", "point": [r6(x), r6(y), r6(z)], "z": [1, 0, 0]},
-             b={"occurrence": f"{b}:1", "point": [r6(x), r6(y), r6(z)], "z": [1, 0, 0]}, quiet=True)
-    if limits:
-        p["limits"] = limits
-    s.cmd("joint.create", **p)
-
-
 def grabber_joints(s: Script, attach: str = GROUND) -> None:
     loader_joints(s, attach, "grab_carriage", "grab_level_links", P.V05_FORK_Q, "Grabber arm", "Grabber attach")
-    x = G.ROD_X
-    s.cmd("joint.create", type="slider", name="Grab rod", flip=True, limits=[[r6(-G.RISE - 1.0), 0.5]],
-          a={"occurrence": "grab_carriage:1", "point": [r6(x), 0, r6(G.HEAD[1])], "z": [0, 0, 1]},
-          b={"occurrence": "grab_rod:1", "point": [r6(x), 0, r6(G.HEAD[1])], "z": [0, 0, 1]}, quiet=True)
-    a = G.open_angle()
-    head = (G.HEAD[0], G.HEAD[1] + G.RISE)
-    jaw = G.rot(G.JAW_PIN, G.PIVOT, a)
-    for sgn, tag in ((1, "left"), (-1, "right")):
-        _x_pin(s, f"Jaw pivot {tag}", "grab_carriage", f"grab_jaw_{tag}", sgn * G.PIVOT[0], G.PIVOT[1], G.JAW_X)
-        _x_pin(s, f"Link head {tag}", "grab_rod", f"grab_link_{tag}", sgn * head[0], head[1], G.LINK_X)
-        _x_pin(s, f"Link jaw {tag}", f"grab_link_{tag}", f"grab_jaw_{tag}", sgn * jaw[0], jaw[1], G.LINK_X)
+    x, z = G.WEDGE_X, G.pre(G.GUIDE_Z)
+    s.cmd("joint.create", type="slider", name="Grab rod", flip=True, limits=[[r6(-G.RISE - 0.5), 0.5]],
+          a={"occurrence": "grab_carriage:1", "point": [r6(x), 0, r6(z)], "z": [0, 0, 1]},
+          b={"occurrence": "grab_rod:1", "point": [r6(x), 0, r6(z)], "z": [0, 0, 1]}, quiet=True)
+    span = r6(G.OPEN_DEG + 1.0)
+    for sg, tag in ((1, "left"), (-1, "right")):
+        pt = [r6(G.PIVOT[0]), r6(sg * G.PIVOT[1]), r6(G.pre(G.CLAW_Z))]
+        s.cmd("joint.create", type="revolute", name=f"Claw {tag}", flip=True, limits=[[-span, 1.0] if sg > 0 else [-1.0, span]],
+              a={"occurrence": "grab_carriage:1", "point": pt, "z": [0, 0, 1]},
+              b={"occurrence": f"grab_claw_{tag}:1", "point": pt, "z": [0, 0, 1]}, quiet=True)
 
 
 def combo_joints(s: Script, attach: str = GROUND) -> None:

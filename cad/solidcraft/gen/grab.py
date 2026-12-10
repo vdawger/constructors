@@ -1,114 +1,152 @@
 import math
 from typing import Dict, List, Sequence, Tuple
 
+from shapely import affinity
+from shapely.geometry import LineString, Point, Polygon, box
+from shapely.ops import unary_union
+
 import addons as A
 import etch as E
 import fork
 import g2
+import kin
 import linkage as L
 import params as P
-import playground as PG
 from flats import Flat, emit_flat
 from sc import Script, frame_custom, frame_yz
+from sc_actuator import Z as ACT_Z
 
 T = P.PLY_T
 C = P.SLOT_CLR
 LIFT = P.V05_LIFT
 BX = P.V05_FORK_BACK_X
+BF = BX + T
 YI, YO = P.LOADER_BUCKET_Y
-BZ0 = fork.BZ0
-BZ1 = 55.0
-ROD_X = BX + T + 1.0
-LINK_X = ROD_X + T + 0.5
-JAW_X = LINK_X + T + 0.5
-PIVOT = (14.0, 57.0 - LIFT)
-JAW_PIN = (11.0, 51.0 - LIFT)
-HEAD = (3.5, 44.0 - LIFT)
-TIP_Y = 1.0
-PEG = (-6.0, -11.0)
-PEG_LEN = 4.0
-TRAVEL = math.degrees(L.ALPHA_UP - L.ALPHA_DOWN)
-BLADE_GAP = T / 2 + 0.05
-TIP_Z = (19.0 - LIFT, 35.0 - LIFT)
-TIP_W = 5.4
+BZ0, BZ1 = fork.BZ0, fork.BZ1
+PIVOT = (97.5, 24.0)
+CLAW_Z = 7.0
+TOP_Z = 12.0
+GUIDE_Z = 30.0
+WEDGE_X = 105.0
+FRONT_X = WEDGE_X + T
 RISE = 4.0
-ROD_HW, ROD_WIDE_HW, FOOT_HW = 3.0, 6.5, 8.0
-ROD_FOOT = -LIFT - RISE
-ROD_WIDE = (12.0 - LIFT, 47.0 - LIFT)
-ROD_TOP = 60.0 - LIFT
-GUIDE_Z = (8.0 - LIFT, 53.0 - LIFT)
-GUIDE_X1 = LINK_X - 0.3
-GUIDE_TAB = (4.0, 9.0)
-HUB_R = 3.0
+OPEN_DEG = 32.0
+LIFT_AFTER = 2.0
+HUB = (0.0, 0.0, 5.0)
+EAR = (3.0, 9.0, 3.5)
+ARM_A = (4.0, -2.5, 4.0)
+ARM_B = (41.0, -21.0, 1.5)
+TEETH = 9
+TOOTH = 1.2
+NECK_HW = 5.0
+COLLAR_HW = 10.0
+ROD_TOP = 40.0
+PLATE_HW = 36.0
+ANCHOR = (116.0, PIVOT[1] + EAR[1])
+ANCHOR_X1 = ANCHOR[0] + 4.0
 PIN_D = 3.0
-GRAB_X = JAW_X - 1.5 + 16.0
-PYLON_TOP = PG.LEVEL + PG.TAB_L
+CLIP_D = 6.5
+TABS_TOP = ((4.0, 12.0), (16.0, 22.0), (27.0, 34.0))
+TABS_GUIDE = ((6.0, 11.0),)
+OBJECT_GAP = 0.2
 
 
-def rot(p: L.Pt, c: L.Pt, a: float) -> L.Pt:
-    return L.rot_about(p, c, a)
+def pre(z: float) -> float:
+    return z - LIFT
 
 
-def link_len() -> float:
-    return L.norm(L.sub(JAW_PIN, HEAD))
+def claw_shape() -> Polygon:
+    hub = Polygon(g2.hull_shape([HUB, EAR]))
+    arm = Polygon(g2.hull_shape([HUB, ARM_A, ARM_B]))
+    dx, dy = ARM_B[0] - ARM_A[0], ARM_B[1] - ARM_A[1]
+    n = math.hypot(dx, dy)
+    d = (dx / n, dy / n)
+    inward = (d[1], -d[0])
+    teeth = []
+    for i in range(TEETH):
+        t = 0.3 + 0.6 * i / (TEETH - 1)
+        r = ARM_A[2] + (ARM_B[2] - ARM_A[2]) * t
+        cx = ARM_A[0] + d[0] * n * t + inward[0] * (r - 0.3)
+        cy = ARM_A[1] + d[1] * n * t + inward[1] * (r - 0.3)
+        teeth.append(Polygon([(cx - d[0], cy - d[1]), (cx + inward[0] * (TOOTH + 0.3), cy + inward[1] * (TOOTH + 0.3)), (cx + d[0], cy + d[1])]))
+    return unary_union([hub, arm] + teeth)
 
 
-def jaw_angle(h: float) -> float:
-    head = (HEAD[0], HEAD[1] + h)
-    ln = link_len()
+def claw_world(a: float, side: int = 1) -> Polygon:
+    g = affinity.translate(affinity.rotate(claw_shape(), a, origin=(0, 0), use_radians=True), PIVOT[0], PIVOT[1])
+    return g if side > 0 else affinity.scale(g, 1.0, -1.0, origin=(0, 0))
 
-    def err(a: float) -> float:
-        return L.norm(L.sub(rot(JAW_PIN, PIVOT, a), head)) - ln
 
-    lo, hi = 0.0, 0.9
-    for _ in range(60):
+def contact_y(a: float) -> float:
+    g = claw_world(a)
+    ys = []
+    for x in (WEDGE_X + 0.01, 0.5 * (WEDGE_X + FRONT_X), FRONT_X - 0.01):
+        cut = g.intersection(LineString([(x, -60.0), (x, 60.0)]))
+        if not cut.is_empty:
+            ys.append(cut.bounds[1])
+    return min(ys)
+
+
+def open_a() -> float:
+    return math.radians(OPEN_DEG)
+
+
+def claw_angle(drop: float) -> float:
+    return open_a() * (1.0 - max(0.0, min(RISE, drop)) / RISE)
+
+
+def wedge_hw(z: float) -> float:
+    return contact_y(claw_angle(z - CLAW_Z)) - 0.05
+
+
+def grip_angle(obstacle: Polygon, gap: float = 0.05) -> float:
+    lo, hi = 0.0, open_a()
+    for _ in range(50):
         m = 0.5 * (lo + hi)
-        if err(lo) * err(m) <= 0:
-            hi = m
-        else:
-            lo = m
-    return 0.5 * (lo + hi)
-
-
-def open_angle() -> float:
-    return jaw_angle(RISE)
-
-
-def tip_gap(h: float) -> float:
-    return rot((TIP_Y, 0.5 * (TIP_Z[0] + TIP_Z[1])), PIVOT, jaw_angle(h))[0]
-
-
-def pad_gap(h: float) -> float:
-    a = jaw_angle(h)
-    return min(rot((TIP_Y, z), PIVOT, a)[0] for z in (TIP_Z[0], TIP_Z[1] + 2.0))
-
-
-def grip_h() -> float:
-    lo, hi = 0.0, RISE
-    for _ in range(60):
-        m = 0.5 * (lo + hi)
-        if pad_gap(m) < BLADE_GAP:
+        if claw_world(m).distance(obstacle) < gap:
             lo = m
         else:
             hi = m
-    return 0.5 * (lo + hi)
+    return hi
 
 
-def peg_open_z() -> float:
-    return rot((PIVOT[0] + PEG[0], PIVOT[1] + PEG[1]), PIVOT, open_angle())[1]
+def grip_drop(a: float) -> float:
+    return RISE * (1.0 - a / open_a())
 
 
-def carriage_z(pt: L.Pt, a: float) -> float:
+def carriage_pt(pt: L.Pt, a: float) -> L.Pt:
     t = fork.tilts(a, 60)[-1][1]
     p = L.rot_about(P.LOADER_P_DOWN, P.LOADER_O1, a)
     d = L.rot_about(pt, P.LOADER_P_DOWN, t)
-    return p[1] + d[1] - P.LOADER_P_DOWN[1]
+    return (p[0] + d[0] - P.LOADER_P_DOWN[0], p[1] + d[1] - P.LOADER_P_DOWN[1])
+
+
+def rise(a: float) -> float:
+    foot = (FRONT_X, pre(0.0))
+    return carriage_pt(foot, a)[1] - carriage_pt(foot, 0.0)[1]
+
+
+def stop_angle() -> float:
+    lo, hi = 0.0, math.radians(20.0)
+    for _ in range(50):
+        m = 0.5 * (lo + hi)
+        if rise(m) < RISE + LIFT_AFTER:
+            lo = m
+        else:
+            hi = m
+    return hi
+
+
+def stop_deg() -> float:
+    return math.degrees(stop_angle())
+
+
+def tilt_deg(a: float) -> float:
+    return math.degrees(fork.tilts(a, 60)[-1][1])
 
 
 def rod_value(a: float) -> float:
-    foot = (ROD_X + T / 2, ROD_FOOT + RISE)
-    rise = carriage_z(foot, a) - carriage_z(foot, 0.0)
-    return -min(RISE, max(0.0, rise))
+    return -min(RISE, max(0.0, rise(a)))
 
 
 def study_keys(arm_points: List[List[float]], steps: int, arm: str = "Grabber arm") -> List[dict]:
@@ -117,82 +155,88 @@ def study_keys(arm_points: List[List[float]], steps: int, arm: str = "Grabber ar
             if s0 <= i <= s1:
                 return v0 + (v1 - v0) * (i - s0) / (s1 - s0) if s1 > s0 else v1
         return arm_points[-1][1]
-    rod = [[i, round(rod_value(math.radians(arm_at(i))), 4)] for i in range(steps + 1)]
-    return [{"joint": arm, "points": arm_points}, {"joint": "Grab rod", "points": rod}]
+    drops = [-rod_value(math.radians(arm_at(i))) for i in range(steps + 1)]
+    claw = [round(math.degrees(claw_angle(d) - open_a()), 4) for d in drops]
+    return [{"joint": arm, "points": arm_points}, {"joint": "Grab rod", "points": [[i, round(-d, 4)] for i, d in enumerate(drops)]},
+            {"joint": "Claw left", "points": [[i, c] for i, c in enumerate(claw)]},
+            {"joint": "Claw right", "points": [[i, -c] for i, c in enumerate(claw)]}]
+
+
+def clip_span() -> Tuple[float, float]:
+    t = stop_angle() / (A.LD_UP.alpha - A.LD_DOWN.alpha)
+    x0 = kin.loader_pose(t).carriage_x + P.ACT_CAR_HALF_L + 0.02
+    return x0, A.LD_DRIVE.tail_xs()[0] - 0.05
 
 
 def check_layout() -> None:
-    gap = tip_gap(RISE) - BLADE_GAP
-    if gap < 8.0:
-        raise SystemExit(f"grabber jaws open only {gap:.1f} mm past the blade")
-    if rot(JAW_PIN, PIVOT, open_angle())[1] - (HEAD[1] + RISE) < 1.0:
-        raise SystemExit("grabber links reach toggle inside the rod travel")
-    if peg_open_z() - PIN_D / 2 < PYLON_TOP - LIFT + 1.0:
-        raise SystemExit("grabber band pegs reach down to the pylon top")
-    if ROD_WIDE[1] + RISE + 1.0 > GUIDE_Z[1]:
-        raise SystemExit("grabber rod hits its top guide when open")
-    if ROD_WIDE[0] - C < GUIDE_Z[0] + T:
-        raise SystemExit("grabber rod has no closed stop clearance")
+    if contact_y(0.0) - NECK_HW < 2.0:
+        raise SystemExit("grabber claws close onto the wedge neck")
+    if claw_world(0.0).distance(claw_world(0.0, -1)) < 0.5:
+        raise SystemExit("grabber claws hit each other when shut")
+    ear = L.rot_about((PIVOT[0] + EAR[0], PIVOT[1] + EAR[1]), PIVOT, open_a())
+    if ear[0] - EAR[2] < BF + 0.5:
+        raise SystemExit("grabber band ear hits the backplate when open")
+    if max(claw_world(a).bounds[3] for a in (0.0, open_a())) > YI - 1.0:
+        raise SystemExit("grabber claw reaches the carriage sides")
+    if claw_world(open_a()).distance(Point(ANCHOR).buffer(PIN_D / 2)) < 1.0:
+        raise SystemExit("grabber claw hits its band anchor when open")
+    x0, x1 = clip_span()
+    if x1 - x0 < 5.0:
+        raise SystemExit("grabber stop clip too short")
+    if not 2.0 <= tilt_deg(stop_angle()) <= 8.0:
+        raise SystemExit(f"grabber tilts {tilt_deg(stop_angle()):.1f} deg at its stop")
+
+
+def tab_slots(tabs: Sequence[Tuple[float, float]], z: float) -> List[Tuple[float, float, float, float]]:
+    return [(s0 - C / 2, pre(z) - C / 2, s1 + C / 2, pre(z) + T + C / 2) for a, b in tabs for s0, s1 in ((a, b), (-b, -a))]
 
 
 def gr_back() -> Flat:
     f = Flat("grab_back", "GR-BACK", kit="grabber")
     f.add_rects.append((-YI + C, BZ0, YI - C, BZ1))
     f.add_rects += [(-YO, z0, YO, z1) for z0, z1 in fork.SIDE_TAB_Z]
-    for z in GUIDE_Z:
-        for s in (-1, 1):
-            a, b = sorted((s * GUIDE_TAB[0], s * GUIDE_TAB[1]))
-            f.cut_rects.append((a - C / 2, z - C / 2, b + C / 2, z + T + C / 2))
-    f.holes += [(s * PIVOT[0], PIVOT[1], PIN_D + 0.1) for s in (-1, 1)]
-    f.etch.append(E.stripes(-YI + 3.0, BZ1 - 7.0, YI - 3.0, BZ1 - 2.5, 3.0))
-    f.etch_text += [("G5", -25.0, BZ0 + 8.0, 6.0), ("CONSTRUCTORS", 0.0, BZ0 + 3.0, 3.0)]
+    f.cut_rects += tab_slots(TABS_TOP, TOP_Z) + tab_slots(TABS_GUIDE, GUIDE_Z)
+    f.etch.append(E.stripes(-YI + 3.0, BZ1 - 8.0, YI - 3.0, BZ1 - 2.5, 3.0))
+    f.etch_text += [(f"MAX {P.LOADER_PAYLOAD_G:.0f}G", 0.0, BZ1 - 13.0, 4.0), ("CONSTRUCTORS", 0.0, pre(GUIDE_Z) - 8.0, 3.0)]
     f.etch_faces = ("far",)
     return f
 
 
-def gr_guide() -> Flat:
-    f = Flat("grab_guide", "GR-GDE", qty=2, kit="grabber")
-    f.add_rects.append((BX + T, -GUIDE_TAB[1], GUIDE_X1, GUIDE_TAB[1]))
-    f.add_rects += [(BX, s0, BX + T + 0.5, s1) for s0, s1 in ((-GUIDE_TAB[1], -GUIDE_TAB[0]), (GUIDE_TAB[0], GUIDE_TAB[1]))]
-    f.cut_rects.append((ROD_X - C, -ROD_HW - C, GUIDE_X1 + 1.0, ROD_HW + C))
+def plate_tabs(tabs: Sequence[Tuple[float, float]]) -> List[Tuple[float, float, float, float]]:
+    return [(BX, s0, BF + 0.5, s1) for a, b in tabs for s0, s1 in ((a, b), (-b, -a))]
+
+
+def gr_top() -> Flat:
+    f = Flat("grab_top", "GR-TOP", kit="grabber")
+    f.add_rects += [(BF, -PLATE_HW, FRONT_X, PLATE_HW)] + plate_tabs(TABS_TOP)
+    f.add_rects += [(FRONT_X - 0.5, PLATE_HW - 8.0, ANCHOR_X1, PLATE_HW), (FRONT_X - 0.5, -PLATE_HW, ANCHOR_X1, -PLATE_HW + 8.0)]
+    f.cut_rects.append((WEDGE_X - C, -NECK_HW - C, FRONT_X + 1.0, NECK_HW + C))
+    f.holes += [(PIVOT[0], s * PIVOT[1], PIN_D + 0.1) for s in (1, -1)] + [(ANCHOR[0], s * ANCHOR[1], PIN_D + 0.1) for s in (1, -1)]
     return f
+
+
+def gr_guide() -> Flat:
+    hw = TABS_GUIDE[-1][1] + 1.0
+    f = Flat("grab_guide", "GR-GDE", kit="grabber", add_rects=[(BF, -hw, FRONT_X, hw)] + plate_tabs(TABS_GUIDE))
+    f.cut_rects.append((WEDGE_X - C, -NECK_HW - C, FRONT_X + 1.0, NECK_HW + C))
+    return f
+
+
+def rod_outline() -> List[g2.Pt]:
+    taper = [(wedge_hw(CLAW_Z + RISE * i / 12), CLAW_Z + RISE * i / 12) for i in range(13)]
+    collar = TOP_Z + T + RISE + 0.5
+    right = [(taper[0][0], 0.0)] + taper + [(NECK_HW, CLAW_Z + RISE), (NECK_HW, collar), (COLLAR_HW, collar), (COLLAR_HW, GUIDE_Z - 0.5),
+                                            (NECK_HW, GUIDE_Z - 0.5), (NECK_HW, ROD_TOP)]
+    return [(y, pre(z)) for y, z in right] + [(-y, pre(z)) for y, z in reversed(right)]
 
 
 def gr_rod() -> Flat:
-    f = Flat("grab_rod", "GR-ROD", kit="grabber")
-    f.add_rects += [(-FOOT_HW, ROD_FOOT, FOOT_HW, ROD_FOOT + 3.0), (-ROD_HW, ROD_FOOT, ROD_HW, ROD_TOP),
-                    (-ROD_WIDE_HW, ROD_WIDE[0], ROD_WIDE_HW, ROD_WIDE[1])]
-    f.holes += [(s * HEAD[0], HEAD[1], P.HOLE_M3) for s in (-1, 1)]
-    return f
+    return Flat("grab_wedge", "GR-WDG", kit="grabber", add_polys=[rod_outline()])
 
 
-def gr_link() -> Flat:
-    ln = link_len()
-    f = Flat("grab_link", "GR-LNK", qty=2, kit="grabber")
-    f.add_hulls.append(([(0.0, 0.0, HUB_R), (ln, 0.0, HUB_R)], ()))
-    f.holes += [(0.0, 0.0, P.HOLE_M3), (ln, 0.0, P.HOLE_M3)]
-    return f
-
-
-def jaw_shape(side: int) -> Tuple[List[Tuple[Sequence[Tuple[float, float, float]], Sequence[g2.Pt]]], List[Tuple[float, float, float, float]],
-                                  List[Tuple[float, float, float]]]:
-    px, pz = PIVOT
-    jx, jz = JAW_PIN[0] - px, JAW_PIN[1] - pz
-    t0, t1 = TIP_Y - px, TIP_Y + TIP_W - px
-    z0, z1 = TIP_Z[0] - pz, TIP_Z[1] - pz
-    hulls = [([(0.0, 0.0, 4.5), (jx, jz, HUB_R + 0.5)], ()), ([(0.0, 0.0, 4.5)], [(t0, z1 + 2.0), (t1, z1 + 2.0)])]
-    rects = [(t0, z0, t1, z1 + 2.0)]
-    holes = [(0.0, 0.0, P.HOLE_M3), (jx, jz, P.HOLE_M3), (PEG[0], PEG[1], P.HOLE_M3)]
-    if side < 0:
-        hulls = [([(-x, y, r) for x, y, r in cs], [(-x, y) for x, y in pts]) for cs, pts in hulls]
-        rects = [(-c, b, -a, d) for a, b, c, d in rects]
-        holes = [(-x, y, d) for x, y, d in holes]
-    return hulls, rects, holes
-
-
-def gr_jaw(side: int = 1) -> Flat:
-    hulls, rects, holes = jaw_shape(side)
-    return Flat("grab_jaw" if side > 0 else "grab_jaw_mirrored", "GR-JAW", qty=2, kit="grabber", add_hulls=hulls, add_rects=rects, holes=holes)
+def gr_claw() -> Flat:
+    pts = [(y, x) for x, y in list(claw_shape().exterior.coords)[:-1]]
+    return Flat("grab_claw", "GR-CLAW", qty=2, kit="grabber", add_polys=[pts], holes=[(0.0, 0.0, P.HOLE_M3), (EAR[1], EAR[0], PIN_D + 0.1)])
 
 
 def gr_level() -> Flat:
@@ -206,17 +250,21 @@ def gr_side() -> Flat:
 
 
 def flats() -> List[Flat]:
-    return [gr_level(), gr_side(), gr_back(), gr_guide(), gr_rod(), gr_link(), gr_jaw()]
+    return [gr_level(), gr_side(), gr_back(), gr_top(), gr_guide(), gr_rod(), gr_claw()]
 
 
-def yz_frame(origin: Tuple[float, float, float], ang: float) -> Dict[str, list]:
-    c, s = math.cos(ang), math.sin(ang)
-    return frame_custom(origin, (0.0, c, s), (0.0, -s, c))
+def claw_frame(side: int, a: float) -> Dict[str, list]:
+    c, s = math.cos(side * a), math.sin(side * a)
+    return frame_custom((PIVOT[0], side * PIVOT[1], pre(CLAW_Z + T)), (-s, c, 0.0), (c, s, 0.0))
 
 
 def emit(s: Script) -> Dict[str, List[str]]:
     W, WD = A.WOOD, A.WOOD_DARK
     A.emit_loader_base(s)
+    x0, x1 = clip_span()
+    s.cyl_x("grab_stop_clip", 0.0, ACT_Z, CLIP_D, x0, x1, color=A.PRINTED, group="loader_frame")
+    s.cyl_x("grab_stop_clip", 0.0, ACT_Z, 3.4, x0 - 0.1, x1 + 0.1, op="cut")
+    s.box("grab_stop_clip", x0 - 0.1, -0.8, ACT_Z, x1 + 0.1, 0.8, ACT_Z + CLIP_D, op="cut")
     g = "grab_level_links"
     lv = gr_level()
     for side, fr in A.pair_frames_xz(*P.LOADER_LEVEL_Y):
@@ -226,24 +274,27 @@ def emit(s: Script) -> Dict[str, List[str]]:
     for side, fr in A.pair_frames_xz(YI, YO):
         emit_flat(s, sd, fr, f"grab_side_{'left' if side > 0 else 'right'}", T, WD, g, copy=0 if side > 0 else 1)
     emit_flat(s, gr_back(), frame_yz(BX), "grab_back", T, WD, g)
-    gd = gr_guide()
-    for i, z in enumerate(GUIDE_Z):
-        emit_flat(s, gd, {"origin": [0, 0, z], "x_dir": [1, 0, 0], "y_dir": [0, 1, 0]}, f"grab_guide_{i}", T, W, g)
-    for sgn, tag in ((1, "left"), (-1, "right")):
-        s.cyl_x(f"grab_pivot_pin_{tag}", sgn * PIVOT[0], PIVOT[1], PIN_D, BX, JAW_X + T + 1.0, color=A.STEEL, group=g)
-    a = open_angle()
-    emit_flat(s, gr_rod(), frame_custom((ROD_X, 0.0, RISE), (0, 1, 0), (0, 0, 1)), "grab_rod", T, A.PRINTED, "grab_rod")
-    head_open = (HEAD[0], HEAD[1] + RISE)
-    for sgn, tag in ((1, "left"), (-1, "right")):
-        s.cyl_x(f"grab_head_pin_{tag}", sgn * head_open[0], head_open[1], PIN_D, ROD_X, LINK_X + T, color=A.STEEL, group="grab_rod")
-        jaw_pin = rot(JAW_PIN, PIVOT, a)
-        d = L.sub(jaw_pin, head_open)
-        ang = math.atan2(d[1], d[0])
-        if sgn < 0:
-            ang = math.atan2(d[1], -d[0])
-        emit_flat(s, gr_link(), yz_frame((LINK_X, sgn * head_open[0], head_open[1]), ang), f"grab_link_{tag}", T, W, f"grab_link_{tag}")
-        emit_flat(s, gr_jaw(sgn), yz_frame((JAW_X, sgn * PIVOT[0], PIVOT[1]), sgn * a), f"grab_jaw_{tag}", T, WD, f"grab_jaw_{tag}")
-        s.cyl_x(f"grab_jaw_pin_{tag}", sgn * jaw_pin[0], jaw_pin[1], PIN_D, LINK_X, JAW_X + T, color=A.STEEL, group=f"grab_jaw_{tag}")
-        peg = rot((PIVOT[0] + PEG[0], PIVOT[1] + PEG[1]), PIVOT, a)
-        s.cyl_x(f"grab_band_peg_{tag}", sgn * peg[0], peg[1], PIN_D, JAW_X, JAW_X + T + PEG_LEN, color=A.STEEL, group=f"grab_jaw_{tag}")
+    flat_xy = {"x_dir": [1, 0, 0], "y_dir": [0, 1, 0]}
+    emit_flat(s, gr_top(), {**flat_xy, "origin": [0, 0, pre(TOP_Z)]}, "grab_top", T, W, g)
+    emit_flat(s, gr_guide(), {**flat_xy, "origin": [0, 0, pre(GUIDE_Z)]}, "grab_guide", T, W, g)
+    for sg, tag in ((1, "left"), (-1, "right")):
+        s.cyl_z(f"grab_pivot_pin_{tag}", PIVOT[0], sg * PIVOT[1], PIN_D, pre(CLAW_Z - 1.0), pre(TOP_Z + T + 1.0), color=A.STEEL, group=g)
+        s.cyl_z(f"grab_spacer_{tag}", PIVOT[0], sg * PIVOT[1], 6.0, pre(CLAW_Z + T + 0.05), pre(TOP_Z - 0.05), color=A.PRINTED, group=g)
+        s.cyl_z(f"grab_spacer_{tag}", PIVOT[0], sg * PIVOT[1], PIN_D + 0.2, pre(CLAW_Z), pre(TOP_Z), op="cut")
+        s.cyl_z(f"grab_anchor_{tag}", ANCHOR[0], sg * ANCHOR[1], PIN_D, pre(CLAW_Z - 3.0), pre(TOP_Z + T + 1.0), color=A.STEEL, group=g)
+    emit_flat(s, gr_rod(), frame_yz(WEDGE_X), "grab_wedge", T, A.PRINTED, "grab_rod")
+    a = open_a()
+    cl = gr_claw()
+    for sg, tag in ((1, "left"), (-1, "right")):
+        fl = cl if sg > 0 else cl.mirrored("grab_claw_mirrored", 1)
+        emit_flat(s, fl, claw_frame(sg, a), f"grab_claw_{tag}", T, WD, f"grab_claw_{tag}")
+        ear = L.rot_about((PIVOT[0] + EAR[0], PIVOT[1] + EAR[1]), PIVOT, a)
+        s.cyl_z(f"grab_ear_peg_{tag}", ear[0], sg * ear[1], PIN_D, pre(CLAW_Z - 3.0), pre(CLAW_Z + T + 1.0), color=A.STEEL,
+                group=f"grab_claw_{tag}")
     return s.groups
+
+
+def obstacle(kind: str) -> Tuple[float, Polygon]:
+    hw = 16.0 if kind == "pylon" else 14.0
+    xc = FRONT_X + OBJECT_GAP + (17.0 if kind == "pylon" else hw)
+    return xc, unary_union([box(xc - T / 2, -hw, xc + T / 2, hw), box(xc - hw, -T / 2, xc + hw, T / 2)])
