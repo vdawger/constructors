@@ -76,9 +76,9 @@ def bolt(s: Script, name: str, axis: str, c: Pt, head_face: float, nut_face: flo
     return [body, nut, f"{nut}_ring"]
 
 
-def boss_screw(s: Script, name: str, c: Pt, head_face: float, grip: float, group: str, depth: float = BOSS_DEPTH) -> str:
+def boss_screw(s: Script, name: str, c: Pt, head_face: float, grip: float, group: str) -> str:
     sgn = 1 if head_face < 0 else -1
-    n = screw_length(grip + depth - NUT_H - STICK_OUT)
+    n = screw_length(grip + BOSS_DEPTH - NUT_H - STICK_OUT)
     body = f"{name}_screw"
     s.cyl_y(body, c[0], c[1], HEAD_D, *sorted((head_face - sgn * HEAD_H, head_face)), color=STEEL, group=group)
     s.cyl_y(body, c[0], c[1], SHANK_D, *sorted((head_face, head_face + sgn * grip)), op="join")

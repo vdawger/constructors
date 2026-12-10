@@ -116,16 +116,13 @@ def loader_joints(s: Script, attach: str = GROUND, tool: str = "loader_bucket", 
     pin("Bucket pivot", "loader_rotor", tool, P.LOADER_P_DOWN)
     pin("Level link root", "loader_frame", level, kin.O2)
     pin("Level link tip", level, tool, q)
-    c = (kin.loader_pose(0.0).carriage_x, kin.ZP)
+    c = (kin.loader_pose(0.0).carriage_x, kin.LD_ZP)
     stroke = abs(kin.loader_pose(1.0).carriage_x - c[0])
     s.cmd("joint.create", type="slider", name="Loader carriage", flip=True, limits=[[-1.0, r6(stroke + 1.0)]],
           a={"occurrence": "loader_frame:1", "point": [r6(c[0]), 0, r6(P.V05_ACT_Z)], "z": [1, 0, 0]},
           b={"occurrence": "loader_carriage:1", "point": [r6(c[0]), 0, r6(P.V05_ACT_Z)], "z": [1, 0, 0]}, quiet=True)
     pin("Loader link root", "loader_carriage", "loader_act_links", c)
-    pin("Crank pivot", "loader_frame", "loader_crank", kin.OC)
-    pin("Crank pin", "loader_crank", "loader_couplers", kin.C0)
-    pin("Lever pin", "loader_couplers", "loader_rotor", kin.D0)
-    pin("Loader link tip", "loader_act_links", "loader_crank", kin.loader_pose(0.0).horn)
+    pin("Loader link tip", "loader_act_links", "loader_rotor", kin.loader_pose(0.0).horn)
 
 
 def dump_joints(s: Script, attach: str = GROUND) -> None:
