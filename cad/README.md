@@ -18,11 +18,11 @@ bash cad/ci.sh
 
 | Output | Where | Committed |
 | --- | --- | --- |
-| Per-part laser files (SVG + DXF, kerf-compensated) | `laser/parts/<kit>/` | yes |
-| Nested 300 x 300 mm sheets (SVG + DXF) | `laser/sheets/` | yes |
-| Print-ready STLs, one per unique printed part | `cad/stl/` | yes |
-| Renders (VTK) and the nested-sheet preview (matplotlib) | `cad/renders/` | yes |
-| Interference, actuator math, BOM, summary | `cad/reports/` | yes |
+| Per-part laser files (SVG + DXF, kerf-compensated) | `laser/parts/<kit>/` | no |
+| Nested 300 x 300 mm sheets (SVG + DXF) | `laser/sheets/` | no |
+| Print-ready STLs, one per unique printed part | `cad/stl/` | no |
+| Renders (VTK) and the nested-sheet preview (matplotlib) | `cad/renders/` | no |
+| Interference, actuator math, BOM, summary | `cad/reports/` | no |
 | Scene STLs used by the renderer, scratch | `cad/build/` | no |
 
 `build.py --no-render` skips the PNGs. `build.py --no-gaps` skips the slow clearance pass. The build exits non-zero if any part fails the bed size, any flat is an invalid solid, a deck locating hole is missing, or any collision is found.

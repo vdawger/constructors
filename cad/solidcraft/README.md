@@ -14,18 +14,22 @@ cargo +1.99.1 build --release -p solidcraft-cli --manifest-path /Users/willviana
 bash cad/solidcraft/ci.sh
 ```
 
-`ci.sh` runs pyflakes on the generator, then `build.py`, about 5 minutes. You can name stages instead of running all of them, for example `build.py designs checks`. The stages are:
+`ci.sh` runs pyflakes on the generator, then `build.py`, about 12 minutes. You can name stages instead of running all of them, for example `build.py designs checks`.
+
+Only the generator is committed. Every output below is rebuilt, gitignored, and emptied by its own stage before it writes, so nothing from an earlier run is left behind. Once you have used the outputs (checked them, sent them, cut or printed from them), delete them all with `bash cad/solidcraft/clean.sh`. That also removes the 2 GB `build/` scratch folder.
+
+The stages are:
 
 | Stage | What SolidCraft does | Output |
 | --- | --- | --- |
-| `designs` | `run` the generated command scripts | `scripts/*.json` (source, committed), `designs/*.sc` |
+| `designs` | `run` the generated command scripts | `scripts/*.json`, `designs/*.sc`, `build/` scratch |
 | `checks` | `inspect.interference` in 19 static states (11 wheeled, 5 tracked, the remote, and the playground bridge with a loader and the plateau), `motion.interference` over the loader, dump, garbage truck, forklift and battery-hatch studies, plus each add-on against the tracks, `inspect.clearance` for gear meshes and near pairs, `eval` for ground clearance, the solved fork angle against the computed one, plus the LEGO deck-hole count. The run fails if anything overlaps | `reports/checks.json` |
 | `loads` | `eval` (volumes, centres of mass) and `motion.export` poses, then virtual work for the actuator force and current | `reports/loads.json` |
 | `strength` | `eval` for the heaviest vehicle's mass (wheeled or tracked), then hand checks of every load-bearing printed and wood part at motor stall and in normal driving, in PLA, ABS, TPU and birch. The run fails if a PLA or birch part is under its safety factor | `reports/strength.json` |
 | `laser` | builds every flat part kerf-compensated, then `file.export_view_dxf` (top, orthographic, arcs) per part and per nested sheet, and adds the artwork as filled loops on an `ENGRAVE` layer | `laser/parts/<kit>/*.dxf|svg`, `laser/sheets/*.dxf|svg`, `reports/laser.json` |
-| `stl` | `file.export` for each printed part (chord 0.02 mm), each plywood part as a printable plate, and each assembly pose (chord 0.15 mm) | `stl/printed/` and `stl/flats/<kit>/` (committed), `stl/assemblies/` (gitignored, about 12 MB each) |
+| `stl` | `file.export` for each printed part (chord 0.02 mm), each plywood part as a printable plate, and each assembly pose (chord 0.15 mm) | `stl/printed/`, `stl/flats/<kit>/`, `stl/assemblies/` (about 12 MB each) |
 | `renders` | `snapshot` with explicit cameras | `renders/*.png` |
-| `video` | `motion.export_animation` to PNG frames, then ffmpeg | `../../video/constructors_v05_*.mp4`, `reports/video.json` |
+| `video` | `motion.export_animation` to PNG frames, then ffmpeg | `../../video/constructors_v05_*.mp4`, `../../video/constructors_playground_*.mp4`, `reports/video.json` |
 
 ## Layout
 
