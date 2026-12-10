@@ -83,8 +83,8 @@ def blocks_script(which: str) -> Script:
 
 
 CRATE_X = P.V05_FORK_SHANK_X1 + 0.5 + playground.CRATE_HW
-POCKET_LIFT_DEG = 22.25
-POCKET_PYLON_X = 142.0
+POCKET_LIFT_DEG = 25.0
+POCKET_PYLON_X = 134.9
 
 
 def forklift_crate_script() -> Script:

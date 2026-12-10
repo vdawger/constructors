@@ -14,8 +14,10 @@ TAIL_HALF_W = 6.0
 
 
 class Drive:
-    def __init__(self, direction: int, x_lo: float, x_hi: float, prefix: str):
+    def __init__(self, direction: int, x_lo: float, x_hi: float, prefix: str, zp: float = ZP, cover_top: float = P.V05_COVER_TOP_Z):
         self.g = P.V05_PTO_X
+        self.zp = zp
+        self.cover_top = cover_top
         self.d = direction
         self.x_lo = x_lo
         self.x_hi = x_hi
@@ -75,7 +77,7 @@ class Drive:
 
     def cover_slots(self):
         r = P.ACT_BOSS_D / 2 + P.V05_COVER_CLR
-        return [(self.x_lo - r, self.x_hi + r, ZP - r, ZP + r)]
+        return [(self.x_lo - r, self.x_hi + r, min(Z - P.V05_COVER_CLR, self.zp - r), self.zp + r)]
 
     def cover_xs(self):
         c = P.V05_COVER_CLR / 3
@@ -84,7 +86,7 @@ class Drive:
 
     def emit_cover(self, s: Script, group: str) -> None:
         b = f"{self.p}_cover"
-        w, y0, zt = P.V05_COVER_WALL, P.V05_COVER_Y0, P.V05_COVER_TOP_Z
+        w, y0, zt = P.V05_COVER_WALL, P.V05_COVER_Y0, self.cover_top
         y1 = y0 + w
         x0, x1 = self.cover_xs()
         s.box(b, x0, -y1, Z0, x1, y1, zt + w, color=COVER, group=group)
@@ -123,12 +125,15 @@ class Drive:
         b = f"{self.p}_carriage"
         s.box(b, xc - hl, -hw, Z - hh, xc + hl, hw, Z + hh, color=ACCENT, group=group)
         for sg in (-1, 1):
-            s.cyl_y(b, xc, ZP, P.ACT_BOSS_D, sg * (hw - 0.1), sg * P.V05_BOSS_Y1, op="join")
+            s.cyl_y(b, xc, self.zp, P.ACT_BOSS_D, sg * (hw - 0.1), sg * P.V05_BOSS_Y1, op="join")
+            if self.zp > ZP:
+                r = P.ACT_BOSS_D / 2
+                s.box(b, xc - r, sg * (hw - 0.1), Z, xc + r, sg * P.V05_BOSS_Y1, self.zp, op="join")
         kw = P.ACT_KEY_W / 2
         s.box(b, xc - hl + 1.5, -kw, P.V05_SADDLE_Z0 + 0.4, xc + hl - 1.5, kw, Z - hh + 0.01, op="join")
         s.cyl_x(b, 0, Z, 3.4, xc - hl - 0.1, xc + hl + 0.1, op="cut")
         s.cut_prism(b, {"origin": [xc - 1.3, 0, 0], "x_dir": [0, 1, 0], "y_dir": [0, 0, 1]}, [g2.hexagon(0, Z, P.NUT_M3_AF + 0.15)], t=2.6)
-        s.cyl_y(b, xc, ZP, 2.5, -P.V05_BOSS_Y1 - 0.1, P.V05_BOSS_Y1 + 0.1, op="cut")
+        s.cyl_y(b, xc, self.zp, 2.5, -P.V05_BOSS_Y1 - 0.1, P.V05_BOSS_Y1 + 0.1, op="cut")
 
     def gear_gap(self) -> float:
         half = P.V05_GEAR_T / 2
