@@ -19,6 +19,7 @@ There is one kind of piece: a blade. A blade has 1.5 mm tabs top and bottom at 1
   - Underneath, with a short blade crossed at each end, it is a portal: two pylons tied together. A portal across a seam holds the platforms on both sides, locks them together, and acts as a shear wall, so the level can't rack sideways along it. Use portals in both directions.
 - **Crossing rule.** Where two blades cross, one has its slot open at the top and the other has its slot open at the bottom. Flipping a blade swaps which end the slot is at, and since the tabs are the same at both ends, any blade can be flipped.
 - **Fork pockets.** Every blade has two 7 × 6 mm holes 9.5 mm either side of its centre, near both its top and bottom edges, so the pattern is the same when a blade is flipped. They match the forklift's tines (19 mm apart). The forks slide through the pockets of the blade facing them, while the crossed blade sits between the tines. Lifting by the top pockets keeps the load hanging below the forks. At 29° of arm lift the tines line up with a one-level pylon's top pockets (`forklift_pylon.png`). A long blade standing as a fence lifts the same way.
+- **Grabber.** A pylon standing on its foot is also the grabber's load: its jaws close on the blade pointing at the vehicle ([v0.5 grabber](v0.5.md#grabber)).
 - **Stacking.** A blade's top tabs fill the lower half of a platform slot and the next blade's bottom tabs fill the upper half, so pylons stack through a platform. A foot (a 34 mm slotted square) gives blades something to stand in on the table.
 
 ## Blocks
