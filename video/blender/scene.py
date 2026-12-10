@@ -16,7 +16,7 @@ from physics import Physics
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, "cache")
 MM = 0.001
-TABLE_Z = 0.315
+TABLE_Z = 0.326
 RUG_T = 0.006
 FPS = 24
 random.seed(7)
@@ -31,16 +31,19 @@ META = load_meta()
 LV = META["levels"]
 TOP1, TOP2, RAMP_RUN, LANDING = LV["top1"], LV["top2"], LV["ramp_run"], LV["landing"]
 FLOOR = (RUG_T - TABLE_Z) / MM
-PLY = 4.0
-RAMP_W = 180.0
-LAND = 220.0
-L1_Z = 105.0 - TABLE_Z / MM + PLY
-L2_Z = 210.0 - TABLE_Z / MM + PLY
-LEGS = (((-1100.0, -400.0), (-1100.0, -780.0), FLOOR + PLY, L1_Z),
-        ((-990.0, -890.0), (-610.0, -890.0), L1_Z, L2_Z),
-        ((-500.0, -780.0), (-500.0, -400.0), L2_Z, LV["t"]))
-LANDINGS = ((-1100.0, -890.0, L1_Z), (-500.0, -890.0, L2_Z))
-FLAP = (-590.0, -400.0, -410.0, -320.0)
+LEVEL = TOP2 - TOP1
+HALF_L, HALF_W = LV["deck_l"] / 2, LV["deck_w"] / 2
+RAMPS = (((-1100.0, -480.0), 270.0, 1), ((-1100.0, -680.0), 270.0, 2), ((-1100.0, -880.0), 270.0, 3), ((-1000.0, -1160.0), 0.0, 4),
+         ((-800.0, -1160.0), 0.0, 5), ((-500.0, -1080.0), 90.0, 6), ((-500.0, -880.0), 90.0, 7), ((-500.0, -680.0), 90.0, 8))
+DECKS = ((-1100.0, -1160.0, 3), (-500.0, -1160.0, 5), (-500.0, -400.0, 8))
+SEAMS = ((-1100.0, -680.0, 270.0, 1, 1), (-1100.0, -880.0, 270.0, 2, 2), (-1100.0, -1080.0, 270.0, 3, 3), (-1000.0, -1160.0, 0.0, 3, 1),
+         (-800.0, -1160.0, 0.0, 4, 3), (-600.0, -1160.0, 0.0, 5, 1), (-500.0, -1080.0, 90.0, 5, 3), (-500.0, -880.0, 90.0, 6, 3),
+         (-500.0, -680.0, 90.0, 7, 3), (-500.0, -480.0, 90.0, 8, 1))
+COLUMNS = ((-1180.0, -1220.0, 3, 2), (-420.0, -1220.0, 5, 2))
+
+
+def seam_z(k):
+    return FLOOR + LEVEL * k
 
 
 def srgb_to_lin(c: float) -> float:
@@ -314,16 +317,16 @@ def smoother(t):
 
 
 def height(x, y):
-    for cx, cy, z in LANDINGS:
-        if abs(x - cx) <= LAND / 2 and abs(y - cy) <= LAND / 2:
-            return z
-    for (x0, y0), (x1, y1), z0, z1 in LEGS:
-        ln = math.dist((x0, y0), (x1, y1))
-        ux, uy = (x1 - x0) / ln, (y1 - y0) / ln
+    t = LV["t"]
+    for cx, cy, k in DECKS:
+        if abs(x - cx) <= HALF_L and abs(y - cy) <= HALF_W:
+            return seam_z(k) + t
+    for (x0, y0), h, k in RAMPS:
+        ux, uy = math.cos(math.radians(h)), math.sin(math.radians(h))
         u = (x - x0) * ux + (y - y0) * uy
         w = (y - y0) * ux - (x - x0) * uy
-        if 0 <= u <= ln and abs(w) <= RAMP_W / 2:
-            return z0 + (z1 - z0) * u / ln
+        if 0 <= u <= RAMP_RUN and abs(w) <= HALF_W:
+            return ramp_z(u, seam_z(k - 1) + t, seam_z(k) + t)
     if abs(x) <= 700 and abs(y) <= 400:
         return table_height(x, y)
     return FLOOR
@@ -331,8 +334,6 @@ def height(x, y):
 
 def table_height(x, y):
     t = LV["t"]
-    if FLAP[0] <= x <= FLAP[2] and FLAP[1] <= y <= FLAP[3]:
-        return t
     if -RAMP_RUN - 200 <= x <= -200 and 0 <= y <= 160:
         return ramp_z(x - (-RAMP_RUN - 200), t, TOP1)
     if -RAMP_RUN <= x <= 0 and 0 <= y <= 160:
@@ -594,7 +595,7 @@ class Vehicle:
             (x0, y0, h0), (x1, y1, h1) = poses[i - 1], poses[i]
             hr = math.radians(h0)
             ds = (x1 - x0) * math.cos(hr) + (y1 - y0) * math.sin(hr)
-            dh = math.radians(h1 - h0) * 50.0
+            dh = math.radians((h1 - h0 + 180.0) % 360.0 - 180.0) * 50.0
             dist["left"].append(dist["left"][-1] + ds - dh)
             dist["right"].append(dist["right"][-1] + ds + dh)
         for (pos, side), pv in self.pivots.items():
@@ -823,54 +824,62 @@ def plant(m, at):
         ellipsoid(f"plant_leaf_{i}", (0.14, 0.09, 0.012), (cx, cy, h), m["leaf"], rot=(rng.uniform(-0.5, 0.5), rng.uniform(-0.7, 0.2), a))
 
 
-def slab(name, top, thick, mat):
-    def fn(bm):
-        up = [bm.verts.new(p) for p in top]
-        dn = [bm.verts.new((p[0], p[1], p[2] - thick)) for p in top]
-        bm.faces.new(up)
-        bm.faces.new(dn[::-1])
-        for i in range(4):
-            j = (i + 1) % 4
-            bm.faces.new((up[j], up[i], dn[i], dn[j]))
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    ob = solid(name, fn, (0, 0, 0), mat)
-    if mat.name.startswith("plywood"):
-        mark_char(ob)
-    return ob
+class Kit:
+    def __init__(self):
+        meshes, _ = import_glb("kit", "kit")
+        roles = META["kit"]["roles"]
+        self.src = {}
+        for i, (role, plist) in enumerate(roles.items()):
+            o = merge([meshes[b] for b in plist[0] if b in meshes], f"kit_{role}")
+            o.data.transform(Matrix.Translation((-i * META["kit_pitch"] * MM, 0, 0)))
+            for c in list(o.users_collection):
+                c.objects.unlink(o)
+            self.src[role] = o
+        self.n = 0
+
+    def place(self, role, x, y, z, heading=0.0):
+        ob = self.src[role].copy()
+        ob.name = f"climb_{role}_{self.n}"
+        self.n += 1
+        link(ob)
+        ob.matrix_world = Matrix.Translation(to_world(x, y, z)) @ Matrix.Rotation(math.radians(heading), 4, "Z")
+        return ob
 
 
-def strip(p0, p1, w0, w1, z0, z1):
-    (x0, y0), (x1, y1) = p0, p1
-    ln = math.dist(p0, p1)
-    nx, ny = -(y1 - y0) / ln, (x1 - x0) / ln
-    return [to_world(x0 + nx * w0, y0 + ny * w0, z0), to_world(x0 + nx * w1, y0 + ny * w1, z0),
-            to_world(x1 + nx * w1, y1 + ny * w1, z1), to_world(x1 + nx * w0, y1 + ny * w0, z1)]
-
-
-def build_ramp():
-    ply = MATS.get("ply")
-    objs = []
-    for i, (p0, p1, z0, z1) in enumerate(LEGS):
-        h = RAMP_W / 2
-        objs.append(slab(f"ramp_leg_{i}", strip(p0, p1, -h, h, z0, z1), PLY * MM, ply))
-        for side, (a, b) in enumerate(((-h, -h + 3.0), (h - 3.0, h))):
-            objs.append(slab(f"ramp_rail_{i}_{side}", strip(p0, p1, a, b, z0 + 14.0, z1 + 14.0), (14.0 + PLY) * MM, ply))
-    for i, (cx, cy, z) in enumerate(LANDINGS):
-        h = LAND / 2
-        objs.append(slab(f"ramp_landing_{i}", [to_world(cx - h, cy - h, z), to_world(cx + h, cy - h, z), to_world(cx + h, cy + h, z),
-                                               to_world(cx - h, cy + h, z)], PLY * MM, ply))
-        objs += book_stack(f"books_{i}", cx, cy, z - PLY - FLOOR, random.Random(20 + i))
-    x0, y0, x1, y1 = FLAP
+def build_climb():
+    kit = Kit()
     t = LV["t"]
-    objs.append(slab("ramp_flap", [to_world(x0, y0, t), to_world(x1, y0, t), to_world(x1, y1, t), to_world(x0, y1, t)], t * MM, ply))
-    return objs
+    surf, rest = [], []
+    for (x0, y0), h, k in RAMPS:
+        surf.append(kit.place("ramp", x0, y0, seam_z(k - 1) + t, h))
+    for cx, cy, k in DECKS:
+        surf.append(kit.place("deck", cx, cy, seam_z(k) + t))
+    for i, (x, y, h, k, n) in enumerate(SEAMS):
+        base = seam_z(k - n)
+        if k > n:
+            rest += book_stack(f"books_{i}", x, y, base - FLOOR, random.Random(20 + i), h + 90.0)
+        lx, ly = -math.sin(math.radians(h)), math.cos(math.radians(h))
+        for sgn in (-1, 1):
+            cx, cy = x + sgn * 60.0 * lx, y + sgn * 60.0 * ly
+            rest.append(kit.place("foot", cx, cy, base, h))
+            if n > 1:
+                rest.append(kit.place(f"pylon_{n - 1}", cx, cy, base + t, h))
+            rest.append(kit.place("portal", cx, cy, seam_z(k) - LEVEL + t, h))
+        if n > 1:
+            rest.append(kit.place("deck", x, y, seam_z(k) - LEVEL + t, h))
+    for i, (x, y, k, n) in enumerate(COLUMNS):
+        base = seam_z(k - n)
+        rest += book_stack(f"column_books_{i}", x, y, base - FLOOR, random.Random(40 + i), 0.0, 0.55)
+        rest.append(kit.place("foot", x, y, base))
+        rest.append(kit.place(f"pylon_{n}", x, y, base + t))
+    return surf, rest
 
 
 BOOK_COLORS = ("#2f4a3a", "#a4472e", "#26344d", "#c89b3c", "#6b6f72", "#7a2e35", "#3d5f6e", "#b8a98a")
 
 
-def book_stack(name, cx, cy, total, rng):
-    n = max(2, round(total / 34.0))
+def book_stack(name, cx, cy, total, rng, rot0=0.0, size=1.0):
+    n = max(1, round(total / 34.0))
     hs = [rng.uniform(28.0, 40.0) for _ in range(n)]
     k = total / sum(hs)
     hs = [h * k for h in hs]
@@ -878,9 +887,9 @@ def book_stack(name, cx, cy, total, rng):
     objs = []
     z = FLOOR
     for i, h in enumerate(hs):
-        w, d = rng.uniform(235.0, 275.0), rng.uniform(172.0, 188.0)
-        bx, by = cx + rng.uniform(-8.0, 8.0), cy + rng.uniform(-4.0, 4.0)
-        rot = math.radians(rng.uniform(-3.0, 3.0)) + (math.pi if rng.random() < 0.5 else 0.0)
+        w, d = size * rng.uniform(235.0, 275.0), size * rng.uniform(172.0, 188.0)
+        bx, by = cx + rng.uniform(-6.0, 6.0) * size, cy + rng.uniform(-4.0, 4.0) * size
+        rot = math.radians(rot0 + rng.uniform(-3.0, 3.0)) + (math.pi if rng.random() < 0.5 else 0.0)
         cover = MATS.principled(f"{name}_cover_{i}", hex_lin(rng.choice(BOOK_COLORS)), rough=0.72, spec=0.3)
         c, s_ = math.cos(rot), math.sin(rot)
 
@@ -941,15 +950,15 @@ def build_lights():
 
 
 GRAY = [n ^ (n >> 1) for n in range(8)]
-PRESSES = [(2.2, 1), (13.0, 2), (25.6, 1), (36.0, 3), (48.0, 4), (57.8, 5)]
+PRESSES = [(2.2, 1), (13.0, 2), (25.6, 1), (47.2, 3), (55.5, 4), (65.3, 5)]
 REMOTE_AT = (-800.0, -610.0, 25.0)
-DURATION = 76.0
-LOOP = (77.0, 81.0)
-BAY = (-1109.0, -1062.0)
-HEAP = (-1310.0, -180.0)
-COMBO_SPOT = (-345.0, -250.0)
-PHYS_END = 48.5
-MID = (-330.0, -420.0, -150.0)
+DURATION = 83.5
+LOOP = (84.5, 88.5)
+PARK = (-1100.0, -321.0)
+HEAP = (-1470.0, -321.0)
+TIP_AT = (-440.0, -230.0)
+PHYS_END = 55.0
+MID = (-450.0, -450.0, -150.0)
 
 
 def build_site():
@@ -1031,7 +1040,7 @@ class Show:
         sc.frame_end = self.tl.n
         build_room()
         build_lights()
-        self.ramp = build_ramp()
+        self.climb, self.towers = build_climb()
         self.site = build_site()
         self.cargo = Cargo()
         self.v = {}
@@ -1048,50 +1057,62 @@ class Show:
         self.leds()
         self.cameras()
 
+    def loader_reach(self):
+        ld, du = self.v["loader"], self.v["dump"]
+        body = [o for n, o in ld.meshes.items() if ld.occ_of.get(n) not in ld.occ_empties]
+        _, front = bbox(body, Matrix.Identity(4))
+        lo, hi = bbox(list(du.meshes.values()), Matrix.Identity(4))
+        return PARK[0] - max(-lo.y, hi.y) / MM - front.x / MM - 10.0
+
     def choreograph(self):
         v = self.v
         du = v["dump"]
-        du.at_rest((-60.0, -1085.0), 180.0)
-        du.move(3.8, 6.4, [(-330.0, -1085.0)])
-        du.move(9.2, 12.2, bezier((-330.0, -1085.0), (-600.0, -1085.0), (-850.0, BAY[1]), BAY))
-        du.move(26.5, 30.3, bezier(BAY, (-850.0, BAY[1]), (-650.0, -1105.0), (-380.0, -1105.0)), reverse=True)
-        du.act(30.6, 32.4, 0.0, 1.0)
-        du.move(32.9, 33.8, [(-470.0, -1105.0)])
-        du.act(33.9, 35.3, 1.0, 0.0)
+        du.at_rest((-900.0, 60.0), 270.0)
+        du.move(3.8, 6.4, [(-900.0, -120.0)])
+        du.move(9.2, 12.2, bezier((-900.0, -120.0), (-900.0, -240.0), (PARK[0], PARK[1] + 130.0), PARK))
+        du.move(26.5, 31.0, [(-1100.0, -1160.0)])
+        du.turn(31.1, 32.0, 270.0, 360.0)
+        du.move(32.1, 35.0, [(-500.0, -1160.0)])
+        du.turn(35.1, 36.0, 0.0, 90.0)
+        du.move(36.1, 40.6, [(-500.0, TIP_AT[1])])
+        du.turn(40.8, 41.8, 90.0, 180.0)
+        du.move(42.0, 42.8, [TIP_AT], reverse=True)
+        du.act(43.0, 44.8, 0.0, 1.0)
+        du.move(45.2, 46.0, [(TIP_AT[0] - 80.0, TIP_AT[1])])
+        du.act(46.1, 47.4, 1.0, 0.0)
         ld = v["loader"]
-        ld.at_rest((-1060.0, HEAP[1]), 180.0)
-        ld.move(14.0, 15.6, [(-1194.0, HEAP[1])])
-        ld.act(15.5, 16.4, 0.0, 0.4)
-        ld.move(16.6, 17.5, [(-1100.0, HEAP[1])], reverse=True)
-        ld.turn(17.6, 18.5, 180.0, 270.0)
-        ld.move(18.6, 21.5, [(-1100.0, -930.0)], heading=270.0)
-        ld.act(21.7, 22.9, 0.4, 0.78)
-        ld.act(23.0, 23.7, 0.78, 1.0)
-        ld.act(23.8, 24.05, 1.0, 0.9)
-        ld.act(24.05, 24.3, 0.9, 1.0)
-        ld.act(24.6, 25.4, 1.0, 0.55)
+        dump_x = self.loader_reach()
+        ld.at_rest((HEAP[0] + 180.0, HEAP[1]), 180.0)
+        ld.move(14.0, 15.4, [(HEAP[0] + 116.0, HEAP[1])])
+        ld.act(15.4, 16.3, 0.0, 0.4)
+        ld.move(16.5, 17.3, [(HEAP[0] + 190.0, HEAP[1])], reverse=True)
+        ld.turn(17.4, 18.6, 180.0, 360.0)
+        ld.move(18.8, 20.4, [(dump_x, PARK[1])])
+        ld.act(20.6, 21.8, 0.4, 0.85)
+        ld.act(21.8, 22.5, 0.85, 1.0)
+        ld.act(22.6, 22.85, 1.0, 0.9)
+        ld.act(22.85, 23.1, 0.9, 1.0)
+        ld.move(23.5, 24.4, [(dump_x - 90.0, PARK[1])], reverse=True)
+        ld.act(23.7, 24.8, 1.0, 0.3)
         cb = v["combo"]
-        cb.at_rest((-500.0, -890.0), 90.0)
-        cb.move(37.0, 39.8, [(-500.0, -250.0)])
-        cb.turn(39.9, 40.7, 90.0, 0.0)
-        cb.move(40.9, 41.8, [(-430.0, -250.0)])
-        cb.act(42.0, 43.8, 0.0, 0.4)
-        cb.act(44.4, 45.6, 0.4, 0.0)
-        cb.move(45.9, 47.5, [(-300.0, -250.0)])
+        cb.at_rest((-100.0, -240.0), 180.0)
+        cb.move(48.2, 50.4, [(-250.0, -240.0)])
+        cb.act(50.6, 52.4, 0.0, 0.4)
+        cb.act(53.0, 54.2, 0.4, 0.0)
         fk = v["forklift"]
         fk.at_rest((540.0, 250.0), 180.0)
-        fk.move(49.0, 50.6, [(420.0, 250.0)])
-        fk.act(50.8, 52.3, 0.0, 0.5)
-        fk.move(52.5, 54.6, [(290.0, 250.0)])
-        fk.act(54.8, 56.0, 0.5, 0.0)
-        fk.move(56.2, 57.2, [(380.0, 250.0)], reverse=True)
+        fk.move(56.5, 58.1, [(420.0, 250.0)])
+        fk.act(58.3, 59.8, 0.0, 0.5)
+        fk.move(60.0, 62.1, [(290.0, 250.0)])
+        fk.act(62.3, 63.5, 0.5, 0.0)
+        fk.move(63.7, 64.7, [(380.0, 250.0)], reverse=True)
         gb = v["grabber"]
         gb.at_rest((-260.0, 250.0), 180.0)
-        gb.move(59.1, 60.2, [(-310.0, 250.0)])
-        gb.act(60.4, 61.6, 0.0, 1.0)
-        gb.move(61.8, 64.0, [(-400.0, 250.0)])
-        gb.act(64.2, 65.4, 1.0, 0.0)
-        gb.move(65.6, 66.8, [(-330.0, 250.0)], reverse=True)
+        gb.move(66.6, 67.7, [(-310.0, 250.0)])
+        gb.act(67.9, 69.1, 0.0, 1.0)
+        gb.move(69.3, 71.5, [(-400.0, 250.0)])
+        gb.act(71.7, 72.9, 1.0, 0.0)
+        gb.move(73.1, 74.3, [(-330.0, 250.0)], reverse=True)
 
     def tailgates(self):
         for name, gain, start, limit in (("dump", 1.5, 12.0, 60.0),):
@@ -1112,24 +1133,26 @@ class Show:
     def cargo_motion(self):
         c, v, tl = self.cargo, self.v, self.tl
         lb = c.pieces["loose_blocks"]
-        decor = ((3, -60.0, -290.0, 10.0, None), (8, -30.0, -250.0, 50.0, None), (9, -32.0, -252.0, 5.0, 16.0 + LV["t"]),
+        decor = ((3, 60.0, -290.0, 10.0, None), (8, 90.0, -250.0, 50.0, None), (9, 88.0, -252.0, 5.0, 16.0 + LV["t"]),
                  (10, 450.0, -250.0, 15.0, None), (11, 490.0, -205.0, 60.0, None), (12, 515.0, -265.0, 30.0, None), (13, -660.0, -150.0, 25.0, None))
         for i, x, y, yaw, z in decor:
             c.loose("loose_blocks", i, x, y, yaw, z)
         for i, (x, y, yaw) in enumerate(((60.0, 330.0, 0.0), (-150.0, 330.0, 20.0), (140.0, -340.0, 10.0))):
             c.loose("loose_pylons", i, x, y, yaw)
         heap = c.pieces["loader_blocks"] + c.pieces["dump_blocks"] + [lb[i] for i in range(4, 8)]
-        self.physics(heap, lb[0:3])
+        self.physics(heap)
+        for i in range(3):
+            c.loose("loose_blocks", i, 480.0 + 30.0 * i, -300.0, 20.0 * i)
         fk = v["forklift"]
         u_c = self.u_for_rise(fk, "fork_carriage:1", Vector((0.12, 0, 0)), 2.5)
         for o in c.pieces["crate"] + c.pieces["crate_blocks"]:
-            bake_matrices(o, carried(fk, "fork_carriage:1", tl, (50.6, 56.2), lambda k, o=o: rest_of(o), u_c))
+            bake_matrices(o, carried(fk, "fork_carriage:1", tl, (58.1, 63.7), lambda k, o=o: rest_of(o), u_c))
         gb = v["grabber"]
         py = c.pieces["grab_pylon"][0]
         u_g = self.u_for_rise(gb, "grab_carriage:1", Vector(py["rest"]), META["grab_drop"])
-        bake_matrices(py, carried(gb, "grab_carriage:1", tl, (60.2, 65.6), lambda k: rest_of(py), u_g))
+        bake_matrices(py, carried(gb, "grab_carriage:1", tl, (67.7, 73.1), lambda k: rest_of(py), u_g))
 
-    def physics(self, heap, spot):
+    def physics(self, heap):
         tl, v = self.tl, self.v
         rng = random.Random(5)
         pre = Physics(72, FPS, CACHE, bake_matrices)
@@ -1142,7 +1165,7 @@ class Show:
         settled = [ms[-1] for ms in pre.run()]
         n = int(round(PHYS_END * FPS)) + 1
         ph = Physics(n, FPS, CACHE, bake_matrices)
-        ph.static("world", [bpy.data.objects["rug"], bpy.data.objects["table_top"]] + self.ramp + list(self.site.values()))
+        ph.static("world", [bpy.data.objects["rug"], bpy.data.objects["table_top"]] + self.climb + list(self.site.values()))
         wedges = {("loader", "loader_bucket:1"): "loader_bucket_floor", ("combo", "combo_scoop:1"): "combo_scoop_floor"}
         for name in ("loader", "dump", "combo"):
             vv = v[name]
@@ -1152,11 +1175,7 @@ class Show:
                 ph.kinematic(f"{name}_{occ}", parts, [vv.world_of(occ, i) for i in range(n)], friction=0.2 if occ == "combo_scoop:1" else 0.4)
         for o, m in zip(heap, settled):
             ph.active(o.name, o.data, m, sleeping=True)
-        for (dx, dy, yaw), o in zip(((0.0, -15.6, 1.5), (2.0, 15.6, -1.0), (75.0, 58.0, 30.0)), spot):
-            x, y = COMBO_SPOT[0] + dx, COMBO_SPOT[1] + dy
-            ph.active(o.name, o.data, Matrix.Translation(to_world(x, y, height(x, y) + 0.3)) @ Matrix.Rotation(math.radians(yaw), 4, "Z"),
-                      sleeping=True)
-        for o, ms in zip(heap + spot, ph.run()):
+        for o, ms in zip(heap, ph.run()):
             bake_matrices(o, ms + [ms[-1]] * (tl.n - n))
 
     def u_for_rise(self, v, occ, p, rise_mm):
@@ -1264,28 +1283,34 @@ class Show:
                           [(t - 0.7, 44), (t + 0.8, 38)], [(t - 0.7, 200), (t + 0.8, 165)], [(t - 0.7, 88), (t + 0.8, 74)], 2.8))
         vt = self.vehicle_target
         shots += [
-            ("assemble", 3.5, 12.3, vt("dump", (0.0, 0.0, 45.0)), [(3.5, -30), (6.4, -60), (8.7, -75), (12.3, -110)],
-             [(3.5, 10), (6.4, 18), (8.7, 20), (12.3, 22)], [(3.5, 1500), (6.4, 520), (8.7, 560), (12.3, 600)],
-             [(3.5, 300), (6.4, 380), (8.7, 380), (12.3, 460)], 5.6),
-            ("loader", 13.7, 24.9, vt("loader", (60.0, 0.0, 30.0)), [(13.7, -140), (15.5, -120), (18.0, -150), (21.0, -170), (24.9, -140)],
-             [(13.7, 10), (15.5, 14), (18.0, 18), (21.0, 22), (24.9, 28)], [(13.7, 1400), (15.5, 480), (18.0, 520), (21.0, 560), (24.9, 620)],
-             [(13.7, 420), (15.5, 420), (18.0, 460), (21.0, 520), (24.9, 580)], 5.6),
-            ("unload", 26.3, 35.3, vt("dump"), [(26.3, -120), (29.0, -100), (32.0, -70), (35.3, -55)], [(26.3, 12), (32.0, 20), (35.3, 24)],
-             [(26.3, 1400), (28.5, 480), (35.3, 560)], [(26.3, 420), (28.5, 440), (35.3, 520)], 5.6),
-            ("combo", 36.7, 47.3, vt("combo"), [(36.7, -30), (39.5, -10), (42.0, -80), (47.3, -120)], [(36.7, 14), (39.5, 18), (47.3, 22)],
-             [(36.7, 1400), (38.5, 480), (47.3, 480)], [(36.7, 420), (38.5, 420), (47.3, 460)], 5.6),
-            ("forklift", 48.7, 57.1, vt("forklift", (40.0, 0.0, 30.0)), [(48.7, 40), (51.2, 60), (57.1, 95)], [(48.7, 12), (51.2, 18), (57.1, 24)],
-             [(48.7, 1400), (51.2, 430), (57.1, 480)], [(48.7, 430), (51.2, 430), (57.1, 480)], 5.6),
-            ("grabber", 58.5, 66.6, vt("grabber", (60.0, 0.0, 25.0)), [(58.5, 150), (61.0, 130), (66.6, 105)], [(58.5, 12), (61.0, 18), (66.6, 22)],
-             [(58.5, 1400), (61.0, 400), (66.6, 460)], [(58.5, 400), (61.0, 400), (66.6, 460)], 5.6),
+            ("assemble", 3.5, 12.3, vt("dump", (0.0, 0.0, 45.0)), [(3.5, 150), (6.4, 175), (8.7, 190), (12.3, 215)],
+             [(3.5, 10), (6.4, 18), (8.7, 20), (12.3, 22)], [(3.5, 1500), (6.4, 520), (8.7, 560), (12.3, 640)],
+             [(3.5, 300), (6.4, 380), (8.7, 380), (12.3, 480)], 5.6),
+            ("loader", 13.7, 24.9, vt("loader", (60.0, 0.0, 30.0)), [(13.7, 120), (15.5, 105), (18.0, 125), (21.0, 150), (24.9, 135)],
+             [(13.7, 10), (15.5, 14), (18.0, 18), (21.0, 22), (24.9, 26)], [(13.7, 1400), (15.5, 480), (18.0, 560), (21.0, 600), (24.9, 640)],
+             [(13.7, 420), (15.5, 420), (18.0, 480), (21.0, 540), (24.9, 580)], 5.6),
+            ("climb_a", 26.3, 31.1, vt("dump"), [(26.3, 150), (31.1, 185)], [(26.3, 12), (31.1, 22)], [(26.3, 1300), (27.6, 560), (31.1, 620)],
+             [(26.3, 420), (27.6, 460), (31.1, 520)], 5.6),
+            ("climb_wide", 31.1, 36.1, lambda t: to_world(-800.0, -1000.0, seam_z(3)), [(31.1, -80), (36.1, -60)], [(31.1, 18), (36.1, 22)],
+             [(31.1, 1500), (36.1, 1350)], [(31.1, 1100), (36.1, 1000)], 8.0),
+            ("climb_b", 36.1, 41.0, vt("dump"), [(36.1, -20), (41.0, 10)], [(36.1, 18), (41.0, 26)], [(36.1, 620), (41.0, 560)],
+             [(36.1, 500), (41.0, 460)], 5.6),
+            ("tip", 41.0, 47.2, vt("dump"), [(41.0, -60), (47.2, -100)], [(41.0, 22), (47.2, 26)], [(41.0, 520), (47.2, 500)],
+             [(41.0, 440), (47.2, 440)], 5.6),
+            ("combo", 47.9, 54.9, vt("combo"), [(47.9, -70), (51.0, -95), (54.9, -120)], [(47.9, 16), (54.9, 22)],
+             [(47.9, 1300), (49.0, 480), (54.9, 460)], [(47.9, 420), (49.0, 420), (54.9, 440)], 5.6),
+            ("forklift", 56.2, 64.6, vt("forklift", (40.0, 0.0, 30.0)), [(56.2, 40), (58.7, 60), (64.6, 95)], [(56.2, 12), (58.7, 18), (64.6, 24)],
+             [(56.2, 1400), (58.7, 430), (64.6, 480)], [(56.2, 430), (58.7, 430), (64.6, 480)], 5.6),
+            ("grabber", 66.0, 74.1, vt("grabber", (60.0, 0.0, 25.0)), [(66.0, 150), (68.5, 130), (74.1, 105)], [(66.0, 12), (68.5, 18), (74.1, 22)],
+             [(66.0, 1400), (68.5, 400), (74.1, 460)], [(66.0, 400), (68.5, 400), (74.1, 460)], 5.6),
         ]
         g_t = vt("grabber", (60.0, 0.0, 25.0))
         center = to_world(*MID)
 
         def final_t(t):
-            return g_t(min(t, 66.8)).lerp(center, smoother((t - 66.6) / 6.0))
-        shots.append(("final", 66.6, DURATION, final_t, [(66.6, 105), (69.6, 170), (DURATION, 232)], [(66.6, 22), (70.6, 24), (DURATION, 27)],
-                      [(66.6, 460), (69.6, 1100), (DURATION, 3500)], [(66.6, 460), (69.6, 1000), (DURATION, 3000)], 8.0))
+            return g_t(min(t, 74.3)).lerp(center, smoother((t - 74.1) / 6.0))
+        shots.append(("final", 74.1, DURATION, final_t, [(74.1, 105), (77.1, 170), (DURATION, 232)], [(74.1, 22), (78.1, 24), (DURATION, 27)],
+                      [(74.1, 460), (77.1, 1100), (DURATION, 3500)], [(74.1, 460), (77.1, 1000), (DURATION, 3000)], 8.0))
         shots.append(("loop", LOOP[0], LOOP[1], lambda t: center, [(LOOP[0], 218), (LOOP[1], 246)], [(LOOP[0], 25), (LOOP[1], 23)],
                       [(LOOP[0], 2900), (LOOP[1], 2700)], 2300, 8.0))
         for name, t0, t1, target, az, el, dist, width, fstop in shots:
