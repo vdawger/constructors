@@ -38,3 +38,4 @@ fp-info-cache
 cad/solidcraft/stl/assemblies/
 *.sc.bak
 !video/constructors_v05_*.mp4
+!video/constructors_playground_*.mp4

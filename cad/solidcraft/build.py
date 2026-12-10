@@ -21,6 +21,7 @@ import laser  # noqa: E402
 import linkage as L  # noqa: E402
 import make  # noqa: E402
 import params as P  # noqa: E402
+import pg_video  # noqa: E402
 import playground  # noqa: E402
 import remote  # noqa: E402
 import scx  # noqa: E402
@@ -486,13 +487,62 @@ def renders(t0):
     return [sh[0] for sh in shots]
 
 
-def frames_to_mp4(frames_dir, mp4, fps, title=None):
+def drawtext(text, y, size, enable=None):
+    s = ("drawtext=fontfile=/System/Library/Fonts/Helvetica.ttc:text='" + text.replace(":", "\\:").replace("'", "") +
+         f"':x=28:y={y}:fontsize={size}:fontcolor=0x1f1f24:box=1:boxcolor=white@0.7:boxborderw=8")
+    return s + (f":enable='between(n,{enable[0]},{enable[1]})'" if enable else "")
+
+
+def frames_to_mp4(frames_dir, mp4, fps, title=None, captions=()):
     vf = "scale=trunc(iw/2)*2:trunc(ih/2)*2"
     if title:
-        vf += (",drawtext=fontfile=/System/Library/Fonts/Helvetica.ttc:text='" + title.replace(":", "\\:").replace("'", "") +
-               "':x=28:y=24:fontsize=30:fontcolor=0x1f1f24:box=1:boxcolor=white@0.7:boxborderw=8")
+        vf += "," + drawtext(title, 24, 30)
+    ends = [c[0] - 1 for c in captions[1:]] + [100000]
+    for (start, text), end in zip(captions, ends):
+        vf += "," + drawtext(text, "h-th-32", 26, (start, end))
     subprocess.run([FFMPEG, "-y", "-loglevel", "error", "-framerate", str(fps), "-i", os.path.join(frames_dir, "frame-%04d.png"),
                     "-vf", vf, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", mp4], check=True)
+
+
+def concat(clips, out_name):
+    lst = os.path.join(BUILD, "concat.txt")
+    with open(lst, "w") as fh:
+        fh.write("".join(f"file '{c}'\n" for c in clips))
+    full = os.path.join(VIDEO, out_name)
+    subprocess.run([FFMPEG, "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", full], check=True)
+    return full
+
+
+def render_clip(t0, clip, width, height, fps, prefix):
+    path = os.path.join(SCRIPTS, f"pg_video_{clip.name}.json")
+    clip.script.dump(path)
+    d = os.path.join(BUILD, f"pg_video_{clip.name}.sc")
+    scx.run_script(path, save=d, results=False)
+    frames = os.path.join(BUILD, "frames", f"pg_{clip.name}")
+    if os.path.isdir(frames):
+        shutil.rmtree(frames)
+    os.makedirs(frames)
+    p = os.path.join(BUILD, "anim_job.json")
+    target, yaw, pitch, dist = clip.camera
+    with open(p, "w") as fh:
+        json.dump({"commands": [{"command": "motion.export_animation", "params": {
+            "study": pg_video.STUDY, "path": frames, "samples": clip.steps + 1, "width": width, "height": height,
+            "camera": cam(list(target), yaw, pitch, dist), "grid": True, "axes": False}}]}, fh)
+    scx.run_script(p, design_in=d, results=False, timeout=7200)
+    mp4 = os.path.join(VIDEO, f"{prefix}{clip.name}.mp4")
+    frames_to_mp4(frames, mp4, fps, clip.title, clip.captions)
+    log(t0, f"video {clip.name}: {clip.steps + 1} frames")
+    return mp4
+
+
+def playground_video(t0, width=1280, height=800, fps=20):
+    os.makedirs(VIDEO, exist_ok=True)
+    clips = [render_clip(t0, make_clip(), width, height, fps, "constructors_playground_") for make_clip in pg_video.CONNECTIONS]
+    out = [concat(clips, "constructors_playground_connections.mp4")]
+    for c in clips:
+        os.remove(c)
+    out.append(render_clip(t0, pg_video.plateau_clip(), width, height, fps, "constructors_playground_"))
+    return out
 
 
 def video(t0, width=1280, height=800, fps=20):
@@ -550,12 +600,8 @@ def video(t0, width=1280, height=800, fps=20):
         frames_to_mp4(frames, mp4, fps, title)
         clips.append(mp4)
         log(t0, f"video {name}: {samples} frames")
-    lst = os.path.join(BUILD, "concat.txt")
-    with open(lst, "w") as fh:
-        fh.write("".join(f"file '{c}'\n" for c in clips))
-    full = os.path.join(VIDEO, "constructors_v05_assembly.mp4")
-    subprocess.run([FFMPEG, "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", full], check=True)
-    clips.append(full)
+    clips.append(concat(clips, "constructors_v05_assembly.mp4"))
+    clips += playground_video(t0, width, height, fps)
     info = {}
     for c in clips:
         r = subprocess.run(["/opt/homebrew/bin/ffprobe", "-v", "error", "-show_entries", "format=duration:stream=width,height,nb_frames,r_frame_rate",
@@ -624,6 +670,8 @@ def main():
         renders(t0)
     if "video" in a.stages:
         video(t0)
+    elif "video_playground" in a.stages:
+        playground_video(t0)
     log(t0, "done")
 
 
