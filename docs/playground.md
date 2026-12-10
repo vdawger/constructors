@@ -18,6 +18,7 @@ There is one kind of piece: a blade. A blade has 1.5 mm tabs top and bottom at 1
   - On top of a platform it is a fence.
   - Underneath, with a short blade crossed at each end, it is a portal: two pylons tied together. A portal across a seam holds the platforms on both sides, locks them together, and acts as a shear wall, so the level can't rack sideways along it. Use portals in both directions.
 - **Crossing rule.** Where two blades cross, one has its slot open at the top and the other has its slot open at the bottom. Flipping a blade swaps which end the slot is at, and since the tabs are the same at both ends, any blade can be flipped.
+- **Fork pockets.** Every blade has two 7 × 6 mm holes 9.5 mm either side of its centre, near both its top and bottom edges, so the pattern is the same when a blade is flipped. They match the forklift's tines (19 mm apart). The forks slide through the pockets of the blade facing them, while the crossed blade sits between the tines. Lifting by the top pockets keeps the load hanging below the forks. At 29° of arm lift the tines line up with a one-level pylon's top pockets (`forklift_pylon.png`). A long blade standing as a fence lifts the same way.
 - **Stacking.** A blade's top tabs fill the lower half of a platform slot and the next blade's bottom tabs fill the upper half, so pylons stack through a platform. A foot (a 34 mm slotted square) gives blades something to stand in on the table.
 
 ## Blocks
@@ -31,13 +32,21 @@ Blocks are the loose cargo the trucks push, scoop and haul, and a builder can al
 - **Capacity:** two in the loader bucket, side by side; eight in the dump bed, two across and four along, one layer below the rim (`blocks_loader.png`, `blocks_dump.png`).
 - **Kit:** eight blocks, 16 blades in two outlines: PG-BA has its crossing slot at the top, PG-BB at the bottom. Each block weighs about 2 g in plywood and 3.5 g in PLA, far below the rated payloads (50 g for the loader, 150 g for the dump).
 
+## Crate
+
+An open crate for the forklift: 64 × 64 mm, 34 mm tall, holding four blocks (`forklift_crate.png`).
+
+- **Build:** eight flats glued tab-and-slot: a floor, two sides, two ends and three runners underneath. The walls and runners tab into notches round the floor's edge, and the ends tab into the sides.
+- **Fork channels:** the runners stand 7 mm tall, at the centre and under each side. That leaves two channels between them for the tines, which sit 1–4 mm off the floor when lowered. The forks go in from either end.
+- **Load:** four blocks, 2 × 2, inside the 58 mm interior. On the tines the crate tips back by the forks' tilt (up to 9.8°), so it slides against the backplate rather than off the tips.
+
 ## Parts
 
 - **Platform:** 200 × 160 mm (5 × 4 grid). Every vehicle with its tool lowered fits on one: the loader is the longest at 192 mm, the tracked base the widest at 138 mm. The forklift with forks out (206 mm) overhangs a little.
 - **Ramp:** one level up over four grid steps (160 mm), 160 mm wide so it matches the platform's short edge. A 36 mm flat landing at each end sits flush with the surface it meets and carries a row of nodes, so a portal can hold a ramp landing and a platform together. Between the landings the deck slopes at 24.4°.
   - It is five glued flats: deck, two landings and two side walls. The walls rise 8 mm above the deck as curbs and carry hazard stripes. The deck has engraved grooves across it for grip.
 - **Blades:** short (one and two levels) and long (one level). **Feet.**
-- **Starter kit (3 laser sheets):** one platform, two ramps, eight short blades, four long blades, eight feet and eight blocks: enough for the bridge and a load of cargo.
+- **Starter kit (3 laser sheets):** one platform, two ramps, eight short blades, four long blades, eight feet, eight blocks and a crate: enough for the bridge and a load of cargo.
 
 ## Why 24° and not 30° or 45°
 

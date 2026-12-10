@@ -32,6 +32,9 @@ LONG_HW = 36.0
 FOOT_HW = 17.0
 BLOCK_HW = ARM_R + TAB_W / 2
 BLOCK_H = 16.0
+POCKET_U = (P.V05_FORK_TINE_Y[0] + P.V05_FORK_TINE_Y[1]) / 2
+POCKET_W, POCKET_H, POCKET_V = 7.0, 6.0, 8.0
+CRATE, CRATE_H, RUNNER_H, CRATE_TAB = 64.0, 24.0, 7.0, 8.0
 GROOVE_PITCH, GROOVE_W = 6.0, 1.2
 
 WOOD = "#e3c99a"
@@ -84,6 +87,69 @@ def blade(name: str, label: str, nodes: Sequence[float], hw: float, levels: int)
         for u in (n - ARM_R, n + ARM_R):
             f.add_rects += [(u - TAB_W / 2, -TAB_L, u + TAB_W / 2, 0.5), (u - TAB_W / 2, h - 0.5, u + TAB_W / 2, h + TAB_L)]
         f.cut_rects.append((n - (T + CLR) / 2, h / 2, n + (T + CLR) / 2, h + TAB_L + 1.0))
+    f.cut_rects += fork_pockets(h)
+    return f
+
+
+def fork_pockets(h: float) -> List[Tuple[float, float, float, float]]:
+    return [(s * POCKET_U - POCKET_W / 2, v - POCKET_H / 2, s * POCKET_U + POCKET_W / 2, v + POCKET_H / 2) for s in (-1, 1) for v in (POCKET_V, h - POCKET_V)]
+
+
+def tab_rects(us: Sequence[float], v0: float, v1: float) -> List[Tuple[float, float, float, float]]:
+    return [(u - CRATE_TAB / 2, v0, u + CRATE_TAB / 2, v1) for u in us]
+
+
+def notch(x0: float, y0: float, x1: float, y1: float) -> Tuple[float, float, float, float]:
+    def grow(a: float, b: float) -> Tuple[float, float]:
+        lo, hi = a - CLR / 2, b + CLR / 2
+        return (lo - 1.0 if abs(a) >= CRATE_HW else lo, hi + 1.0 if abs(b) >= CRATE_HW else hi)
+    (gx0, gx1), (gy0, gy1) = grow(x0, x1), grow(y0, y1)
+    return (gx0, gy0, gx1, gy1)
+
+
+CRATE_HW = CRATE / 2
+CRATE_IN = CRATE_HW - T
+SIDE_TABS, RUNNER_TABS, END_TABS = (-16.0, 16.0), (-24.0, 24.0), (-14.0, 14.0)
+CRATE_FLOOR_Z = RUNNER_H
+CRATE_WALL_Z = RUNNER_H + T
+
+
+def crate_floor() -> Flat:
+    f = Flat("pg_crate_floor", "PG-CF", kit="playground", add_rects=[(-CRATE_HW, -CRATE_HW, CRATE_HW, CRATE_HW)])
+    for s in (-1, 1):
+        y0, y1 = sorted((s * CRATE_IN, s * CRATE_HW))
+        f.cut_rects += [notch(u - CRATE_TAB / 2, y0, u + CRATE_TAB / 2, y1) for u in SIDE_TABS + RUNNER_TABS]
+        f.cut_rects += [notch(y0, u - CRATE_TAB / 2, y1, u + CRATE_TAB / 2) for u in END_TABS]
+    f.cut_rects += [notch(u - CRATE_TAB / 2, -T / 2, u + CRATE_TAB / 2, T / 2) for u in SIDE_TABS]
+    return f
+
+
+def crate_runner(centre: bool) -> Flat:
+    k = "mid" if centre else "side"
+    f = Flat(f"pg_crate_runner_{k}", f"PG-CR{k[0].upper()}", qty=1 if centre else 2, kit="playground",
+             add_rects=[(-CRATE_HW, 0.0, CRATE_HW, RUNNER_H)])
+    f.add_rects += tab_rects(SIDE_TABS if centre else RUNNER_TABS, RUNNER_H - 0.5, RUNNER_H + T)
+    return f
+
+
+def crate_side() -> Flat:
+    zt = CRATE_WALL_Z + CRATE_H
+    f = Flat("pg_crate_side", "PG-CS", qty=2, kit="playground", add_rects=[(-CRATE_HW, CRATE_WALL_Z, CRATE_HW, zt)])
+    f.add_rects += tab_rects(SIDE_TABS, CRATE_FLOOR_Z, CRATE_WALL_Z + 0.5)
+    zm = CRATE_WALL_Z + CRATE_H / 2
+    for s in (-1, 1):
+        x0, x1 = sorted((s * CRATE_IN, s * CRATE_HW))
+        f.cut_rects.append(notch(x0, zm - CRATE_TAB / 2, x1, zm + CRATE_TAB / 2))
+    f.etch.append(etch.stripes(-CRATE_IN, zt - 6.0, CRATE_IN, zt - 2.0, 3.0))
+    f.etch_faces = ("far", "near")
+    return f
+
+
+def crate_end() -> Flat:
+    zm = CRATE_WALL_Z + CRATE_H / 2
+    f = Flat("pg_crate_end", "PG-CE", qty=2, kit="playground", add_rects=[(-CRATE_IN, CRATE_WALL_Z, CRATE_IN, CRATE_WALL_Z + CRATE_H)])
+    f.add_rects += tab_rects(END_TABS, CRATE_FLOOR_Z, CRATE_WALL_Z + 0.5)
+    f.add_rects += [(-CRATE_HW, zm - CRATE_TAB / 2, -CRATE_IN + 0.5, zm + CRATE_TAB / 2), (CRATE_IN - 0.5, zm - CRATE_TAB / 2, CRATE_HW, zm + CRATE_TAB / 2)]
     return f
 
 
@@ -175,12 +241,14 @@ def ramp_flats() -> Dict[str, Flat]:
 
 def flats() -> List[Flat]:
     r = ramp_flats()
-    return [deck(), short_blade(1), short_blade(2), long_blade(), foot(), block_blade(True), block_blade(False), r["deck"], r["low"], r["high"],
+    return [deck(), short_blade(1), short_blade(2), long_blade(), foot(), block_blade(True), block_blade(False), crate_floor(), crate_runner(True),
+            crate_runner(False), crate_side(), crate_end(), r["deck"], r["low"], r["high"],
             r["wall"]]
 
 
 def kit() -> List[Flat]:
-    counts = {"pg_deck": 1, "pg_short_1": 8, "pg_short_2": 0, "pg_long_1": 4, "pg_foot": 8, "pg_block_a": 8, "pg_block_b": 8, "pg_ramp_deck": 2, "pg_ramp_low": 2, "pg_ramp_high": 2,
+    counts = {"pg_deck": 1, "pg_short_1": 8, "pg_short_2": 0, "pg_long_1": 4, "pg_foot": 8, "pg_block_a": 8, "pg_block_b": 8, "pg_crate_floor": 1, "pg_crate_runner_mid": 1,
+              "pg_crate_runner_side": 2, "pg_crate_side": 2, "pg_crate_end": 2, "pg_ramp_deck": 2, "pg_ramp_low": 2, "pg_ramp_high": 2,
               "pg_ramp_wall": 4}
     out = []
     for p in flats():
@@ -238,6 +306,28 @@ class Builder:
     def block(self, x: float, y: float, z0: float, turn: bool = False) -> List[str]:
         a, b = ("y", "x") if turn else ("x", "y")
         return self.blade("pg_block_a", x, y, a, z0) + self.blade("pg_block_b", x, y, b, z0)
+
+    def crate(self, x: float, y: float, z0: float) -> List[str]:
+        f = self.f
+        c = self.c["blade"]
+
+        def xz(kind: str, ya: float, name: str) -> Callable[[], None]:
+            return lambda: emit_flat(self.s, f[kind], frame_custom((x, y + ya + T, z0), (1, 0, 0), (0, 0, 1)), self.name(name), T, c, "playground")
+
+        def yz(xa: float) -> Callable[[], None]:
+            return lambda: emit_flat(self.s, f["pg_crate_end"], frame_custom((x + xa, y, z0), (0, 1, 0), (0, 0, 1)), self.name("crate_end"), T, c,
+                                     "playground")
+
+        out = self.added(xz("pg_crate_runner_mid", -T / 2, "crate_runner"))
+        for ya in (CRATE_IN, -CRATE_HW):
+            out += self.added(xz("pg_crate_runner_side", ya, "crate_runner"))
+        out += self.added(lambda: emit_flat(self.s, f["pg_crate_floor"], {**frame_xy(z0 + CRATE_FLOOR_Z), "origin": [x, y, z0 + CRATE_FLOOR_Z]},
+                                            self.name("crate_floor"), T, self.c["deck"], "playground"))
+        for ya in (CRATE_IN, -CRATE_HW):
+            out += self.added(xz("pg_crate_side", ya, "crate_side"))
+        for xa in (CRATE_IN, -CRATE_HW):
+            out += self.added(yz(xa))
+        return out
 
     def portal(self, x: float, y: float, axis: str, z0: float) -> List[str]:
         other = "y" if axis == "x" else "x"

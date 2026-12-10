@@ -75,6 +75,32 @@ def blocks_script(which: str) -> Script:
     return s
 
 
+CRATE_X = P.V05_FORK_SHANK_X1 + 0.5 + playground.CRATE_HW
+POCKET_LIFT_DEG = 29.0
+POCKET_PYLON_X = 132.5
+
+
+def forklift_crate_script() -> Script:
+    s = vehicle_script("forklift")
+    b = playground.Builder(s, "wood", prefix="cargo")
+    out = b.crate(CRATE_X, 0.0, 0.0)
+    off = playground.CRATE_IN - playground.BLOCK_HW - 0.4
+    for x in (-off, off):
+        for y in (-off, off):
+            out += b.block(CRATE_X + x, y, playground.CRATE_WALL_Z + playground.TAB_L)
+    s.finish(out)
+    return s
+
+
+def forklift_pylon_script() -> Script:
+    s = vehicle_script("forklift")
+    b = playground.Builder(s, "wood", prefix="cargo")
+    out = b.foot(POCKET_PYLON_X, 0.0) + b.pylon(POCKET_PYLON_X, 0.0, playground.T)
+    s.finish(out)
+    s.cmd("joint.drive", joint="Forklift arm", value=POCKET_LIFT_DEG)
+    return s
+
+
 def site_script() -> Script:
     s = vehicle_script("loader")
     remote.add_to_site(s, {"pla": (-45.0, -135.0, 0.0), "wood": (95.0, -135.0, 0.0)})
