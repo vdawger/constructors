@@ -26,7 +26,7 @@ The stages are:
 | `checks` | `inspect.interference` in 19 static states (11 wheeled, 5 tracked, the remote, and the playground bridge with a loader and the plateau), `motion.interference` over the loader, dump, garbage truck, forklift and battery-hatch studies, plus each add-on against the tracks, `inspect.clearance` for gear meshes and near pairs, `eval` for ground clearance, the solved fork angle against the computed one, plus the LEGO deck-hole count. The run fails if anything overlaps | `reports/checks.json` |
 | `loads` | `eval` (volumes, centres of mass) and `motion.export` poses, then virtual work for the actuator force and current | `reports/loads.json` |
 | `strength` | `eval` for the heaviest vehicle's mass (wheeled or tracked), then hand checks of every load-bearing printed and wood part at motor stall and in normal driving, in PLA, ABS, TPU and birch. The run fails if a PLA or birch part is under its safety factor | `reports/strength.json` |
-| `laser` | builds every flat part kerf-compensated, then `file.export_view_dxf` (top, orthographic, arcs) per part and per nested sheet, and adds the artwork as filled loops on an `ENGRAVE` layer | `laser/parts/<kit>/*.dxf|svg`, `laser/sheets/*.dxf|svg`, `reports/laser.json` |
+| `laser` | builds every flat part kerf-compensated, then `file.export_view_dxf` (top, orthographic, arcs) per part and per nested sheet, and adds the artwork as filled loops on an `ENGRAVE` layer | `laser/parts/<kit>/*.dxf|svg`, `laser/sheets/*.dxf|svg`, `reports/laser.json`, `reports/hardware.json` (pivot screws, nuts, rods and bushings per add-on) |
 | `stl` | `file.export` for each printed part (chord 0.02 mm), each plywood part as a printable plate, and each assembly pose (chord 0.15 mm) | `stl/printed/`, `stl/flats/<kit>/`, `stl/assemblies/` (about 12 MB each) |
 | `renders` | `snapshot` with explicit cameras | `renders/*.png` |
 | `video` | `motion.export_animation` to PNG frames, then ffmpeg | `../../video/constructors_v05_*.mp4`, `../../video/constructors_playground_*.mp4`, `reports/video.json` |
@@ -42,6 +42,7 @@ The stages are:
 | `gen/kin.py` | v0.5 loader and dump poses and gear phasing, shared by the parts, joints and loads |
 | `gen/addons.py`, `gen/sc_actuator.py` | Front loader and dump bed parts, and the shared motorless leadscrew actuator driven from the PTO gear |
 | `gen/combo.py` | Garbage truck: scoop on a cam slot, bed on slotted lift lugs, both from one screw with two carriages |
+| `gen/hw.py` | Pivot hardware: M3 screws, nylon lock nuts, threaded rods, printed bushings and spacers, and the per-add-on count |
 | `gen/fork.py` | Forklift: fork carriage and level links on the loader frame |
 | `gen/grab.py` | Grabber: flat claws that a floor-pushed wedge opens and bands close, with a stop clip for a short lift |
 | `gen/asm.py` | Components, joints (hatch, build-in sliders, loader, forklift, dump and garbage truck), motion studies |

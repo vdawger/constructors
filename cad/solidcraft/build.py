@@ -17,6 +17,7 @@ import asm  # noqa: E402
 import combo  # noqa: E402
 import fork  # noqa: E402
 import grab  # noqa: E402
+import hw  # noqa: E402
 import dxf2svg  # noqa: E402
 import laser  # noqa: E402
 import linkage as L  # noqa: E402
@@ -365,6 +366,14 @@ def lasers(t0):
         log(t0, f"laser {kit}: {out[kit]['total']} parts on {len(sheets)} sheet(s)")
     with open(os.path.join(REPORTS, "laser.json"), "w") as fh:
         json.dump(out, fh, indent=1)
+    pivots = {}
+    for which in ADDONS:
+        hw.reset()
+        make.vehicle_script(which)
+        pivots[which] = hw.table()
+        log(t0, f"pivot hardware {which}: " + ", ".join(f"{n} x {k}" for k, n in pivots[which].items()))
+    with open(os.path.join(REPORTS, "hardware.json"), "w") as fh:
+        json.dump(pivots, fh, indent=1)
     return out
 
 
@@ -479,6 +488,7 @@ def renders(t0):
         ("dump_tipped.png", os.path.join(BUILD, "vehicle_dump_up.sc"), cam([-20, 0, 60], 215, 20, 600), []),
         ("loader_side_lowered.png", ld, cam([30, 0, 45], 180, 0, 600, 0.0), []),
         ("loader_side_raised.png", os.path.join(BUILD, "vehicle_loader_up.sc"), cam([30, 0, 45], 180, 0, 600, 0.0), []),
+        ("loader_pivots_closeup.png", ld, cam([30, 30, 70], 110, 20, 230), []),
         ("dump_side_stowed.png", db, cam([-15, 0, 60], 180, 0, 600, 0.0), []),
         ("dump_side_tipped.png", os.path.join(BUILD, "vehicle_dump_up.sc"), cam([-15, 0, 60], 180, 0, 600, 0.0), []),
         ("combo_stowed.png", cb, cam([10, 0, 40], 140, 22, 560), []),
