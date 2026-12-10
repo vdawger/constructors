@@ -542,19 +542,15 @@ class Vehicle:
                 h = extra[0] + (extra[1] - extra[0]) * a
                 continue
             seg = [(x, y)] + [tuple(p) for p in pts]
-            lens = [math.dist(seg[i], seg[i + 1]) for i in range(len(seg) - 1)]
-            total = sum(lens)
+            total = sum(math.dist(seg[i], seg[i + 1]) for i in range(len(seg) - 1))
             s = a * total
-            for i, ln in enumerate(lens):
-                if s <= ln or i == len(lens) - 1:
-                    f = s / ln if ln > 0 else 1.0
-                    px = seg[i][0] + (seg[i + 1][0] - seg[i][0]) * f
-                    py = seg[i][1] + (seg[i + 1][1] - seg[i][1]) * f
-                    dh = math.degrees(math.atan2(seg[i + 1][1] - seg[i][1], seg[i + 1][0] - seg[i][0]))
-                    break
-                s -= ln
+            px, py = along(seg, s)
+            ax, ay = along(seg, min(total, s + TANGENT_SPAN))
+            bx, by = along(seg, max(0.0, s - TANGENT_SPAN))
+            dh = math.degrees(math.atan2(ay - by, ax - bx))
             heading, rev = extra
-            h = heading if heading is not None else (dh + 180.0 if rev else dh)
+            want = heading if heading is not None else (dh + 180.0 if rev else dh)
+            h += ((want - h + 180.0) % 360.0 - 180.0) * min(1.0, s / TANGENT_SPAN)
             if t >= t1:
                 x, y = seg[-1]
             else:
@@ -955,7 +951,11 @@ REMOTE_AT = (-800.0, -610.0, 25.0)
 DURATION = 83.5
 LOOP = (84.5, 88.5)
 PARK = (-1100.0, -321.0)
-HEAP = (-1470.0, -321.0)
+HEAP = (-1330.0, -50.0)
+LOADER_CARRY = 0.8
+FRICTION = {"combo_scoop:1": 0.2, "loader_bucket:1": 0.7}
+LIP_FRICTION = 0.2
+LOADER_LEVEL = 0.72
 TIP_AT = (-440.0, -230.0)
 PHYS_END = 55.0
 MID = (-450.0, -450.0, -150.0)
@@ -1011,6 +1011,19 @@ def carried(v, occ, tl, hold, rest_fn, u_c=0.0):
     return out
 
 
+TANGENT_SPAN = 12.0
+
+
+def along(seg, s):
+    for i in range(len(seg) - 1):
+        ln = math.dist(seg[i], seg[i + 1])
+        if s <= ln or i == len(seg) - 2:
+            f = s / ln if ln > 0 else 1.0
+            return seg[i][0] + (seg[i + 1][0] - seg[i][0]) * f, seg[i][1] + (seg[i + 1][1] - seg[i][1]) * f
+        s -= ln
+    return seg[-1]
+
+
 def bezier(p0, p1, p2, p3, n=24):
     pts = []
     for i in range(1, n + 1):
@@ -1062,7 +1075,8 @@ class Show:
         body = [o for n, o in ld.meshes.items() if ld.occ_of.get(n) not in ld.occ_empties]
         _, front = bbox(body, Matrix.Identity(4))
         lo, hi = bbox(list(du.meshes.values()), Matrix.Identity(4))
-        return PARK[0] - max(-lo.y, hi.y) / MM - front.x / MM - 10.0
+        blo, bhi = bbox([du.meshes["dump_floor"]], Matrix.Identity(4))
+        return PARK[0] - max(-lo.y, hi.y) / MM - front.x / MM - 1.0, PARK[1] - (blo.x + bhi.x) / 2 / MM
 
     def choreograph(self):
         v = self.v
@@ -1081,19 +1095,25 @@ class Show:
         du.move(45.2, 46.0, [(TIP_AT[0] - 80.0, TIP_AT[1])])
         du.act(46.1, 47.4, 1.0, 0.0)
         ld = v["loader"]
-        dump_x = self.loader_reach()
-        ld.at_rest((HEAP[0] + 180.0, HEAP[1]), 180.0)
-        ld.move(14.0, 15.4, [(HEAP[0] + 116.0, HEAP[1])])
-        ld.act(15.4, 16.3, 0.0, 0.4)
-        ld.move(16.5, 17.3, [(HEAP[0] + 190.0, HEAP[1])], reverse=True)
-        ld.turn(17.4, 18.6, 180.0, 360.0)
-        ld.move(18.8, 20.4, [(dump_x, PARK[1])])
-        ld.act(20.6, 21.8, 0.4, 0.85)
-        ld.act(21.8, 22.5, 0.85, 1.0)
-        ld.act(22.6, 22.85, 1.0, 0.9)
-        ld.act(22.85, 23.1, 0.9, 1.0)
-        ld.move(23.5, 24.4, [(dump_x - 90.0, PARK[1])], reverse=True)
-        ld.act(23.7, 24.8, 1.0, 0.3)
+        dump_x, dump_y = self.loader_reach()
+        ld.at_rest((HEAP[0], HEAP[1] - 180.0), 90.0)
+        ld.move(13.9, 15.0, [(HEAP[0], HEAP[1] - 86.0)])
+        ld.act(15.0, 15.8, 0.0, 0.3)
+        clear = (HEAP[0], HEAP[1] - 170.0)
+        back = (HEAP[0] - 220.0, dump_y)
+        ld.move(15.9, 16.6, [clear], reverse=True)
+        arc = bezier(clear, (clear[0], clear[1] - 130.0), (back[0] + 110.0, dump_y), back)
+        ld.move(16.7, 19.5, arc, reverse=True)
+        ld.act(19.6, 20.4, 0.3, LOADER_LEVEL)
+        ld.move(20.5, 21.8, [(dump_x - 70.0, dump_y)])
+        ld.act(21.9, 22.5, LOADER_LEVEL, LOADER_CARRY)
+        ld.move(22.6, 23.1, [(dump_x, dump_y)])
+        ld.act(23.2, 23.9, LOADER_CARRY, 1.0)
+        ld.act(24.0, 24.2, 1.0, 0.94)
+        ld.act(24.2, 24.4, 0.94, 1.0)
+        ld.act(24.5, 24.9, 1.0, LOADER_CARRY)
+        ld.move(25.0, 25.6, [(dump_x - 120.0, dump_y)], reverse=True)
+        ld.act(25.4, 26.1, LOADER_CARRY, 0.3)
         cb = v["combo"]
         cb.at_rest((-100.0, -240.0), 180.0)
         cb.move(48.2, 50.4, [(-250.0, -240.0)])
@@ -1170,9 +1190,10 @@ class Show:
         for name in ("loader", "dump", "combo"):
             vv = v[name]
             for occ, parts in vv.collider_parts().items():
+                mats = [vv.world_of(occ, i) for i in range(n)]
                 if (name, occ) in wedges:
-                    parts = parts + [(lip_wedge(vv, wedges[(name, occ)]), Matrix.Identity(4))]
-                ph.kinematic(f"{name}_{occ}", parts, [vv.world_of(occ, i) for i in range(n)], friction=0.2 if occ == "combo_scoop:1" else 0.4)
+                    ph.kinematic(f"{name}_{occ}_lip", [(lip_wedge(vv, wedges[(name, occ)]), Matrix.Identity(4))], mats, friction=LIP_FRICTION)
+                ph.kinematic(f"{name}_{occ}", parts, mats, friction=FRICTION.get(occ, 0.4))
         for o, m in zip(heap, settled):
             ph.active(o.name, o.data, m, sleeping=True)
         for o, ms in zip(heap, ph.run()):
