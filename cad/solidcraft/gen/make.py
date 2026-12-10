@@ -1,5 +1,6 @@
 import os
 import sys
+from typing import List
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SC = os.path.dirname(HERE)
@@ -52,6 +53,25 @@ def vehicle_script(which: str, tracked: bool = False) -> Script:
 def bridge_site_script() -> Script:
     s = vehicle_script("loader")
     s.finish(playground.bridge(s, "wood", 0.0, 25.0))
+    return s
+
+
+BUCKET_FLOOR_Z, BUCKET_BLOCK_X = 4.0, 106.5
+BED_FLOOR_Z, BED_X0, BED_PITCH = 68.5, -51.8, 29.0
+BLOCK_Y = 15.5
+
+
+def blocks_script(which: str) -> Script:
+    s = vehicle_script(which)
+    b = playground.Builder(s, "wood", prefix="blk")
+    if which == "loader":
+        spots = [(BUCKET_BLOCK_X, y, BUCKET_FLOOR_Z) for y in (-BLOCK_Y, BLOCK_Y)]
+    else:
+        spots = [(BED_X0 + i * BED_PITCH, y, BED_FLOOR_Z) for i in range(4) for y in (-BLOCK_Y, BLOCK_Y)]
+    out: List[str] = []
+    for x, y, z in spots:
+        out += b.block(x, y, z + playground.TAB_L)
+    s.finish(out)
     return s
 
 

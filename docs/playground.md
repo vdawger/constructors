@@ -20,13 +20,24 @@ There is one kind of piece: a blade. A blade has 1.5 mm tabs top and bottom at 1
 - **Crossing rule.** Where two blades cross, one has its slot open at the top and the other has its slot open at the bottom. Flipping a blade swaps which end the slot is at, and since the tabs are the same at both ends, any blade can be flipped.
 - **Stacking.** A blade's top tabs fill the lower half of a platform slot and the next blade's bottom tabs fill the upper half, so pylons stack through a platform. A foot (a 34 mm slotted square) gives blades something to stand in on the table.
 
+## Blocks
+
+Blocks are the loose cargo the trucks push, scoop and haul, and a builder can also plug them into the playground.
+
+- **Shape:** a one-node pylon: two crossed 28 mm blades, 16 mm tall, with 1.5 mm tabs underneath. 28 mm is the smallest size that reaches a node's four slots, which sit 8 to 14 mm from its centre. The blades are the block's whole body, so it is a "+" in plan rather than a solid cube.
+- **Plugging in:** the tabs drop into any node's slots on a platform or a foot, so a block stands anywhere on the grid.
+- **Stacking:** the top of each blade has a 1.5 mm notch where the block below's tabs land, so blocks stack straight up, either way round.
+- **Why 16 mm:** that is the tallest block that sits square in the loader's bucket without touching its sloped back plate. At 18 and 20 mm the top corner hits.
+- **Capacity:** two in the loader bucket, side by side; eight in the dump bed, two across and four along, one layer below the rim (`blocks_loader.png`, `blocks_dump.png`).
+- **Kit:** eight blocks, 16 blades in two outlines: PG-BA has its crossing slot at the top, PG-BB at the bottom. Each block weighs about 2 g in plywood and 3.5 g in PLA, far below the rated payloads (50 g for the loader, 150 g for the dump).
+
 ## Parts
 
 - **Platform:** 200 × 160 mm (5 × 4 grid). Every vehicle with its tool lowered fits on one: the loader is the longest at 192 mm, the tracked base the widest at 138 mm. The forklift with forks out (206 mm) overhangs a little.
 - **Ramp:** one level up over four grid steps (160 mm), 160 mm wide so it matches the platform's short edge. A 36 mm flat landing at each end sits flush with the surface it meets and carries a row of nodes, so a portal can hold a ramp landing and a platform together. Between the landings the deck slopes at 24.4°.
   - It is five glued flats: deck, two landings and two side walls. The walls rise 8 mm above the deck as curbs and carry hazard stripes. The deck has engraved grooves across it for grip.
 - **Blades:** short (one and two levels) and long (one level). **Feet.**
-- **Starter kit (3 laser sheets):** one platform, two ramps, eight short blades, four long blades and eight feet: enough for the bridge.
+- **Starter kit (3 laser sheets):** one platform, two ramps, eight short blades, four long blades, eight feet and eight blocks: enough for the bridge and a load of cargo.
 
 ## Why 24° and not 30° or 45°
 

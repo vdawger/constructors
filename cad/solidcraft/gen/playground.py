@@ -30,6 +30,8 @@ UNDER = 6.0
 SHORT_HW = 16.0
 LONG_HW = 36.0
 FOOT_HW = 17.0
+BLOCK_HW = ARM_R + TAB_W / 2
+BLOCK_H = 16.0
 GROOVE_PITCH, GROOVE_W = 6.0, 1.2
 
 WOOD = "#e3c99a"
@@ -91,6 +93,18 @@ def short_blade(levels: int) -> Flat:
 
 def long_blade() -> Flat:
     return blade("pg_long_1", "PG-L1", (-GRID / 2, GRID / 2), LONG_HW, 1)
+
+
+def block_blade(slot_top: bool) -> Flat:
+    k = "a" if slot_top else "b"
+    f = Flat(f"pg_block_{k}", f"PG-B{k.upper()}", kit="playground", add_rects=[(-BLOCK_HW, 0.0, BLOCK_HW, BLOCK_H)])
+    nw = (TAB_W + CLR) / 2
+    for u in (-ARM_R, ARM_R):
+        f.add_rects.append((u - TAB_W / 2, -TAB_L, u + TAB_W / 2, 0.5))
+        f.cut_rects.append((u - nw, BLOCK_H - TAB_L - CLR / 2, u + nw, BLOCK_H + 1.0))
+    hw = (T + CLR) / 2
+    f.cut_rects.append((-hw, BLOCK_H / 2, hw, BLOCK_H + 1.0) if slot_top else (-hw, -TAB_L - 1.0, hw, BLOCK_H / 2))
+    return f
 
 
 def foot() -> Flat:
@@ -161,11 +175,12 @@ def ramp_flats() -> Dict[str, Flat]:
 
 def flats() -> List[Flat]:
     r = ramp_flats()
-    return [deck(), short_blade(1), short_blade(2), long_blade(), foot(), r["deck"], r["low"], r["high"], r["wall"]]
+    return [deck(), short_blade(1), short_blade(2), long_blade(), foot(), block_blade(True), block_blade(False), r["deck"], r["low"], r["high"],
+            r["wall"]]
 
 
 def kit() -> List[Flat]:
-    counts = {"pg_deck": 1, "pg_short_1": 8, "pg_short_2": 0, "pg_long_1": 4, "pg_foot": 8, "pg_ramp_deck": 2, "pg_ramp_low": 2, "pg_ramp_high": 2,
+    counts = {"pg_deck": 1, "pg_short_1": 8, "pg_short_2": 0, "pg_long_1": 4, "pg_foot": 8, "pg_block_a": 8, "pg_block_b": 8, "pg_ramp_deck": 2, "pg_ramp_low": 2, "pg_ramp_high": 2,
               "pg_ramp_wall": 4}
     out = []
     for p in flats():
@@ -210,7 +225,7 @@ class Builder:
 
     def blade(self, kind: str, x: float, y: float, axis: str, z0: float, flip: bool = False) -> List[str]:
         f = self.f[kind]
-        h = int(kind[-1]) * LEVEL - T
+        h = BLOCK_H if kind.startswith("pg_block") else int(kind[-1]) * LEVEL - T
         if axis == "x":
             fr = frame_custom((x, y - T / 2, z0 + h), (1, 0, 0), (0, 0, -1)) if flip else frame_custom((x, y + T / 2, z0), (1, 0, 0), (0, 0, 1))
         else:
@@ -219,6 +234,10 @@ class Builder:
 
     def pylon(self, x: float, y: float, z0: float, levels: int = 1) -> List[str]:
         return self.blade(f"pg_short_{levels}", x, y, "x", z0) + self.blade(f"pg_short_{levels}", x, y, "y", z0, flip=True)
+
+    def block(self, x: float, y: float, z0: float, turn: bool = False) -> List[str]:
+        a, b = ("y", "x") if turn else ("x", "y")
+        return self.blade("pg_block_a", x, y, a, z0) + self.blade("pg_block_b", x, y, b, z0)
 
     def portal(self, x: float, y: float, axis: str, z0: float) -> List[str]:
         other = "y" if axis == "x" else "x"
@@ -338,6 +357,9 @@ def parts_script(material: str) -> Script:
     b.blade("pg_short_1", 150.0, 0.0, "x", 0.0)
     b.blade("pg_long_1", 220.0, 0.0, "x", 0.0)
     b.ramp(130.0, -90.0, 0.0, 1)
+    for x, y, n in ((-80.0, -60.0, 3), (-40.0, -60.0, 1), (80.0, 60.0, 2), (40.0, 60.0, 1)):
+        for k in range(n):
+            b.block(x, y, T + k * BLOCK_H, turn=k % 2 == 1)
     s.finish()
     return s
 

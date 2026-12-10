@@ -105,7 +105,8 @@ def build_designs(t0):
                          ("remote_exploded", remote.remote_script("wood", True), BUILD), ("remote_pair", remote.pair_script(), BUILD),
                          ("site_loader_remotes", make.site_script(), BUILD), ("playground_bridge", make.bridge_site_script(), DESIGNS),
                          ("playground_parts", playground.parts_script("wood"), BUILD), ("playground_parts_pla", playground.parts_script("pla"), BUILD),
-                         ("playground_plateau", playground.plateau_script("wood"), BUILD)):
+                         ("playground_plateau", playground.plateau_script("wood"), BUILD), ("blocks_loader", make.blocks_script("loader"), BUILD),
+                         ("blocks_dump", make.blocks_script("dump"), BUILD)):
         path = os.path.join(SCRIPTS, f"{name}.json")
         s.dump(path)
         scx.run_script(path, save=os.path.join(out, f"{name}.sc"), results=False)
@@ -185,7 +186,9 @@ def checks(t0):
         log(t0, f"static {label}: {r['count']} overlaps, lowest {lows[0]}")
     for route, design, extra in (("remote", os.path.join(DESIGNS, "remote.sc"), {"exclude_pairs": []}),
                                  ("playground_bridge", os.path.join(DESIGNS, "playground_bridge.sc"), None),
-                                 ("playground_plateau", os.path.join(BUILD, "playground_plateau.sc"), {"exclude_pairs": []})):
+                                 ("playground_plateau", os.path.join(BUILD, "playground_plateau.sc"), {"exclude_pairs": []}),
+                                 ("blocks_loader", os.path.join(BUILD, "blocks_loader.sc"), None),
+                                 ("blocks_dump", os.path.join(BUILD, "blocks_dump.sc"), None)):
         r = interf(design, extra)
         res["static"][route] = {"count": r["count"], "checked": r["checked"], "pairs_intersected": r["pairs_intersected"],
                                              "pairs_excluded": r["pairs_excluded"], "unchecked": len(r.get("unchecked", [])),
@@ -473,6 +476,8 @@ def renders(t0):
         ("playground_parts.png", os.path.join(BUILD, "playground_parts.sc"), cam([80, 0, 20], -30, 35, 560), []),
         ("playground_parts_pla.png", os.path.join(BUILD, "playground_parts_pla.sc"), cam([80, 0, 20], -30, 35, 560), []),
         ("playground_plateau.png", os.path.join(BUILD, "playground_plateau.sc"), cam([-120, 0, 20], -30, 32, 1000), []),
+        ("blocks_loader.png", os.path.join(BUILD, "blocks_loader.sc"), cam([60, 0, 40], -40, 38, 520), []),
+        ("blocks_dump.png", os.path.join(BUILD, "blocks_dump.sc"), cam([0, 0, 60], -140, 42, 560), []),
     ]
     for kit in ("skateboard", "loader", "dump", "combo", "forklift", "wood_wheels", "remote", "playground"):
         for f in sorted(os.listdir(BUILD)):
