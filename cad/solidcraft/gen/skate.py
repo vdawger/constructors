@@ -2,7 +2,6 @@ import math
 from typing import Callable, List, Optional, Tuple
 
 import g2
-import kin
 import params as P
 from flats import Flat, emit_flat
 from sc import PRINTED, Script, frame_xy, frame_xz, frame_yz
@@ -22,7 +21,6 @@ PTO_X, PTO_Z = P.V05_PTO_X, P.V05_PTO_Z
 AUX_Y = P.V05_AUX_Y
 WOOD = "#e3c99a"
 WOOD_DARK = "#cfae78"
-ACCENT = "#f2b705"
 TPU = "#2b2b2b"
 STEEL = "#9aa1ab"
 MOTOR = "#c0392b"
@@ -36,7 +34,7 @@ UI_FACE_X = -EX0 + 0.2
 PEG_D = 1.5
 PEG_HOLE = 1.8
 X_REAR, X_FRONT = P.V05_X_REAR, P.V05_X_FRONT
-MOTOR_X = X_REAR + P.V05_DRIVE_CD
+MOTOR_X = X_REAR
 Rect = Tuple[float, float, float, float]
 Pt2 = Tuple[float, float]
 Frame2 = Callable[[float, float], Tuple[dict, float]]
@@ -63,19 +61,16 @@ def cell_opening() -> Rect:
 
 def block_pegs() -> List[Tuple[float, float]]:
     out = []
-    for pos, x in (("rear", X_REAR), ("front", X_FRONT)):
-        hx = P.V05_AXLE_BLOCK_HALF_X[pos]
-        for side in (1, -1):
-            yc = side * 0.5 * sum(P.V05_AXLE_BLOCK_Y[pos])
-            out += [(x - hx + 1.5, yc), (x + hx - 1.5, yc)]
-    for x0, x1 in P.V05_PTO_BLOCK_X:
-        out += [(0.5 * (x0 + x1), 3.2), (0.5 * (x0 + x1), -3.2)]
+    hx = P.V05_AXLE_BLOCK_HALF_X["front"]
+    for side in (1, -1):
+        yc = side * 0.5 * sum(P.V05_AXLE_BLOCK_Y["front"])
+        out += [(X_FRONT - hx + 1.5, yc), (X_FRONT + hx - 1.5, yc)]
     for side in (1, -1):
         xm = MOTOR_X
         yc = 0.5 * sum(P.V05_MOTOR_CLIP_Y[side])
         out += [(xm - 6.05 - P.V05_CLIP_LEG / 2, yc), (xm + 6.05 + P.V05_CLIP_LEG / 2, yc)]
-    xc = 0.5 * sum(P.V05_AUX_CLIP_X)
-    out += [(xc, AUX_Y - 6.05 - P.V05_CLIP_LEG / 2), (xc, AUX_Y + 6.05 + P.V05_CLIP_LEG / 2)]
+    cx0, cx1 = P.V05_AUX_CRADLE_X
+    out += [(x, AUX_Y + sy * (6.05 + P.V05_CLIP_LEG / 2)) for x in (cx0 + 2.0, cx1 - 2.0) for sy in (1, -1)]
     return out
 
 
@@ -89,22 +84,19 @@ def tall_parts() -> List[Tuple[Rect, float]]:
         out.append(((xm - 6.0, y0, xm + 6.0, y1), MZ + 5.0))
         y0, y1 = P.V05_MOTOR_CLIP_Y[side]
         out.append(((xm - 8.0, y0, xm + 8.0, y1), clip_top))
-        y0, y1 = ys(side, *P.V05_DRIVE_PINION_Y)
-        out.append(((xm - 6.0, y0, xm + 6.0, y1), MZ + 6.0))
-        y0, y1 = ys(side, *P.V05_DRIVE_GEAR_Y)
-        out.append(((X_REAR - 9.0, y0, X_REAR + 9.0, y1), AX + 9.0))
-        for pos, x in (("rear", X_REAR), ("front", X_FRONT)):
-            hx = P.V05_AXLE_BLOCK_HALF_X[pos]
-            y0, y1 = ys(side, *P.V05_AXLE_BLOCK_Y[pos])
-            out.append(((x - hx, y0, x + hx, y1), P.V05_AXLE_BLOCK_Z1))
+        y0, y1 = ys(side, f, P.V05_WALL_Y0)
+        r = P.V05_DRIVE_HUB_D / 2
+        out.append(((X_REAR - r, y0, X_REAR + r, y1), AX + r))
+        hx = P.V05_AXLE_BLOCK_HALF_X["front"]
+        y0, y1 = ys(side, *P.V05_AXLE_BLOCK_Y["front"])
+        out.append(((X_FRONT - hx, y0, X_FRONT + hx, y1), P.V05_AXLE_BLOCK_Z1))
     fx = P.V05_AUX_FACE_X
-    out.append(((fx - P.N20_GB - P.N20_CAN, AUX_Y - 6.0, fx, AUX_Y + 6.0), MZ + 5.0))
-    out.append(((P.V05_AUX_CLIP_X[0], AUX_Y - 8.0, P.V05_AUX_CLIP_X[1], AUX_Y + 8.0), clip_top))
-    out.append(((PTO_X - 2.5, AUX_Y - 6.0, PTO_X + 2.5, AUX_Y + 6.0), MZ + 6.0))
-    hy = P.V05_PTO_BLOCK_HALF_Y
-    out += [((x0, -hy, x1, hy), P.V05_PTO_BLOCK_Z1) for x0, x1 in P.V05_PTO_BLOCK_X]
-    rg = P.V05_PTO_TEETH / 2 + 1.0
-    out.append(((PTO_X - 2.0, -rg, PTO_X + 2.0, rg), PTO_Z + rg))
+    out.append(((fx - P.N20_GB - P.N20_CAN, AUX_Y - 6.0, fx, AUX_Y + 6.0), PTO_Z + 5.0))
+    out.append(((P.V05_AUX_CRADLE_X[0], AUX_Y - 8.0, P.V05_AUX_CRADLE_X[1], AUX_Y + 8.0), PTO_Z + 4.0))
+    r = P.V05_PTO_HUB_D / 2
+    out.append(((PTO_X, AUX_Y - r, P.V05_PTO_HUB_X1, AUX_Y + r), PTO_Z + r))
+    rg = P.V05_PTO_TIP_R
+    out.append(((PTO_X - 2.0, AUX_Y - rg, PTO_X + 2.0, AUX_Y + rg), PTO_Z + rg))
     r = P.V05_CELL_D / 2
     for cx in cell_x():
         out.append(((cx - r, -P.V05_CELL_L / 2, cx + r, P.V05_CELL_L / 2), P.V05_CELL_Z + r))
@@ -126,10 +118,7 @@ def pcb() -> Flat:
     for end, yl in P.V05_PCB_END_TABS_Y.items():
         a, b = sorted((end * (EX0 - 1.0), end * EX1))
         f.add_rects += [(a, y - TAB / 2, b, y + TAB / 2) for y in yl]
-    for side, (a, b) in P.V05_PCB_NOTCH.items():
-        y0, y1 = ys(side, P.V05_PCB_NOTCH_Y0, WY + 1.0)
-        f.cut_rects.append((a, y0, b, y1))
-    f.cut_rects.append((PTO_X - 3.0, AUX_Y - 6.5, PTO_X + 3.0, 4.0))
+    f.cut_rects.append(pto_pcb_cut())
     f.holes += [(x, y, PEG_HOLE) for x, y in block_pegs()]
     return f
 
@@ -186,8 +175,7 @@ def side_wall(side: int) -> Flat:
     z0, z1 = P.V05_SIDE_END_TAB_Z
     f.add_rects += [(EX0 - 1.0, z0, EX1, z1), (-EX1, z0, -EX0 + 1.0, z1)]
     f.cut_rects += [(x - (TAB + C) / 2, PZ0 - C / 2, x + (TAB + C) / 2, PZ1 + C / 2) for x in P.V05_PCB_SIDE_TABS_X]
-    f.holes += [(X_REAR, AX, P.V05_WALL_AXLE_HOLE), (X_FRONT, AX, P.V05_WALL_AXLE_HOLE), (P.TENS_PIVOT[0], P.TENS_PIVOT[1], P.HOLE_M3),
-                (MOTOR_X, MZ, P.V05_SHAFT_HOLE_D)]
+    f.holes += [(X_REAR, AX, P.V05_WALL_AXLE_HOLE), (X_FRONT, AX, P.V05_WALL_AXLE_HOLE)]
     return f
 
 
@@ -213,7 +201,14 @@ def wood_wheel_flats() -> List[Flat]:
     flange = Flat("wood_wheel_flange", "WH-FLANGE", qty=8, kit="wood_wheels")
     flange.add_hulls.append(([(0.0, 0.0, P.V05_WOOD_WHEEL_FLANGE_D / 2)], ()))
     flange.cut_polys.append(bore)
-    return [core, flange]
+    spacer = Flat("wood_wheel_spacer", "WH-SPACER", qty=4 * wood_wheel_spacers(), kit="wood_wheels")
+    spacer.add_hulls.append(([(0.0, 0.0, P.V05_RIM_HUB_D / 2)], ()))
+    spacer.cut_polys.append(bore)
+    return [core, flange, spacer]
+
+
+def wood_wheel_spacers() -> int:
+    return int((P.V05_WHEEL_Y[0] - P.V05_RIM_HUB_Y0) // T)
 
 
 def flats() -> List[Flat]:
@@ -236,24 +231,6 @@ def emit_wood(s: Script) -> None:
     for f in flats():
         emit_flat(s, f, frames[f.name], f.name, T, WOOD_DARK if f.name == "deck" else WOOD, None)
     emit_flat(s, pcb(), frames["pcb"], "pcb", P.V05_PCB_T, PCB, None)
-
-
-def cross_x(s: Script, body: str, y: float, z: float, x0: float, x1: float) -> None:
-    for a, b, c, d in g2.lego_cross_rects():
-        s.cut_prism(body, {"origin": [x0, 0, 0], "x_dir": [0, 1, 0], "y_dir": [0, 0, 1]}, [g2.rect_pts(y + a, z + b, y + c, z + d)], t=x1 - x0)
-
-
-def axle_x(s: Script, body: str, y: float, z: float, x0: float, x1: float, color: str, group: str) -> None:
-    loops = [g2.rect_pts(y + a, z + b, y + c, z + d) for a, b, c, d in g2.lego_cross_rects(4.75, 1.75)]
-    fr = {"origin": [x0, 0, 0], "x_dir": [0, 1, 0], "y_dir": [0, 0, 1]}
-    s.prism(body, fr, [loops[0]], t=x1 - x0, color=color, group=group)
-    s.join_prism(body, fr, [loops[1]], t=x1 - x0)
-
-
-def gear_xz(s: Script, body: str, teeth: int, x: float, z: float, y0: float, y1: float, rot: float, color: str, group: str) -> None:
-    prof = [g2.rot(p, (0, 0), rot) for p in g2.involute_gear(P.G_MOD, teeth, 0.0)]
-    prof = [(px + x, pz + z) for px, pz in prof]
-    s.prism(body, {"origin": [0, y1, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, [prof], t=y1 - y0, color=color, group=group)
 
 
 def gear_yz(s: Script, body: str, teeth: int, y: float, z: float, x0: float, x1: float, rot: float, color: str, group: str) -> None:
@@ -292,70 +269,24 @@ def axle_y(s: Script, body: str, side: int, pos: str, x: float, group: str, end_
     for h0, h1 in hexes:
         y0, y1 = ys(side, h0 - 0.01, h1 + 0.01)
         hex_y(s, body, x, AX, P.V05_AXLE_AF, y0, y1, op="join")
+    if not lego_end:
+        snap_groove(s, body, side, x)
 
 
-def block_bore(pos: str) -> float:
-    y0, y1 = P.V05_AXLE_BLOCK_Y[pos]
-    j = max(P.V05_AXLE_JOURNALS[pos], key=lambda j: min(j[1], y1) - max(j[0], y0))
-    return j[2] + P.V05_JOURNAL_CLR
+def snap_span(side: int, clr: float) -> Tuple[float, float]:
+    return ys(side, P.V05_SNAP_Y - P.V05_SNAP_W / 2 + clr, P.V05_SNAP_Y + P.V05_SNAP_W / 2 - clr)
+
+
+def snap_groove(s: Script, body: str, side: int, x: float) -> None:
+    y0, y1 = snap_span(side, 0.0)
+    r = P.V05_AXLE_AF
+    s.cut_prism(body, {"origin": [0, y1, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, [g2.rect_pts(x - r, AX - r, x + r, AX + r)],
+                [(x, AX, P.V05_SNAP_CORE_D)], t=y1 - y0)
 
 
 def pegs(s: Script, body: str, pts) -> None:
     for x, y in pts:
         s.cyl_z(body, x, y, PEG_D, PZ0 + 0.2, PZ1 + 0.01, op="join")
-
-
-def emit_belt_wheels(s: Script, side: int) -> None:
-    tag = tag_of(side)
-    g = "belt_" + tag
-    b = f"tensioner_arm_{tag}"
-    px, pz = P.TENS_PIVOT
-    bx, bz = P.TENS_BRG
-    ty0, ty1 = P.TENS_ARM_Y
-    arm = g2.hull_shape([(px, pz, 3.5), (bx, bz, 3.5)])
-    fy = side * ty1 if side > 0 else side * ty0
-    s.prism(b, {"origin": [0, fy, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, [arm], t=ty1 - ty0, color=PRINTED, group=g)
-    s.cyl_y(b, bx, bz, 5.0, side * (ty1 - 0.01), side * P.BRG_Y[0], op="join")
-    s.cyl_y(b, px, pz, P.HOLE_M3, side * (ty0 - 0.1), side * (ty1 + 0.1), op="cut")
-    s.cyl_y(b, bx, bz, P.HOLE_M3, side * (ty0 - 0.1), side * (P.BRG_Y[0] + 0.1), op="cut")
-    for x, pos in ((X_REAR, "rear"), (X_FRONT, "front")):
-        b = f"pulley_{pos}_{tag}"
-        s.cyl_y(b, x, AX, P.V05_PUL_HUB_D, side * P.PUL_HUB[0], side * P.PUL_HUB[1], color=ACCENT, group=g)
-        s.cyl_y(b, x, AX, P.PUL_FL_D, side * P.PUL_FL0[0], side * P.PUL_FL0[1], op="join")
-        s.cyl_y(b, x, AX, P.GT2_OD, side * (P.PUL_TEETH[0] - 0.01), side * (P.PUL_TEETH[1] + 0.01), op="join")
-        s.cyl_y(b, x, AX, P.PUL_FL_D, side * P.PUL_FL1[0], side * P.PUL_FL1[1], op="join")
-        ro = P.GT2_OD / 2
-        rc = ro - 0.75 + 0.6
-        grooves = [g2.circle_pts(x + rc * math.cos(2 * math.pi * k / P.GT2_T), AX + rc * math.sin(2 * math.pi * k / P.GT2_T), 0.6, 30.0) for k in range(P.GT2_T)]
-        fy2 = side * P.PUL_TEETH[1] if side > 0 else side * P.PUL_TEETH[0]
-        s.cut_prism(b, {"origin": [0, fy2, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, grooves, t=P.PUL_TEETH[1] - P.PUL_TEETH[0])
-        y0, y1 = ys(side, P.PUL_HUB[0] - 0.1, P.PUL_FL1[1] + 0.1)
-        hex_y(s, b, x, AX, P.V05_HEX_BORE, y0, y1)
-        axle_y(s, f"axle_{pos}_{tag}", side, pos, x, g, P.V05_WHEEL_AXLE_Y1)
-    b = f"belt_{tag}"
-    outer = g2.hull_shape([(X_REAR, AX, P.BELT_OUT_R), (X_FRONT, AX, P.BELT_OUT_R)])
-    inner = g2.hull_shape([(X_REAR, AX, P.BELT_IN_R), (X_FRONT, AX, P.BELT_IN_R)])
-    by0, by1 = P.BELT_Y
-    fy = side * by1 if side > 0 else side * by0
-    s.prism(b, {"origin": [0, fy, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, [outer, inner], t=by1 - by0, color=TPU, group=g)
-    b = f"idler_{tag}"
-    s.cyl_y(b, P.TENS_BRG[0], P.TENS_BRG[1], P.BRG_D, side * P.BRG_Y[0], side * P.BRG_Y[1], color=PRINTED, group=g)
-    s.cyl_y(b, P.TENS_BRG[0], P.TENS_BRG[1], P.V05_IDLER_BORE, side * (P.BRG_Y[0] - 0.1), side * (P.BRG_Y[1] + 0.1), op="cut")
-
-    g = "wheels_" + tag
-    for x, pos in ((X_REAR, "rear"), (X_FRONT, "front")):
-        b = f"wheel_rim_{pos}_{tag}"
-        w0, w1 = P.V05_WHEEL_Y
-        hy1 = P.V05_WHEEL_AXLE_Y1
-        s.cyl_y(b, x, AX, P.V05_RIM_D, side * w0, side * w1, color=PRINTED, group=g)
-        s.cyl_y(b, x, AX, P.V05_RIM_D - 4.0, side * (w0 - 0.1), side * P.V05_RIM_WEB[0], op="cut")
-        s.cyl_y(b, x, AX, P.V05_RIM_D - 4.0, side * P.V05_RIM_WEB[1], side * (w1 + 0.1), op="cut")
-        s.cyl_y(b, x, AX, P.V05_RIM_HUB_D, side * w0, side * hy1, op="join")
-        y0, y1 = ys(side, w0 - 0.1, hy1 + 0.1)
-        hex_y(s, b, x, AX, P.V05_HEX_BORE, y0, y1)
-        b = f"wheel_tyre_{pos}_{tag}"
-        s.cyl_y(b, x, AX, P.V05_WHEEL_D, side * w0, side * w1, color=TPU, group=g)
-        s.cyl_y(b, x, AX, P.V05_RIM_D, side * (w0 - 0.1), side * (w1 + 0.1), op="cut")
 
 
 def grouser_h() -> float:
@@ -435,7 +366,7 @@ def track_sprocket(s: Script, body: str, side: int, x: float, group: str) -> Non
     w0, w1 = P.WHEEL_Y0, P.WHEEL_Y0 + P.WHEEL_W
     hy1 = P.WHEEL_HUB_Y[1]
     s.cyl_y(body, x, AX, 2 * (r - h - P.V05_TRACK_RIM_CLR), side * w0, side * w1, color=PRINTED, group=group)
-    s.cyl_y(body, x, AX, P.V05_PUL_HUB_D, side * P.PUL_HUB[0], side * (w0 + 0.01), op="join")
+    s.cyl_y(body, x, AX, P.V05_SPROCKET_HUB_D, side * P.PUL_HUB[0], side * (w0 + 0.01), op="join")
     s.cyl_y(body, x, AX, P.V05_RIM_HUB_D, side * (w1 - 0.01), side * hy1, op="join")
     pockets = [track_feature(ring_at(x, AX, r), k * P.V05_TRACK_PITCH, -h + 1.0, -h - lh - c, lb + 2 * c, lt + 2 * c) for k in range(P.V05_TRACK_SPROCKET_T)]
     fr, t = band_frame(side)((P.WHEEL_W - P.V05_TRACK_LUG_W) / 2 - c, (P.WHEEL_W + P.V05_TRACK_LUG_W) / 2 + c)
@@ -444,12 +375,75 @@ def track_sprocket(s: Script, body: str, side: int, x: float, group: str) -> Non
     hex_y(s, body, x, AX, P.V05_HEX_BORE, y0, y1)
 
 
+def emit_drive_hub(s: Script, side: int, end_y: float, body: str = "", x: float = X_REAR, lego_end: bool = False) -> None:
+    tag = tag_of(side)
+    b = body or f"drive_hub_{tag}"
+    f = P.V05_DRIVE_MOTOR_FACE_Y
+    j1 = P.V05_RIM_HUB_Y0 - 0.3
+    y0, y1 = ys(side, f + 0.3, j1)
+    s.cyl_y(b, x, AX, P.V05_DRIVE_HUB_D, y0, y1, color=PRINTED, group="hubs_" + tag)
+    y0, y1 = ys(side, j1 - 0.01, P.WHEEL_Y0 if lego_end else end_y)
+    hex_y(s, b, x, AX, P.V05_AXLE_AF, y0, y1, op="join")
+    if lego_end:
+        y0, y1 = ys(side, P.WHEEL_Y0 - 0.01, end_y)
+        for a, c, e, g in g2.lego_cross_rects(4.75, 1.75):
+            s.join_prism(b, {"origin": [0, y1, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, [g2.rect_pts(x + a, AX + c, x + e, AX + g)], t=y1 - y0)
+    else:
+        snap_groove(s, b, side, x)
+    by0, by1 = ys(side, f + 0.2, f + P.N20_SHAFT + 0.2)
+    s.cut_prism(b, {"origin": [0, by1, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, [g2.d_shape(x, MZ, *P.V05_N20_D_BORE)], t=by1 - by0)
+
+
+def emit_wheels(s: Script, side: int) -> None:
+    tag = tag_of(side)
+    g = "wheels_" + tag
+    axle_y(s, f"axle_front_{tag}", side, "front", X_FRONT, "front_axle_" + tag, P.V05_WHEEL_AXLE_Y1)
+    w0, w1 = P.V05_WHEEL_Y
+    hy0, hy1 = P.V05_RIM_HUB_Y0, P.V05_WHEEL_AXLE_Y1
+    wm = 0.5 * (w0 + w1)
+    pitch = 2 * math.pi / P.V05_TREAD_LUGS
+    inner = P.V05_WHEEL_D - 2 * (P.V05_TREAD_H + P.V05_TREAD_RING_T)
+    for x, pos in ((X_REAR, "rear"), (X_FRONT, "front")):
+        b = f"wheel_{pos}_{tag}"
+        for k, (a, c) in enumerate(((w0, wm), (wm, w1))):
+            y0, y1 = ys(side, a, c)
+            fr = {"origin": [0, y1, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}
+            loop = [tread_outline(x, AX, -math.pi / 2 + k * pitch / 2)]
+            if k == 0:
+                s.prism(b, fr, loop, t=y1 - y0, color=TPU, group=g)
+            else:
+                s.join_prism(b, fr, loop, t=y1 - y0)
+        s.cyl_y(b, x, AX, inner, side * (w0 - 0.1), side * P.V05_RIM_WEB[0], op="cut")
+        s.cyl_y(b, x, AX, inner, side * P.V05_RIM_WEB[1], side * (w1 + 0.1), op="cut")
+        s.cyl_y(b, x, AX, P.V05_RIM_HUB_D, side * hy0, side * hy1, op="join")
+        y0, y1 = ys(side, hy0 - 0.1, hy1 + 0.1)
+        hex_y(s, b, x, AX, P.V05_HEX_BORE, y0, y1)
+        y0, y1 = snap_span(side, P.V05_SNAP_RIDGE_CLR)
+        s.cyl_y(b, x, AX, P.V05_RIM_HUB_D, y0, y1, op="join")
+        s.cyl_y(b, x, AX, P.V05_SNAP_CORE_D + 2 * P.V05_SNAP_RIDGE_CLR, y0, y1, op="cut")
+
+
+def tread_outline(cx: float, cz: float, phase: float) -> List[Tuple[float, float]]:
+    n = P.V05_TREAD_LUGS
+    r1 = P.V05_WHEEL_D / 2
+    r0 = r1 - P.V05_TREAD_H
+    pitch = 2 * math.pi / n
+    hb, ht = (f * pitch / 2 for f in P.V05_TREAD_LUG_FRAC)
+    pts: List[Tuple[float, float]] = []
+    for k in range(n):
+        c = phase + k * pitch
+        prof = [(c - hb, r0), (c - ht, r1), (c, r1), (c + ht, r1), (c + hb, r0)]
+        prof += [(c + hb + i * (pitch - 2 * hb) / 4, r0) for i in (1, 2, 3)]
+        pts += [(cx + r * math.cos(a), cz + r * math.sin(a)) for a, r in prof]
+    return pts
+
+
 def emit_track(s: Script, side: int) -> None:
     track_layout()
     tag = tag_of(side)
     g = "track_" + tag
+    axle_y(s, f"axle_front_{tag}", side, "front", X_FRONT, g, P.V05_AXLE_Y[1])
     for x, pos in ((X_REAR, "rear"), (X_FRONT, "front")):
-        axle_y(s, f"axle_{pos}_{tag}", side, pos, x, g, P.V05_AXLE_Y[1])
         track_sprocket(s, f"track_sprocket_{pos}_{tag}", side, x, g)
     r, h = P.V05_TRACK_PITCH_R, P.V05_TRACK_BAND_T / 2
     loops = [g2.hull_shape([(X_REAR, AX, r + h), (X_FRONT, AX, r + h)]), g2.hull_shape([(X_REAR, AX, r - h), (X_FRONT, AX, r - h)])]
@@ -457,6 +451,8 @@ def emit_track(s: Script, side: int) -> None:
 
 
 def emit_drivetrain(s: Script, tracked: bool = False) -> None:
+    if abs(MZ - AX) > 1e-6:
+        raise SystemExit("drive motor shaft must be coaxial with the rear axle (V05_MOTOR_AXIS_Z = AXLE_Z)")
     pg = {(round(x, 3), round(y, 3)) for x, y in block_pegs()}
 
     def mine(x0, y0, x1, y1):
@@ -471,10 +467,6 @@ def emit_drivetrain(s: Script, tracked: bool = False) -> None:
         s.box(b, xm - 6.0, y0, MZ - 5.0, xm + 6.0, y1, MZ + 5.0, color=MOTOR, group=g)
         sy0, sy1 = ys(side, f - 0.01, f + P.N20_SHAFT)
         s.join_prism(b, {"origin": [0, sy1, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, [g2.d_shape(xm, MZ, 1.45, 0.98)], t=sy1 - sy0)
-        b = f"drive_pinion_{tag}"
-        py0, py1 = ys(side, *P.V05_DRIVE_PINION_Y)
-        gear_xz(s, b, P.V05_DRIVE_PINION_TEETH, xm, MZ, py0, py1, 0.0, PRINTED, g)
-        s.cut_prism(b, {"origin": [0, py1 + 0.1, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, [g2.d_shape(xm, MZ, *P.V05_N20_D_BORE)], t=py1 - py0 + 0.2)
         b = f"motor_clip_{tag}"
         cy0, cy1 = P.V05_MOTOR_CLIP_Y[side]
         lw = P.V05_CLIP_LEG
@@ -483,55 +475,45 @@ def emit_drivetrain(s: Script, tracked: bool = False) -> None:
         s.box(b, xm - 6.05, cy0 - 0.1, PZ1 - 0.1, xm + 6.05, cy1 + 0.1, MZ + 5.05, op="cut")
         pegs(s, b, mine(xm - 9.0, cy0, xm + 9.0, cy1))
 
-        g = "axles_" + tag
-        for pos, x in (("rear", X_REAR), ("front", X_FRONT)):
-            b = f"axle_block_{pos}_{tag}"
-            hx = P.V05_AXLE_BLOCK_HALF_X[pos]
-            y0, y1 = ys(side, *P.V05_AXLE_BLOCK_Y[pos])
-            s.box(b, x - hx, y0, PZ1, x + hx, y1, P.V05_AXLE_BLOCK_Z1, color=PRINTED, group=g)
-            s.cyl_y(b, x, AX, block_bore(pos), y0 - 0.1, y1 + 0.1, op="cut")
-            pegs(s, b, mine(x - hx, y0, x + hx, y1))
-        b = f"drive_gear_{tag}"
-        gy0, gy1 = ys(side, *P.V05_DRIVE_GEAR_Y)
-        gt = P.V05_DRIVE_GEAR_TEETH
-        gear_xz(s, b, gt, X_REAR, AX, gy0, gy1, math.pi / gt, PRINTED, g)
-        hex_y(s, b, X_REAR, AX, P.V05_HEX_BORE, gy0 - 0.1, gy1 + 0.1)
+        b = f"axle_block_front_{tag}"
+        hx = P.V05_AXLE_BLOCK_HALF_X["front"]
+        y0, y1 = ys(side, *P.V05_AXLE_BLOCK_Y["front"])
+        s.box(b, X_FRONT - hx, y0, PZ1, X_FRONT + hx, y1, P.V05_AXLE_BLOCK_Z1, color=PRINTED, group="axle_blocks_" + tag)
+        s.cyl_y(b, X_FRONT, AX, P.V05_AXLE_JOURNALS["front"][0][2] + P.V05_JOURNAL_CLR, y0 - 0.1, y1 + 0.1, op="cut")
+        pegs(s, b, mine(X_FRONT - hx, y0, X_FRONT + hx, y1))
 
         if tracked:
+            emit_drive_hub(s, side, P.V05_AXLE_Y[1])
             emit_track(s, side)
         else:
-            emit_belt_wheels(s, side)
+            emit_drive_hub(s, side, P.V05_WHEEL_AXLE_Y1)
+            emit_wheels(s, side)
 
     g = "aux_drive"
     fx = P.V05_AUX_FACE_X
     b = "n20_aux"
-    s.box(b, fx - P.N20_GB - P.N20_CAN, AUX_Y - 6.0, MZ - 5.0, fx, AUX_Y + 6.0, MZ + 5.0, color=MOTOR, group=g)
-    s.join_prism(b, {"origin": [fx - 0.01, 0, 0], "x_dir": [0, 1, 0], "y_dir": [0, 0, 1]}, [g2.d_shape(AUX_Y, MZ, 1.45, 0.98)], t=P.V05_AUX_SHAFT_TIP_X - fx + 0.01)
-    b = "aux_pinion10"
-    th = kin.aux_mesh_angle()
-    pt = P.V05_PINION_T
-    gear_yz(s, b, 10, AUX_Y, MZ, PTO_X - pt / 2, PTO_X + pt / 2, th, PRINTED, g)
-    s.cut_prism(b, {"origin": [PTO_X - pt / 2 - 0.1, 0, 0], "x_dir": [0, 1, 0], "y_dir": [0, 0, 1]}, [g2.d_shape(AUX_Y, MZ, *P.V05_N20_D_BORE)], t=pt + 0.2)
-    b = "aux_motor_clip"
-    cx0, cx1 = P.V05_AUX_CLIP_X
+    s.box(b, fx - P.N20_GB - P.N20_CAN, AUX_Y - 6.0, PTO_Z - 5.0, fx, AUX_Y + 6.0, PTO_Z + 5.0, color=MOTOR, group=g)
+    s.join_prism(b, {"origin": [fx - 0.01, 0, 0], "x_dir": [0, 1, 0], "y_dir": [0, 0, 1]}, [g2.d_shape(AUX_Y, PTO_Z, 1.45, 0.98)], t=P.V05_AUX_SHAFT_TIP_X - fx + 0.01)
+    b = "aux_motor_cradle"
+    cx0, cx1 = P.V05_AUX_CRADLE_X
     lw = P.V05_CLIP_LEG
-    s.box(b, cx0, AUX_Y - 6.05 - lw, PZ1, cx1, AUX_Y + 6.05 + lw, MZ + 5.0 + P.V05_CLIP_TOP, color=PRINTED, group=g)
-    s.box(b, cx0 - 0.1, AUX_Y - 6.05, PZ1 - 0.1, cx1 + 0.1, AUX_Y + 6.05, MZ + 5.05, op="cut")
+    s.box(b, cx0, AUX_Y - 6.05 - lw, PZ1, cx1, AUX_Y + 6.05 + lw, PTO_Z + 4.0, color=PRINTED, group=g)
+    s.box(b, cx0 - 0.1, AUX_Y - 6.05, PTO_Z - 5.05, cx1 + 0.1, AUX_Y + 6.05, PTO_Z + 5.1, op="cut")
     pegs(s, b, mine(cx0, AUX_Y - 9.0, cx1, AUX_Y + 9.0))
 
     g = "pto"
     gt = P.V05_GEAR_T
     b = f"pto_gear{P.V05_PTO_TEETH}"
-    gear_yz(s, b, P.V05_PTO_TEETH, 0.0, PTO_Z, PTO_X - gt / 2, PTO_X + gt / 2, kin.pto_rot(), PRINTED, g)
-    cross_x(s, b, 0.0, PTO_Z, PTO_X - gt / 2 - 0.1, PTO_X + gt / 2 + 0.1)
-    for i, (x0, x1) in enumerate(P.V05_PTO_BLOCK_X):
-        b = f"pto_block_{'rear' if i == 0 else 'front'}"
-        hy = P.V05_PTO_BLOCK_HALF_Y
-        s.box(b, x0, -hy, PZ1, x1, hy, P.V05_PTO_BLOCK_Z1, color=PRINTED, group=g)
-        s.cyl_x(b, 0.0, PTO_Z, P.TECHNIC_HOLE, x0 - 0.1, x1 + 0.1, op="cut")
-        pegs(s, b, mine(x0, -hy, x1, hy))
-    ax0, ax1 = P.V05_PTO_AXLE_X
-    axle_x(s, "pto_axle_2L", 0.0, PTO_Z, ax0, ax1, PRINTED, g)
+    gear_yz(s, b, P.V05_PTO_TEETH, AUX_Y, PTO_Z, PTO_X - gt / 2, PTO_X + gt / 2, 0.0, PRINTED, g)
+    s.cyl_x(b, AUX_Y, PTO_Z, P.V05_PTO_HUB_D, PTO_X + gt / 2 - 0.01, P.V05_PTO_HUB_X1, op="join")
+    bx0, bx1 = fx + 0.2, P.V05_PTO_HUB_X1 + 0.1
+    s.cut_prism(b, {"origin": [bx0, 0, 0], "x_dir": [0, 1, 0], "y_dir": [0, 0, 1]}, [g2.d_shape(AUX_Y, PTO_Z, *P.V05_N20_D_BORE)], t=bx1 - bx0)
+
+
+def pto_pcb_cut() -> Rect:
+    r = P.V05_PTO_TIP_R
+    hy = math.sqrt(max(r * r - (PTO_Z - PZ1) ** 2, 0.0)) + 1.0
+    return (PTO_X - P.V05_GEAR_T / 2 - 1.0, AUX_Y - hy, PTO_X + P.V05_GEAR_T / 2 + 1.0, AUX_Y + hy)
 
 
 
@@ -570,7 +552,7 @@ def finger_plate_notch(z0: float) -> Rect:
 
 def ui_parts() -> List[Tuple[str, float, float, float, float, str]]:
     out = [(f"led_{i}", y, 1.6, 0.9, 1.4, LED_G if i == 0 else LED_A) for i, y in enumerate((P.V05_UI_POWER_LED_Y,) + P.V05_UI_CH_LED_Y)]
-    out.append(("ch_button", P.V05_UI_BUTTON_Y, 1.75, 3.4, 2.9, "#444444"))
+    out.append(("ch_button", P.V05_UI_BUTTON_Y, 1.75, P.V05_UI_BUTTON_DEPTH, 2.9, "#444444"))
     out.append(("power_switch", P.V05_UI_SWITCH_Y, 3.35, 2.9, 2.0, "#444444"))
     return out
 
@@ -591,6 +573,14 @@ def check_ui() -> None:
             raise SystemExit("CH button is not inside the finger opening with 2 mm to spare: move it towards y 0")
     if top < z1 or DZ0 - top < 3.0:
         raise SystemExit("finger opening must reach above the channel and leave 3 mm of wall under the deck")
+    f = P.V05_DRIVE_MOTOR_FACE_Y
+    lw = P.V05_CLIP_LEG
+    blocks = [(MOTOR_X - 6.0, (f - P.N20_GB - P.N20_CAN, f)), (MOTOR_X - 6.0, (-f, -(f - P.N20_GB - P.N20_CAN)))]
+    blocks += [(MOTOR_X - 6.05 - lw, P.V05_MOTOR_CLIP_Y[side]) for side in (1, -1)]
+    for name, y, h, depth, *_ in parts:
+        for x0, (b0, b1) in blocks:
+            if y + h > b0 and y - h < b1 and UI_FACE_X + 0.1 + depth > x0 - P.V05_UI_MOTOR_CLR:
+                raise SystemExit(f"{name} reaches within {P.V05_UI_MOTOR_CLR} mm of a drive motor or its clip: use a shallower part or move it")
     tab = min(P.V05_PCB_END_TABS_Y[-1], key=abs)
     if abs(tab) - (TAB + C) / 2 - max(abs(y0), hy) < 1.5:
         raise SystemExit("rear-wall channel leaves under 1.5 mm of wood beside the PCB tab window")

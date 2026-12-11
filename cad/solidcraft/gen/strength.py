@@ -17,8 +17,6 @@ N20_MASS_G = 10.0
 AAA_MASS_G = 11.5
 PCB_G_MM3 = 1.85e-3
 TPU_G_MM3 = 1.21e-3
-GT2_TOOTH_BASE = 1.1
-GT2_TEETH_SHARING = 6
 TRACK_LUGS_SHARING = 2
 TRACK_SKIP_STRAIN = 0.05
 LEWIS_Y = {10: 0.201, 12: 0.245, 13: 0.261, 14: 0.277, 15: 0.290, 16: 0.296, 17: 0.303, 18: 0.309, 19: 0.314, 20: 0.322,
@@ -63,15 +61,11 @@ def motor_out_nm(ratio: float, eff: float, volts: float) -> float:
     return base * ratio * eff * volts / P.N20_V_NOM
 
 
-def drive_stall_pinion_nm() -> float:
+def drive_stall_nm() -> float:
     return motor_out_nm(P.V05_DRIVE_RATIO, P.DRIVE_GB_EFF, P.V05_PACK_V)
 
 
-def drive_ratio() -> float:
-    return P.V05_DRIVE_GEAR_TEETH / P.V05_DRIVE_PINION_TEETH
-
-
-def aux_stall_pinion_nm() -> float:
+def aux_stall_nm() -> float:
     return motor_out_nm(P.V05_AUX_RATIO, P.AUX_GB_EFF, P.V05_PACK_V)
 
 
@@ -82,7 +76,7 @@ def body_mass_g(name: str, volume_mm3: float, group: Optional[str] = None) -> fl
         return AAA_MASS_G
     if name == "pcb":
         return volume_mm3 * PCB_G_MM3
-    if name.startswith(("wheel_tyre_", "belt_", "track_band_")):
+    if name.startswith(("wheel_rear_", "wheel_front_", "track_band_")):
         return volume_mm3 * TPU_G_MM3
     return volume_mm3 * load05.density_g_mm3(name, group or "")
 
@@ -91,8 +85,8 @@ def traction_side_n(mass_g: float) -> float:
     return P.V05_RUN_MU * mass_g / 1000 * GRAV / 2
 
 
-def traction_side_nm(mass_g: float) -> float:
-    return traction_side_n(mass_g) * WHEEL_R / 1000
+def traction_drive_wheel_nm(mass_g: float) -> float:
+    return P.V05_RUN_MU * mass_g / 1000 * GRAV * P.V05_DRIVE_WHEEL_LOAD_SHARE * WHEEL_R / 1000
 
 
 def tooth_force(t_nm: float, teeth: int) -> float:
@@ -100,7 +94,15 @@ def tooth_force(t_nm: float, teeth: int) -> float:
 
 
 def lewis(force_n: float, teeth: int, face: float) -> float:
-    return force_n / (face * P.G_MOD * LEWIS_Y[teeth])
+    return force_n / (face * P.G_MOD * lewis_y(teeth))
+
+
+def lewis_y(teeth: int) -> float:
+    if teeth in LEWIS_Y:
+        return LEWIS_Y[teeth]
+    lo = max(k for k in LEWIS_Y if k < teeth)
+    hi = min(k for k in LEWIS_Y if k > teeth)
+    return LEWIS_Y[lo] + (LEWIS_Y[hi] - LEWIS_Y[lo]) * (teeth - lo) / (hi - lo)
 
 
 def d_flat_bearing(t_nm: float, length: float) -> float:
@@ -115,8 +117,8 @@ def hex_bearing(t_nm: float, af: float, length: float) -> float:
     return 2 * f / (half * length)
 
 
-def hex_torsion(t_nm: float, af: float) -> float:
-    return 16 * t_nm * 1000 / (math.pi * af ** 3)
+def tube_torsion(t_nm: float, d_out: float, d_in: float) -> float:
+    return 16 * t_nm * 1000 * d_out / (math.pi * (d_out ** 4 - d_in ** 4))
 
 
 def cross_torsion(t_nm: float) -> float:
@@ -135,58 +137,43 @@ def run(mass_g: float) -> Dict:
         sf = allow / stress if stress > 0 else float("inf")
         checks.append(Check(part, mode, case, mat_name, round(stress, 3), round(allow, 2), round(sf, 2), need, sf >= need, required, note))
 
-    tp_stall = drive_stall_pinion_nm()
-    tp_run = traction_side_nm(mass_g) / drive_ratio()
-    ta_stall = tp_stall * drive_ratio()
-    ta_run = traction_side_nm(mass_g)
-    loads = {"stall": (tp_stall, ta_stall), "run": (tp_run, ta_run)}
-    pf = P.V05_DRIVE_PINION_Y[1] - P.V05_DRIVE_PINION_Y[0]
-    gf = P.V05_DRIVE_GEAR_Y[1] - P.V05_DRIVE_GEAR_Y[0]
+    ta_stall = drive_stall_nm()
+    ta_run = traction_drive_wheel_nm(mass_g)
+    loads = {"stall": ta_stall, "run": ta_run}
+    d_len = P.V05_RIM_HUB_Y0 - 0.3 - (P.V05_DRIVE_MOTOR_FACE_Y + 0.3)
     af = P.V05_AXLE_AF
-    pul_len = P.PUL_FL1[1] - P.PUL_HUB[0]
-    rim_len = P.V05_WHEEL_AXLE_Y1 - P.V05_WHEEL_Y[0]
+    jd = P.V05_DRIVE_HUB_D
+    pto_len = P.V05_PTO_HUB_X1 - (P.V05_AUX_FACE_X + 0.2)
+    rim_len = P.V05_WHEEL_AXLE_Y1 - P.V05_RIM_HUB_Y0
     wall_y = P.V05_WALL_Y0 + P.PLY_T / 2
     overhang = (P.V05_WHEEL_Y[0] + P.V05_WHEEL_Y[1]) / 2 - wall_y
     track_overhang = P.WHEEL_Y0 + P.WHEEL_W / 2 - wall_y
-    belt_r = P.GT2_PD / 2
-    for case, (tp, ta) in loads.items():
+    for case, ta in loads.items():
         for m in PRINTED:
             req = m is PLA
-            f = tooth_force(tp, P.V05_DRIVE_PINION_TEETH)
-            add("drive pinion 12T", "tooth bending (Lewis)", case, m.name, lewis(f, P.V05_DRIVE_PINION_TEETH, pf), m.xy, req)
-            add("drive gear 14T", "tooth bending (Lewis)", case, m.name, lewis(f, P.V05_DRIVE_GEAR_TEETH, gf), m.xy, req)
-            add("drive gear 14T", "hex bore bearing", case, m.name, hex_bearing(ta, af, gf), m.comp, req)
-            add("axle 6 mm hex", "torsion, interlayer shear", case, m.name, hex_torsion(ta, af), SHEAR * m.z, req)
-            add("pulley GT2 20T", "hex bore bearing", case, m.name, hex_bearing(ta, af, pul_len), m.comp, req)
-            add("pulley GT2 20T", "tooth shear from belt", case, m.name,
-                ta * 1000 / belt_r / (GT2_TEETH_SHARING * GT2_TOOTH_BASE * (P.PUL_TEETH[1] - P.PUL_TEETH[0])), SHEAR * m.xy, req)
-            add("wheel rim", "hex bore bearing", case, m.name, hex_bearing(ta, af, rim_len), m.comp, req)
+            add("drive hub, 7 mm journal round the motor shaft", "torsion, interlayer shear", case, m.name, tube_torsion(ta, jd, 2 * N20_SHAFT_R), SHEAR * m.z, req)
+            add(f"drive hub and front axle, {af:g} mm hex at the snap groove", "torsion, interlayer shear", case, m.name, tube_torsion(ta, P.V05_SNAP_CORE_D, 0.0), SHEAR * m.z, req)
+            add("drive hub", "D-shaft flat bearing, pressed only", case, m.name, d_flat_bearing(ta, d_len), m.comp, False,
+                "a press fit alone holds while driving but crushes at stall: the hub is glued on, see the epoxy bond row")
             add("LEGO-wheel axle end (printed cross)", "torsion, interlayer shear", case, m.name, cross_torsion(ta), SHEAR * m.z,
                 False, "optional axle for LEGO wheels: under the running target and breaks at stall")
-        add("drive pinion 12T", "D-shaft flat bearing, pressed only", case, PLA.name, d_flat_bearing(tp, pf), PLA.comp,
-            False, "the flat alone is under target: the pinion is glued on, see the epoxy bond row")
+        add("wheel, printed TPU", "hex bore bearing", case, TPU.name, hex_bearing(ta, af, rim_len), TPU.comp, True)
         add("wheel, laser-cut birch discs", "hex bore embedment", case, BIRCH.name,
             hex_bearing(ta, af, P.V05_WOOD_WHEEL_DISCS * P.PLY_T), BIRCH.comp, True)
-    add("drive pinion 12T", "epoxy bond on N20 shaft", "stall", "epoxy",
-        tp_stall * 1000 / N20_SHAFT_R / (math.pi * 2 * N20_SHAFT_R * pf), EPOXY_BOND_SHEAR, True)
+    add("drive hub", "epoxy bond on N20 shaft", "stall", "epoxy",
+        ta_stall * 1000 / N20_SHAFT_R / (math.pi * 2 * N20_SHAFT_R * d_len), EPOXY_BOND_SHEAR, True)
     for m in PRINTED:
         req = m is PLA
-        bend = round_bending(P.V05_WHEEL_PRESS_N * overhang, af)
-        add("axle 6 mm hex", "bending, wheel pressed down", "abuse", m.name, bend, m.xy, req, f"{P.V05_WHEEL_PRESS_N:g} N on one wheel, {overhang:.1f} mm overhang")
-        t_aux = aux_stall_pinion_nm()
-        fa = tooth_force(t_aux, 10)
-        add("aux pinion 10T", "tooth bending (Lewis)", "stall", m.name, lewis(fa, 10, P.V05_PINION_T), m.xy, req)
-        add("aux pinion 10T", "D-shaft flat bearing, pressed only", "stall", m.name, d_flat_bearing(t_aux, P.V05_PINION_T), m.comp, req)
-        t_pto = t_aux * P.V05_PTO_TEETH / 10
-        add("PTO gear 24T", "tooth bending (Lewis)", "stall", m.name, lewis(fa, P.V05_PTO_TEETH, P.V05_GEAR_T), m.xy, req)
-        add("PTO axle (printed cross)", "torsion, interlayer shear", "stall", m.name, cross_torsion(t_pto), SHEAR * m.z, req)
-    belt_a = (P.BELT_Y[1] - P.BELT_Y[0]) * (P.BELT_OUT_R - P.BELT_IN_R)
-    for case, (_, ta) in loads.items():
-        strain = ta * 1000 / belt_r / belt_a / TPU.e
-        need = 0.05
-        checks.append(Check("belt, printed TPU", "stretch (tooth jump above 5 %)", case, TPU.name, round(strain * 100, 2), need * 100,
-                            round(need / strain, 2), 1.0, strain <= need, False,
-                            "stress column is strain in %; TPU modulus is uncertain (9-67 MPa), so the bought GT2 belt is the default"))
+        bend = round_bending(P.V05_WHEEL_PRESS_N * overhang, jd)
+        add("drive hub and front axle, 7 mm journal at the wall", "bending, wheel pressed down", "abuse", m.name, bend, m.xy, req, f"{P.V05_WHEEL_PRESS_N:g} N on one wheel, {overhang:.1f} mm overhang")
+        t_aux = aux_stall_nm()
+        fa = tooth_force(t_aux, P.V05_PTO_TEETH)
+        add(f"PTO gear {P.V05_PTO_TEETH}T", "tooth bending (Lewis)", "stall", m.name, lewis(fa, P.V05_PTO_TEETH, P.V05_GEAR_T), m.xy, req)
+        add(f"add-on gear {P.V05_ADDON_GEAR_T}T", "tooth bending (Lewis)", "stall", m.name, lewis(fa, P.V05_ADDON_GEAR_T, P.V05_GEAR_T), m.xy, req)
+        add(f"PTO gear {P.V05_PTO_TEETH}T", "D-shaft flat bearing, pressed only", "stall", m.name, d_flat_bearing(t_aux, pto_len), m.comp, False,
+            "glued on like the drive hubs, see the epoxy bond row")
+    add(f"PTO gear {P.V05_PTO_TEETH}T", "epoxy bond on N20 shaft", "stall", "epoxy",
+        aux_stall_nm() * 1000 / N20_SHAFT_R / (math.pi * 2 * N20_SHAFT_R * pto_len), EPOXY_BOND_SHEAR, True)
     r_t = P.V05_TRACK_PITCH_R
     band_a = P.WHEEL_W * P.V05_TRACK_BAND_T
     lb, lt, lh = P.V05_TRACK_LUG
@@ -210,7 +197,7 @@ def run(mass_g: float) -> Dict:
             add(f"track sprocket {P.V05_TRACK_SPROCKET_T}T", "tooth root shear", case, m.name, f_lug / (root_w * (lw + 2 * P.V05_TRACK_POCKET_CLR)), SHEAR * m.xy, req)
             add(f"track sprocket {P.V05_TRACK_SPROCKET_T}T", "hex bore bearing", case, m.name, hex_bearing(ta, af, spr_len), m.comp, req)
     for m in PRINTED:
-        add("axle 6 mm hex", "bending, track tension at a jam", "stall", m.name, round_bending(track_loads["stall"] * track_overhang, af), m.xy, m is PLA,
+        add("drive hub, 7 mm journal at the wall", "bending, track tension at a jam", "stall", m.name, round_bending(track_loads["stall"] * track_overhang, jd), m.xy, m is PLA,
             f"{track_loads['stall']:.1f} N band pull on the rear sprocket, {track_overhang:.1f} mm overhang")
     span = 2 * P.V05_WALL_Y0
     b, t = 60.0, P.PLY_T
@@ -221,8 +208,8 @@ def run(mass_g: float) -> Dict:
             f"{P.V05_DECK_PRESS_N:g} N over a {span:.0f} mm span; deflection {defl:.2f} mm")
     failed = [c for c in checks if c.required and not c.ok]
     return {
-        "inputs": {"vehicle_mass_g": round(mass_g, 1), "drive_stall_pinion_nm": round(tp_stall, 4), "drive_stall_axle_nm": round(ta_stall, 4),
-                   "drive_run_axle_nm": round(ta_run, 4), "aux_stall_pinion_nm": round(aux_stall_pinion_nm(), 4),
+        "inputs": {"vehicle_mass_g": round(mass_g, 1), "drive_stall_axle_nm": round(ta_stall, 4),
+                   "drive_run_axle_nm": round(ta_run, 4), "aux_stall_nm": round(aux_stall_nm(), 4),
                    "track_stall_tension_n": round(ta_stall * 1000 / P.V05_TRACK_PITCH_R, 2), "track_run_tension_n": round(traction_side_n(mass_g), 2),
                    "pack_v": P.V05_PACK_V, "mu": P.V05_RUN_MU, "sf_stall": P.V05_SF_STALL, "sf_run": P.V05_SF_RUN},
         "materials": {m.name: asdict(m) for m in (PLA, ABS, TPU, BIRCH)},

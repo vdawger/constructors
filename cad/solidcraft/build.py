@@ -62,19 +62,12 @@ TRACKS = ["track_left:1", "track_right:1"]
 def designed_pairs(tracked: bool):
     out = []
     for side in ("left", "right"):
-        for pos in ("rear", "front"):
-            ax = f"axle_{pos}_{side}"
-            for other in ((f"track_sprocket_{pos}_{side}",) if tracked else (f"pulley_{pos}_{side}", f"wheel_rim_{pos}_{side}")):
-                out.append([ax, other])
-        out.append([f"axle_rear_{side}", f"drive_gear_{side}"])
-        if not tracked:
-            out.append([f"belt_{side}", f"idler_{side}"])
-    for other in ("pto_block_rear", "pto_block_front", f"pto_gear{P.V05_PTO_TEETH}"):
-        out.append(["pto_axle_2L", other])
+        for pos, ax in (("rear", f"drive_hub_{side}"), ("front", f"axle_front_{side}")):
+            out.append([ax, f"track_sprocket_{pos}_{side}" if tracked else f"wheel_{pos}_{side}"])
     return out
 
 
-DESIGNED_NOTE = "hex axle seated in its hex bore (drawn line-to-line); printed PTO cross axle seated in its cross bore or round bearing bore (the model's square cross corners reach past the 4.9 mm round hole); tensioner idler pressing the belt (belt drawn undeflected)"
+DESIGNED_NOTE = "drive hub or front axle seated in its wheel or sprocket hex bore (drawn line-to-line)"
 
 
 def log(t0, msg):
@@ -308,46 +301,44 @@ def checks(t0):
     pto = f"pto_gear{P.V05_PTO_TEETH}"
     ldt = os.path.join(DESIGNS, "vehicle_loader_tracked.sc")
     near_specs = {
-        "drive mesh: printed 12T pinion vs 14T gear": (sk, ["drive_pinion_left", "drive_pinion_right"], ["drive_gear_left", "drive_gear_right"]),
-        "aux mesh: printed 10T pinion vs 24T PTO": (sk, ["aux_pinion10"], [pto]),
-        "axles vs bearing blocks and walls": (sk, ["axle_rear_left", "axle_front_left"], ["axle_block_rear_left", "axle_block_front_left", "side_wall_left"]),
-        "drive pinion vs PCB notch and axle block": (sk, ["drive_pinion_left", "drive_pinion_right"], ["pcb", "axle_block_rear_left", "axle_block_rear_right", "side_wall_left"]),
-        "PTO mesh: 24T PTO vs loader 16T": (ld, [pto], ["loader_act_gear16"]),
-        "PTO mesh: 24T PTO vs dump 16T": (db, [pto], ["dump_act_gear16"]),
-        "PTO mesh: 24T PTO vs combo 16T": (cb, [pto], ["combo_act_gear16"]),
-        "PTO mesh: 24T PTO vs forklift 16T": (fk, [pto], ["fork_act_gear16"]),
+        "drive hub and front axle vs block, wall and PCB": (sk, ["drive_hub_left", "axle_front_left"], ["axle_block_front_left", "side_wall_left", "pcb", "motor_clip_left"]),
+        "wheel hubs vs side wall": (sk, ["wheel_rear_left", "wheel_front_left"], ["side_wall_left"]),
+        "PTO mesh: PTO gear vs loader gear": (ld, [pto], [f"loader_act_gear{P.V05_ADDON_GEAR_T}"]),
+        "PTO mesh: PTO gear vs dump gear": (db, [pto], [f"dump_act_gear{P.V05_ADDON_GEAR_T}"]),
+        "PTO mesh: PTO gear vs combo gear": (cb, [pto], [f"combo_act_gear{P.V05_ADDON_GEAR_T}"]),
+        "PTO mesh: PTO gear vs forklift gear": (fk, [pto], [f"fork_act_gear{P.V05_ADDON_GEAR_T}"]),
         "forklift crown mesh: 16T pinion vs 16T crown": (fk, ["fork_pinion16"], ["fork_crown"]),
-        "PTO mesh: 24T PTO vs grabber 16T": (gb, [pto], ["fork_act_gear16"]),
-        "combo carriages vs gear block": (cb, ["combo_front_carriage", "combo_act_carriage"], ["combo_act_gear_block", "combo_act_gear16"]),
+        "PTO mesh: PTO gear vs grabber gear": (gb, [pto], [f"fork_act_gear{P.V05_ADDON_GEAR_T}"]),
+        "combo carriages vs gear block": (cb, ["combo_front_carriage", "combo_act_carriage"], ["combo_act_gear_block", f"combo_act_gear{P.V05_ADDON_GEAR_T}"]),
         "combo cam pin vs cam ear (scoop up)": (cb_scoop, ["combo_drive_pin_left", "combo_drive_pin_right"], ["combo_cam_ear_left", "combo_cam_ear_right"]),
         "combo bed rim vs dumped scoop (bed tipped)": (cb_up, ["combo_front_wall", "combo_side_left", "combo_side_right"],
                                                       ["combo_scoop_back", "combo_scoop_side_left", "combo_scoop_side_right"]),
         "combo bed rim vs dumped scoop (bed down)": (cb_scoop, ["combo_front_wall", "combo_side_left", "combo_side_right"],
                                                     ["combo_scoop_back", "combo_scoop_side_left", "combo_scoop_side_right"]),
-        "loader gear cover vs gears, carriage and links": (ld, ["loader_act_cover"], [pto, "loader_act_gear16", "loader_act_carriage", "loader_act_link_left", "loader_act_link_right"]),
-        "dump gear cover vs gears, carriage, links and floor": (db, ["dump_act_cover"], [pto, "dump_act_gear16", "dump_act_carriage", "dump_act_link_left", "dump_act_link_right", "dump_floor"]),
-        "combo gear cover vs gears, carriages, links and floor": (cb, ["combo_act_cover"], [pto, "combo_act_gear16", "combo_act_carriage", "combo_front_carriage",
+        "loader gear cover vs gears, carriage and links": (ld, ["loader_act_cover"], [pto, f"loader_act_gear{P.V05_ADDON_GEAR_T}", "loader_act_carriage", "loader_act_link_left", "loader_act_link_right"]),
+        "dump gear cover vs gears, carriage, links and floor": (db, ["dump_act_cover"], [pto, f"dump_act_gear{P.V05_ADDON_GEAR_T}", "dump_act_carriage", "dump_act_link_left", "dump_act_link_right", "dump_floor"]),
+        "combo gear cover vs gears, carriages, links and floor": (cb, ["combo_act_cover"], [pto, f"combo_act_gear{P.V05_ADDON_GEAR_T}", "combo_act_carriage", "combo_front_carriage",
                                                                                           "combo_bed_link_left", "combo_bed_link_right", "combo_floor"]),
-        "loader body vs tyres, arms and links": (ld, ["loader_body_floor", "loader_cab_front", "loader_cab_roof"],
-                                                 ["wheel_tyre_rear_left", "wheel_tyre_front_left", "loader_arm_left", "loader_level_link_left", "loader_act_link_left"]),
+        "loader body vs wheels, arms and links": (ld, ["loader_body_floor", "loader_cab_front", "loader_cab_roof"],
+                                                 ["wheel_rear_left", "wheel_front_left", "loader_arm_left", "loader_level_link_left", "loader_act_link_left"]),
         "loader body vs tracks (tracked build)": (ldt, ["loader_body_floor"], ["track_band_left", "track_sprocket_front_left", "track_sprocket_rear_left"]),
-        "dump cab and deck vs bed and tyres (stowed)": (db, ["dump_cab_rear", "dump_cab_roof", "dump_deck"],
-                                                       ["dump_front_wall", "dump_side_left", "dump_floor", "wheel_tyre_front_left", "wheel_tyre_rear_left"]),
+        "dump cab and deck vs bed and wheels (stowed)": (db, ["dump_cab_rear", "dump_cab_roof", "dump_deck"],
+                                                       ["dump_front_wall", "dump_side_left", "dump_floor", "wheel_front_left", "wheel_rear_left"]),
         "garbage truck cab vs scoop, arms, carriage and bed (stowed)": (cb, ["combo_cab_front", "combo_cab_side_left", "combo_cab_roof", "combo_beacon"],
                                                                          ["combo_scoop_back", "combo_arm_left", "combo_front_carriage", "combo_front_wall"]),
         "garbage truck cab vs scoop and arms (scoop up)": (cb_scoop, ["combo_cab_front", "combo_cab_side_left", "combo_cab_roof", "combo_beacon"],
                                                            ["combo_scoop_back", "combo_scoop_side_left", "combo_arm_left"]),
         "forklift carriage vs crown, mast and tie (raised)": (fk_up, ["fork_carriage_block"], ["fork_crown", "fork_mast_left", "fork_mast_tie", "fork_top_bushing"]),
-        "forklift backplate vs tyres and saddle": (fk, ["fork_back"], ["wheel_tyre_front_left", "wheel_tyre_front_right", "fork_saddle"]),
-        "grabber head vs tyres and saddle": (gb, ["grab_back", "grab_claw_left", "grab_claw_right", "grab_top"], ["wheel_tyre_front_left", "wheel_tyre_front_right", "fork_saddle"]),
+        "forklift backplate vs wheels and saddle": (fk, ["fork_back"], ["wheel_front_left", "wheel_front_right", "fork_saddle"]),
+        "grabber head vs wheels and saddle": (gb, ["grab_back", "grab_claw_left", "grab_claw_right", "grab_top"], ["wheel_front_left", "wheel_front_right", "fork_saddle"]),
         "grabber wedge vs top plate and guide (claws shut)": (gb_up, ["grab_wedge"], ["grab_top", "grab_guide", "grab_back"]),
         "grabber claws vs wedge and backplate (claws open)": (gb, ["grab_claw_left", "grab_claw_right"], ["grab_wedge", "grab_back", "grab_top"]),
         "PTO gear vs deck and saddles (loader)": (ld, [pto], ["deck", "loader_saddle", "loader_act_gear_block"]),
         "PTO gear vs deck and strip (dump)": (db, [pto], ["deck", "dump_strip", "dump_act_gear_block"]),
-        "dump bed floor vs add-on gear (stowed)": (db, ["dump_floor", "dump_act_link_left"], ["dump_act_gear16", "dump_act_gear_block"]),
-        "drivetrain vs deck underside": (sk, ["deck"], ["drive_gear_left", "drive_gear_right", "pto_block_rear", "pto_block_front", "n20_left", "n20_aux", "cell_0", "motor_clip_left"]),
-        "drive motors side by side, aux motor": (sk, ["n20_left", "n20_right"], ["n20_right", "n20_aux", "aux_motor_clip"]),
-        "rear drive gears vs rear wall": (sk, ["drive_gear_left", "drive_gear_right"], ["end_wall_rear"]),
+        "dump bed floor vs add-on gear (stowed)": (db, ["dump_floor", "dump_act_link_left"], [f"dump_act_gear{P.V05_ADDON_GEAR_T}", "dump_act_gear_block"]),
+        "drivetrain vs deck underside": (sk, ["deck"], ["drive_hub_left", "drive_hub_right", "aux_motor_cradle", pto, "n20_left", "n20_aux", "cell_0", "motor_clip_left"]),
+        "drive motors side by side, aux motor": (sk, ["n20_left", "n20_right"], ["n20_right", "n20_aux", "aux_motor_cradle", pto]),
+        "drive motors vs rear wall and controls": (sk, ["n20_left", "n20_right", "motor_clip_left", "motor_clip_right"], ["end_wall_rear", "ch_button", "power_switch", "led_1"]),
         "drive shaft tips vs side walls": (sk, ["n20_left", "n20_right"], ["side_wall_left", "side_wall_right"]),
         "track lugs vs sprocket pockets": (skt, ["track_band_left"], ["track_sprocket_rear_left", "track_sprocket_front_left"]),
         "track vs side wall and end walls": (skt, ["track_band_left", "track_sprocket_rear_left", "track_sprocket_front_left"],
@@ -364,7 +355,7 @@ def checks(t0):
     holes = skate.lego_holes()
     res["deck"] = {"lego_holes": len(holes), "pin_limit_z": P.V05_DECK_Z0 - P.V05_PIN_PROTRUDE - P.V05_PIN_MARGIN}
     r_w = P.V05_WHEEL_D / 2
-    res["wheels"] = {"wheelbase": P.V05_X_FRONT - P.V05_X_REAR, "belt_len": P.V05_BELT_LEN, "belt_teeth": P.V05_BELT_LEN / P.GT2_PITCH,
+    res["wheels"] = {"wheelbase": P.V05_X_FRONT - P.V05_X_REAR,
                      "rear_overhang": -(P.V05_X_REAR - r_w) - P.END_X1, "front_overhang": P.V05_X_FRONT + r_w - P.END_X1}
     band = next(b for b in measure(skt)["bodies"] if b["name"] == "track_band_left")
     res["track"] = {"pitch": P.V05_TRACK_PITCH, "links": P.V05_TRACK_LINKS, "pitch_r": round(P.V05_TRACK_PITCH_R, 3),
@@ -432,11 +423,9 @@ def lasers(t0):
     return out
 
 
-PRINTED_UNIQUE = ["motor_clip_left", "aux_motor_clip", "axle_block_rear_left", "axle_block_front_left", "pto_block_rear", "tensioner_arm_left",
-                  "pulley_rear_left", "wheel_rim_rear_left", "wheel_tyre_rear_left",
-                  "drive_pinion_left", "drive_gear_left", "axle_rear_left", "axle_front_left",
-                  "aux_pinion10", f"pto_gear{P.V05_PTO_TEETH}", "pto_axle_2L", "idler_left"]
-LOADER_PRINTED = ["loader_hub_left", "loader_horn_left", "loader_o2_spacer_left", "loader_act_gear_block", "loader_act_gear16",
+PRINTED_UNIQUE = ["motor_clip_left", "aux_motor_cradle", "axle_block_front_left", "wheel_rear_left",
+                  "drive_hub_left", "axle_front_left", f"pto_gear{P.V05_PTO_TEETH}"]
+LOADER_PRINTED = ["loader_hub_left", "loader_horn_left", "loader_o2_spacer_left", "loader_act_gear_block", f"loader_act_gear{P.V05_ADDON_GEAR_T}",
                   "loader_act_tail_block", "loader_act_carriage", "loader_peg_0", "loader_act_cover", "loader_beacon", "loader_exhaust"]
 DUMP_PRINTED = ["dump_tailgate_clip_left", "dump_act_gear_block", "dump_act_tail_block", "dump_act_cover", "dump_exhaust"]
 FORK_PRINTED = ["fork_pinion16", "fork_crown", "fork_gearbox", "fork_top_bushing", "fork_carriage_block", "fork_act_cover", "fork_peg_0"]
@@ -473,10 +462,11 @@ def stls(t0):
         scx.run_script(p, results=False)
         written += [os.path.join(out, f"{f.name}_x{f.qty}.stl") for f in flats]
     s = Script()
-    for pos in ("rear", "front"):
-        skate.axle_y(s, f"axle_{pos}_lego_wheel", 1, pos, 0.0, "lego", P.V05_AXLE_Y[1], lego_end=True)
-        path = os.path.join(STL, "printed", f"axle_{pos}_lego_wheel.stl")
-        s.cmd("file.export", path=path, bodies=[f"axle_{pos}_lego_wheel"], chord=0.02)
+    skate.axle_y(s, "axle_front_lego_wheel", 1, "front", 0.0, "lego", P.V05_AXLE_Y[1], lego_end=True)
+    skate.emit_drive_hub(s, 1, P.V05_AXLE_Y[1], body="drive_hub_lego_wheel", x=0.0, lego_end=True)
+    for name in ("axle_front_lego_wheel", "drive_hub_lego_wheel"):
+        path = os.path.join(STL, "printed", f"{name}.stl")
+        s.cmd("file.export", path=path, bodies=[name], chord=0.02)
         written.append(path)
     tw = (P.V05_WOOD_WHEEL_DISCS - 2) * P.PLY_T
     s.cyl_y("wood_wheel_tyre", 0.0, 0.0, P.V05_WHEEL_D, 0.0, tw, color="#2b2b2b")
@@ -692,9 +682,10 @@ def video(t0, width=1280, height=800, fps=20):
         {"joint": "Fork lift", "points": [[0, 0], [40, 0], [75, fork.LIFT_MAX], [85, fork.LIFT_MAX], [120, 0]]}]}
     gb_study = {"name": "Attach and grab", "steps": 120, "keys": [{"joint": "Grabber attach", "points": [[0, 90], [30, 0], [120, 0]]}] + grab.study_keys(
         [[0, 0], [40, 0], [70, grab.CARRY], [90, grab.CARRY], [120, 0]], 120)}
+    build_caps = [(i * asm.STEPS_PER_PART * 3, text) for i, (_, _, _, text) in enumerate(asm.BUILD_ORDER)]
     plan = [
         ("1_skateboard_assembly", sk, None, "Build skateboard", total * 3 + 1, cam([0, 0, 20], 35, 30, 460),
-         "1 - Skateboard: one PCB with the motors on it; printed gears, axles, wheels and pulleys"),
+         "1 - Skateboard: one PCB with the motors on it; each drive motor turns its rear wheel"),
         ("2_front_loader", ld, ld_study, "Attach and lift", 201, cam([30, 0, 40], 140, 20, 600),
          "2 - Front loader: no motor, its gear drops onto the PTO gear; lifts and auto-dumps"),
         ("3_dump_bed", db, db_study, "Attach and tip", 201, cam([-15, 0, 50], 215, 20, 620),
@@ -704,7 +695,7 @@ def video(t0, width=1280, height=800, fps=20):
         ("5_forklift", fk, fk_study, "Attach and lift", 201, cam([30, 0, 45], 140, 20, 600),
          f"5 - Forklift: a crown gear turns one upright screw; the forks rise straight up {fork.LIFT_MAX:.0f} mm"),
         ("6_tracked_loader", os.path.join(DESIGNS, "vehicle_loader_tracked.sc"), ld_study, "Attach and lift", 201, cam([30, 0, 40], 140, 20, 600),
-         "6 - Tracked: same skateboard; printed TPU tracks replace the belts and wheels"),
+         "6 - Tracked: same skateboard; printed TPU tracks replace the wheels"),
         ("7_grabber", os.path.join(DESIGNS, "vehicle_grabber.sc"), gb_study, "Attach and grab", 201, cam([92, 0, 10], 150, 35, 300),
          "7 - Grabber: a claw head on the forklift screw; setting down opens the claws, lifting lets bands pinch them shut"),
     ]
@@ -724,7 +715,7 @@ def video(t0, width=1280, height=800, fps=20):
                 "grid": True, "axes": False}}]}, fh)
         scx.run_script(p, design_in=d, results=False, timeout=7200)
         mp4 = os.path.join(VIDEO, f"constructors_v05_{name}.mp4")
-        frames_to_mp4(frames, mp4, fps, title)
+        frames_to_mp4(frames, mp4, fps, title, build_caps if name == "1_skateboard_assembly" else ())
         clips.append(mp4)
         log(t0, f"video {name}: {samples} frames")
     clips.append(concat(clips, "constructors_v05_assembly.mp4"))

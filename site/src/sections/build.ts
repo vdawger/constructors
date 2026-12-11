@@ -7,13 +7,12 @@ import { plywoodDisc } from "../three/wood";
 import { $ } from "../ui";
 
 const GROUPS: readonly { label: string; match: RegExp }[] = [
-  { label: "Board", match: /^(pcb_parts|controls)/ },
+  { label: "Board", match: /^pcb_parts/ },
   { label: "Motors", match: /^(drive_|aux_drive)/ },
-  { label: "Gears", match: /^(axles_|pto)/ },
+  { label: "Axles", match: /^(axle_blocks_|hubs_|front_axle_|pto)/ },
   { label: "Walls", match: /_wall_/ },
-  { label: "Belts", match: /^belt_/ },
   { label: "Wheels", match: /^wheels_/ },
-  { label: "Deck", match: /^(fixings|battery|deck|hatch)/ },
+  { label: "Deck", match: /^(battery|deck)/ },
 ];
 
 const DROP_AT = 0.4;
