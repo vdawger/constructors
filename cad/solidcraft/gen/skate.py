@@ -5,7 +5,7 @@ import g2
 import kin
 import params as P
 from flats import Flat, emit_flat
-from sc import Script, frame_xy, frame_xz, frame_yz
+from sc import PRINTED, Script, frame_xy, frame_xz, frame_yz
 
 T = P.PLY_T
 C = P.SLOT_CLR
@@ -22,7 +22,6 @@ PTO_X, PTO_Z = P.V05_PTO_X, P.V05_PTO_Z
 AUX_Y = P.V05_AUX_Y
 WOOD = "#e3c99a"
 WOOD_DARK = "#cfae78"
-PRINTED = "#2f7fc1"
 ACCENT = "#f2b705"
 TPU = "#2b2b2b"
 STEEL = "#9aa1ab"

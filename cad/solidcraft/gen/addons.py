@@ -11,7 +11,7 @@ import params as P
 import skate
 from sc_actuator import Drive
 from flats import Flat, emit_flat
-from sc import Script, frame_custom, frame_xy, frame_xz, frame_yz
+from sc import PRINTED, Script, frame_custom, frame_xy, frame_xz, frame_yz
 from shapely.geometry import Point, box
 from shapely.ops import unary_union
 
@@ -20,7 +20,6 @@ C = P.SLOT_CLR
 OUT = 2.0
 WOOD = "#e3c99a"
 WOOD_DARK = "#cfae78"
-PRINTED = "#2f7fc1"
 ACCENT = "#f2b705"
 STEEL = "#9aa1ab"
 

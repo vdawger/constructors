@@ -12,7 +12,7 @@ import g2
 import params as P
 from body import STACK, slot
 from flats import Flat, Rect, emit_flat
-from sc import Script, frame_xy, frame_xz, frame_yz
+from sc import PRINTED, Script, frame_xy, frame_xz, frame_yz
 
 Pt = Tuple[float, float]
 Vec = Tuple[float, float, float]
@@ -81,7 +81,6 @@ LED_R = "#e0402a"
 LED_G = "#29c45a"
 WOOD = "#e3c99a"
 WOOD_DARK = "#cfae78"
-PRINTED = "#2f7fc1"
 MATERIALS: Dict[str, Dict[str, str]] = {
     "wood": {"base": WOOD_DARK, "wall": WOOD, "standoff": PRINTED},
     "pla": {"base": STACK, "wall": STACK, "standoff": STACK},
