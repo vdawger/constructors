@@ -75,8 +75,6 @@ def ld_saddle() -> Flat:
     f.cut_rects += [_slot(bx, y - 3.0, bx + T, y + 3.0) for y in BRACE_BASE_TABS_Y]
     f.cut_rects += [LD_DRIVE.slot(), LD_DRIVE.gear_slot()]
     f.holes += [(x, y, P.DECK_PIN_D) for x, y in P.V05_LOADER_DECK_PINS]
-    f.holes += [(x, y, 7.5) for x, y in P.DECK_SCREWS]
-    f.holes += [(x, y, 7.5) for x, y in skate.hatch_screws()]
     f.holes += LD_DRIVE.saddle_holes()
     f.etch += [E.diamond_plate(12.5, s0, 52.0, s0 + 16.0, 5.0, 3.4, 1.1) for s0 in (13.0, -29.0)]
     f.etch_faces = ("far",)
@@ -130,7 +128,6 @@ def ld_mount() -> Flat:
     hy = P.LOADER_MOUNT_HALF_Y
     f.add_rects.append((-hy, P.V05_WALL_Z0, hy, SZ0))
     f.add_rects += [(y - P.TAB_LEN / 2, SZ0 - 1, y + P.TAB_LEN / 2, SZ1) for y in MOUNT_TABS_Y]
-    f.holes += [(sy * P.V05_END_SCREW_Y, P.V05_END_SCREW_Z, P.HOLE_M3) for sy in (-1, 1)]
     return f
 
 
@@ -329,8 +326,6 @@ def db_rail() -> Flat:
     f = Flat("dump_rail", "DB-RAIL", qty=2, kit="dump")
     x0, x1 = -P.END_X1, P.DUMP_RAIL_X[1]
     f.add_rects += [(x0, SZ0, x1, FLOOR_Z0), (REAR_X0, RAIL_REAR_TAB_Z[0], x0 + 1, RAIL_REAR_TAB_Z[1])]
-    heads = [x for x, y in P.DECK_SCREWS if y > 0] + [x for x, y in skate.hatch_screws() if y > 0]
-    f.cut_rects += [(x - 4.0, SZ0 - OUT, x + 4.0, SZ1) for x in heads]
     f.cut_rects.append((P.DUMP_FRONT_PLATE_X - C / 2, RAIL_FRONT_TAB_Z[0] - C / 2, x1 + OUT, RAIL_FRONT_TAB_Z[1] + C / 2))
     f.cut_rects.append((-36.0, SZ1 + 6.0, 24.0, FLOOR_Z0 - 6.0))
     f.etch.append(E.bolts([(x, FLOOR_Z0 - 3.0) for x in range(-58, 54, 8)], 1.2))
@@ -360,8 +355,7 @@ def db_rear_plate() -> Flat:
         a, b = sorted((s * P.DUMP_EAR_Y[0], s * P.DUMP_EAR_Y[1]))
         f.cut_rects.append((a - C / 2, EAR_TAB_Z[0] - C / 2, b + C / 2, z1 + OUT))
     f.cut_rects.append(_slot(-STRIP_TAB_HALF_Y, SZ0, STRIP_TAB_HALF_Y, SZ1))
-    f.cut_rects.append(skate.hitch_plate_notch(z0))
-    f.holes += [(sy * P.V05_END_SCREW_Y, P.V05_END_SCREW_Z, P.HOLE_M3) for sy in (-1, 1)]
+    f.cut_rects += [skate.hitch_plate_notch(z0), skate.finger_plate_notch(z0)]
     f.etch.append(E.stripes(-30.0, 15.8, 30.0, 23.8, 3.0))
     f.etch_faces = ("near",)
     return f

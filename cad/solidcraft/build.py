@@ -55,7 +55,6 @@ CB_TIPPED = {"Front carriage": combo.STROKE, "Rear carriage": combo.STROKE, "Sco
 LD_TRAVEL = math.degrees(kin.TRAVEL)
 DB_TRAVEL = P.DUMP_BETA_UP_DEG
 FORK_SEE_THROUGH = ("fork_mast_left", "fork_mast_right", "fork_act_cover", "fork_carriage_block", "fork_back", "fork_gearbox")
-CONTROLS = ["light_pipe_0", "light_pipe_3", "ch_plunger", "switch_knob"]
 ADDONS = ("loader", "dump", "combo", "forklift", "grabber")
 TRACKS = ["track_left:1", "track_right:1"]
 
@@ -117,7 +116,6 @@ def build_designs(t0):
             s.cmd("motion.study", name="Travel", steps=steps, keys=keys)
         else:
             s.cmd("motion.study", name="Travel", steps=20, keys=[{"joint": "Bed hinge", "points": [[0, 0], [20, DB_TRAVEL]]}])
-        s.cmd("motion.study", name="Hatch", steps=8, keys=[{"joint": "Battery hatch", "points": [[0, 0], [8, P.V05_HATCH_LIFT]]}])
         path = os.path.join(SCRIPTS, f"{name}.json")
         s.dump(path)
         scx.run_script(path, save=os.path.join(DESIGNS, f"{name}.sc"), results=False)
@@ -178,7 +176,7 @@ def interf(design, extra=None):
     return scx.exec_cmd(design, "inspect.interference", params)
 
 
-LED_VIEW_STATES = ("skateboard, hatch shut", "loader lowered", "dump stowed", "combo stowed", "forklift lowered", "grabber lowered, claws open",
+LED_VIEW_STATES = ("skateboard", "loader lowered", "dump stowed", "combo stowed", "forklift lowered", "grabber lowered, claws open",
                    "tracked skateboard")
 
 
@@ -200,8 +198,6 @@ def checks(t0):
     res = {"static": {}, "motion": {}, "ground": {}, "near": {}, "pose": {}, "lift": {}}
     sk = os.path.join(DESIGNS, "skateboard.sc")
     skt = os.path.join(DESIGNS, "skateboard_tracked.sc")
-    hatch_open = os.path.join(BUILD, "skateboard_hatch_open.sc")
-    drive(sk, "Battery hatch", P.V05_HATCH_LIFT, hatch_open)
     ld = os.path.join(DESIGNS, "vehicle_loader.sc")
     ld_up = os.path.join(BUILD, "vehicle_loader_up.sc")
     drive(ld, "Loader arm", LD_TRAVEL, ld_up)
@@ -227,7 +223,7 @@ def checks(t0):
     res["lift"]["grabber raised, head rise"] = lift_check(gb_up, grab.CARRIAGE, fork.LIFT_MAX)
     log(t0, f"pose and lift grabber raised: {res['pose']['grabber raised, head tilt']} {res['lift']['grabber raised, head rise']}")
     tip = CB_TIPPED["Bed hinge"]
-    states = [("skateboard, hatch shut", sk), (f"skateboard, hatch lifted {P.V05_HATCH_LIFT:g} mm", hatch_open), ("loader lowered", ld),
+    states = [("skateboard", sk), ("loader lowered", ld),
               ("loader raised", ld_up), ("dump stowed", db), ("dump tipped 50 deg", db_up), ("combo stowed", cb),
               ("combo scoop up", cb_scoop), (f"combo bed tipped {tip:.0f} deg", cb_up), ("forklift lowered", fk), ("forklift raised", fk_up),
               ("grabber lowered, claws open", gb), ("grabber raised, claws shut", gb_up),
@@ -309,11 +305,6 @@ def checks(t0):
                    "low edge inside dump wall by": round(lx - (front + make.PAIR_GAP + half - wall["min"][1]), 2),
                    "low edge above dump wall by": round(lz - wall["max"][2], 2)}
     log(t0, f"pair: {res['pair']}")
-    r = scx.exec_cmd(sk, "motion.interference", {"study": "Hatch", "occurrences": [f"{asm.HATCH}:1"],
-                                                 "against": [f"{c}:1" for c in SKATE_COMPS if c != asm.HATCH], "budget_s": 900}, timeout=3000)
-    res["motion"]["battery hatch lift"] = {k: r.get(k) for k in ("clear", "pairs", "samples", "truncated")}
-    res["motion"]["battery hatch lift"]["collisions"] = r.get("collisions", [])
-    log(t0, f"motion hatch clear={r.get('clear')}")
     pto = f"pto_gear{P.V05_PTO_TEETH}"
     ldt = os.path.join(DESIGNS, "vehicle_loader_tracked.sc")
     near_specs = {
@@ -333,7 +324,6 @@ def checks(t0):
                                                       ["combo_scoop_back", "combo_scoop_side_left", "combo_scoop_side_right"]),
         "combo bed rim vs dumped scoop (bed down)": (cb_scoop, ["combo_front_wall", "combo_side_left", "combo_side_right"],
                                                     ["combo_scoop_back", "combo_scoop_side_left", "combo_scoop_side_right"]),
-        "rear controls vs combo (stowed)": (cb, CONTROLS, ["combo_rear_plate", "combo_hinge_ear_left", "combo_saddle"]),
         "loader gear cover vs gears, carriage and links": (ld, ["loader_act_cover"], [pto, "loader_act_gear16", "loader_act_carriage", "loader_act_link_left", "loader_act_link_right"]),
         "dump gear cover vs gears, carriage, links and floor": (db, ["dump_act_cover"], [pto, "dump_act_gear16", "dump_act_carriage", "dump_act_link_left", "dump_act_link_right", "dump_floor"]),
         "combo gear cover vs gears, carriages, links and floor": (cb, ["combo_act_cover"], [pto, "combo_act_gear16", "combo_act_carriage", "combo_front_carriage",
@@ -356,13 +346,9 @@ def checks(t0):
         "PTO gear vs deck and strip (dump)": (db, [pto], ["deck", "dump_strip", "dump_act_gear_block"]),
         "dump bed floor vs add-on gear (stowed)": (db, ["dump_floor", "dump_act_link_left"], ["dump_act_gear16", "dump_act_gear_block"]),
         "drivetrain vs deck underside": (sk, ["deck"], ["drive_gear_left", "drive_gear_right", "pto_block_rear", "pto_block_front", "n20_left", "n20_aux", "cell_0", "motor_clip_left"]),
-        "rear controls vs dump (stowed)": (db, CONTROLS, ["dump_rear_plate", "dump_hinge_ear_left", "dump_strip"]),
-        "rear controls vs dump (tipped)": (db_up, CONTROLS, ["dump_rear_plate", "dump_side_left", "dump_floor", "dump_tailgate"]),
-        "rear controls vs loader (lowered)": (ld, CONTROLS, ["loader_saddle", "loader_act_gear_block"]),
         "drive motors side by side, aux motor": (sk, ["n20_left", "n20_right"], ["n20_right", "n20_aux", "aux_motor_clip"]),
-        "rear drive gears vs rear wall and corners": (sk, ["drive_gear_left", "drive_gear_right"], ["end_wall_rear", "deck_corner_rl", "deck_corner_rr"]),
+        "rear drive gears vs rear wall": (sk, ["drive_gear_left", "drive_gear_right"], ["end_wall_rear"]),
         "drive shaft tips vs side walls": (sk, ["n20_left", "n20_right"], ["side_wall_left", "side_wall_right"]),
-        "battery hatch (shut) vs cells": (sk, ["battery_hatch"], ["cell_0", "cell_1", "cell_2", "cell_clip_1_left"]),
         "track lugs vs sprocket pockets": (skt, ["track_band_left"], ["track_sprocket_rear_left", "track_sprocket_front_left"]),
         "track vs side wall and end walls": (skt, ["track_band_left", "track_sprocket_rear_left", "track_sprocket_front_left"],
                                              ["side_wall_left", "end_wall_rear", "end_wall_front", "deck"]),
@@ -397,7 +383,7 @@ def checks(t0):
     bad += [k for k, v in res["lift"].items() if abs(v["error_mm"]) > 0.5 or abs(v["drift_x_mm"]) > 0.5]
     if abs(res["track"]["band_min_z"]) > 0.05:
         bad.append("track band does not reach the ground")
-    if bad or res["ground"]["skateboard, hatch shut"]["min_z"] < 4.0:
+    if bad or res["ground"]["skateboard"]["min_z"] < 4.0:
         raise SystemExit(f"checks failed: {bad}")
     return res
 
@@ -447,8 +433,8 @@ def lasers(t0):
 
 
 PRINTED_UNIQUE = ["motor_clip_left", "aux_motor_clip", "axle_block_rear_left", "axle_block_front_left", "pto_block_rear", "tensioner_arm_left",
-                  "pulley_rear_left", "wheel_rim_rear_left", "wheel_tyre_rear_left", "end_nut_block_front_left", "deck_corner_fl", "hatch_post_left",
-                  "ch_plunger", "switch_knob", "light_pipe_0", "drive_pinion_left", "drive_gear_left", "axle_rear_left", "axle_front_left",
+                  "pulley_rear_left", "wheel_rim_rear_left", "wheel_tyre_rear_left",
+                  "drive_pinion_left", "drive_gear_left", "axle_rear_left", "axle_front_left",
                   "aux_pinion10", f"pto_gear{P.V05_PTO_TEETH}", "pto_axle_2L", "idler_left"]
 LOADER_PRINTED = ["loader_hub_left", "loader_horn_left", "loader_o2_spacer_left", "loader_act_gear_block", "loader_act_gear16",
                   "loader_act_tail_block", "loader_act_carriage", "loader_peg_0", "loader_act_cover", "loader_beacon", "loader_exhaust"]
@@ -528,8 +514,7 @@ def cam(target, yaw_deg, pitch_deg, dist, fov=0.5):
     return {"target": target, "yaw": math.radians(yaw_deg), "pitch": math.radians(pitch_deg), "distance": dist, "fov": fov}
 
 
-GHOST_LID = ["--body", "deck:opacity=0.08", "--body", "battery_hatch:opacity=0.08", "--body", "hatch_screw_left:opacity=0.1",
-             "--body", "hatch_screw_right:opacity=0.1"]
+GHOST_DECK = ["--body", "deck:opacity=0.08"]
 
 
 def renders(t0):
@@ -547,11 +532,10 @@ def renders(t0):
     shots = [
         ("skateboard_iso.png", sk, cam([0, 0, 18], 35, 28, 380), []),
         ("skateboard_iso_front.png", sk, cam([0, 0, 18], 145, 24, 380), []),
-        ("pcb_layout_iso.png", sk, cam([0, 0, 15], 35, 45, 300), GHOST_LID + ghost_walls),
-        ("pcb_layout_top.png", sk, cam([0, 0, 10], 0, 89.9, 300, 0.0), GHOST_LID),
+        ("pcb_layout_iso.png", sk, cam([0, 0, 15], 35, 45, 300), GHOST_DECK + ghost_walls),
+        ("pcb_layout_top.png", sk, cam([0, 0, 10], 0, 89.9, 300, 0.0), GHOST_DECK),
         ("rear_controls_closeup.png", sk, cam([-58, 4, 12], 90, 10, 110), []),
         ("rear_hitch.png", sk, cam([-62, 0, 26], 55, 22, 170), []),
-        ("battery_hatch_open.png", os.path.join(BUILD, "skateboard_hatch_open.sc"), cam([20, 0, 25], 35, 40, 300), []),
         ("pto_mesh_loader.png", ld, cam([0, 0, 33], 60, 18, 150), ["--body", "loader_saddle:opacity=0.15", "--body", "deck:opacity=0.15"]),
         ("loader_lowered.png", ld, cam([30, 0, 40], 140, 22, 520), []),
         ("loader_raised.png", os.path.join(BUILD, "vehicle_loader_up.sc"), cam([30, 0, 55], 140, 22, 560), []),

@@ -29,11 +29,10 @@ MOTOR = "#c0392b"
 PCB = "#1e7a3c"
 IC = "#222831"
 CELL = "#39424e"
-CLEAR = "#d8eef7"
 LED_G = "#29c45a"
 LED_A = "#ffb000"
 OUT = 2.0
-UI_FACE_X = -EX0 + 3.0
+UI_FACE_X = -EX0 + 0.2
 PEG_D = 1.5
 PEG_HOLE = 1.8
 X_REAR, X_FRONT = P.V05_X_REAR, P.V05_X_FRONT
@@ -56,26 +55,10 @@ def cell_x() -> Tuple[float, ...]:
     return P.V05_CELL_X
 
 
-def hatch_screws() -> List[Tuple[float, float]]:
-    x = 0.5 * sum(P.V05_HATCH_TONGUE_X)
-    return [(x, P.V05_HATCH_SCREW_Y), (x, -P.V05_HATCH_SCREW_Y)]
-
-
-def hatch_rects(c: float) -> List[Rect]:
-    x0, x1 = P.V05_HATCH_X
-    hy = P.V05_HATCH_HALF_Y
-    tx0, tx1 = P.V05_HATCH_TONGUE_X
-    ty = P.V05_HATCH_TONGUE_Y1
-    out = [(x0 + c, -hy + c, x1 - c, hy - c)]
-    for s in (1, -1):
-        a, b = sorted((s * (hy - 1.0), s * (ty - c)))
-        out.append((tx0 + c, a, tx1 - c, b))
-    return out
-
-
-def nut_block_x(end: int) -> Tuple[float, float]:
-    t = P.V05_NUT_BLOCK_T
-    return (EX0 - t, EX0) if end > 0 else (-EX0, -EX0 + t)
+def cell_opening() -> Rect:
+    x0, x1 = P.V05_CELL_OPENING_X
+    hy = P.V05_CELL_OPENING_HALF_Y
+    return (x0, -hy, x1, hy)
 
 
 def block_pegs() -> List[Tuple[float, float]]:
@@ -93,10 +76,6 @@ def block_pegs() -> List[Tuple[float, float]]:
         out += [(xm - 6.05 - P.V05_CLIP_LEG / 2, yc), (xm + 6.05 + P.V05_CLIP_LEG / 2, yc)]
     xc = 0.5 * sum(P.V05_AUX_CLIP_X)
     out += [(xc, AUX_Y - 6.05 - P.V05_CLIP_LEG / 2), (xc, AUX_Y + 6.05 + P.V05_CLIP_LEG / 2)]
-    tx0, tx1 = P.V05_HATCH_TONGUE_X
-    for s in (1, -1):
-        yc = s * 0.5 * (P.V05_HATCH_POST_Y0 + P.V05_HATCH_TONGUE_Y1)
-        out += [(tx0 + 1.5, yc), (tx1 - 1.5, yc)]
     return out
 
 
@@ -130,20 +109,6 @@ def tall_parts() -> List[Tuple[Rect, float]]:
     for cx in cell_x():
         out.append(((cx - r, -P.V05_CELL_L / 2, cx + r, P.V05_CELL_L / 2), P.V05_CELL_Z + r))
         out.append(((cx - P.V05_CELL_CLIP_HALF_X, -P.V05_CELL_CLIP_Y1, cx + P.V05_CELL_CLIP_HALF_X, P.V05_CELL_CLIP_Y1), P.V05_CELL_CLIP_Z1))
-    tx0, tx1 = P.V05_HATCH_TONGUE_X
-    for s in (1, -1):
-        a, b = sorted((s * P.V05_HATCH_POST_Y0, s * P.V05_HATCH_TONGUE_Y1))
-        out.append(((tx0, a, tx1, b), DZ0))
-    for end in (1, -1):
-        x0, x1 = nut_block_x(end)
-        for s in (1, -1):
-            yc = s * P.V05_END_SCREW_Y
-            out.append(((x0, yc - P.V05_NUT_BLOCK_HALF_Y, x1, yc + P.V05_NUT_BLOCK_HALF_Y), P.V05_NUT_BLOCK_Z[1]))
-    for sx in (1, -1):
-        for sy in (1, -1):
-            a, b = sorted((sx * EX0, sx * (EX0 - P.CORNER_BLOCK)))
-            c, d = sorted((sy * WY, sy * (WY - P.CORNER_BLOCK)))
-            out.append(((a, c, b, d), DZ0))
     return out
 
 
@@ -164,7 +129,6 @@ def pcb() -> Flat:
     for side, (a, b) in P.V05_PCB_NOTCH.items():
         y0, y1 = ys(side, P.V05_PCB_NOTCH_Y0, WY + 1.0)
         f.cut_rects.append((a, y0, b, y1))
-    f.cut_rects.append((-EX0 - 1.0, P.V05_UI_POWER_LED_Y - 2.0, UI_FACE_X, P.V05_UI_SWITCH_Y + 4.0))
     f.cut_rects.append((PTO_X - 3.0, AUX_Y - 6.5, PTO_X + 3.0, 4.0))
     f.holes += [(x, y, PEG_HOLE) for x, y in block_pegs()]
     return f
@@ -184,8 +148,7 @@ def deck_slots() -> List[Rect]:
 
 
 def lego_holes() -> List[Tuple[float, float]]:
-    slots = deck_slots() + hatch_rects(0.0)
-    screws = [(x, y, P.HOLE_M3) for x, y in P.DECK_SCREWS]
+    slots = deck_slots() + [cell_opening()]
     tall = tall_rects()
     r = P.TECHNIC_HOLE_PLY / 2 + 1.0
     rp = P.TECHNIC_HOLE_PLY / 2 + P.V05_PIN_MARGIN
@@ -198,8 +161,6 @@ def lego_holes() -> List[Tuple[float, float]]:
         for gy in P.DECK_GRID_Y:
             if any(dist(gx, gy, rc) < r for rc in slots):
                 continue
-            if any(math.hypot(gx - x, gy - y) < r + d / 2 for x, y, d in screws):
-                continue
             if any(dist(gx, gy, rc) < rp for rc in tall):
                 continue
             out.append((gx, gy))
@@ -210,19 +171,11 @@ def deck() -> Flat:
     f = Flat("deck", "DECK", kit="skateboard")
     f.add_rects.append((-EX1, -HW, EX1, HW))
     f.cut_rects += deck_slots()
-    f.cut_rects += hatch_rects(0.0)
-    f.holes += [(x, y, P.HOLE_M3) for x, y in P.DECK_SCREWS]
+    f.cut_rects.append(cell_opening())
     f.holes += [(x, y, P.TECHNIC_HOLE_PLY) for x, y in lego_holes()]
     th = P.V05_HITCH_TONGUE_HALF_Y
     f.add_hulls.append(([(P.V05_HITCH_PIN_X, 0.0, th)], [(-EX1 + 0.5, -th), (-EX1 + 0.5, th)]))
     f.holes.append((P.V05_HITCH_PIN_X, 0.0, P.V05_HITCH_PIN_HOLE))
-    return f
-
-
-def hatch() -> Flat:
-    f = Flat("battery_hatch", "HATCH", kit="skateboard")
-    f.add_rects += hatch_rects(0.2)
-    f.holes += [(x, y, P.HOLE_M3) for x, y in hatch_screws()]
     return f
 
 
@@ -247,14 +200,8 @@ def end_wall(end: int) -> Flat:
         a, b = sorted((s * (WY - C / 2), s * (HW + OUT)))
         f.cut_rects.append((a, z0 - C / 2, b, z1 + C / 2))
     f.cut_rects += [(y - (TAB + C) / 2, PZ0 - C / 2, y + (TAB + C) / 2, PZ1 + C / 2) for y in P.V05_PCB_END_TABS_Y[end]]
-    f.holes += [(s * P.V05_END_SCREW_Y, P.V05_END_SCREW_Z, P.HOLE_M3) for s in (1, -1)]
     if end < 0:
-        f.holes += [(y, P.V05_UI_LED_Z, P.UI_LED_HOLE) for y in (P.V05_UI_POWER_LED_Y,) + P.V05_UI_CH_LED_Y]
-        f.holes.append((P.V05_UI_BUTTON_Y, P.V05_UI_ACT_Z, P.UI_BUTTON_HOLE))
-        sw, sh = P.UI_SWITCH_SLOT
-        r = sh / 2
-        y = P.V05_UI_SWITCH_Y
-        f.cut_hulls.append(([(y - (sw / 2 - r), P.V05_UI_ACT_Z, r), (y + (sw / 2 - r), P.V05_UI_ACT_Z, r)], ()))
+        f.cut_rects += ui_cutouts()
     return f
 
 
@@ -270,7 +217,7 @@ def wood_wheel_flats() -> List[Flat]:
 
 
 def flats() -> List[Flat]:
-    return [deck(), side_wall(1), side_wall(-1), end_wall(1), end_wall(-1), hatch()]
+    return [deck(), side_wall(1), side_wall(-1), end_wall(1), end_wall(-1)]
 
 
 def place_frames():
@@ -280,7 +227,6 @@ def place_frames():
         "side_wall_right": frame_xz(-HW, T),
         "end_wall_front": frame_yz(EX0),
         "end_wall_rear": frame_yz(-EX1),
-        "battery_hatch": frame_xy(DZ0),
         "pcb": frame_xy(PZ0),
     }
 
@@ -288,14 +234,8 @@ def place_frames():
 def emit_wood(s: Script) -> None:
     frames = place_frames()
     for f in flats():
-        color = WOOD_DARK if f.name in ("deck", "battery_hatch") else WOOD
-        group = "hatch" if f.name == "battery_hatch" else None
-        emit_flat(s, f, frames[f.name], f.name, T, color, group)
+        emit_flat(s, f, frames[f.name], f.name, T, WOOD_DARK if f.name == "deck" else WOOD, None)
     emit_flat(s, pcb(), frames["pcb"], "pcb", P.V05_PCB_T, PCB, None)
-
-
-def hexx(s: Script, body: str, y: float, z: float, af: float, x0: float, x1: float) -> None:
-    s.cut_prism(body, {"origin": [x0, 0, 0], "x_dir": [0, 1, 0], "y_dir": [0, 0, 1]}, [g2.hexagon(y, z, af)], t=x1 - x0)
 
 
 def cross_x(s: Script, body: str, y: float, z: float, x0: float, x1: float) -> None:
@@ -594,48 +534,6 @@ def emit_drivetrain(s: Script, tracked: bool = False) -> None:
     axle_x(s, "pto_axle_2L", 0.0, PTO_Z, ax0, ax1, PRINTED, g)
 
 
-def emit_frame_printed(s: Script) -> None:
-    g = "fixings"
-    for end in (1, -1):
-        x0, x1 = nut_block_x(end)
-        inner = x0 if end > 0 else x1
-        for sy in (1, -1):
-            b = f"end_nut_block_{'front' if end > 0 else 'rear'}_{tag_of(sy)}"
-            yc = sy * P.V05_END_SCREW_Y
-            hy = P.V05_NUT_BLOCK_HALF_Y
-            z0, z1 = P.V05_NUT_BLOCK_Z
-            s.box(b, x0, yc - hy, z0, x1, yc + hy, z1, color=PRINTED, group=g)
-            s.cyl_x(b, yc, P.V05_END_SCREW_Z, P.HOLE_M3, x0 - 0.1, x1 + 0.1, op="cut")
-            a0, a1 = (inner - 0.1, inner + 2.6) if end > 0 else (inner - 2.6, inner + 0.1)
-            hexx(s, b, yc, P.V05_END_SCREW_Z, P.NUT_M3_AF + 0.15, a0, a1)
-    for sx in (1, -1):
-        for sy in (1, -1):
-            b = f"deck_corner_{'f' if sx > 0 else 'r'}{'l' if sy > 0 else 'r'}"
-            c = P.CORNER_BLOCK
-            xo, yo = EX0 * sx, WY * sy
-            z0, z1 = P.V05_CORNER_BLOCK_Z
-            s.box(b, xo, yo, z0, xo - sx * c, yo - sy * c, z1, color=PRINTED, group=g)
-            hx, hy2 = P.DECK_SCREWS[0]
-            s.cyl_z(b, sx * hx, sy * hy2, P.HOLE_M3, z0 - 0.1, z1 + 0.1, op="cut")
-    pg = block_pegs()
-    tx0, tx1 = P.V05_HATCH_TONGUE_X
-    for sy in (1, -1):
-        b = f"hatch_post_{tag_of(sy)}"
-        y0, y1 = sorted((sy * P.V05_HATCH_POST_Y0, sy * (P.V05_HATCH_TONGUE_Y1 - 0.2)))
-        s.box(b, tx0 + 0.2, y0, PZ1, tx1 - 0.2, y1, DZ0, color=PRINTED, group=g)
-        for x, y in hatch_screws():
-            if y * sy > 0:
-                s.cyl_z(b, x, y, P.INSERT_M3, DZ0 - 8.0, DZ0 + 0.1, op="cut")
-        pegs(s, b, [(x, y) for x, y in pg if tx0 <= x <= tx1 and y0 <= y <= y1])
-
-
-def emit_hatch_screws(s: Script) -> None:
-    for x, y in hatch_screws():
-        b = f"hatch_screw_{tag_of(1 if y > 0 else -1)}"
-        s.cyl_z(b, x, y, 2.9, DZ0 - 6.0, DZ1 - 0.02, color=STEEL, group="hatch")
-        s.cyl_z(b, x, y, 5.7, DZ1 + 0.02, DZ1 + 1.65, op="join")
-        s.cyl_z(b, x, y, 2.9, DZ1 - 0.03, DZ1 + 0.03, op="join")
-
 
 def emit_battery(s: Script) -> None:
     hl = P.V05_CELL_L / 2
@@ -659,6 +557,45 @@ def hitch_plate_notch(z0: float) -> Rect:
     return (-w, z0 - 1.0, w, DZ1 + P.V05_HITCH_PLATE_CLR)
 
 
+def ui_cutouts() -> List[Rect]:
+    y0, y1, z0, z1 = P.V05_UI_CHANNEL
+    hy, top = P.V05_UI_FINGER
+    return [(y0, z0, y1, z1), (-hy, z0, hy, top)]
+
+
+def finger_plate_notch(z0: float) -> Rect:
+    hy, top = P.V05_UI_FINGER
+    return (-hy, z0 - 1.0, hy, top)
+
+
+def ui_parts() -> List[Tuple[str, float, float, float, float, str]]:
+    out = [(f"led_{i}", y, 1.6, 0.9, 1.4, LED_G if i == 0 else LED_A) for i, y in enumerate((P.V05_UI_POWER_LED_Y,) + P.V05_UI_CH_LED_Y)]
+    out.append(("ch_button", P.V05_UI_BUTTON_Y, 1.75, 3.4, 2.9, "#444444"))
+    out.append(("power_switch", P.V05_UI_SWITCH_Y, 3.35, 2.9, 2.0, "#444444"))
+    return out
+
+
+def check_ui() -> None:
+    y0, y1, z0, z1 = P.V05_UI_CHANNEL
+    hy, top = P.V05_UI_FINGER
+    m = P.V05_UI_MARGIN
+    parts = sorted(ui_parts(), key=lambda p: p[1])
+    for name, y, h, _, tall, _ in parts:
+        if y - h < y0 + m or y + h > y1 - m or PZ1 + tall > z1 - m:
+            raise SystemExit(f"{name} is not inside the rear-wall channel with {m} mm to spare: move it or widen V05_UI_CHANNEL")
+    for (a, ya, ha, *_), (b, yb, hb, *_) in zip(parts, parts[1:]):
+        if yb - hb - (ya + ha) < 0.2:
+            raise SystemExit(f"{a} and {b} overlap on the PCB edge: respace the V05_UI_* positions")
+    for name, y, h, *_ in parts:
+        if name == "ch_button" and abs(y) + h > hy - 2.0:
+            raise SystemExit("CH button is not inside the finger opening with 2 mm to spare: move it towards y 0")
+    if top < z1 or DZ0 - top < 3.0:
+        raise SystemExit("finger opening must reach above the channel and leave 3 mm of wall under the deck")
+    tab = min(P.V05_PCB_END_TABS_Y[-1], key=abs)
+    if abs(tab) - (TAB + C) / 2 - max(abs(y0), hy) < 1.5:
+        raise SystemExit("rear-wall channel leaves under 1.5 mm of wood beside the PCB tab window")
+
+
 def check_hitch(slope: float) -> None:
     clr = hitch_ramp_clearance(slope)
     if clr < P.V05_HITCH_RAMP_CLR:
@@ -679,23 +616,9 @@ def led_view_probes() -> List[Tuple[str, Tuple[float, float, float], Tuple[float
 
 
 def emit_ui(s: Script) -> None:
-    xw = -EX0
     g = "pcb_parts"
-    for i, y in enumerate((P.V05_UI_POWER_LED_Y,) + P.V05_UI_CH_LED_Y):
-        color = LED_G if i == 0 else LED_A
-        s.box(f"led_{i}", UI_FACE_X + 0.1, y - 1.6, PZ1, UI_FACE_X + 1.0, y + 1.6, PZ1 + 1.4, color=color, group=g)
-        s.cyl_x(f"light_pipe_{i}", y, P.V05_UI_LED_Z, P.UI_LIGHT_PIPE_D - 0.05, -EX1 - 0.2, UI_FACE_X - 0.2, color=CLEAR, group="controls")
-    y = P.V05_UI_BUTTON_Y
-    s.box("ch_button", UI_FACE_X + 0.1, y - 1.75, PZ1, UI_FACE_X + 3.5, y + 1.75, PZ1 + 2.9, color="#444444", group=g)
-    b = "ch_plunger"
-    s.cyl_x(b, y, P.V05_UI_ACT_Z, P.UI_PLUNGER_D, -EX1 - 1.0, xw + 0.6, color=PRINTED, group="controls")
-    s.cyl_x(b, y, P.V05_UI_ACT_Z, P.UI_PLUNGER_FLANGE_D, xw + 0.6 - 0.01, UI_FACE_X - 0.2, op="join")
-    y = P.V05_UI_SWITCH_Y
-    s.box("power_switch", UI_FACE_X + 0.1, y - 3.35, PZ1, UI_FACE_X + 3.0, y + 3.35, PZ1 + 2.0, color="#444444", group=g)
-    b = "switch_knob"
-    ky = y - P.UI_SWITCH_TRAVEL / 2
-    s.box(b, -EX1 - 1.2, ky - 1.2, P.V05_UI_ACT_Z - 1.2, UI_FACE_X - 0.2, ky + 1.2, P.V05_UI_ACT_Z + 1.2, color=PRINTED, group="controls")
-    s.box(b, xw + 0.4, ky - 3.0, P.V05_UI_ACT_Z - 2.5, UI_FACE_X - 0.2, ky + 3.0, P.V05_UI_ACT_Z + 2.5, op="join")
+    for name, y, hy, depth, tall, color in ui_parts():
+        s.box(name, UI_FACE_X + 0.1, y - hy, PZ1, UI_FACE_X + 0.1 + depth, y + hy, PZ1 + tall, color=color, group=g)
     for i, (x0, y0, x1, y1, h) in enumerate(P.V05_IC_BOXES):
         s.box(f"pcb_ic_{i}", x0, y0, PZ1, x1, y1, PZ1 + h, color=IC, group=g)
 
@@ -703,7 +626,5 @@ def emit_ui(s: Script) -> None:
 def build(s: Script, tracked: bool = False) -> None:
     emit_wood(s)
     emit_drivetrain(s, tracked)
-    emit_frame_printed(s)
     emit_battery(s)
     emit_ui(s)
-    emit_hatch_screws(s)

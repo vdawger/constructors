@@ -18,7 +18,7 @@ An order can be 2 skateboards, 10 add-ons and 1 remote, or 20 remotes and 1 skat
 | Pack | What's in it |
 | --- | --- |
 | Board | The assembled PCB on its own (skateboard and remote only) |
-| Electronics | The board plus every bought part: motors, belts, screws, nuts, threaded rod, bearings, inserts, rubber bands |
+| Electronics | The board plus every bought part: motors, belts, screws, nuts, threaded rod, bearings, rubber bands |
 | Plastic | Every printed part |
 | Wood | Every laser-cut part, already cut |
 
@@ -44,6 +44,6 @@ A buyer picks any combination of packs for each component:
   - pivot hardware per add-on (`reports/hardware.json`);
   - printed STLs per component.
 - **Not listed yet:**
-  - The rest of the bought parts (motors, belts, leadscrews, bearings, hatch inserts, attach screws) exist only in the model and in [cost.md](cost.md).
+  - The rest of the bought parts (motors, belts, leadscrews, bearings) exist only in the model and in [cost.md](cost.md).
   - The skateboard's PCB BOM is still the v0.3 one ([pcb/README.md](../pcb/README.md)).
 - **Wood stays first:** every part that can be wood is designed for the laser and printable from the same outline. Gears, pulleys and axles stay printed.

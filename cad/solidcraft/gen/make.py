@@ -26,6 +26,7 @@ SCRIPTS = os.path.join(SC, "scripts")
 
 def skateboard_script(sliders: bool = True, tracked: bool = False) -> Script:
     skate.check_hitch(playground.SLOPE)
+    skate.check_ui()
     s = Script()
     skate.build(s, tracked)
     s.lift(P.V05_LIFT)
@@ -47,6 +48,7 @@ def vehicle_script(which: str, tracked: bool = False, cargo: Optional[Callable[[
     grab.check_layout()
     playground.check_print_fit()
     skate.check_hitch(playground.SLOPE)
+    skate.check_ui()
     s = Script()
     skate.build(s, tracked)
     EMIT[which](s)
