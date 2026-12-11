@@ -8,9 +8,17 @@ The marketing site opens with this film. It is rendered headless in Blender 5.3 
 python3 video/blender/render.py
 ```
 
-The stages run in this order: `cad` (SolidCraft `designs` stage, then `cad_export.py`), `sheet` (EEVEE keyframe contact sheet), `final` (Cycles 1080p MP4, about 3 h on an M4 Max), `loop` (web hero loop and poster), `clean` (deletes `cache/`). Name stages to run only some of them, for example `render.py cad animatic`. `animatic` is a fast EEVEE pass for checking timing.
+The stages run in this order: `cad` (SolidCraft `designs` stage, then `cad_export.py`), `sheet` (EEVEE keyframe contact sheet), `final` (Cycles 1080p MP4, about 7 h on an M4 Max), `loop` (web hero loop and poster), `clean` (deletes `cache/`). Name stages to run only some of them, for example `render.py cad animatic`. `animatic` is a fast EEVEE pass for checking timing; `animatic_portrait` and `final_portrait` are the 1080×1920 versions.
 
-Outputs land in `out/` (gitignored): `constructors_opening.mp4`, `constructors_loop.mp4` / `.webm` (a seamless ping-pong drift for the hero), `constructors_poster.jpg`. Frames are deleted once each MP4 is encoded. After using the outputs, delete the SolidCraft outputs too with `bash cad/solidcraft/clean.sh`.
+Every stage renders PNG frames into `out/<name>_frames/` and only then encodes them, and the frames stay. A run skips frames that already exist, so a stopped render resumes where it left off. After a scene change, re-render only the frames it touches and re-encode:
+
+```bash
+python3 video/blender/render.py final --redo 1055-1116,1151-1315
+```
+
+`--redo main` renders every frame again. Stale frames are never detected automatically: after a change, either name the frames it affects or redo all of them.
+
+Outputs land in `out/` (gitignored): `constructors_opening.mp4`, `constructors_loop.mp4` / `.webm` (a seamless ping-pong drift for the hero), `constructors_poster.jpg`. After using the outputs, delete the frame folders and the SolidCraft outputs (`bash cad/solidcraft/clean.sh`).
 
 ## How it is built
 

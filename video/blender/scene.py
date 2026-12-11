@@ -1642,7 +1642,7 @@ def compositor(sc):
 
 def parse_args():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    opts = {"engine": "CYCLES", "pct": 100, "samples": 64, "frames": "", "out": os.path.join(HERE, "out", "frames"), "save": "", "aspect": "landscape"}
+    opts = {"engine": "CYCLES", "pct": 100, "samples": 64, "frames": "", "out": os.path.join(HERE, "out", "frames"), "save": "", "aspect": "landscape", "redo": ""}
     for i in range(0, len(argv), 2):
         opts[argv[i].lstrip("-")] = argv[i + 1]
     return opts
@@ -1672,11 +1672,16 @@ def main():
     if opts["save"]:
         bpy.ops.wm.save_as_mainfile(filepath=opts["save"])
     frames = frame_list(opts["frames"], show.tl.n)
+    redo = set(frame_list(opts["redo"], show.tl.n)) if opts["redo"] else set()
     os.makedirs(opts["out"], exist_ok=True)
     for f in frames:
+        done = os.path.join(opts["out"], f"f_{f:04d}.png")
+        if os.path.exists(done) and f not in redo:
+            continue
         sc.frame_set(f)
-        sc.render.filepath = os.path.join(opts["out"], f"f_{f:04d}.png")
+        sc.render.filepath = os.path.join(opts["out"], f"partial_{f:04d}.png")
         bpy.ops.render.render(write_still=True)
+        os.replace(sc.render.filepath, done)
 
 
 if __name__ == "__main__":
