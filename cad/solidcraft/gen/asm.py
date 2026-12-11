@@ -20,7 +20,7 @@ BUILD_ORDER: List[Tuple[str, Tuple[float, float, float], float]] = [
     ("side_wall_left", (0, 1, 0), 60), ("side_wall_right", (0, -1, 0), 60),
     ("belt_left", (0, 1, 0), 70), ("belt_right", (0, -1, 0), 70),
     ("wheels_left", (0, 1, 0), 70), ("wheels_right", (0, -1, 0), 70),
-    ("fixings", (0, 0, 1), 70), ("battery", (0, 0, 1), 60), ("deck", (0, 0, 1), 60),
+    ("fixings", (0, 0, 1), 70), ("battery", (0, 0, 1), 60), ("deck", (0, 0, 1), 60), ("hitch", (-1, 0, 0), 50),
 ]
 STEPS_PER_PART = 8
 GROUND = "pcb"

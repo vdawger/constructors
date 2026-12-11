@@ -42,14 +42,20 @@ def rod_length(grip: float) -> int:
 
 def _cyl(s: Script, body: str, axis: str, c: Pt, d: float, a: float, b: float, op: str, color: str, group) -> None:
     lo, hi = min(a, b), max(a, b)
-    if axis == "y":
+    if axis == "x":
+        s.cyl_x(body, c[0], c[1], d, lo, hi, op=op, color=color, group=group)
+    elif axis == "y":
         s.cyl_y(body, c[0], c[1], d, lo, hi, op=op, color=color, group=group)
     else:
         s.cyl_z(body, c[0], c[1], d, lo, hi, op=op, color=color, group=group)
 
 
 def _nut(s: Script, body: str, axis: str, c: Pt, face: float, sgn: int, group: str) -> None:
-    if axis == "y":
+    if axis == "x":
+        fr = {"origin": [face, 0, 0], "x_dir": [0, 1, 0], "y_dir": [0, 0, 1]} if sgn > 0 else \
+            {"origin": [face, 0, 0], "x_dir": [0, 0, 1], "y_dir": [0, 1, 0]}
+        u, v = (c[0], c[1]) if sgn > 0 else (c[1], c[0])
+    elif axis == "y":
         fr = {"origin": [0, face, 0], "x_dir": [0, 0, 1], "y_dir": [1, 0, 0]} if sgn > 0 else \
             {"origin": [0, face, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}
         u, v = (c[1], c[0]) if sgn > 0 else (c[0], c[1])
