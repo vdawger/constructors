@@ -35,7 +35,7 @@ def skateboard_script(sliders: bool = True, tracked: bool = False) -> Script:
 
 
 EMIT = {"loader": addons.emit_loader, "dump": addons.emit_dump, "combo": combo.emit, "forklift": fork.emit, "grabber": grab.emit}
-PREFIXES = {"loader": ("loader_",), "dump": ("dump_",), "combo": ("combo_",), "forklift": ("fork_",), "grabber": ("loader_", "grab_")}
+PREFIXES = {"loader": ("loader_",), "dump": ("dump_",), "combo": ("combo_",), "forklift": ("fork_",), "grabber": ("fork_", "grab_")}
 JOINTS = {"loader": asm.loader_joints, "dump": asm.dump_joints, "combo": asm.combo_joints, "forklift": asm.forklift_joints,
           "grabber": asm.grabber_joints}
 
@@ -160,7 +160,7 @@ def grabber_script(kind: str, carry: bool) -> Script:
     def cargo(s: Script) -> None:
         out = place(s, dz - P.V05_LIFT)
         s.groups.pop("playground")
-        s.groups["grab_carriage"] += out
+        s.groups[grab.CARRIAGE] += out
 
     if not carry:
         s = vehicle_script("grabber")
@@ -171,7 +171,7 @@ def grabber_script(kind: str, carry: bool) -> Script:
     s.cmd("joint.drive", joint="Grab rod", value=-grab.RISE)
     s.cmd("joint.drive", joint="Claw left", value=claw)
     s.cmd("joint.drive", joint="Claw right", value=-claw)
-    s.cmd("joint.drive", joint="Grabber arm", value=round(grab.stop_deg(), 4))
+    s.cmd("joint.drive", joint=grab.LIFT_JOINT, value=grab.CARRY)
     return s
 
 

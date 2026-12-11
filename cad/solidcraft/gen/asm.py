@@ -108,15 +108,14 @@ def _attach(s: Script, name: str, frame: str, attach: str) -> None:
           b={"occurrence": f"{frame}:1", "point": [0, 0, 60.0], "z": [0, 0, 1]}, quiet=True)
 
 
-def loader_joints(s: Script, attach: str = GROUND, tool: str = "loader_bucket", level: str = "loader_level_links",
-                  q=kin.Q0, arm: str = "Loader arm", attach_name: str = "Loader attach") -> None:
+def loader_joints(s: Script, attach: str = GROUND) -> None:
     def pin(name, a, b, pt, limits=None):
         _pin(s, name, a, b, pt, limits)
-    _attach(s, attach_name, "loader_frame", attach)
-    pin(arm, "loader_frame", "loader_rotor", kin.O1, [[0, r6(math.degrees(kin.TRAVEL))]])
-    pin("Bucket pivot", "loader_rotor", tool, P.LOADER_P_DOWN)
-    pin("Level link root", "loader_frame", level, kin.O2)
-    pin("Level link tip", level, tool, q)
+    _attach(s, "Loader attach", "loader_frame", attach)
+    pin("Loader arm", "loader_frame", "loader_rotor", kin.O1, [[0, r6(math.degrees(kin.TRAVEL))]])
+    pin("Bucket pivot", "loader_rotor", "loader_bucket", P.LOADER_P_DOWN)
+    pin("Level link root", "loader_frame", "loader_level_links", kin.O2)
+    pin("Level link tip", "loader_level_links", "loader_bucket", kin.Q0)
     _loader_drive(s)
 
 
@@ -156,16 +155,20 @@ def dump_joints(s: Script, attach: str = GROUND) -> None:
     s.cmd("joint.motion_link", a="Bed hinge", b="Tailgate pivot", ratio=-1, quiet=True)
 
 
-def forklift_joints(s: Script, attach: str = GROUND) -> None:
-    _attach(s, "Forklift attach", F.FRAME, attach)
+def screw_lift_joints(s: Script, attach: str, attach_name: str, carriage: str, lift: str) -> None:
+    _attach(s, attach_name, F.FRAME, attach)
     p = [r6(F.SX), 0, r6(F.CAR_Z0)]
-    s.cmd("joint.create", type="slider", name="Fork lift", flip=True, limits=[[-0.5, r6(F.LIFT_MAX + 0.5)]],
+    s.cmd("joint.create", type="slider", name=lift, flip=True, limits=[[-0.5, r6(F.LIFT_MAX + 0.5)]],
           a={"occurrence": f"{F.FRAME}:1", "point": p, "z": [0, 0, 1]},
-          b={"occurrence": f"{F.CARRIAGE}:1", "point": p, "z": [0, 0, 1]}, quiet=True)
+          b={"occurrence": f"{carriage}:1", "point": p, "z": [0, 0, 1]}, quiet=True)
+
+
+def forklift_joints(s: Script, attach: str = GROUND) -> None:
+    screw_lift_joints(s, attach, "Forklift attach", F.CARRIAGE, "Fork lift")
 
 
 def grabber_joints(s: Script, attach: str = GROUND) -> None:
-    loader_joints(s, attach, "grab_carriage", "grab_level_links", G.Q0, "Grabber arm", "Grabber attach")
+    screw_lift_joints(s, attach, "Grabber attach", G.CARRIAGE, G.LIFT_JOINT)
     x, z = G.WEDGE_X, G.pre(G.GUIDE_Z)
     s.cmd("joint.create", type="slider", name="Grab rod", flip=True, limits=[[r6(-G.RISE - 0.5), 0.5]],
           a={"occurrence": "grab_carriage:1", "point": [r6(x), 0, r6(z)], "z": [0, 0, 1]},

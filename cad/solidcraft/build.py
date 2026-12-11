@@ -46,10 +46,9 @@ MOVING = {"loader": ["loader_rotor", "loader_bucket", "loader_level_links", "loa
           "dump": ["dump_bed", "dump_tailgate", "dump_act_links", "dump_carriage"],
           "combo": ["combo_scoop", "combo_bed", "combo_bed_links", "combo_front_carriage", "combo_rear_carriage"],
           "forklift": ["fork_carriage"],
-          "grabber": ["loader_rotor", "grab_carriage", "grab_level_links", "loader_act_links", "loader_carriage", "grab_rod", "grab_claw_left",
-                      "grab_claw_right"]}
+          "grabber": [grab.CARRIAGE, "grab_rod", "grab_claw_left", "grab_claw_right"]}
 PAYLOAD_G = {"loader": P.LOADER_PAYLOAD_G, "dump": P.DUMP_PAYLOAD_G, "combo": P.DUMP_PAYLOAD_G, "forklift": P.LOADER_PAYLOAD_G, "grabber": P.LOADER_PAYLOAD_G}
-FRAME = {"loader": "loader_frame", "dump": "dump_frame", "combo": "combo_frame", "forklift": fork.FRAME, "grabber": "loader_frame"}
+FRAME = {"loader": "loader_frame", "dump": "dump_frame", "combo": "combo_frame", "forklift": fork.FRAME, "grabber": fork.FRAME}
 CB_SCOOP_UP = {"Front carriage": combo.STROKE_A, "Rear carriage": combo.STROKE_A, "Scoop pivot": math.degrees(combo.TH)}
 CB_TIPPED = {"Front carriage": combo.STROKE, "Rear carriage": combo.STROKE, "Scoop pivot": math.degrees(combo.TH),
              "Bed hinge": math.degrees(combo.pose(combo.STROKE).bed), "Bed link pivot": math.degrees(combo.pose(combo.STROKE).link)}
@@ -112,7 +111,7 @@ def build_designs(t0):
         elif base == "vehicle_forklift":
             s.cmd("motion.study", name="Travel", steps=20, keys=[{"joint": "Fork lift", "points": [[0, 0], [20, fork.LIFT_MAX]]}])
         elif base == "vehicle_grabber":
-            s.cmd("motion.study", name="Travel", steps=40, keys=grab.study_keys([[0, 0], [40, round(grab.stop_deg(), 4)]], 40))
+            s.cmd("motion.study", name="Travel", steps=40, keys=grab.study_keys([[0, 0], [40, fork.LIFT_MAX]], 40))
         elif base == "vehicle_combo":
             steps, keys = combo.keys(30)
             s.cmd("motion.study", name="Travel", steps=steps, keys=keys)
@@ -223,14 +222,15 @@ def checks(t0):
     log(t0, f"lift forklift raised: {res['lift']['forklift raised, fork rise']}")
     gb = os.path.join(DESIGNS, "vehicle_grabber.sc")
     gb_up = os.path.join(BUILD, "vehicle_grabber_up.sc")
-    drive_many(gb, {"Grab rod": -grab.RISE, "Claw left": -grab.OPEN_DEG, "Claw right": grab.OPEN_DEG, "Grabber arm": grab.stop_deg()}, gb_up)
-    res["pose"]["grabber at its stop, tilt back"] = pose_check(gb_up, "grab_carriage", grab.tilt_deg(grab.stop_angle()))
-    log(t0, f"pose grabber at stop: {res['pose']['grabber at its stop, tilt back']}")
+    drive_many(gb, {"Grab rod": -grab.RISE, "Claw left": -grab.OPEN_DEG, "Claw right": grab.OPEN_DEG, grab.LIFT_JOINT: fork.LIFT_MAX}, gb_up)
+    res["pose"]["grabber raised, head tilt"] = pose_check(gb_up, grab.CARRIAGE, 0.0)
+    res["lift"]["grabber raised, head rise"] = lift_check(gb_up, grab.CARRIAGE, fork.LIFT_MAX)
+    log(t0, f"pose and lift grabber raised: {res['pose']['grabber raised, head tilt']} {res['lift']['grabber raised, head rise']}")
     tip = CB_TIPPED["Bed hinge"]
     states = [("skateboard, hatch shut", sk), (f"skateboard, hatch lifted {P.V05_HATCH_LIFT:g} mm", hatch_open), ("loader lowered", ld),
               ("loader raised", ld_up), ("dump stowed", db), ("dump tipped 50 deg", db_up), ("combo stowed", cb),
               ("combo scoop up", cb_scoop), (f"combo bed tipped {tip:.0f} deg", cb_up), ("forklift lowered", fk), ("forklift raised", fk_up),
-              ("grabber lowered, claws open", gb), ("grabber at its stop, claws shut", gb_up),
+              ("grabber lowered, claws open", gb), ("grabber raised, claws shut", gb_up),
               ("tracked skateboard", skt)] + [(f"tracked {w}", os.path.join(DESIGNS, f"vehicle_{w}_tracked.sc")) for w in ADDONS]
     for label, d in states:
         r = interf(d)
@@ -326,7 +326,7 @@ def checks(t0):
         "PTO mesh: 24T PTO vs combo 16T": (cb, [pto], ["combo_act_gear16"]),
         "PTO mesh: 24T PTO vs forklift 16T": (fk, [pto], ["fork_act_gear16"]),
         "forklift crown mesh: 16T pinion vs 16T crown": (fk, ["fork_pinion16"], ["fork_crown"]),
-        "PTO mesh: 24T PTO vs grabber 16T": (gb, [pto], ["loader_act_gear16"]),
+        "PTO mesh: 24T PTO vs grabber 16T": (gb, [pto], ["fork_act_gear16"]),
         "combo carriages vs gear block": (cb, ["combo_front_carriage", "combo_act_carriage"], ["combo_act_gear_block", "combo_act_gear16"]),
         "combo cam pin vs cam ear (scoop up)": (cb_scoop, ["combo_drive_pin_left", "combo_drive_pin_right"], ["combo_cam_ear_left", "combo_cam_ear_right"]),
         "combo bed rim vs dumped scoop (bed tipped)": (cb_up, ["combo_front_wall", "combo_side_left", "combo_side_right"],
@@ -349,10 +349,9 @@ def checks(t0):
                                                            ["combo_scoop_back", "combo_scoop_side_left", "combo_arm_left"]),
         "forklift carriage vs crown, mast and tie (raised)": (fk_up, ["fork_carriage_block"], ["fork_crown", "fork_mast_left", "fork_mast_tie", "fork_top_bushing"]),
         "forklift backplate vs tyres and saddle": (fk, ["fork_back"], ["wheel_tyre_front_left", "wheel_tyre_front_right", "fork_saddle"]),
-        "grabber backplate vs loader arms": (gb, ["grab_back"], ["loader_arm_left", "loader_arm_right"]),
+        "grabber head vs tyres and saddle": (gb, ["grab_back", "grab_claw_left", "grab_claw_right", "grab_top"], ["wheel_tyre_front_left", "wheel_tyre_front_right", "fork_saddle"]),
         "grabber wedge vs top plate and guide (claws shut)": (gb_up, ["grab_wedge"], ["grab_top", "grab_guide", "grab_back"]),
         "grabber claws vs wedge and backplate (claws open)": (gb, ["grab_claw_left", "grab_claw_right"], ["grab_wedge", "grab_back", "grab_top"]),
-        "grabber stop clip vs actuator carriage (at stop)": (gb_up, ["grab_stop_clip"], ["loader_act_carriage", "loader_act_tail_block"]),
         "PTO gear vs deck and saddles (loader)": (ld, [pto], ["deck", "loader_saddle", "loader_act_gear_block"]),
         "PTO gear vs deck and strip (dump)": (db, [pto], ["deck", "dump_strip", "dump_act_gear_block"]),
         "dump bed floor vs add-on gear (stowed)": (db, ["dump_floor", "dump_act_link_left"], ["dump_act_gear16", "dump_act_gear_block"]),
@@ -604,12 +603,12 @@ def renders(t0):
         ("forklift_fence.png", os.path.join(BUILD, "forklift_fence.sc"), cam([95, 0, 60], -52, 20, 520), []),
         ("forklift_platform.png", os.path.join(BUILD, "forklift_platform.sc"), cam([120, 0, 60], -40, 25, 600), []),
         ("forklift_platform_side.png", os.path.join(BUILD, "forklift_platform.sc"), cam([120, 0, 60], 180, 0, 520, 0.0), []),
-        ("grabber_pylon.png", os.path.join(BUILD, "grabber_pylon.sc"), cam([110, 0, 15], -34, 29, 300), []),
-        ("grabber_block_top.png", os.path.join(BUILD, "grabber_block.sc"), cam([115, 0, 8], 0, 89.9, 240, 0.0), []),
-        ("grabber_block_carry_top.png", os.path.join(BUILD, "grabber_block_carry.sc"), cam([115, 0, 8], 0, 89.9, 240, 0.0), []),
-        ("grabber_pylon_carry.png", os.path.join(BUILD, "grabber_pylon_carry.sc"), cam([110, 0, 15], -34, 29, 300), []),
-        ("grabber_side_carry.png", os.path.join(BUILD, "grabber_pylon_carry.sc"), cam([100, 0, 25], 180, 0, 260, 0.0), []),
-        ("grabber_side_lowered.png", os.path.join(DESIGNS, "vehicle_grabber.sc"), cam([30, 0, 45], 180, 0, 600, 0.0), []),
+        ("grabber_pylon.png", os.path.join(BUILD, "grabber_pylon.sc"), cam([92, 0, 15], -34, 29, 300), []),
+        ("grabber_block_top.png", os.path.join(BUILD, "grabber_block.sc"), cam([97, 0, 8], 0, 89.9, 240, 0.0), []),
+        ("grabber_block_carry_top.png", os.path.join(BUILD, "grabber_block_carry.sc"), cam([97, 0, 8], 0, 89.9, 240, 0.0), []),
+        ("grabber_pylon_carry.png", os.path.join(BUILD, "grabber_pylon_carry.sc"), cam([92, 0, 15], -34, 29, 300), []),
+        ("grabber_side_carry.png", os.path.join(BUILD, "grabber_pylon_carry.sc"), cam([82, 0, 25], 180, 0, 260, 0.0), []),
+        ("grabber_side_lowered.png", os.path.join(DESIGNS, "vehicle_grabber.sc"), cam([25, 0, 70], 180, 0, 520, 0.0), []),
         ("tracked_grabber.png", os.path.join(DESIGNS, "vehicle_grabber_tracked.sc"), cam([30, 0, 40], 140, 22, 520), []),
         ("loader_dumps_into_dump.png", os.path.join(BUILD, "loader_dumps_into_dump.sc"), cam([110, 0, 80], 180, 0, 700, 0.0), []),
         ("loader_dumps_into_dump_iso.png", os.path.join(BUILD, "loader_dumps_into_dump.sc"), cam([110, 0, 70], 140, 24, 700), []),
@@ -708,7 +707,7 @@ def video(t0, width=1280, height=800, fps=20):
         {"joint": "Forklift attach", "points": [[0, 90], [30, 0], [120, 0]]},
         {"joint": "Fork lift", "points": [[0, 0], [40, 0], [75, fork.LIFT_MAX], [85, fork.LIFT_MAX], [120, 0]]}]}
     gb_study = {"name": "Attach and grab", "steps": 120, "keys": [{"joint": "Grabber attach", "points": [[0, 90], [30, 0], [120, 0]]}] + grab.study_keys(
-        [[0, 0], [40, 0], [70, round(grab.stop_deg(), 4)], [90, round(grab.stop_deg(), 4)], [120, 0]], 120)}
+        [[0, 0], [40, 0], [70, grab.CARRY], [90, grab.CARRY], [120, 0]], 120)}
     plan = [
         ("1_skateboard_assembly", sk, None, "Build skateboard", total * 3 + 1, cam([0, 0, 20], 35, 30, 460),
          "1 - Skateboard: one PCB with the motors on it; printed gears, axles, wheels and pulleys"),
@@ -722,8 +721,8 @@ def video(t0, width=1280, height=800, fps=20):
          f"5 - Forklift: a crown gear turns one upright screw; the forks rise straight up {fork.LIFT_MAX:.0f} mm"),
         ("6_tracked_loader", os.path.join(DESIGNS, "vehicle_loader_tracked.sc"), ld_study, "Attach and lift", 201, cam([30, 0, 40], 140, 20, 600),
          "6 - Tracked: same skateboard; printed TPU tracks replace the belts and wheels"),
-        ("7_grabber", os.path.join(DESIGNS, "vehicle_grabber.sc"), gb_study, "Attach and grab", 201, cam([110, 0, 10], 150, 35, 300),
-         "7 - Grabber: setting down opens the claws; lifting lets bands pinch them shut, then tilts back"),
+        ("7_grabber", os.path.join(DESIGNS, "vehicle_grabber.sc"), gb_study, "Attach and grab", 201, cam([92, 0, 10], 150, 35, 300),
+         "7 - Grabber: a claw head on the forklift screw; setting down opens the claws, lifting lets bands pinch them shut"),
     ]
     for name, design, study, study_name, samples, camera, title in plan:
         d = design

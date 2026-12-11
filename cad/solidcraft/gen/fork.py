@@ -214,8 +214,12 @@ def fk_tine() -> Flat:
     return f
 
 
+def base_flats() -> List[Flat]:
+    return [fk_saddle(), A.ld_mount(), A.ld_body_floor(), *A.ld_body().values(), fk_mast(), fk_tie()]
+
+
 def flats() -> List[Flat]:
-    return [fk_saddle(), A.ld_mount(), A.ld_body_floor(), *A.ld_body().values(), fk_mast(), fk_tie(), fk_back(), fk_tine()]
+    return base_flats() + [fk_back(), fk_tine()]
 
 
 def _tag(side: int) -> str:
@@ -299,7 +303,7 @@ def _carriage(s: Script, g: str) -> None:
         hw.bolt(s, f"fork_back_bolt_{_tag(sg)}", "x", (y, bz), BX + T, NUT_FACE, g)
 
 
-def emit(s: Script) -> Dict[str, List[str]]:
+def emit_base(s: Script, carriage: str) -> None:
     W, WD = A.WOOD, A.WOOD_DARK
     g = FRAME
     emit_flat(s, fk_saddle(), frame_xy(SZ0), "fork_saddle", T, WD, g)
@@ -316,8 +320,13 @@ def emit(s: Script) -> Dict[str, List[str]]:
     for side, fr in A.pair_frames_xz(MY0, MY1):
         emit_flat(s, mast, fr, f"fork_mast_{_tag(side)}", T, W, g, copy=0 if side > 0 else 1)
     emit_flat(s, fk_tie(), frame_xy(TIE_Z0), "fork_mast_tie", T, W, g)
+    _carriage(s, carriage)
+
+
+def emit(s: Script) -> Dict[str, List[str]]:
+    W, WD = A.WOOD, A.WOOD_DARK
+    emit_base(s, CARRIAGE)
     g = CARRIAGE
-    _carriage(s, g)
     emit_flat(s, fk_back(), frame_yz(BX), "fork_back", T, WD, g)
     tn = fk_tine()
     for (t0, t1), pos in zip(TINE_PAIRS, ("", "_outer")):
