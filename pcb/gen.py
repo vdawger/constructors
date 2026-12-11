@@ -27,19 +27,20 @@ CAT = {
     "AN54LQ-P05": ("", "Raytac AN54LQ-P05 (DigiKey Marketplace 3271-AN54LQ-P05-ND; consign to JLC)", False),
     "4u7H": ("C114862", "LQM18PN4R7MFRL", True),
     "LTST-S270KGKT": ("C125113", "LTST-S270KGKT", True), "LTST-S270KSKT": ("C133119", "LTST-S270KSKT", True),
-    "LED_G": ("", "0603 top-view yellow-green AlInGaP (~570 nm, ~2.0 V): pick an in-stock LCSC part", False),
-    "LED_Y": ("", "0603 top-view amber AlInGaP (~590 nm, ~2.0 V): pick an in-stock LCSC part", False),
+    "LED_G": ("C965805", "XL-1608SYGC-06", True), "LED_Y": ("C965802", "XL-1608UYC-06", True), "470": ("C23179", "0603WAF4700T5E", True),
     "EVQP7C01P": ("C388883", "EVQP7C01P", True), "MSK12C02": ("C431540", "MSK12C02", True),
-    "PTS645": ("C221872", "PTS645SK50SMTR92LFS (5.0 mm; check the cap height against the shell)", False),
-    "SLIDE_V": ("C2800116", "OS102011MS2QN1C (450 at LCSC; SS-12D00-G3 C22355741 needs its own footprint)", False),
+    "TACT7": ("C2837533", "KH-6X6X7H-STM", True),
+    "SLIDE_V": ("C2800116", "OS102011MS2QN1C (450 at LCSC; SS-12D00-G3 C22355741 needs a 2.5 mm-pitch footprint and a 6.5 mm knob: see docs/remote-options.md)", False),
     "MY-AAA-19-J": ("C6937104", "MY-AAA-19-J", True), "MY-AAA-20-J": ("C6937107", "MY-AAA-20-J", True),
     "N20": ("", "N20 gearmotor, leads soldered to the pads by the builder", True),
     "TC2030": ("", "Tag-Connect TC2030-IDC-NL footprint (no part)", True), "TP": ("", "test pad (no part)", True),
-    "BT2462": ("C3029547", "Keystone 2462 (123 at LCSC: buy from DigiKey, hand-solder)", True)}
+    "BT2462": ("C3029547", "Keystone 2462 (123 at LCSC: DigiKey 36-2462-ND, hand-solder)", True)}
 DATASHEETS = {"MY-AAA-19-J": "battery/MY-AAA-19-J.pdf", "MY-AAA-20-J": "battery/MY-AAA-20-J.pdf", "NORA-B226-00B": "modules/NORA-B2_DataSheet.pdf",
               "LTST-S270KGKT": "leds/LTST-S270KGKT.pdf", "LTST-S270KSKT": "leds/LTST-S270KSKT.pdf", "EVQP7C01P": "switches/EVQP7C01P.pdf",
               "MSK12C02": "switches/MSK12C02.pdf", "HT7533-1": "power/HT7533-1.pdf", "B5819W": "power/B5819W-SL.pdf",
-              "220u": "power/RVT1A221M0605.pdf", "DRV8833PWPR": "motor-drivers/DRV8833PWPR.pdf", "DRV5032FADBZR": "sensors/DRV5032FADBZR.pdf"}
+              "220u": "power/RVT1A221M0605.pdf", "DRV8833PWPR": "motor-drivers/DRV8833PWPR.pdf", "DRV5032FADBZR": "sensors/DRV5032FADBZR.pdf",
+              "LED_G": "remote/leds/XL-1608SYGC-06.pdf", "LED_Y": "remote/leds/XL-1608UYC-06.pdf", "TACT7": "remote/buttons/KH-6X6X7H-STM.pdf",
+              "SLIDE_V": "remote/switches/OS102011MS2QN1C.pdf", "BT2462": "remote/holders/Keystone-2462.pdf"}
 LIB = {"R": "Device:R", "C": "Device:C", "CP": "Device:C_Polarized", "D": "Device:D_Schottky", "LED": "Device:LED",
        "Q": "Transistor_FET:AO3401A", "LDO": "Regulator_Linear:HT75xx-1-SOT89", "DRV": "Driver_Motor:DRV8833PWP",
        "U": "rokenbox:NORA-B226", "UR": "rokenbox:AN54LQ-P05", "HALL": "Sensor_Magnetic:DRV5033FAxDBZ", "L": "Device:L",
@@ -47,7 +48,7 @@ LIB = {"R": "Device:R", "C": "Device:C", "CP": "Device:C_Polarized", "D": "Devic
        "MH": "Mechanical:MountingHole", "BT": "Device:Battery", "CLIP": "Connector_Generic:Conn_01x01", "M": "Motor:Motor_DC"}
 LED_FP = {"LTST-S270KGKT": FP["LED_SIDE"], "LTST-S270KSKT": FP["LED_SIDE"]}
 LED_COLOUR = {"LTST-S270KGKT": "green", "LTST-S270KSKT": "amber", "LED_G": "green", "LED_Y": "amber"}
-SWITCH_FP = {"PTS645": FP["PTS645"], "EVQP7C01P": FP["EVQP7C"], "MSK12C02": FP["MSK12C02"], "SLIDE_V": FP["SLIDE_V"]}
+SWITCH_FP = {"TACT7": FP["PTS645"], "EVQP7C01P": FP["EVQP7C"], "MSK12C02": FP["MSK12C02"], "SLIDE_V": FP["SLIDE_V"]}
 NOT_ASSEMBLED = ("TP", "TC", "MH", "M")
 def mk(ref, kind, value, pins, pos=None, rot=0, side="F", sch_rot=None, cat=None, dnp=False, group=""):
     key = cat or value
@@ -179,18 +180,18 @@ def remote():
            ("SW4", "BTN_LT", (DPAD[0] - DPAD_PITCH, DPAD[1])), ("SW5", "BTN_RT", (DPAD[0] + DPAD_PITCH, DPAD[1])),
            ("SW6", "BTN_A", (33.5, -8)), ("SW7", "BTN_B", (33.5, 8)), ("SW8", "BTN_CH", (-8, 14)), ("SW9", "BTN_AUX", (8, 14))]
     for ref, net, pos in btn:
-        P.append(mk(ref, "SW", net.replace("BTN_", ""), {"1": net, "2": "GND"}, pos, 0, cat="PTS645"))
+        P.append(mk(ref, "SW", net.replace("BTN_", ""), {"1": net, "2": "GND"}, pos, 0, cat="TACT7"))
     leds = [("D1", "LED_G", "LED_PWR", -9), ("D2", "LED_Y", "LED_CH0", -3), ("D3", "LED_Y", "LED_CH1", 3), ("D4", "LED_Y", "LED_CH2", 9)]
     for i, (ref, col, net, x) in enumerate(leds):
         P.append(LED(ref, col, f"{ref}_A", "GND", (x, -6.0)))
-        P.append(R(f"R{i+1}", "1k", net, f"{ref}_A", (x, -8.2)))
+        P.append(R(f"R{i+1}", "470", net, f"{ref}_A", (x, -8.2)))
     P.append(mk("J6", "TC", "SWD TC2030", {"1": "VDD", "2": "SWDIO", "3": "RESET_N", "4": "SWDCLK", "5": "GND", "6": "SWO"}, (18, -15), 0, cat="TC2030"))
     P.append(mk("TP1", "TP", "UART_TX", {"1": "UART_TX"}, (25, -19), 0, cat="TP"))
     for p in P:
         p.group = ("power" if p.ref in ("BT1", "SW1", "Q1", "C1", "C2", "L1") else "radio" if p.ref in ("U4", "J6", "TP1")
                    else "buttons" if p.ref.startswith("SW") else "lights")
     groups = [("power", "Power: 2xAA straight to the module, reverse-polarity FET, DC/DC inductor", 150),
-              ("radio", "Radio: Raytac AN54LQ-P05 (nRF54L05)", 150), ("buttons", "Buttons: eight PTS645 tactiles pressed directly", 190),
+              ("radio", "Radio: Raytac AN54LQ-P05 (nRF54L05)", 150), ("buttons", "Buttons: eight 7 mm 6x6 tactiles pressed directly", 190),
               ("lights", "Lights: power (green) and three channel (amber) LEDs", 150)]
     notes = ["Remote v0.5 schematic. Runs straight off 2xAA (1.7-3.5 V module range); Q1 = reverse-polarity P-FET (gate to GND). Part positions feed the shell CAD (cad/solidcraft/gen/remote.py).",
              "Buttons use nRF internal pull-ups, active low. Battery voltage measured internally (VDD channel), so no divider.",

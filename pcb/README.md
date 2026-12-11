@@ -11,7 +11,7 @@ bash pcb/ci.sh
 ## Status (2026-12-11)
 
 - **Skateboard v0.5 schematic:** drawn, ERC 0 errors / 0 warnings. 3×AAA in SMT clips, soft power switch, Schottky-isolated radio rail, HT7533-1, NORA-B226, two DRV8833 (drive on U2, PTO aux on U3 bridge A with its sense into an ADC pin), three N20s on solder pads, DRV5032 Hall sensor, and the rear-edge switch, button and side-view LEDs. Part picks follow [`../docs/bom-options.md`](../docs/bom-options.md). No layout yet: `vehicle/vehicle.kicad_pcb` is still the v0.3 40 × 56 mm board and is obsolete.
-- **Remote v0.5 schematic:** regenerated from `gen.py` with the in-stock parts from the sourcing research. Placement and footprints are unchanged, so the shell CAD is unchanged. `remote/remote.kicad_pcb` is still the routed v0.3 board and needs `run.sh remote` before ordering.
+- **Remote v0.5 schematic:** regenerated from `gen.py` with the in-stock parts from the sourcing research and [`../docs/remote-options.md`](../docs/remote-options.md). Placement and footprints are unchanged, so the shell CAD is unchanged. `remote/remote.kicad_pcb` is still the routed v0.3 board and needs `run.sh remote` before ordering.
 - New footprints in `lib/rokenbox.pretty/`: the MYOUNG MY-AAA SMT clip (one 9 × 5 mm pad) and the Lite-On LTST-S270 side-view LED, both from the data sheets in `docs/datasheets/`.
 
 ## Defaults taken in the skateboard schematic (Will to confirm)
@@ -26,12 +26,15 @@ These follow the research recommendations; each is a one-line change in `gen.py`
 
 Left for layout: cell pitch for the 11 mm wide clips (12–12.5 mm), antenna edge and keep-out, motor pad positions.
 
-## Remote: research still needed
+## Remote: parts from the research, and what is still open
 
-1. Top-view 0603 LEDs, green and amber AlInGaP, in stock at LCSC (the old picks have none). They run from 2×AA through 1 kΩ, so about 0.4–1 mA: check brightness and the resistor value.
-2. Power slide switch: OS102011MS2QN1C has 450 at LCSC for $0.67; SS-12D00-G3 has 12 k for $0.03 but needs its own footprint. Check its pitch and actuator height for a switch on the top face.
-3. PTS645 height: the shell assumes a 7 mm actuator; the in-stock SK50 is 5.0 mm. Find an in-stock taller variant or confirm 5.0 mm works.
-4. 2×AA holder: Keystone 2462 has 123 at LCSC. Find a second source or an equivalent with stock.
+[`../docs/remote-options.md`](../docs/remote-options.md) has the options. Taken in `gen.py`: XL-1608SYGC-06 (green) and XL-1608UYC-06 (amber) LEDs through 470 Ω, and KH-6X6X7H-STM 7 mm buttons. The buttons' land pattern (±3.975 × ±2.25 mm) matches the PTS645 footprint, so the footprint and shell are unchanged.
+
+Open:
+
+1. Power switch (Will to decide): SS-12D00-G3 needs a 2.5 mm-pitch footprint and a 6.5 mm knob in place of 8.7 mm, or the SMD MSS12C02LS-BB2.0 with a shorter knob. SW1 is THT and its pins land under the battery holder on the back (holder centre (0, −9), 59.5 × 32.9 mm), whichever THT part is used.
+2. Keystone 2462 footprint: KiCad's `BatteryHolder_Keystone_2462_2xAA` puts the terminals 14.99 mm apart; the rev K drawing says 14.50 mm (mounting holes 15.00 mm, Ø3.50). Check against a real holder and fix the footprint and `HOLDER_PIN_TO_CENTRE` in the shell together.
+3. Bench checks: LED brightness at 470 Ω on a half-used pack, and the module's GPIO drop at 2–3 mA.
 
 ## History
 
