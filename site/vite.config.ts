@@ -9,6 +9,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: resolve(import.meta.dirname, "index.html"),
+        build: resolve(import.meta.dirname, "build/index.html"),
         marketplace: resolve(import.meta.dirname, "marketplace/index.html"),
       },
     },
