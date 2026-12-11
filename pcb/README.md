@@ -1,15 +1,41 @@
 # PCBs
 
-KiCad projects for the vehicle and remote boards.
+KiCad projects for the vehicle (skateboard) and remote boards. `gen.py` is the source: it writes both schematics, and `ci.sh` regenerates them, runs KiCad ERC and fails if the committed files differ from the generator output. Change the generator, not the `.kicad_sch` files.
 
-Nothing was recovered onto this Mac. The v0.3 boards were completed on the frozen bot box (`/workspace/rokenbox`): both schematics passed ERC (0 errors, 0 warnings) and both boards were routed with 0 DRC violations and 0 unconnected pads. Gerbers, drill files, BOM, CPL, and ERC/DRC reports were generated there and still need to be regenerated.
+```bash
+bash pcb/ci.sh
+```
 
-Intended contents:
+`python3 pcb/gen.py` writes the schematics only. `python3 pcb/gen.py --pcb remote` also places a new board (it needs KiCad's `pcbnew` Python), and `run.sh` does that plus routing and exports.
 
-- Vehicle PCB, 40 × 56 mm — u-blox NORA-B226, HT7533-1 LDO, 2× DRV8833
-- Remote PCB, 100 × 46 mm — Raytac AN54LQ-P05, 2×AA direct, 4.7 µH L1, eight tact switches, four LEDs, Tag-Connect SWD
+## Status (2026-12-11)
 
-Requirements added by v0.4.1 (2026-12-07), for the regenerated vehicle board:
+- **Skateboard v0.5 schematic:** drawn, ERC 0 errors / 0 warnings. 3×AAA in SMT clips, soft power switch, Schottky-isolated radio rail, HT7533-1, NORA-B226, two DRV8833 (drive on U2, PTO aux on U3 bridge A with its sense into an ADC pin), three N20s on solder pads, DRV5032 Hall sensor, and the rear-edge switch, button and side-view LEDs. Part picks follow [`../docs/bom-options.md`](../docs/bom-options.md). No layout yet: `vehicle/vehicle.kicad_pcb` is still the v0.3 40 × 56 mm board and is obsolete.
+- **Remote v0.5 schematic:** regenerated from `gen.py` with the in-stock parts from the sourcing research. Placement and footprints are unchanged, so the shell CAD is unchanged. `remote/remote.kicad_pcb` is still the routed v0.3 board and needs `run.sh remote` before ordering.
+- New footprints in `lib/rokenbox.pretty/`: the MYOUNG MY-AAA SMT clip (one 9 × 5 mm pad) and the Lite-On LTST-S270 side-view LED, both from the data sheets in `docs/datasheets/`.
+
+## Defaults taken in the skateboard schematic (Will to confirm)
+
+These follow the research recommendations; each is a one-line change in `gen.py`.
+
+1. LED colours: green power LED, amber channel LEDs (AlInGaP, about 2 V, so they stay lit as the pack sags).
+2. Rsense 0R47 on every bridge (about 0.43 A each, about 1.3 A worst case for three stalled motors).
+3. One Hall sensor, fitted: add-on present or absent. Telling add-ons apart is left to the remote.
+4. NORA-B226 stays; LCSC has none, so it is consigned from DigiKey or swapped for NORA-B206/B216 on a first run.
+5. U3 bridge B is unused (inputs grounded, outputs open).
+
+Left for layout: cell pitch for the 11 mm wide clips (12–12.5 mm), antenna edge and keep-out, motor pad positions.
+
+## Remote: research still needed
+
+1. Top-view 0603 LEDs, green and amber AlInGaP, in stock at LCSC (the old picks have none). They run from 2×AA through 1 kΩ, so about 0.4–1 mA: check brightness and the resistor value.
+2. Power slide switch: OS102011MS2QN1C has 450 at LCSC for $0.67; SS-12D00-G3 has 12 k for $0.03 but needs its own footprint. Check its pitch and actuator height for a switch on the top face.
+3. PTS645 height: the shell assumes a 7 mm actuator; the in-stock SK50 is 5.0 mm. Find an in-stock taller variant or confirm 5.0 mm works.
+4. 2×AA holder: Keystone 2462 has 123 at LCSC. Find a second source or an equivalent with stock.
+
+## History
+
+The v0.3 boards were completed on the frozen bot box and recovered here as KiCad files only. Requirements added by v0.4.1 (2026-12-07), superseded by v0.5:
 
 - Power LED (green), 3 channel LEDs (amber), CH button and power switch move to the board's **+y long edge**, side-facing, within 0.5 mm of the edge, at 9.0, 13.0, 17.0, 21.0 mm (LEDs), 26.0 mm (button) and 33.5 mm (switch) from the board's rear edge. They face out through the left plywood side wall via 3 mm light pipes and printed actuators; no daughterboard.
 - Candidate parts: side-view 1206 LEDs (Lite-On LTST-S270KGKT green, LTST-S270KSKT-class amber), side-push SMD tact switch (Panasonic EVQ-P7J01P class), side-actuated SMD slide switch (C&K PCM12SMTR; it only drives the AO3401A soft-power gate).

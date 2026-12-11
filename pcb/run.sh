@@ -2,7 +2,7 @@
 # regenerate both boards, route (Freerouting, time-boxed), fill zones, run ERC/DRC, export PDF/BOM/CPL/netlist/Gerbers/drill/renders
 cd "$(dirname "$0")"
 BOARDS="${*:-vehicle remote}"
-python3 gen.py $BOARDS || exit 1
+python3 gen.py --pcb $BOARDS || exit 1
 for b in $BOARDS; do kicad-cli sch export netlist -o $b/$b.net $b/$b.kicad_sch >/dev/null; done
 for b in $BOARDS; do python3 fill_drc.py $b/$b.kicad_pcb 2>&1 | grep -v Debug; done
 for b in $BOARDS; do timeout 900 python3 route.py $b/$b.kicad_pcb ${ROUTE_TIMEOUT:-600} ${ROUTE_PASSES:-40} > ../logs/route_$b.log 2>&1; echo "route $b exit $?: $(grep -E 'SES import|dangling|saved|TIMEOUT|NO SES' ../logs/route_$b.log | tr '\n' ' ')"; done
