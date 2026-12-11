@@ -182,8 +182,6 @@ def cb_saddle() -> Flat:
         f.cut_rects += [_slot(x - P.TAB_LEN / 2, a, x + P.TAB_LEN / 2, b) for x in P.V05_COMBO_RAIL_TABS_X]
     f.cut_rects += [DRIVE.slot(), DRIVE.front_slot(), DRIVE.gear_slot()]
     f.holes += [(x, y, P.DECK_PIN_D) for x, y in P.V05_COMBO_DECK_PINS]
-    f.holes += [(x, y, 7.5) for x, y in P.DECK_SCREWS]
-    f.holes += [(x, y, 7.5) for x, y in skate.hatch_screws()]
     f.holes += DRIVE.saddle_holes()
     f.cut_rects += CB_CAB.base_slots()
     return f
@@ -211,8 +209,7 @@ def cb_rear_plate() -> Flat:
         a, b = sorted((s * P.DUMP_EAR_Y[0], s * P.DUMP_EAR_Y[1]))
         f.cut_rects.append((a - C / 2, A.EAR_TAB_Z[0] - C / 2, b + C / 2, z1 + OUT))
     f.cut_rects.append(_slot(-A.STRIP_TAB_HALF_Y, SZ0, A.STRIP_TAB_HALF_Y, SZ1))
-    f.cut_rects.append(skate.hitch_plate_notch(z0))
-    f.holes += [(sy * P.V05_END_SCREW_Y, P.V05_END_SCREW_Z, P.HOLE_M3) for sy in (-1, 1)]
+    f.cut_rects += [skate.hitch_plate_notch(z0), skate.finger_plate_notch(z0)]
     f.etch.append(E.stripes(-30.0, 15.8, 30.0, 23.8, 3.0))
     f.etch_faces = ("near",)
     return f

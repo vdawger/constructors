@@ -15,16 +15,15 @@ NY = (0, -1, 0)
 
 BUILD_ORDER: List[Tuple[str, Tuple[float, float, float], float]] = [
     ("pcb_parts", (0, 0, 1), 50), ("drive_left", (0, 0, 1), 60), ("drive_right", (0, 0, 1), 60), ("aux_drive", (0, 0, 1), 60),
-    ("axles_left", (0, 0, 1), 60), ("axles_right", (0, 0, 1), 60), ("pto", (0, 0, 1), 60), ("controls", (0, 0, 1), 40),
+    ("axles_left", (0, 0, 1), 60), ("axles_right", (0, 0, 1), 60), ("pto", (0, 0, 1), 60),
     ("end_wall_front", (1, 0, 0), 60), ("end_wall_rear", (-1, 0, 0), 60),
     ("side_wall_left", (0, 1, 0), 60), ("side_wall_right", (0, -1, 0), 60),
     ("belt_left", (0, 1, 0), 70), ("belt_right", (0, -1, 0), 70),
     ("wheels_left", (0, 1, 0), 70), ("wheels_right", (0, -1, 0), 70),
-    ("fixings", (0, 0, 1), 70), ("battery", (0, 0, 1), 60), ("deck", (0, 0, 1), 60),
+    ("battery", (0, 0, 1), 60), ("deck", (0, 0, 1), 60),
 ]
 STEPS_PER_PART = 8
 GROUND = "pcb"
-HATCH = "hatch"
 ADDON_PREFIXES = ("loader_", "dump_", "combo_", "fork_", "grab_")
 
 
@@ -52,10 +51,6 @@ def skate_assembly(s: Script, with_build_sliders: bool = True) -> None:
     groups = skate_groups(s)
     make_components(s, groups)
     s.cmd("occurrence.ground", occurrence=f"{GROUND}:1", grounded=True)
-    hp = [r6(0.5 * sum(P.V05_HATCH_X)), 0, r6(P.V05_DECK_Z0)]
-    s.cmd("joint.create", type="slider", name="Battery hatch", flip=True, limits=[[0, P.V05_HATCH_LIFT + 160]],
-          a={"occurrence": f"{GROUND}:1", "point": hp, "z": [0, 0, 1]},
-          b={"occurrence": f"{HATCH}:1", "point": hp, "z": [0, 0, 1]}, quiet=True)
     if with_build_sliders:
         for comp, d, _ in BUILD_ORDER:
             s.cmd("joint.create", type="slider", name=f"in {comp}", flip=True, limits=[[0, 200]],
@@ -63,21 +58,18 @@ def skate_assembly(s: Script, with_build_sliders: bool = True) -> None:
                   b={"occurrence": f"{comp}:1", "point": [0, 0, 0], "z": list(d)}, quiet=True)
     else:
         for comp in groups:
-            if comp not in (GROUND, HATCH):
+            if comp != GROUND:
                 s.cmd("joint.as_built", type="rigid", a=GROUND, b=comp, name=f"fix {comp}")
 
 
 def build_study(s: Script, name: str = "Build skateboard") -> int:
     keys = []
     n = len(BUILD_ORDER)
-    total = (n + 2) * STEPS_PER_PART
+    total = (n + 1) * STEPS_PER_PART
     for i, (comp, _, dist) in enumerate(BUILD_ORDER):
         t0 = i * STEPS_PER_PART
         t1 = t0 + STEPS_PER_PART
         keys.append({"joint": f"in {comp}", "points": [[0, dist], [t0, dist], [t1, 0], [total, 0]]})
-    th = n * STEPS_PER_PART
-    lift = P.V05_HATCH_LIFT + 30
-    keys.append({"joint": "Battery hatch", "points": [[0, lift], [th, lift], [th + STEPS_PER_PART, 0], [total, 0]]})
     s.cmd("motion.study", name=name, steps=total, keys=keys)
     return total
 

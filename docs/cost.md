@@ -12,7 +12,7 @@ Status 2026-12-10: desk estimates in USD, not quotes. Nothing has been ordered. 
 - **Printed parts:** solid volume from the STLs at full density. PLA is $25/kg and TPU $35/kg. Real prints use less because of infill.
 - **Hardware, each, at pack prices:**
   - M3 pan-head screw $0.12; M3 nylon-insert lock nut $0.10; M3 hex nut $0.06.
-  - A cut length of M3 threaded rod $1.00; M3 heat-set insert $0.15.
+  - A cut length of M3 threaded rod $1.00.
   - 623ZZ bearing $0.90; GT2 6 mm 220 mm closed belt $2.50.
   - N20 6 V gearmotor $7.00 (generic metal-gear; a Pololu micro metal gearmotor is about $24).
 - **Counts** come from the models: pivot hardware from `reports/hardware.json`, and leadscrews, bearings, belts, motors and cell clips from the bodies in each design.
@@ -22,10 +22,10 @@ Status 2026-12-10: desk estimates in USD, not quotes. Nothing has been ordered. 
 
 | Block | MOQ 1 | Per board, 2 built | What drives it |
 | --- | ---: | ---: | --- |
-| Skateboard, wheeled, with assembled PCB | **$175** | $104 | JLCPCB order $142 (2 boards), three N20s $21, two belts $5 |
-| Skateboard, tracked | **$172** | $101 | No belts, rims, tyres, tensioners or idlers. Four 18T sprockets and two TPU tracks instead (+$4.80 of filament) |
+| Skateboard, wheeled, with assembled PCB | **$174** | $103 | JLCPCB order $142 (2 boards), three N20s $21, two belts $5 |
+| Skateboard, tracked | **$171** | $100 | No belts, rims, tyres, tensioners or idlers. Four 18T sprockets and two TPU tracks instead (+$4.80 of filament) |
 | Remote, with assembled PCB | **$110** | $57 | JLCPCB order $106 (2 boards) |
-| Loader | **$11** | | 2 sheets $6, 12 screws, 8 lock nuts, leadscrew, 623 bearing |
+| Loader | **$11** | | 2 sheets $6, 10 screws, 8 lock nuts, leadscrew, 623 bearing |
 | Dump truck | **$9** | | 1 sheet, 3 rod lengths (hinge, tailgate, leadscrew), bearing |
 | Garbage truck | **$8** | | 1 sheet, 2 rod lengths, bearing |
 | Forklift | **$7** | | 1 sheet, 2 rod lengths (upright screw, PTO screw), bearing |
@@ -71,7 +71,6 @@ Most hardware is sold in packs, so a first build pays for more than it uses. The
 | M3 threaded rod, 1 m | $5 | All leadscrews and hinge rods |
 | 623ZZ bearings, 10 | $8 | 10 add-ons |
 | GT2 6 mm 220 mm closed belts, 5 | $10 | 2 skateboards |
-| M3 heat-set inserts, 50 | $8 | 25 hatches |
 | N20 gearmotors: 2× 150:1, 1× 10:1 | $21 | 1 skateboard (counted in the table above) |
 | 3 mm birch plywood, 20 sheets | $36 | A full set uses about 10 |
 | PLA 1 kg, TPU 1 kg | $25 + $35 | A full set uses about 165 g PLA and 18 g TPU |

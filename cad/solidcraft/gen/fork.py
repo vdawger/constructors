@@ -165,8 +165,6 @@ def fk_saddle() -> Flat:
     f.cut_rects += _tab_slots()
     f.cut_rects.append(DRIVE.gear_slot())
     f.holes += [(x, y, P.DECK_PIN_D) for x, y in P.V05_LOADER_DECK_PINS]
-    f.holes += [(x, y, 7.5) for x, y in P.DECK_SCREWS]
-    f.holes += [(x, y, 7.5) for x, y in A.skate.hatch_screws()]
     f.holes += DRIVE.saddle_holes() + [(0.5 * sum(P.V05_FORK_TAIL_X), 0.0, P.HOLE_M3)]
     f.etch.append(E.diamond_plate(12.5, -26.0, 40.0, 26.0, 5.0, 3.4, 1.1))
     f.etch_faces = ("far",)
