@@ -444,7 +444,7 @@ def lasers(t0):
 PRINTED_UNIQUE = ["motor_clip_left", "aux_motor_clip", "axle_block_rear_left", "axle_block_front_left", "pto_block_rear", "tensioner_arm_left",
                   "pulley_rear_left", "wheel_rim_rear_left", "wheel_tyre_rear_left", "end_nut_block_front_left", "deck_corner_fl", "hatch_post_left",
                   "ch_plunger", "switch_knob", "light_pipe_0", "drive_pinion_left", "drive_gear_left", "axle_rear_left", "axle_front_left",
-                  "aux_pinion10", f"pto_gear{P.V05_PTO_TEETH}", "pto_axle_2L", "idler_left", "hitch"]
+                  "aux_pinion10", f"pto_gear{P.V05_PTO_TEETH}", "pto_axle_2L", "idler_left"]
 LOADER_PRINTED = ["loader_hub_left", "loader_horn_left", "loader_o2_spacer_left", "loader_act_gear_block", "loader_act_gear16",
                   "loader_act_tail_block", "loader_act_carriage", "loader_peg_0", "loader_act_cover", "loader_beacon", "loader_exhaust"]
 DUMP_PRINTED = ["dump_tailgate_clip_left", "dump_act_gear_block", "dump_act_tail_block", "dump_act_cover", "dump_exhaust"]
@@ -544,7 +544,7 @@ def renders(t0):
         ("pcb_layout_iso.png", sk, cam([0, 0, 15], 35, 45, 300), GHOST_LID + ghost_walls),
         ("pcb_layout_top.png", sk, cam([0, 0, 10], 0, 89.9, 300, 0.0), GHOST_LID),
         ("rear_controls_closeup.png", sk, cam([-58, 4, 12], 90, 10, 110), []),
-        ("rear_hitch.png", sk, cam([-62, 0, 18], 55, 22, 150), []),
+        ("rear_hitch.png", sk, cam([-62, 0, 26], 55, 22, 170), []),
         ("battery_hatch_open.png", os.path.join(BUILD, "skateboard_hatch_open.sc"), cam([20, 0, 25], 35, 40, 300), []),
         ("pto_mesh_loader.png", ld, cam([0, 0, 33], 60, 18, 150), ["--body", "loader_saddle:opacity=0.15", "--body", "deck:opacity=0.15"]),
         ("loader_lowered.png", ld, cam([30, 0, 40], 140, 22, 520), []),

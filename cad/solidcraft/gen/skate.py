@@ -2,7 +2,6 @@ import math
 from typing import Callable, List, Optional, Tuple
 
 import g2
-import hw
 import kin
 import params as P
 from flats import Flat, emit_flat
@@ -215,6 +214,9 @@ def deck() -> Flat:
     f.cut_rects += hatch_rects(0.0)
     f.holes += [(x, y, P.HOLE_M3) for x, y in P.DECK_SCREWS]
     f.holes += [(x, y, P.TECHNIC_HOLE_PLY) for x, y in lego_holes()]
+    th = P.V05_HITCH_TONGUE_HALF_Y
+    f.add_hulls.append(([(P.V05_HITCH_PIN_X, 0.0, th)], [(-EX1 + 0.5, -th), (-EX1 + 0.5, th)]))
+    f.holes.append((P.V05_HITCH_PIN_X, 0.0, P.V05_HITCH_PIN_HOLE))
     return f
 
 
@@ -250,9 +252,6 @@ def end_wall(end: int) -> Flat:
     if end < 0:
         f.holes += [(y, P.V05_UI_LED_Z, P.UI_LED_HOLE) for y in (P.V05_UI_POWER_LED_Y,) + P.V05_UI_CH_LED_Y]
         f.holes.append((P.V05_UI_BUTTON_Y, P.V05_UI_ACT_Z, P.UI_BUTTON_HOLE))
-        hy = P.V05_HITCH_HALF_Y
-        f.add_rects.append((-hy, P.V05_HITCH_Z[0], hy, Z0 + 1.0))
-        f.holes += [(sy * P.V05_HITCH_BOLT_Y, P.V05_HITCH_BOLT_Z, P.HOLE_M3) for sy in (1, -1)]
         sw, sh = P.UI_SWITCH_SLOT
         r = sh / 2
         y = P.V05_UI_SWITCH_Y
@@ -650,58 +649,23 @@ def emit_battery(s: Script) -> None:
             s.box(b, cx - hx, y0, PZ1, cx + hx, y1, P.V05_CELL_CLIP_Z1, color=STEEL, group="pcb_parts")
 
 
-HITCH_X1 = -EX1
-HITCH_X0 = HITCH_X1 - P.V05_HITCH_T
-
-
-def ui_openings() -> List[Rect]:
-    r = P.UI_LED_HOLE / 2
-    out = [(y - r, P.V05_UI_LED_Z - r, y + r, P.V05_UI_LED_Z + r) for y in (P.V05_UI_POWER_LED_Y,) + P.V05_UI_CH_LED_Y]
-    rb = P.UI_BUTTON_HOLE / 2
-    out.append((P.V05_UI_BUTTON_Y - rb, P.V05_UI_ACT_Z - rb, P.V05_UI_BUTTON_Y + rb, P.V05_UI_ACT_Z + rb))
-    sw, sh = P.UI_SWITCH_SLOT
-    out.append((P.V05_UI_SWITCH_Y - sw / 2, P.V05_UI_ACT_Z - sh / 2, P.V05_UI_SWITCH_Y + sw / 2, P.V05_UI_ACT_Z + sh / 2))
-    return out
-
-
-def hitch_face_rects() -> List[Rect]:
-    z0, z1 = P.V05_HITCH_Z
-    hy = P.V05_HITCH_HALF_Y
-    return [(-hy, z0, hy, z1)]
-
-
-def _rect_gap(a: Rect, b: Rect) -> float:
-    dx = max(a[0] - b[2], b[0] - a[2], 0.0)
-    dy = max(a[1] - b[3], b[1] - a[3], 0.0)
-    if dx == 0.0 and dy == 0.0:
-        return -1.0
-    return math.hypot(dx, dy)
-
-
 def hitch_ramp_clearance(slope: float) -> float:
     n = (math.sin(slope), math.cos(slope))
-    r = P.V05_WHEEL_D / 2
-    k = n[0] * X_REAR + n[1] * (AX + P.V05_LIFT) - r
-    tz0 = P.V05_HITCH_TONGUE_Z[0]
-    pts = [(P.V05_HITCH_PIN_X - P.V05_HITCH_TONGUE_HALF_Y, tz0), (HITCH_X0, P.V05_HITCH_Z[0]),
-           (HITCH_X0 - hw.HEAD_H, P.V05_HITCH_BOLT_Z - hw.HEAD_D / 2)]
-    return min(n[0] * x + n[1] * (z + P.V05_LIFT) - k for x, z in pts)
+    k = n[0] * X_REAR + n[1] * (AX + P.V05_LIFT) - P.V05_WHEEL_D / 2
+    return n[0] * (P.V05_HITCH_PIN_X - P.V05_HITCH_TONGUE_HALF_Y) + n[1] * (DZ0 + P.V05_LIFT) - k
+
+
+def hitch_plate_notch(z0: float) -> Rect:
+    w = P.V05_HITCH_TONGUE_HALF_Y + P.V05_HITCH_PLATE_CLR
+    return (-w, z0 - 1.0, w, DZ1 + P.V05_HITCH_PLATE_CLR)
 
 
 def check_hitch(slope: float) -> None:
-    gaps = [_rect_gap(h, u) for h in hitch_face_rects() for u in ui_openings()]
-    if min(gaps) < P.V05_HITCH_UI_GAP:
-        raise SystemExit(f"hitch comes {min(gaps):.2f} mm from the rear lights or controls, under {P.V05_HITCH_UI_GAP} mm: lower the hitch bar")
-    nut_top = P.V05_HITCH_BOLT_Z + hw.NUT_AF / math.sqrt(3)
-    if nut_top > PZ0 - P.V05_HITCH_NUT_CLR:
-        raise SystemExit(f"hitch nuts reach z {nut_top:.2f}, within {P.V05_HITCH_NUT_CLR} mm of the PCB underside at {PZ0}")
-    if P.V05_HITCH_BOLT_Z - P.HOLE_M3 / 2 - P.V05_HITCH_Z[0] < 1.5:
-        raise SystemExit("hitch bolt holes leave under 1.5 mm of wall below them")
     clr = hitch_ramp_clearance(slope)
     if clr < P.V05_HITCH_RAMP_CLR:
-        raise SystemExit(f"hitch clears a {math.degrees(slope):.1f} deg ramp by only {clr:.2f} mm behind the rear wheels: raise or shorten the tongue")
-    if P.V05_HITCH_TONGUE_HALF_Y - P.V05_HITCH_PIN_HOLE / 2 < 2.0:
-        raise SystemExit("hitch tongue leaves under 2 mm round the pin hole")
+        raise SystemExit(f"deck hitch clears a {math.degrees(slope):.1f} deg ramp by only {clr:.2f} mm behind the rear wheels: shorten the tongue")
+    if P.V05_HITCH_TONGUE_HALF_Y - P.V05_HITCH_PIN_HOLE / 2 < 3.0:
+        raise SystemExit("deck hitch tongue leaves under 3 mm of wood round the pin hole")
 
 
 def led_view_probes() -> List[Tuple[str, Tuple[float, float, float], Tuple[float, float, float]]]:
@@ -713,23 +677,6 @@ def led_view_probes() -> List[Tuple[str, Tuple[float, float, float], Tuple[float
                 d = (-math.cos(er) * math.cos(ar), math.cos(er) * math.sin(ar), math.sin(er))
                 out.append((f"led_view_{i}_e{e:.0f}_y{a:+.0f}", (-EX1 - 0.25 - P.V05_LED_VIEW_D / 2, y, P.V05_UI_LED_Z), d))
     return out
-
-
-def emit_hitch(s: Script) -> None:
-    g = b = "hitch"
-    z0, z1 = P.V05_HITCH_Z
-    hy = P.V05_HITCH_HALF_Y
-    s.box(b, HITCH_X0, -hy, z0, HITCH_X1, hy, z1, color=PRINTED, group=g)
-    tz0, tz1 = P.V05_HITCH_TONGUE_Z
-    th = P.V05_HITCH_TONGUE_HALF_Y
-    px = P.V05_HITCH_PIN_X
-    s.box(b, px, -th, tz0, HITCH_X0 + 0.01, th, tz1, op="join")
-    s.cyl_z(b, px, 0.0, 2 * th, tz0, tz1, op="join")
-    s.cyl_z(b, px, 0.0, P.V05_HITCH_PIN_HOLE, tz0 - 0.1, tz1 + 0.1, op="cut")
-    for sy in (1, -1):
-        y = sy * P.V05_HITCH_BOLT_Y
-        s.cyl_x(b, y, P.V05_HITCH_BOLT_Z, P.HOLE_M3, HITCH_X0 - 0.1, HITCH_X1 + 0.1, op="cut")
-        hw.bolt(s, f"hitch_bolt_{tag_of(sy)}", "x", (y, P.V05_HITCH_BOLT_Z), HITCH_X0, -EX0, g)
 
 
 def emit_ui(s: Script) -> None:
@@ -760,5 +707,4 @@ def build(s: Script, tracked: bool = False) -> None:
     emit_frame_printed(s)
     emit_battery(s)
     emit_ui(s)
-    emit_hitch(s)
     emit_hatch_screws(s)

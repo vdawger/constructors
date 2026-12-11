@@ -361,6 +361,7 @@ def db_rear_plate() -> Flat:
         a, b = sorted((s * P.DUMP_EAR_Y[0], s * P.DUMP_EAR_Y[1]))
         f.cut_rects.append((a - C / 2, EAR_TAB_Z[0] - C / 2, b + C / 2, z1 + OUT))
     f.cut_rects.append(_slot(-STRIP_TAB_HALF_Y, SZ0, STRIP_TAB_HALF_Y, SZ1))
+    f.cut_rects.append(skate.hitch_plate_notch(z0))
     f.holes += [(sy * P.V05_END_SCREW_Y, P.V05_END_SCREW_Z, P.HOLE_M3) for sy in (-1, 1)]
     f.etch.append(E.stripes(-30.0, 15.8, 30.0, 23.8, 3.0))
     f.etch_faces = ("near",)
