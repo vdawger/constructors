@@ -5,6 +5,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 import g2
 
 Vec = Tuple[float, float, float]
+PRINTED = "#1f1f22"
 
 
 def r6(v: float) -> float:
@@ -104,7 +105,7 @@ class Script:
         else:
             self.extrude(s, t, "cut", targets=[body])
 
-    def box(self, body: str, x0, y0, z0, x1, y1, z1, op: str = "new", color: str = "#2f7fc1", group: Optional[str] = None) -> None:
+    def box(self, body: str, x0, y0, z0, x1, y1, z1, op: str = "new", color: str = PRINTED, group: Optional[str] = None) -> None:
         a = (min(x0, x1), min(y0, y1), min(z0, z1))
         b = (max(x0, x1), max(y0, y1), max(z0, z1))
         p = {"length": r6(b[0] - a[0]), "width": r6(b[1] - a[1]), "height": r6(b[2] - a[2]), "corner": [r6(v) for v in a], "operation": op}
@@ -115,7 +116,7 @@ class Script:
             p["targets"] = [body]
         self.cmds.append({"command": "solid.box", "params": p})
 
-    def cyl(self, body: str, base: Vec, axis: Vec, d: float, h: float, op: str = "new", color: str = "#2f7fc1", group: Optional[str] = None) -> None:
+    def cyl(self, body: str, base: Vec, axis: Vec, d: float, h: float, op: str = "new", color: str = PRINTED, group: Optional[str] = None) -> None:
         p = {"radius": r6(d / 2), "height": r6(h), "base": [r6(v) for v in base], "axis": [r6(v) for v in axis], "operation": op}
         if op == "new":
             p["body_name"] = body
@@ -124,15 +125,15 @@ class Script:
             p["targets"] = [body]
         self.cmds.append({"command": "solid.cylinder", "params": p})
 
-    def cyl_y(self, body, x, z, d, y0, y1, op="new", color="#2f7fc1", group=None):
+    def cyl_y(self, body, x, z, d, y0, y1, op="new", color=PRINTED, group=None):
         a, b = min(y0, y1), max(y0, y1)
         self.cyl(body, (x, a, z), (0, 1, 0), d, b - a, op, color, group)
 
-    def cyl_x(self, body, y, z, d, x0, x1, op="new", color="#2f7fc1", group=None):
+    def cyl_x(self, body, y, z, d, x0, x1, op="new", color=PRINTED, group=None):
         a, b = min(x0, x1), max(x0, x1)
         self.cyl(body, (a, y, z), (1, 0, 0), d, b - a, op, color, group)
 
-    def cyl_z(self, body, x, y, d, z0, z1, op="new", color="#2f7fc1", group=None):
+    def cyl_z(self, body, x, y, d, z0, z1, op="new", color=PRINTED, group=None):
         a, b = min(z0, z1), max(z0, z1)
         self.cyl(body, (x, y, a), (0, 0, 1), d, b - a, op, color, group)
 

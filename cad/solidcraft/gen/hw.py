@@ -3,11 +3,10 @@ from typing import Dict, List, Sequence, Tuple
 
 import g2
 import params as P
-from sc import Script
+from sc import PRINTED, Script
 
 STEEL = "#9aa1ab"
 NYLON = "#f2f0e6"
-PRINTED = "#2f7fc1"
 SHANK_D = 2.9
 HEAD_D = 5.6
 HEAD_H = 1.8

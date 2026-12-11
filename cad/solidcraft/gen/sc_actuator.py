@@ -1,12 +1,11 @@
 import g2
 import kin
 import params as P
-from sc import Script
+from sc import PRINTED, Script
 
 Z = P.V05_ACT_Z
 ZP = P.V05_ACT_PIN_Z
 Z0 = P.V05_SADDLE_Z1
-PRINTED = "#2f7fc1"
 ACCENT = "#f2b705"
 STEEL = "#9aa1ab"
 COVER = "#3b4046"
