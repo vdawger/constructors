@@ -1022,6 +1022,7 @@ PRESSES = [(2.2, 1), (13.0, 2), (25.6, 1), (47.2, 3), (55.5, 4), (65.3, 5)]
 REMOTE_AT = (-800.0, -610.0, 25.0)
 DURATION = 83.5
 LOOP = (84.5, 88.5)
+FRAMES = {"landscape": (1920, 1080, 1.0), "portrait": (1080, 1920, 0.8)}
 PARK = (DECKS[0][0], CLIMB_START + 159.0)
 HEAP = (PARK[0] - 230.0, -50.0)
 LOADER_CARRY = 0.8
@@ -1120,7 +1121,8 @@ def lip_wedge(v, body, reach=20.0):
 
 
 class Show:
-    def __init__(self):
+    def __init__(self, aspect="landscape"):
+        self.frame = FRAMES[aspect]
         self.tl = Timeline(DURATION)
         sc = bpy.context.scene
         sc.render.fps = FPS
@@ -1466,7 +1468,7 @@ class Show:
         shots.append(("loop", LOOP[0], LOOP[1], lambda t: center, [(LOOP[0], 218), (LOOP[1], 246)], [(LOOP[0], 25), (LOOP[1], 23)],
                       [(LOOP[0], 2900), (LOOP[1], 2700)], 2300, 8.0))
         for name, t0, t1, target, az, el, dist, width, fstop in shots:
-            make_shot(sc, name, t0, t1, target, az, el, dist, width, fstop)
+            make_shot(sc, name, t0, t1, target, az, el, dist, width, fstop, self.frame[2])
 
 
 def param(keys, t):
@@ -1480,7 +1482,7 @@ def param(keys, t):
     return keys[-1][1]
 
 
-def make_shot(sc, name, t0, t1, target, az, el, dist, width, fstop):
+def make_shot(sc, name, t0, t1, target, az, el, dist, width, fstop, scale):
     cd = bpy.data.cameras.new(f"cam_{name}")
     cd.sensor_width = 36.0
     cd.sensor_fit = "HORIZONTAL"
@@ -1498,7 +1500,7 @@ def make_shot(sc, name, t0, t1, target, az, el, dist, width, fstop):
         pos = tg + Vector((math.cos(e) * math.cos(a), math.cos(e) * math.sin(a), math.sin(e))) * d * MM
         q = (tg - pos).to_track_quat("-Z", "Y")
         mats.append(Matrix.LocRotScale(pos, q, None))
-        lens.append(max(12.0, min(200.0, 36.0 * d / param(width, t))))
+        lens.append(max(12.0, min(200.0, 36.0 * d / (param(width, t) * scale))))
         focus.append(d * MM)
     bake_matrices(cam, mats, frame0=i0 + 1)
     bake_channels(cd, [("lens", 0, lens), ("dof.focus_distance", 0, focus)], frame0=i0 + 1)
@@ -1571,10 +1573,10 @@ def make_ring(name, lo, hi, margin, band):
     return ob
 
 
-def setup_render(engine, pct, samples, out_path):
+def setup_render(engine, pct, samples, out_path, frame=FRAMES["landscape"]):
     sc = bpy.context.scene
     r = sc.render
-    r.resolution_x, r.resolution_y, r.resolution_percentage = 1920, 1080, pct
+    r.resolution_x, r.resolution_y, r.resolution_percentage = frame[0], frame[1], pct
     r.filepath = out_path
     r.image_settings.file_format = "PNG"
     r.image_settings.color_mode = "RGB"
@@ -1638,7 +1640,7 @@ def compositor(sc):
 
 def parse_args():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    opts = {"engine": "CYCLES", "pct": 100, "samples": 64, "frames": "", "out": os.path.join(HERE, "out", "frames"), "save": ""}
+    opts = {"engine": "CYCLES", "pct": 100, "samples": 64, "frames": "", "out": os.path.join(HERE, "out", "frames"), "save": "", "aspect": "landscape"}
     for i in range(0, len(argv), 2):
         opts[argv[i].lstrip("-")] = argv[i + 1]
     return opts
@@ -1662,9 +1664,9 @@ def frame_list(spec, n):
 def main():
     opts = parse_args()
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    show = Show()
+    show = Show(opts["aspect"])
     sc = bpy.context.scene
-    setup_render(opts["engine"], int(opts["pct"]), int(opts["samples"]), opts["out"])
+    setup_render(opts["engine"], int(opts["pct"]), int(opts["samples"]), opts["out"], show.frame)
     if opts["save"]:
         bpy.ops.wm.save_as_mainfile(filepath=opts["save"])
     frames = frame_list(opts["frames"], show.tl.n)

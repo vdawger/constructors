@@ -20,9 +20,9 @@ def run(cmd):
     subprocess.run(cmd, check=True)
 
 
-def blender(frames, out, engine, samples, pct):
+def blender(frames, out, engine, samples, pct, aspect="landscape"):
     run([BLENDER, "-b", "-P", os.path.join(HERE, "scene.py"), "--", "--engine", engine, "--samples", str(samples), "--pct", str(pct), "--frames", frames,
-         "--out", out])
+         "--out", out, "--aspect", aspect])
 
 
 def frames_in(d):
@@ -46,11 +46,11 @@ def stage_sheet(engine, samples, pct):
     shutil.rmtree(d)
 
 
-def stage_movie(name, engine, samples, pct, crf):
+def stage_movie(name, engine, samples, pct, crf, aspect):
     if not os.path.exists(MUSIC):
         sys.exit(f"missing {MUSIC}: run python3 video/music/build.py first")
     d = os.path.join(OUT, f"{name}_frames")
-    blender("main", d, engine, samples, pct)
+    blender("main", d, engine, samples, pct, aspect)
     music = ("-i", MUSIC, "-map", "0:v", "-map", "1:a", "-c:a", "aac", "-b:a", "256k", "-shortest")
     encode(d, os.path.join(OUT, f"constructors_{name}.mp4"), crf, music)
     shutil.rmtree(d)
@@ -81,9 +81,13 @@ def main():
         elif st == "sheet":
             stage_sheet("BLENDER_EEVEE", 16, 33)
         elif st == "animatic":
-            stage_movie("animatic", "BLENDER_EEVEE", 8, 50, 26)
+            stage_movie("animatic", "BLENDER_EEVEE", 8, 50, 26, "landscape")
+        elif st == "animatic_portrait":
+            stage_movie("animatic_portrait", "BLENDER_EEVEE", 8, 50, 26, "portrait")
         elif st == "final":
-            stage_movie("opening", "CYCLES", a.samples, 100, 18)
+            stage_movie("opening", "CYCLES", a.samples, 100, 18, "landscape")
+        elif st == "final_portrait":
+            stage_movie("opening_portrait", "CYCLES", a.samples, 100, 18, "portrait")
         elif st == "loop":
             stage_loop("CYCLES", a.samples, 100)
         elif st == "clean":
