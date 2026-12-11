@@ -1,0 +1,770 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Marketplace Preview · Rigmote</title>
+    <meta
+      name="description"
+      content="Coming soon: the Rigmote marketplace preview. Share and sell base materials, add-ons, base objects, remote designs and stationary controllables."
+    />
+    <link rel="canonical" href="https://rigmote.com/marketplace/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://rigmote.com/marketplace/" />
+    <meta property="og:site_name" content="Rigmote" />
+    <meta property="og:title" content="Marketplace Preview · Rigmote" />
+    <meta
+      property="og:description"
+      content="Coming soon: share and sell what you build for Rigmote — new pieces, add-ons, remotes and machines."
+    />
+    <meta name="theme-color" content="#f2b705" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <svg width="0" height="0" class="sprite" aria-hidden="true">
+      <defs>
+        <symbol id="i-loader" viewBox="0 0 32 32">
+          <path d="M5 21V12h7l3 5h4v4" />
+          <path d="M7 12V8h5v4" />
+          <path d="M19 17l5-7h3" />
+          <path d="M25 10l3 3-1 7h-5" />
+          <circle cx="9" cy="23" r="3" />
+          <circle cx="19" cy="23" r="3" />
+        </symbol>
+        <symbol id="i-laser" viewBox="0 0 32 32">
+          <path d="M16 3v10" />
+          <path d="M12 3h8" />
+          <path d="M16 13l-3 6h6z" />
+          <path d="M4 24h24l-3 4H7z" />
+          <path d="M16 19v5" stroke-dasharray="1 2" />
+        </symbol>
+        <symbol id="i-signal" viewBox="0 0 32 32">
+          <path d="M16 20v8" />
+          <circle cx="16" cy="17" r="2" />
+          <path d="M11 12a7 7 0 0010 0M7 8a12 12 0 0018 0" transform="rotate(180 16 11)" />
+        </symbol>
+        <symbol id="i-glue" viewBox="0 0 32 32">
+          <path d="M11 13h10v14a2 2 0 01-2 2h-6a2 2 0 01-2-2z" />
+          <path d="M13 13V9h6v4" />
+          <path d="M16 9V3" />
+          <path d="M16 3l-1 2h2z" />
+        </symbol>
+        <symbol id="i-tag" viewBox="0 0 32 32">
+          <path d="M4 16V5h11l13 13-11 11z" />
+          <circle cx="10" cy="11" r="2" />
+        </symbol>
+        <symbol id="i-bag" viewBox="0 0 32 32">
+          <path d="M6 11h20l-2 17H8z" />
+          <path d="M11 11V8a5 5 0 0110 0v3" />
+        </symbol>
+        <symbol id="i-upload" viewBox="0 0 32 32">
+          <path d="M16 21V5" />
+          <path d="M10 11l6-6 6 6" />
+          <path d="M5 21v6h22v-6" />
+        </symbol>
+        <symbol id="i-gift" viewBox="0 0 32 32">
+          <rect x="4" y="12" width="24" height="6" />
+          <path d="M6 18v10h20V18" />
+          <path d="M16 12v16" />
+          <path d="M16 12c-6 0-8-6-4-6 3 0 4 6 4 6zM16 12c6 0 8-6 4-6-3 0-4 6-4 6z" />
+        </symbol>
+        <symbol id="i-code" viewBox="0 0 32 32">
+          <path d="M11 9l-7 7 7 7M21 9l7 7-7 7M18 6l-4 20" />
+        </symbol>
+        <symbol id="i-snap" viewBox="0 0 32 32">
+          <path d="M16 3v12" />
+          <path d="M11 10l5 5 5-5" />
+          <rect x="5" y="19" width="22" height="8" rx="2" />
+          <path d="M10 19v-2M16 19v-2M22 19v-2" />
+        </symbol>
+        <symbol id="i-playground" viewBox="0 0 32 32">
+          <path d="M3 25h26" />
+          <path d="M4 25v-7h8l7 7" />
+          <rect x="5" y="11" width="7" height="7" rx="1" />
+          <path d="M23 25l2-9 2 9" />
+        </symbol>
+        <symbol id="i-wheels" viewBox="0 0 32 32">
+          <circle cx="9" cy="16" r="6" />
+          <circle cx="9" cy="16" r="2" />
+          <circle cx="23" cy="16" r="6" />
+          <circle cx="23" cy="16" r="2" />
+        </symbol>
+        <symbol id="i-crane" viewBox="0 0 32 32">
+          <path d="M6 27h20" />
+          <path d="M11 27V7h3v20" />
+          <path d="M5 10h22" />
+          <path d="M11 7l14 3" />
+          <path d="M23 10v8" />
+          <path d="M21 18a2 2 0 104 0" />
+        </symbol>
+        <symbol id="i-file" viewBox="0 0 32 32">
+          <path d="M8 4h11l6 6v18H8z" />
+          <path d="M19 4v6h6" />
+          <path d="M12 18l4-3 4 3v5l-4 2-4-2z" />
+        </symbol>
+        <symbol id="i-photo" viewBox="0 0 32 32">
+          <rect x="4" y="7" width="24" height="18" rx="3" />
+          <circle cx="11" cy="13" r="2" />
+          <path d="M5 22l7-6 5 5 4-4 6 5" />
+        </symbol>
+        <symbol id="i-note" viewBox="0 0 32 32">
+          <rect x="5" y="5" width="22" height="22" rx="3" />
+          <path d="M10 11h12M10 16h12M10 21h8" />
+        </symbol>
+        <symbol id="i-grid" viewBox="0 0 32 32">
+          <rect x="5" y="5" width="9" height="9" rx="2" />
+          <rect x="18" y="5" width="9" height="9" rx="2" />
+          <rect x="5" y="18" width="9" height="9" rx="2" />
+          <rect x="18" y="18" width="9" height="9" rx="2" />
+        </symbol>
+        <symbol id="i-check" viewBox="0 0 32 32">
+          <path d="M6 17l6 6 14-14" />
+        </symbol>
+        <symbol id="i-shield" viewBox="0 0 32 32">
+          <path d="M16 4l10 4v8c0 6-4 10-10 12-6-2-10-6-10-12V8z" />
+          <path d="M12 16l3 3 6-6" />
+        </symbol>
+        <symbol id="i-alert" viewBox="0 0 32 32">
+          <path d="M16 4l13 23H3z" />
+          <path d="M16 12v7" />
+          <circle cx="16" cy="23" r="0.8" />
+        </symbol>
+      </defs>
+    </svg>
+
+    <header class="bar">
+      <a class="brand" href="/" aria-label="Rigmote home">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>RIGMOTE</span>
+      </a>
+      <nav class="bar-links" aria-label="Sections">
+        <a href="/#modular"><svg aria-hidden="true"><use href="#i-loader" /></svg><span>Machines</span></a>
+        <a href="/#make"><svg aria-hidden="true"><use href="#i-laser" /></svg><span>Make</span></a>
+        <a href="/#remote"><svg aria-hidden="true"><use href="#i-signal" /></svg><span>Remote</span></a>
+        <a href="/#build"><svg aria-hidden="true"><use href="#i-glue" /></svg><span>Build</span></a>
+        <a href="/#kits"><svg aria-hidden="true"><use href="#i-tag" /></svg><span>Kits</span></a>
+        <a href="/marketplace/" aria-current="page"><svg aria-hidden="true"><use href="#i-bag" /></svg><span>Marketplace</span></a>
+      </nav>
+      <a class="bar-cta" href="#list-creation"><svg aria-hidden="true"><use href="#i-upload" /></svg><span>List a build</span></a>
+    </header>
+
+    <main id="top">
+      <section class="mp-hero" aria-label="Marketplace preview">
+        <div class="mp-hero-inner">
+          <span class="kicker"><svg aria-hidden="true"><use href="#i-bag" /></svg>Coming soon</span>
+          <h1>The Rigmote marketplace</h1>
+          <p class="mp-sub">
+            Share and sell what you build for Rigmote: new pieces, add-ons, remotes and machines. Here's what we're building.
+          </p>
+          <div class="mp-banner" role="note">
+            <svg aria-hidden="true"><use href="#i-alert" /></svg>
+            <p><strong>Preview only.</strong> Listings below are examples, and uploads aren't open yet.</p>
+          </div>
+          <div class="hero-actions mp-hero-actions">
+            <a class="btn btn-primary" href="#listings"><svg aria-hidden="true"><use href="#i-grid" /></svg>Browse example listings</a>
+            <a class="btn btn-ghost" href="#list-creation"><svg aria-hidden="true"><use href="#i-upload" /></svg>Preview listing flow</a>
+          </div>
+        </div>
+        <div class="stripe" aria-hidden="true"></div>
+      </section>
+
+      <section class="section" id="listings">
+        <header class="section-head">
+          <span class="kicker"><svg aria-hidden="true"><use href="#i-grid" /></svg>Five categories</span>
+          <h2>Browse by category.</h2>
+          <p>Select a category card below to filter the placeholder listings.</p>
+        </header>
+
+        <div class="mp-cat-bar">
+          <button
+            type="button"
+            class="mp-cat-all"
+            data-cat-tab="all"
+            data-cat-label="All categories"
+            aria-pressed="true"
+          >
+            All categories <span class="mp-count-pill">12</span>
+          </button>
+          <p class="mp-listing-count" data-listing-count aria-live="polite">Showing 12 example listings</p>
+        </div>
+
+        <div class="mp-cats">
+          <button
+            type="button"
+            class="mp-cat"
+            data-cat-tab="base-materials"
+            data-cat-label="Base materials"
+            aria-pressed="false"
+          >
+            <span class="mp-cat-icon mp-cat-icon-ply"><svg aria-hidden="true"><use href="#i-playground" /></svg></span>
+            <span class="mp-cat-title">Base materials</span>
+            <span class="mp-cat-desc">Baseplates, ramps, train tracks and modular terrain pieces.</span>
+            <span class="mp-cat-meta">3 examples</span>
+          </button>
+
+          <button
+            type="button"
+            class="mp-cat"
+            data-cat-tab="addons"
+            data-cat-label="Add-ons"
+            aria-pressed="false"
+          >
+            <span class="mp-cat-icon mp-cat-icon-yellow"><svg aria-hidden="true"><use href="#i-snap" /></svg></span>
+            <span class="mp-cat-title">Add-ons</span>
+            <span class="mp-cat-desc">Working attachments that snap onto the controllable base deck gear.</span>
+            <span class="mp-cat-meta">3 examples</span>
+          </button>
+
+          <button
+            type="button"
+            class="mp-cat"
+            data-cat-tab="base-objects"
+            data-cat-label="Base objects"
+            aria-pressed="false"
+          >
+            <span class="mp-cat-icon mp-cat-icon-blue"><svg aria-hidden="true"><use href="#i-wheels" /></svg></span>
+            <span class="mp-cat-title">Base objects</span>
+            <span class="mp-cat-desc">Drivable chassis frames, wheelsets and tracked base variants.</span>
+            <span class="mp-cat-meta">2 examples</span>
+          </button>
+
+          <button
+            type="button"
+            class="mp-cat"
+            data-cat-tab="remotes"
+            data-cat-label="Remote designs"
+            aria-pressed="false"
+          >
+            <span class="mp-cat-icon mp-cat-icon-ink"><svg aria-hidden="true"><use href="#i-signal" /></svg></span>
+            <span class="mp-cat-title">Remote designs</span>
+            <span class="mp-cat-desc">Alternate shells, joystick layouts and desktop console housings.</span>
+            <span class="mp-cat-meta">2 examples</span>
+          </button>
+
+          <button
+            type="button"
+            class="mp-cat"
+            data-cat-tab="stationary"
+            data-cat-label="Stationary controllables"
+            aria-pressed="false"
+          >
+            <span class="mp-cat-icon mp-cat-icon-green"><svg aria-hidden="true"><use href="#i-crane" /></svg></span>
+            <span class="mp-cat-title">Stationary controllables</span>
+            <span class="mp-cat-desc">Powered yard machines like tower cranes and conveyor belts.</span>
+            <span class="mp-cat-meta">2 examples</span>
+          </button>
+        </div>
+
+        <aside class="mp-legend" aria-label="Listing types">
+          <p class="mp-legend-head">Four ways makers will list creations</p>
+          <ul class="mp-legend-list">
+            <li>
+              <span class="mp-badge mp-type-kit">Kit for sale</span>
+              <span>Physical parts or built kit shipped by the maker.</span>
+            </li>
+            <li>
+              <span class="mp-badge mp-type-files">3D designs for sale</span>
+              <span>Paid CAD, laser and print files to make yourself.</span>
+            </li>
+            <li>
+              <span class="mp-badge mp-type-hybrid">Free designs, paid kit</span>
+              <span>Free open files to build, plus an optional paid kit.</span>
+            </li>
+            <li>
+              <span class="mp-badge mp-type-free">Free</span>
+              <span>Free files to download, cut, print and remix.</span>
+            </li>
+          </ul>
+        </aside>
+
+        <div class="mp-grid">
+          <article class="mp-card" data-listing data-category="base-materials">
+            <div class="mp-card-art mp-card-art-svg">
+              <span class="mp-example-tag">Example</span>
+              <svg class="mp-svg-art" viewBox="0 0 240 160" aria-hidden="true">
+                <path d="M24 130h192" class="art-line" />
+                <path d="M36 130V94h54l44 36" class="art-fill-ply" />
+                <path d="M90 94V60h56l58 70" class="art-fill-yellow" />
+                <path d="M52 106h24M104 72h28" class="art-line" />
+              </svg>
+            </div>
+            <div class="mp-card-body">
+              <div class="mp-card-tags">
+                <span class="mp-card-cat">Base materials</span>
+                <span class="mp-badge mp-type-hybrid">Free designs, paid kit</span>
+              </div>
+              <h3>Example: Switchback ramp set</h3>
+              <p class="mp-card-desc">Two-tier plywood incline with locking tab joints for multi-level yards.</p>
+              <div class="mp-maker">
+                <span class="avatar a1" aria-hidden="true"></span>
+                <span>Example maker</span>
+              </div>
+              <div class="mp-card-foot">
+                <span class="mp-price">$18 kit (example)</span>
+                <button type="button" class="btn mp-card-btn" disabled aria-disabled="true">Coming soon</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="mp-card" data-listing data-category="base-materials">
+            <div class="mp-card-art mp-card-art-svg">
+              <span class="mp-example-tag">Example</span>
+              <svg class="mp-svg-art" viewBox="0 0 240 160" aria-hidden="true">
+                <rect x="34" y="42" width="76" height="76" rx="8" class="art-fill-ply" />
+                <rect x="130" y="42" width="76" height="76" rx="8" class="art-fill-ply" />
+                <path d="M110 68h20v24h-20z" class="art-fill-yellow" />
+                <circle cx="54" cy="62" r="5" class="art-dot" />
+                <circle cx="90" cy="62" r="5" class="art-dot" />
+                <circle cx="54" cy="98" r="5" class="art-dot" />
+                <circle cx="90" cy="98" r="5" class="art-dot" />
+                <circle cx="150" cy="62" r="5" class="art-dot" />
+                <circle cx="186" cy="62" r="5" class="art-dot" />
+                <circle cx="150" cy="98" r="5" class="art-dot" />
+                <circle cx="186" cy="98" r="5" class="art-dot" />
+              </svg>
+            </div>
+            <div class="mp-card-body">
+              <div class="mp-card-tags">
+                <span class="mp-card-cat">Base materials</span>
+                <span class="mp-badge mp-type-free">Free</span>
+              </div>
+              <h3>Example: Interlocking yard baseplates</h3>
+              <p class="mp-card-desc">Grid-spaced 200 mm tiles with peg holes for barriers, signs and silos.</p>
+              <div class="mp-maker">
+                <span class="avatar a2" aria-hidden="true"></span>
+                <span>Example maker</span>
+              </div>
+              <div class="mp-card-foot">
+                <span class="mp-price mp-price-free">Free (example)</span>
+                <button type="button" class="btn mp-card-btn" disabled aria-disabled="true">Coming soon</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="mp-card" data-listing data-category="base-materials">
+            <div class="mp-card-art mp-card-art-svg">
+              <span class="mp-example-tag">Example</span>
+              <svg class="mp-svg-art" viewBox="0 0 240 160" aria-hidden="true">
+                <path d="M28 118c42 0 58-68 104-68h80" class="art-track" />
+                <path d="M28 96c32 0 48-68 104-68h80" class="art-track" />
+                <path d="M46 94v26M74 80l14 22M104 42l14 22M144 26v26M176 26v26M202 26v26" class="art-line" />
+              </svg>
+            </div>
+            <div class="mp-card-body">
+              <div class="mp-card-tags">
+                <span class="mp-card-cat">Base materials</span>
+                <span class="mp-badge mp-type-files">3D designs for sale</span>
+              </div>
+              <h3>Example: Curved &amp; switch train tracks</h3>
+              <p class="mp-card-desc">Snap-together straight, 45-degree curve and manual turnout rail pieces.</p>
+              <div class="mp-maker">
+                <span class="avatar a3" aria-hidden="true"></span>
+                <span>Example maker</span>
+              </div>
+              <div class="mp-card-foot">
+                <span class="mp-price">$9 (example)</span>
+                <button type="button" class="btn mp-card-btn" disabled aria-disabled="true">Coming soon</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="mp-card" data-listing data-category="addons">
+            <div class="mp-card-art">
+              <span class="mp-example-tag">Example</span>
+              <img src="/models/forklift.webp" alt="Example high-reach pallet forklift add-on" loading="lazy" />
+            </div>
+            <div class="mp-card-body">
+              <div class="mp-card-tags">
+                <span class="mp-card-cat">Add-ons</span>
+                <span class="mp-badge mp-type-hybrid">Free designs, paid kit</span>
+              </div>
+              <h3>Example: High-reach pallet forklift</h3>
+              <p class="mp-card-desc">Extended mast add-on that engages the standard deck drive gear.</p>
+              <div class="mp-maker">
+                <span class="avatar a1" aria-hidden="true"></span>
+                <span>Example maker</span>
+              </div>
+              <div class="mp-card-foot">
+                <span class="mp-price">$24 kit (example)</span>
+                <button type="button" class="btn mp-card-btn" disabled aria-disabled="true">Coming soon</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="mp-card" data-listing data-category="addons">
+            <div class="mp-card-art">
+              <span class="mp-example-tag">Example</span>
+              <img src="/models/grabber.webp" alt="Example timber claw grabber add-on" loading="lazy" />
+            </div>
+            <div class="mp-card-body">
+              <div class="mp-card-tags">
+                <span class="mp-card-cat">Add-ons</span>
+                <span class="mp-badge mp-type-files">3D designs for sale</span>
+              </div>
+              <h3>Example: Timber claw grabber head</h3>
+              <p class="mp-card-desc">Serrated two-jaw grapple with printed linkage pins for moving logs.</p>
+              <div class="mp-maker">
+                <span class="avatar a2" aria-hidden="true"></span>
+                <span>Example maker</span>
+              </div>
+              <div class="mp-card-foot">
+                <span class="mp-price">$12 (example)</span>
+                <button type="button" class="btn mp-card-btn" disabled aria-disabled="true">Coming soon</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="mp-card" data-listing data-category="addons">
+            <div class="mp-card-art">
+              <span class="mp-example-tag">Example</span>
+              <img src="/models/dump.webp" alt="Example side-tipping quarry bed add-on" loading="lazy" />
+            </div>
+            <div class="mp-card-body">
+              <div class="mp-card-tags">
+                <span class="mp-card-cat">Add-ons</span>
+                <span class="mp-badge mp-type-kit">Kit for sale</span>
+              </div>
+              <h3>Example: Side-tipping quarry bed</h3>
+              <p class="mp-card-desc">Laser-cut birch hopper kit with hinged side tailgate and M3 pivot set.</p>
+              <div class="mp-maker">
+                <span class="avatar a3" aria-hidden="true"></span>
+                <span>Example maker</span>
+              </div>
+              <div class="mp-card-foot">
+                <span class="mp-price">$28 (example)</span>
+                <button type="button" class="btn mp-card-btn" disabled aria-disabled="true">Coming soon</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="mp-card" data-listing data-category="base-objects">
+            <div class="mp-card-art">
+              <span class="mp-example-tag">Example</span>
+              <img src="/models/skateboard.webp" alt="Example wide-stance tracked base chassis" loading="lazy" />
+            </div>
+            <div class="mp-card-body">
+              <div class="mp-card-tags">
+                <span class="mp-card-cat">Base objects</span>
+                <span class="mp-badge mp-type-kit">Kit for sale</span>
+              </div>
+              <h3>Example: Wide-stance tracked base</h3>
+              <p class="mp-card-desc">Extra-wide tracked chassis kit built for steeper gravel ramps and slopes.</p>
+              <div class="mp-maker">
+                <span class="avatar a1" aria-hidden="true"></span>
+                <span>Example maker</span>
+              </div>
+              <div class="mp-card-foot">
+                <span class="mp-price">$149 (example)</span>
+                <button type="button" class="btn mp-card-btn" disabled aria-disabled="true">Coming soon</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="mp-card" data-listing data-category="base-objects">
+            <div class="mp-card-art">
+              <span class="mp-example-tag">Example</span>
+              <img src="/models/combo.webp" alt="Example long-wheelbase hauler chassis" loading="lazy" />
+            </div>
+            <div class="mp-card-body">
+              <div class="mp-card-tags">
+                <span class="mp-card-cat">Base objects</span>
+                <span class="mp-badge mp-type-free">Free</span>
+              </div>
+              <h3>Example: Long-wheelbase hauler base</h3>
+              <p class="mp-card-desc">Stretched plywood frame compatible with the open board and add-on mount.</p>
+              <div class="mp-maker">
+                <span class="avatar a2" aria-hidden="true"></span>
+                <span>Example maker</span>
+              </div>
+              <div class="mp-card-foot">
+                <span class="mp-price mp-price-free">Free (example)</span>
+                <button type="button" class="btn mp-card-btn" disabled aria-disabled="true">Coming soon</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="mp-card" data-listing data-category="remotes">
+            <div class="mp-card-art">
+              <span class="mp-example-tag">Example</span>
+              <img src="/models/remote.webp" alt="Example desktop console remote housing" loading="lazy" />
+            </div>
+            <div class="mp-card-body">
+              <div class="mp-card-tags">
+                <span class="mp-card-cat">Remote designs</span>
+                <span class="mp-badge mp-type-files">3D designs for sale</span>
+              </div>
+              <h3>Example: Desktop yard console shell</h3>
+              <p class="mp-card-desc">Angled tabletop enclosure for the standard remote PCB with lever caps.</p>
+              <div class="mp-maker">
+                <span class="avatar a3" aria-hidden="true"></span>
+                <span>Example maker</span>
+              </div>
+              <div class="mp-card-foot">
+                <span class="mp-price">$8 (example)</span>
+                <button type="button" class="btn mp-card-btn" disabled aria-disabled="true">Coming soon</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="mp-card" data-listing data-category="remotes">
+            <div class="mp-card-art mp-card-art-svg">
+              <span class="mp-example-tag">Example</span>
+              <svg class="mp-svg-art" viewBox="0 0 240 160" aria-hidden="true">
+                <rect x="46" y="40" width="148" height="84" rx="28" class="art-fill-ply" />
+                <circle cx="88" cy="82" r="18" class="art-fill-yellow" />
+                <circle cx="88" cy="82" r="6" class="art-dot" />
+                <circle cx="152" cy="74" r="7" class="art-fill-blue" />
+                <circle cx="170" cy="88" r="7" class="art-fill-blue" />
+                <rect x="112" y="54" width="16" height="8" rx="4" class="art-dot" />
+              </svg>
+            </div>
+            <div class="mp-card-body">
+              <div class="mp-card-tags">
+                <span class="mp-card-cat">Remote designs</span>
+                <span class="mp-badge mp-type-free">Free</span>
+              </div>
+              <h3>Example: Compact slim-grip shell</h3>
+              <p class="mp-card-desc">Smaller rounded shell printed in two halves for younger drivers.</p>
+              <div class="mp-maker">
+                <span class="avatar a1" aria-hidden="true"></span>
+                <span>Example maker</span>
+              </div>
+              <div class="mp-card-foot">
+                <span class="mp-price mp-price-free">Free (example)</span>
+                <button type="button" class="btn mp-card-btn" disabled aria-disabled="true">Coming soon</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="mp-card" data-listing data-category="stationary">
+            <div class="mp-card-art mp-card-art-svg">
+              <span class="mp-example-tag">Example</span>
+              <svg class="mp-svg-art" viewBox="0 0 240 160" aria-hidden="true">
+                <path d="M36 136h168" class="art-line" />
+                <rect x="66" y="122" width="44" height="14" rx="3" class="art-fill-ply" />
+                <path d="M80 122V32h16v90" class="art-fill-yellow" />
+                <path d="M46 46h156" class="art-track" />
+                <path d="M88 32l84 14M172 46v44" class="art-line" />
+                <rect x="160" y="90" width="24" height="18" rx="3" class="art-fill-blue" />
+              </svg>
+            </div>
+            <div class="mp-card-body">
+              <div class="mp-card-tags">
+                <span class="mp-card-cat">Stationary controllables</span>
+                <span class="mp-badge mp-type-hybrid">Free designs, paid kit</span>
+              </div>
+              <h3>Example: Slewing yard tower crane</h3>
+              <p class="mp-card-desc">Remote-controlled rotating jib and winch using the same radio board.</p>
+              <div class="mp-maker">
+                <span class="avatar a2" aria-hidden="true"></span>
+                <span>Example maker</span>
+              </div>
+              <div class="mp-card-foot">
+                <span class="mp-price">$45 kit (example)</span>
+                <button type="button" class="btn mp-card-btn" disabled aria-disabled="true">Coming soon</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="mp-card" data-listing data-category="stationary">
+            <div class="mp-card-art mp-card-art-svg">
+              <span class="mp-example-tag">Example</span>
+              <svg class="mp-svg-art" viewBox="0 0 240 160" aria-hidden="true">
+                <path d="M28 134h184" class="art-line" />
+                <path d="M56 134l18-32M162 134l-14-58" class="art-line" />
+                <path d="M44 108l132-44 10 24-132 44z" class="art-fill-yellow" />
+                <circle cx="52" cy="118" r="10" class="art-fill-ply" />
+                <circle cx="178" cy="76" r="10" class="art-fill-ply" />
+                <rect x="92" y="70" width="18" height="14" rx="2" class="art-fill-blue" />
+                <rect x="128" y="58" width="18" height="14" rx="2" class="art-fill-blue" />
+              </svg>
+            </div>
+            <div class="mp-card-body">
+              <div class="mp-card-tags">
+                <span class="mp-card-cat">Stationary controllables</span>
+                <span class="mp-badge mp-type-kit">Kit for sale</span>
+              </div>
+              <h3>Example: Motorized gravel conveyor belt</h3>
+              <p class="mp-card-desc">Variable-speed inclined belt paired to any channel on your Rigmote.</p>
+              <div class="mp-maker">
+                <span class="avatar a3" aria-hidden="true"></span>
+                <span>Example maker</span>
+              </div>
+              <div class="mp-card-foot">
+                <span class="mp-price">$36 (example)</span>
+                <button type="button" class="btn mp-card-btn" disabled aria-disabled="true">Coming soon</button>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="section section-ply" id="list-creation">
+        <header class="section-head">
+          <span class="kicker"><svg aria-hidden="true"><use href="#i-upload" /></svg>Coming soon</span>
+          <h2>List your creation.</h2>
+          <p>Here is how publishing will work once the marketplace opens. Everything below is a non-interactive preview.</p>
+        </header>
+
+        <div class="mp-submit-shell" aria-disabled="true">
+          <div class="mp-submit-top">
+            <span class="mp-submit-title">Creator submission preview</span>
+            <span class="mp-coming-pill">Coming soon</span>
+          </div>
+
+          <ol class="mp-steps-list">
+            <li class="mp-step">
+              <div class="mp-step-head">
+                <span class="mp-step-num">1</span>
+                <div>
+                  <h3>Upload STEP files</h3>
+                  <p>Export your assembly as .step or .stp.</p>
+                </div>
+              </div>
+              <div class="mp-mock-drop">
+                <svg aria-hidden="true"><use href="#i-file" /></svg>
+                <span>Drop STEP assembly files here</span>
+                <button type="button" class="btn mp-mock-btn" disabled aria-disabled="true">Select STEP files</button>
+              </div>
+              <div class="mp-fit-note">
+                <svg aria-hidden="true"><use href="#i-shield" /></svg>
+                <span>We check fit on our servers against the base and add-on interfaces</span>
+              </div>
+            </li>
+
+            <li class="mp-step">
+              <div class="mp-step-head">
+                <span class="mp-step-num">2</span>
+                <div>
+                  <h3>Real-life photos</h3>
+                  <p>Upload photos of a finished, working build.</p>
+                </div>
+              </div>
+              <div class="mp-photo-slots">
+                <div class="mp-photo-slot">
+                  <svg aria-hidden="true"><use href="#i-photo" /></svg>
+                  <span>Full build</span>
+                </div>
+                <div class="mp-photo-slot">
+                  <svg aria-hidden="true"><use href="#i-photo" /></svg>
+                  <span>Mount close-up</span>
+                </div>
+                <div class="mp-photo-slot">
+                  <svg aria-hidden="true"><use href="#i-photo" /></svg>
+                  <span>In action</span>
+                </div>
+              </div>
+            </li>
+
+            <li class="mp-step">
+              <div class="mp-step-head">
+                <span class="mp-step-num">3</span>
+                <div>
+                  <h3>Description</h3>
+                  <p>Share build notes, hardware needed and print or laser tips.</p>
+                </div>
+              </div>
+              <div class="mp-mock-stack">
+                <div class="mp-mock-field">Title · e.g. Switchback ramp set</div>
+                <div class="mp-mock-textarea">
+                  Explain what your piece does, what plywood thickness or filament it uses, and any M3 screws or motors required…
+                </div>
+              </div>
+            </li>
+
+            <li class="mp-step">
+              <div class="mp-step-head">
+                <span class="mp-step-num">4</span>
+                <div>
+                  <h3>Category</h3>
+                  <p>Choose one of the five marketplace categories.</p>
+                </div>
+              </div>
+              <div class="mp-mock-chips">
+                <button type="button" class="mp-mock-chip" disabled aria-disabled="true">Base materials</button>
+                <button type="button" class="mp-mock-chip" disabled aria-disabled="true">Add-ons</button>
+                <button type="button" class="mp-mock-chip" disabled aria-disabled="true">Base objects</button>
+                <button type="button" class="mp-mock-chip" disabled aria-disabled="true">Remote designs</button>
+                <button type="button" class="mp-mock-chip" disabled aria-disabled="true">Stationary controllables</button>
+              </div>
+            </li>
+
+            <li class="mp-step">
+              <div class="mp-step-head">
+                <span class="mp-step-num">5</span>
+                <div>
+                  <h3>Listing type</h3>
+                  <p>Decide whether to sell a kit, sell 3D designs, offer both, or share free.</p>
+                </div>
+              </div>
+              <div class="mp-mock-choices">
+                <button type="button" class="mp-mock-choice" disabled aria-disabled="true">
+                  <strong>Kit for sale</strong>
+                  <span>Ship cut parts or built kit</span>
+                </button>
+                <button type="button" class="mp-mock-choice" disabled aria-disabled="true">
+                  <strong>3D designs for sale</strong>
+                  <span>Paid CAD &amp; print files</span>
+                </button>
+                <button type="button" class="mp-mock-choice" disabled aria-disabled="true">
+                  <strong>Free designs, paid kit</strong>
+                  <span>Open files + optional kit</span>
+                </button>
+                <button type="button" class="mp-mock-choice" disabled aria-disabled="true">
+                  <strong>Free</strong>
+                  <span>Open files at no cost</span>
+                </button>
+              </div>
+            </li>
+          </ol>
+
+          <div class="mp-submit-foot">
+            <p>Preview only. Uploads and creator listings aren't open yet.</p>
+            <button type="button" class="btn btn-primary" disabled aria-disabled="true">Coming soon</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section-sky" aria-label="Explore Rigmote">
+        <div class="kits-extras mp-back-links">
+          <article class="kit kit-wide">
+            <div class="kit-icon">
+              <svg aria-hidden="true"><use href="#i-tag" /></svg>
+            </div>
+            <div class="kit-body">
+              <h3>See the Rigmote kits</h3>
+              <p class="kit-desc">Starter bundle, controllable base, wireless remote and five add-ons with early estimated pricing.</p>
+              <a class="btn btn-primary kit-action" href="/#kits">
+                <svg aria-hidden="true"><use href="#i-tag" /></svg>Back to kits
+              </a>
+            </div>
+          </article>
+
+          <article class="kit kit-wide kit-diy">
+            <div class="kit-icon kit-icon-diy">
+              <svg aria-hidden="true"><use href="#i-code" /></svg>
+            </div>
+            <div class="kit-body">
+              <h3>Build from open source</h3>
+              <p class="kit-desc">All CAD, laser-cut sheets, 3D-printed parts and PCB files are free on GitHub right now.</p>
+              <a class="btn btn-ghost kit-action" href="https://github.com/vdawger/constructors" rel="noopener">
+                <svg aria-hidden="true"><use href="#i-code" /></svg>View on GitHub
+              </a>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="stripe" aria-hidden="true"></div>
+      <div class="foot-row">
+        <span class="brand"><span class="brand-mark" aria-hidden="true"></span>RIGMOTE</span>
+        <a href="https://github.com/vdawger/constructors" rel="noopener"><svg aria-hidden="true"><use href="#i-code" /></svg>Source, CAD and PCBs</a>
+      </div>
+      <p>Hardware and software are open source. See the repository for licenses.</p>
+    </footer>
+
+    <script type="module" src="/src/marketplace.ts"></script>
+  </body>
+</html>
