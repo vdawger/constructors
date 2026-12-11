@@ -1408,10 +1408,15 @@ class Show:
         yaw = REMOTE_AT[2]
         led = self.remote_led
 
+        body = self.remote_mat @ Vector((0.0, 0.0, 15.0 * MM))
+
         def remote_t(t):
             return led
-        shots = [("intro", 0.0, 3.5, remote_t, [(0.0, yaw - 135), (3.5, yaw - 100)], [(0.0, 16), (3.5, 36)], [(0.0, 330), (3.5, 175)],
-                  [(0.0, 160), (3.5, 82)], 2.8)]
+
+        def intro_t(t):
+            return body.lerp(led, smoother((t - 0.9) / 2.3))
+        shots = [("intro", 0.0, 3.5, intro_t, [(0.0, yaw - 125), (0.9, yaw - 118), (3.2, yaw - 100)], [(0.0, 42), (0.9, 40), (3.2, 36)],
+                  [(0.0, 420), (0.9, 400), (3.2, 175)], [(0.0, 190), (0.9, 180), (3.2, 70)], 5.6)]
         for n, (t, ch) in enumerate(PRESSES[1:]):
             side = -1 if n % 2 else 1
             shots.append((f"remote_{n}", t - 0.7, t + 0.8, remote_t, [(t - 0.7, yaw - 90 + side * 28), (t + 0.8, yaw - 90 + side * 12)],
