@@ -11,6 +11,7 @@ sys.path.insert(0, os.path.join(SC, "gen"))
 sys.path.insert(0, os.path.join(ROOT, "cad"))
 
 import combo  # noqa: E402
+import fork  # noqa: E402
 import grab  # noqa: E402
 import kin  # noqa: E402
 import make  # noqa: E402
@@ -75,7 +76,7 @@ def study_keys() -> Dict[str, List[dict]]:
     travel = math.degrees(kin.TRAVEL)
     _, ck = combo.keys(SAMPLES - 1)
     gk, _ = grabber_keys()
-    return {"loader": lin_keys("Loader arm", travel), "forklift": lin_keys("Forklift arm", travel),
+    return {"loader": lin_keys("Loader arm", travel), "forklift": lin_keys("Fork lift", fork.LIFT_MAX),
             "dump": lin_keys("Bed hinge", P.DUMP_BETA_UP_DEG), "combo": ck, "grabber": gk}
 
 
