@@ -45,16 +45,17 @@ SKATE_COMPS = list(asm.skate_groups(make.skateboard_script(False)).keys())
 MOVING = {"loader": ["loader_rotor", "loader_bucket", "loader_level_links", "loader_act_links", "loader_carriage"],
           "dump": ["dump_bed", "dump_tailgate", "dump_act_links", "dump_carriage"],
           "combo": ["combo_scoop", "combo_bed", "combo_tailgate", "combo_bed_links", "combo_front_carriage", "combo_rear_carriage"],
-          "forklift": ["loader_rotor", "fork_carriage", "fork_p_pin", "loader_act_links", "loader_carriage"],
+          "forklift": ["fork_carriage"],
           "grabber": ["loader_rotor", "grab_carriage", "grab_level_links", "loader_act_links", "loader_carriage", "grab_rod", "grab_claw_left",
                       "grab_claw_right"]}
 PAYLOAD_G = {"loader": P.LOADER_PAYLOAD_G, "dump": P.DUMP_PAYLOAD_G, "combo": P.DUMP_PAYLOAD_G, "forklift": P.LOADER_PAYLOAD_G, "grabber": P.LOADER_PAYLOAD_G}
-FRAME = {"loader": "loader_frame", "dump": "dump_frame", "combo": "combo_frame", "forklift": "loader_frame", "grabber": "loader_frame"}
+FRAME = {"loader": "loader_frame", "dump": "dump_frame", "combo": "combo_frame", "forklift": fork.FRAME, "grabber": "loader_frame"}
 CB_SCOOP_UP = {"Front carriage": combo.STROKE_A, "Rear carriage": combo.STROKE_A, "Scoop pivot": math.degrees(combo.TH)}
 CB_TIPPED = {"Front carriage": combo.STROKE, "Rear carriage": combo.STROKE, "Scoop pivot": math.degrees(combo.TH),
              "Bed hinge": math.degrees(combo.pose(combo.STROKE).bed), "Bed link pivot": math.degrees(combo.pose(combo.STROKE).link)}
 LD_TRAVEL = math.degrees(kin.TRAVEL)
 DB_TRAVEL = P.DUMP_BETA_UP_DEG
+FORK_SEE_THROUGH = ("fork_mast_left", "fork_mast_right", "fork_act_cover", "fork_carriage_block", "fork_back", "fork_gearbox")
 CONTROLS = ["light_pipe_0", "light_pipe_3", "ch_plunger", "switch_knob"]
 ADDONS = ("loader", "dump", "combo", "forklift", "grabber")
 TRACKS = ["track_left:1", "track_right:1"]
@@ -106,9 +107,10 @@ def build_designs(t0):
             asm.build_study(s)
         elif base == "skateboard":
             pass
-        elif base in ("vehicle_loader", "vehicle_forklift"):
-            arm = "Loader arm" if base == "vehicle_loader" else "Forklift arm"
-            s.cmd("motion.study", name="Travel", steps=20, keys=[{"joint": arm, "points": [[0, 0], [20, round(LD_TRAVEL, 4)]]}])
+        elif base == "vehicle_loader":
+            s.cmd("motion.study", name="Travel", steps=20, keys=[{"joint": "Loader arm", "points": [[0, 0], [20, round(LD_TRAVEL, 4)]]}])
+        elif base == "vehicle_forklift":
+            s.cmd("motion.study", name="Travel", steps=20, keys=[{"joint": "Fork lift", "points": [[0, 0], [20, fork.LIFT_MAX]]}])
         elif base == "vehicle_grabber":
             s.cmd("motion.study", name="Travel", steps=40, keys=grab.study_keys([[0, 0], [40, round(grab.stop_deg(), 4)]], 40))
         elif base == "vehicle_combo":
@@ -214,7 +216,7 @@ def checks(t0):
     drive_many(cb, CB_TIPPED, cb_up)
     fk = os.path.join(DESIGNS, "vehicle_forklift.sc")
     fk_up = os.path.join(BUILD, "vehicle_forklift_up.sc")
-    drive(fk, "Forklift arm", LD_TRAVEL, fk_up)
+    drive(fk, "Fork lift", fork.LIFT_MAX, fk_up)
     res["pose"] = {"forklift raised, fork tilt": pose_check(fk_up, "fork_carriage", 0.0)}
     log(t0, f"pose forklift raised: {res['pose']['forklift raised, fork tilt']}")
     res["lift"] = {"forklift raised, fork rise": lift_check(fk_up, "fork_carriage", fork.LIFT_MAX)}
@@ -266,8 +268,10 @@ def checks(t0):
         mov = [f"{m}:1" for m in MOVING[which]]
         against = [f"{c}:1" for c in SKATE_COMPS + [FRAME[which]]]
         out = {}
-        for label, params in (("moving vs vehicle and frame", {"study": "Travel", "occurrences": mov, "against": against, "budget_s": 1500}),
-                              ("moving vs moving", {"study": "Travel", "occurrences": mov, "budget_s": 1500})):
+        jobs = [("moving vs vehicle and frame", {"study": "Travel", "occurrences": mov, "against": against, "budget_s": 1500})]
+        if len(mov) > 1:
+            jobs.append(("moving vs moving", {"study": "Travel", "occurrences": mov, "budget_s": 1500}))
+        for label, params in jobs:
             r = scx.exec_cmd(design, "motion.interference", params, timeout=4000)
             out[label] = {k: r.get(k) for k in ("clear", "pairs", "samples", "truncated", "stopped_at")}
             out[label]["collisions"] = r.get("collisions", [])
@@ -320,7 +324,8 @@ def checks(t0):
         "PTO mesh: 24T PTO vs loader 16T": (ld, [pto], ["loader_act_gear16"]),
         "PTO mesh: 24T PTO vs dump 16T": (db, [pto], ["dump_act_gear16"]),
         "PTO mesh: 24T PTO vs combo 16T": (cb, [pto], ["combo_act_gear16"]),
-        "PTO mesh: 24T PTO vs forklift 16T": (fk, [pto], ["loader_act_gear16"]),
+        "PTO mesh: 24T PTO vs forklift 16T": (fk, [pto], ["fork_act_gear16"]),
+        "forklift crown mesh: 16T pinion vs 16T crown": (fk, ["fork_pinion16"], ["fork_crown"]),
         "PTO mesh: 24T PTO vs grabber 16T": (gb, [pto], ["loader_act_gear16"]),
         "combo carriages vs gear block": (cb, ["combo_front_carriage", "combo_act_carriage"], ["combo_act_gear_block", "combo_act_gear16"]),
         "combo cam pin vs cam ear (scoop up)": (cb_scoop, ["combo_drive_pin_left", "combo_drive_pin_right"], ["combo_cam_ear_left", "combo_cam_ear_right"]),
@@ -342,7 +347,8 @@ def checks(t0):
                                                                          ["combo_scoop_back", "combo_arm_left", "combo_front_carriage", "combo_front_wall"]),
         "garbage truck cab vs scoop and arms (scoop up)": (cb_scoop, ["combo_cab_front", "combo_cab_side_left", "combo_cab_roof", "combo_beacon"],
                                                            ["combo_scoop_back", "combo_scoop_side_left", "combo_arm_left"]),
-        "forklift backplate vs loader arms": (fk, ["fork_back"], ["loader_arm_left", "loader_arm_right"]),
+        "forklift carriage vs crown, mast and tie (raised)": (fk_up, ["fork_carriage_block"], ["fork_crown", "fork_mast_left", "fork_mast_tie", "fork_top_bushing"]),
+        "forklift backplate vs tyres and saddle": (fk, ["fork_back"], ["wheel_tyre_front_left", "wheel_tyre_front_right", "fork_saddle"]),
         "grabber backplate vs loader arms": (gb, ["grab_back"], ["loader_arm_left", "loader_arm_right"]),
         "grabber wedge vs top plate and guide (claws shut)": (gb_up, ["grab_wedge"], ["grab_top", "grab_guide", "grab_back"]),
         "grabber claws vs wedge and backplate (claws open)": (gb, ["grab_claw_left", "grab_claw_right"], ["grab_wedge", "grab_back", "grab_top"]),
@@ -448,6 +454,7 @@ PRINTED_UNIQUE = ["motor_clip_left", "aux_motor_clip", "axle_block_rear_left", "
 LOADER_PRINTED = ["loader_hub_left", "loader_horn_left", "loader_o2_spacer_left", "loader_act_gear_block", "loader_act_gear16",
                   "loader_act_tail_block", "loader_act_carriage", "loader_peg_0", "loader_act_cover", "loader_beacon", "loader_exhaust"]
 DUMP_PRINTED = ["dump_tailgate_clip_left", "dump_act_gear_block", "dump_act_tail_block", "dump_act_cover", "dump_exhaust"]
+FORK_PRINTED = ["fork_pinion16", "fork_crown", "fork_gearbox", "fork_top_bushing", "fork_carriage_block", "fork_act_cover", "fork_peg_0"]
 COMBO_PRINTED = ["combo_front_carriage", "combo_act_tail_block_front", "combo_tailgate_clip_left", "combo_act_cover"]
 TRACKED_PRINTED = ["track_sprocket_rear_left"]
 REMOTE_PRINTED = ["remote_standoff_0"]
@@ -458,7 +465,7 @@ def stls(t0):
     os.makedirs(os.path.join(STL, "printed"))
     os.makedirs(os.path.join(STL, "assemblies"))
     jobs = [(os.path.join(DESIGNS, "skateboard.sc"), PRINTED_UNIQUE), (os.path.join(DESIGNS, "vehicle_loader.sc"), LOADER_PRINTED),
-            (os.path.join(DESIGNS, "vehicle_dump.sc"), DUMP_PRINTED), (os.path.join(DESIGNS, "vehicle_combo.sc"), COMBO_PRINTED),
+            (os.path.join(DESIGNS, "vehicle_dump.sc"), DUMP_PRINTED), (os.path.join(DESIGNS, "vehicle_combo.sc"), COMBO_PRINTED), (os.path.join(DESIGNS, "vehicle_forklift.sc"), FORK_PRINTED),
             (os.path.join(DESIGNS, "skateboard_tracked.sc"), TRACKED_PRINTED), (os.path.join(DESIGNS, "remote.sc"), REMOTE_PRINTED)]
     written = []
     for design, bodies in jobs:
@@ -564,10 +571,11 @@ def renders(t0):
         ("combo_side_tipped.png", cb_up, cam([10, 0, 55], 180, 0, 600, 0.0), []),
         ("combo_cam_closeup.png", cb_scoop, cam([38, 0, 45], 150, 15, 200), ["--body", "combo_bed_link_left:opacity=0.3", "--body", "combo_side_left:opacity=0.3",
                                                                             "--body", "combo_floor:opacity=0.3", "--body", "combo_rail_left:opacity=0.15"]),
-        ("forklift_lowered.png", fk, cam([40, 0, 90], 140, 22, 680), []),
-        ("forklift_raised.png", os.path.join(BUILD, "vehicle_forklift_up.sc"), cam([40, 0, 110], 140, 22, 720), []),
-        ("forklift_side_lowered.png", fk, cam([30, 0, 45], 180, 0, 600, 0.0), []),
-        ("forklift_side_raised.png", os.path.join(BUILD, "vehicle_forklift_up.sc"), cam([30, 0, 45], 180, 0, 600, 0.0), []),
+        ("forklift_lowered.png", fk, cam([30, 0, 70], 140, 22, 560), []),
+        ("forklift_raised.png", os.path.join(BUILD, "vehicle_forklift_up.sc"), cam([30, 0, 80], 140, 22, 580), []),
+        ("forklift_gear.png", fk, cam([54, 0, 58], 235, 22, 95), sum([["--body", f"{b}:opacity=0.12"] for b in FORK_SEE_THROUGH], [])),
+        ("forklift_side_lowered.png", fk, cam([25, 0, 70], 180, 0, 520, 0.0), []),
+        ("forklift_side_raised.png", os.path.join(BUILD, "vehicle_forklift_up.sc"), cam([25, 0, 70], 180, 0, 520, 0.0), []),
         ("tracked_skateboard_iso.png", skt, cam([0, 0, 18], 35, 28, 380), []),
         ("tracked_skateboard_side.png", skt, cam([0, 0, 15], 180, 0, 320, 0.0), []),
         ("tracked_sprocket_closeup.png", skt, cam([-46, 55, 15], 150, 20, 110), ["--body", "track_band_left:opacity=0.35"]),
@@ -591,11 +599,11 @@ def renders(t0):
         ("playground_plateau.png", os.path.join(BUILD, "playground_plateau.sc"), cam([-120, 0, 20], -30, 32, 1000), []),
         ("blocks_loader.png", os.path.join(BUILD, "blocks_loader.sc"), cam([60, 0, 40], -40, 38, 520), []),
         ("blocks_dump.png", os.path.join(BUILD, "blocks_dump.sc"), cam([0, 0, 60], -140, 42, 560), []),
-        ("forklift_crate.png", os.path.join(BUILD, "forklift_crate.sc"), cam([95, 0, 80], -43, 29, 700), []),
-        ("forklift_pylon.png", os.path.join(BUILD, "forklift_pylon.sc"), cam([110, 0, 80], -52, 20, 680), []),
-        ("forklift_fence.png", os.path.join(BUILD, "forklift_fence.sc"), cam([115, 0, 80], -52, 20, 680), []),
-        ("forklift_platform.png", os.path.join(BUILD, "forklift_platform.sc"), cam([150, 0, 60], -40, 25, 700), []),
-        ("forklift_platform_side.png", os.path.join(BUILD, "forklift_platform.sc"), cam([150, 0, 60], 180, 0, 600, 0.0), []),
+        ("forklift_crate.png", os.path.join(BUILD, "forklift_crate.sc"), cam([90, 0, 60], -43, 29, 560), []),
+        ("forklift_pylon.png", os.path.join(BUILD, "forklift_pylon.sc"), cam([90, 0, 60], -52, 20, 520), []),
+        ("forklift_fence.png", os.path.join(BUILD, "forklift_fence.sc"), cam([95, 0, 60], -52, 20, 520), []),
+        ("forklift_platform.png", os.path.join(BUILD, "forklift_platform.sc"), cam([120, 0, 60], -40, 25, 600), []),
+        ("forklift_platform_side.png", os.path.join(BUILD, "forklift_platform.sc"), cam([120, 0, 60], 180, 0, 520, 0.0), []),
         ("grabber_pylon.png", os.path.join(BUILD, "grabber_pylon.sc"), cam([110, 0, 15], -34, 29, 300), []),
         ("grabber_block_top.png", os.path.join(BUILD, "grabber_block.sc"), cam([115, 0, 8], 0, 89.9, 240, 0.0), []),
         ("grabber_block_carry_top.png", os.path.join(BUILD, "grabber_block_carry.sc"), cam([115, 0, 8], 0, 89.9, 240, 0.0), []),
@@ -698,7 +706,7 @@ def video(t0, width=1280, height=800, fps=20):
     cb_tip = math.degrees(combo.pose(combo.STROKE).bed)
     fk_study = {"name": "Attach and lift", "steps": 120, "keys": [
         {"joint": "Forklift attach", "points": [[0, 90], [30, 0], [120, 0]]},
-        {"joint": "Forklift arm", "points": [[0, 0], [40, 0], [75, round(LD_TRAVEL, 4)], [85, round(LD_TRAVEL, 4)], [120, 0]]}]}
+        {"joint": "Fork lift", "points": [[0, 0], [40, 0], [75, fork.LIFT_MAX], [85, fork.LIFT_MAX], [120, 0]]}]}
     gb_study = {"name": "Attach and grab", "steps": 120, "keys": [{"joint": "Grabber attach", "points": [[0, 90], [30, 0], [120, 0]]}] + grab.study_keys(
         [[0, 0], [40, 0], [70, round(grab.stop_deg(), 4)], [90, round(grab.stop_deg(), 4)], [120, 0]], 120)}
     plan = [
@@ -711,7 +719,7 @@ def video(t0, width=1280, height=800, fps=20):
         ("4_garbage_truck", cb, cb_study, "Attach and work", 2 * cb_steps + 1, cam([5, 0, 55], 140, 18, 660),
          f"4 - Garbage truck: one screw lifts the scoop, then tips the bed {cb_tip:.0f} degrees"),
         ("5_forklift", fk, fk_study, "Attach and lift", 201, cam([30, 0, 45], 140, 20, 600),
-         "5 - Forklift: one screw lifts the forks straight up 120 mm on a mast; they stay level"),
+         f"5 - Forklift: a crown gear turns one upright screw; the forks rise straight up {fork.LIFT_MAX:.0f} mm"),
         ("6_tracked_loader", os.path.join(DESIGNS, "vehicle_loader_tracked.sc"), ld_study, "Attach and lift", 201, cam([30, 0, 40], 140, 20, 600),
          "6 - Tracked: same skateboard; printed TPU tracks replace the belts and wheels"),
         ("7_grabber", os.path.join(DESIGNS, "vehicle_grabber.sc"), gb_study, "Attach and grab", 201, cam([110, 0, 10], 150, 35, 300),

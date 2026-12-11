@@ -35,7 +35,7 @@ def skateboard_script(sliders: bool = True, tracked: bool = False) -> Script:
 
 
 EMIT = {"loader": addons.emit_loader, "dump": addons.emit_dump, "combo": combo.emit, "forklift": fork.emit, "grabber": grab.emit}
-PREFIXES = {"loader": ("loader_",), "dump": ("dump_",), "combo": ("combo_",), "forklift": ("loader_", "fork_"), "grabber": ("loader_", "grab_")}
+PREFIXES = {"loader": ("loader_",), "dump": ("dump_",), "combo": ("combo_",), "forklift": ("fork_",), "grabber": ("loader_", "grab_")}
 JOINTS = {"loader": asm.loader_joints, "dump": asm.dump_joints, "combo": asm.combo_joints, "forklift": asm.forklift_joints,
           "grabber": asm.grabber_joints}
 
@@ -85,10 +85,10 @@ def blocks_script(which: str) -> Script:
     return s
 
 
-CRATE_X = P.V05_FORK_SHANK_X1 + 0.5 + playground.CRATE_HW
-POCKET_PYLON_X = P.V05_FORK_SHANK_X1 + 3.5 + playground.SHORT_HW
+CRATE_X = fork.SHANK_X1 + 0.5 + playground.CRATE_HW
+POCKET_PYLON_X = fork.SHANK_X1 + 3.5 + playground.SHORT_HW
 POCKET_TINE_Z = playground.T + playground.LEVEL - playground.T - playground.POCKET_V - P.V05_FORK_TINE_T / 2
-PLATFORM_EDGE_X = P.V05_FORK_SHANK_X1 + 0.5
+PLATFORM_EDGE_X = fork.SHANK_X1 + 0.5
 PLATFORM_TOP = playground.LEVEL + playground.T
 PLATFORM_TINE_GAP = 2.0
 
@@ -129,7 +129,7 @@ def forklift_platform_script() -> Script:
         out += b.portal(x, 0.0, "y", playground.T)
     out += crate_cargo(b, PLATFORM_TOP)
     s.finish(out)
-    s.cmd("joint.drive", joint="Forklift arm", value=fork.arm_deg_for_lift(platform_place_lift()))
+    s.cmd("joint.drive", joint="Fork lift", value=platform_place_lift())
     return s
 
 
@@ -142,7 +142,7 @@ def forklift_pylon_script(fence: bool = False) -> Script:
     else:
         out = b.foot(POCKET_PYLON_X, 0.0) + b.pylon(POCKET_PYLON_X, 0.0, playground.T)
     s.finish(out)
-    s.cmd("joint.drive", joint="Forklift arm", value=fork.arm_deg_for_lift(tine_lift(POCKET_TINE_Z)))
+    s.cmd("joint.drive", joint="Fork lift", value=tine_lift(POCKET_TINE_Z))
     return s
 
 

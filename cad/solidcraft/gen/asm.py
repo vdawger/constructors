@@ -157,18 +157,11 @@ def dump_joints(s: Script, attach: str = GROUND) -> None:
 
 
 def forklift_joints(s: Script, attach: str = GROUND) -> None:
-    _attach(s, "Forklift attach", "loader_frame", attach)
-    _pin(s, "Forklift arm", "loader_frame", "loader_rotor", kin.O1, [[0, r6(math.degrees(kin.TRAVEL))]])
-    _pin(s, "Fork pin", "loader_rotor", "fork_p_pin", F.P0)
-    p0 = [r6(F.P0[0]), 0, r6(F.P0[1])]
-    s.cmd("joint.create", type="slider", name="Fork slot", flip=True, limits=[[r6(F.SLOT_X[0] - F.P0[0]), r6(F.SLOT_X[1] - F.P0[0])]],
-          a={"occurrence": "fork_carriage:1", "point": p0, "z": [1, 0, 0]},
-          b={"occurrence": "fork_p_pin:1", "point": p0, "z": [1, 0, 0]}, quiet=True)
-    g0 = [r6(F.MX), 0, r6(F.GZ[0])]
+    _attach(s, "Forklift attach", F.FRAME, attach)
+    p = [r6(F.SX), 0, r6(F.CAR_Z0)]
     s.cmd("joint.create", type="slider", name="Fork lift", flip=True, limits=[[-0.5, r6(F.LIFT_MAX + 0.5)]],
-          a={"occurrence": "loader_frame:1", "point": g0, "z": [0, 0, 1]},
-          b={"occurrence": "fork_carriage:1", "point": g0, "z": [0, 0, 1]}, quiet=True)
-    _loader_drive(s)
+          a={"occurrence": f"{F.FRAME}:1", "point": p, "z": [0, 0, 1]},
+          b={"occurrence": f"{F.CARRIAGE}:1", "point": p, "z": [0, 0, 1]}, quiet=True)
 
 
 def grabber_joints(s: Script, attach: str = GROUND) -> None:
