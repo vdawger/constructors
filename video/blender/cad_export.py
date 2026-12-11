@@ -59,11 +59,16 @@ def lin_keys(joint: str, v1: float) -> List[dict]:
     return [{"joint": joint, "points": [[0, 0.0], [SAMPLES - 1, round(v1, 4)]]}]
 
 
+GRAB_SAMPLES = 10
+GRAB_CARRY = 45.0
+
+
 def grabber_keys() -> Tuple[List[dict], float]:
     _, ob = grab.obstacle("pylon")
     a = grab.grip_angle(ob)
     grip = math.degrees(a - grab.open_a())
-    keys = grab.study_keys([[0, 0.0], [SAMPLES - 1, round(grab.stop_deg(), 4)]], SAMPLES - 1)
+    lift = [[0, 0.0], [GRAB_SAMPLES, grab.CARRY], [SAMPLES - 1, GRAB_CARRY]]
+    keys = grab.study_keys(lift, SAMPLES - 1)
     for k in keys:
         if k["joint"] == "Claw left":
             k["points"] = [[i, grip if abs(v) > abs(grip) else v] for i, v in k["points"]]
@@ -145,7 +150,6 @@ def site() -> Tuple[Script, Dict[str, List[List[str]]]]:
     add("ramp", lambda: b.ramp(-PG.RAMP_RUN, hy, TOP1, 1))
     add("ramp", lambda: b.ramp(PG.DECK_L + PG.RAMP_RUN, -hy, T, -1))
     add("level2", lambda: b.deck(hx, hy, TOP2))
-    add("fence", lambda: b.blade("pg_long_1", ex, g, "y", TOP2, flip=True))
     add("fence", lambda: b.blade("pg_long_1", hx, ey, "x", TOP2))
     add("fence", lambda: b.pylon(ex, ey, TOP2, 2))
     for x, y, lv in ((-640.0, 360.0, 2), (-600.0, 360.0, 1), (-560.0, 360.0, 1)):
@@ -222,6 +226,7 @@ def main() -> None:
         print(f"exported {name}", flush=True)
     _, drop = grabber_keys()
     meta["grab_drop"] = drop
+    meta["grab_closed_u"] = GRAB_SAMPLES / (SAMPLES - 1)
     meta["combo_tip"] = combo.BED_S0 / combo.STROKE
     meta["fork"] = {"crate_x": make.CRATE_X, "edge_x": make.PLATFORM_EDGE_X, "pickup": make.tine_lift(PG.RUNNER_H - P.V05_FORK_TINE_T / 2),
                     "crate_hw": PG.CRATE_HW, "crate_top": PG.CRATE_WALL_Z + PG.CRATE_H}
