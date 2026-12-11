@@ -71,7 +71,7 @@ def hex_lin(h: str):
 
 
 PALETTE = {
-    "#e3c99a": "ply", "#cfae78": "ply_dark", "#d9b77e": "ply", "#2f7fc1": "pla_black", "#1f1f22": "pla_black", "#f2b705": "pla_yellow", "#3b4046": "pla_dark",
+    "#e3c99a": "ply", "#cfae78": "ply_dark", "#d9b77e": "ply", "#1f1f22": "pla_black", "#f2b705": "pla_yellow", "#3b4046": "pla_dark",
     "#3a3f47": "pla_dark", "#2b2b2b": "tpu", "#9aa1ab": "steel", "#f2f0e6": "nylon", "#c0392b": "motor", "#1e7a3c": "pcb", "#222831": "ic",
     "#39424e": "cell", "#d8eef7": "clear", "#29c45a": "led_g", "#ffb000": "led_a", "#e0402a": "led_r", "#1d1d1d": "silk", "#ff8c1a": "beacon",
     "#444444": "pla_dark", "#555555": "pla_dark", "#999999": "steel", "#f4efe4": "nylon",
