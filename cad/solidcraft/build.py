@@ -44,7 +44,7 @@ FFMPEG = "/opt/homebrew/bin/ffmpeg"
 SKATE_COMPS = list(asm.skate_groups(make.skateboard_script(False)).keys())
 MOVING = {"loader": ["loader_rotor", "loader_bucket", "loader_level_links", "loader_act_links", "loader_carriage"],
           "dump": ["dump_bed", "dump_tailgate", "dump_act_links", "dump_carriage"],
-          "combo": ["combo_scoop", "combo_bed", "combo_tailgate", "combo_bed_links", "combo_front_carriage", "combo_rear_carriage"],
+          "combo": ["combo_scoop", "combo_bed", "combo_bed_links", "combo_front_carriage", "combo_rear_carriage"],
           "forklift": ["fork_carriage"],
           "grabber": ["loader_rotor", "grab_carriage", "grab_level_links", "loader_act_links", "loader_carriage", "grab_rod", "grab_claw_left",
                       "grab_claw_right"]}
@@ -455,7 +455,7 @@ LOADER_PRINTED = ["loader_hub_left", "loader_horn_left", "loader_o2_spacer_left"
                   "loader_act_tail_block", "loader_act_carriage", "loader_peg_0", "loader_act_cover", "loader_beacon", "loader_exhaust"]
 DUMP_PRINTED = ["dump_tailgate_clip_left", "dump_act_gear_block", "dump_act_tail_block", "dump_act_cover", "dump_exhaust"]
 FORK_PRINTED = ["fork_pinion16", "fork_crown", "fork_gearbox", "fork_top_bushing", "fork_carriage_block", "fork_act_cover", "fork_peg_0"]
-COMBO_PRINTED = ["combo_front_carriage", "combo_act_tail_block_front", "combo_tailgate_clip_left", "combo_act_cover"]
+COMBO_PRINTED = ["combo_front_carriage", "combo_act_tail_block_front", "combo_act_cover"]
 TRACKED_PRINTED = ["track_sprocket_rear_left"]
 REMOTE_PRINTED = ["remote_standoff_0"]
 
