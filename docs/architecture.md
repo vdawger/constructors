@@ -296,6 +296,8 @@ Nothing has been ordered, uploaded to a vendor, or pushed to GitHub.
 
 ## Cost per set (v0.3 estimates, aluminum chassis still in the vehicle total)
 
+Superseded for v0.5 by [cost.md](cost.md).
+
 - Set at 10: $54.83 (vehicle $44.83 + remote $10.00). The estimated
   aluminum chassis alone was 31% of the set at 10; the wood default
   should cut that, but is not re-costed here yet.
