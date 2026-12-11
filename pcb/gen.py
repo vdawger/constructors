@@ -10,7 +10,7 @@ FP = dict(R0603="Resistor_SMD:R_0603_1608Metric", R1206="Resistor_SMD:R_1206_321
           LED_SIDE="rokenbox:LED_LiteOn_LTST-S270", SOT23="Package_TO_SOT_SMD:SOT-23", SOD123="Diode_SMD:D_SOD-123",
           SOT89="Package_TO_SOT_SMD:SOT-89-3", HTSSOP="Package_SO:HTSSOP-16-1EP_4.4x5mm_P0.65mm_EP3.4x5mm",
           PTS645="Button_Switch_SMD:SW_SPST_PTS645Sx43SMTR92", EVQP7C="Button_Switch_SMD:SW_SPST_EVQP7C",
-          MSK12C02="Button_Switch_SMD:SW_SPDT_Shouhan_MSK12C02", SLIDE_V="Button_Switch_THT:SW_Slide_SPDT_Straight_CK_OS102011MS2Q",
+          MSK12C02="Button_Switch_SMD:SW_SPDT_Shouhan_MSK12C02", SLIDE_SMD="rokenbox:SW_SPDT_Shouhan_MSS12C02LS",
           TC2030="Connector:Tag-Connect_TC2030-IDC-NL_2x03_P1.27mm_Vertical", TP="TestPoint:TestPoint_Pad_D1.0mm",
           NORA="rokenbox:NORA-B226", RAYTAC="rokenbox:AN54LQ-P05", L0603="Inductor_SMD:L_0603_1608Metric",
           BT2462="Battery:BatteryHolder_Keystone_2462_2xAA", AAA_CLIP="rokenbox:BatteryClip_MYOUNG_MY-AAA_SMT",
@@ -30,7 +30,7 @@ CAT = {
     "LED_G": ("C965805", "XL-1608SYGC-06", True), "LED_Y": ("C965802", "XL-1608UYC-06", True), "470": ("C23179", "0603WAF4700T5E", True),
     "EVQP7C01P": ("C388883", "EVQP7C01P", True), "MSK12C02": ("C431540", "MSK12C02", True),
     "TACT7": ("C2837533", "KH-6X6X7H-STM", True),
-    "SLIDE_V": ("C2800116", "OS102011MS2QN1C (450 at LCSC; SS-12D00-G3 C22355741 needs a 2.5 mm-pitch footprint and a 6.5 mm knob: see docs/remote-options.md)", False),
+    "MSS12C02LS": ("C3008585", "MSS12C02LS-BB2.0", True),
     "MY-AAA-19-J": ("C6937104", "MY-AAA-19-J", True), "MY-AAA-20-J": ("C6937107", "MY-AAA-20-J", True),
     "N20": ("", "N20 gearmotor, leads soldered to the pads by the builder", True),
     "TC2030": ("", "Tag-Connect TC2030-IDC-NL footprint (no part)", True), "TP": ("", "test pad (no part)", True),
@@ -40,7 +40,7 @@ DATASHEETS = {"MY-AAA-19-J": "battery/MY-AAA-19-J.pdf", "MY-AAA-20-J": "battery/
               "MSK12C02": "switches/MSK12C02.pdf", "HT7533-1": "power/HT7533-1.pdf", "B5819W": "power/B5819W-SL.pdf",
               "220u": "power/RVT1A221M0605.pdf", "DRV8833PWPR": "motor-drivers/DRV8833PWPR.pdf", "DRV5032FADBZR": "sensors/DRV5032FADBZR.pdf",
               "LED_G": "remote/leds/XL-1608SYGC-06.pdf", "LED_Y": "remote/leds/XL-1608UYC-06.pdf", "TACT7": "remote/buttons/KH-6X6X7H-STM.pdf",
-              "SLIDE_V": "remote/switches/OS102011MS2QN1C.pdf", "BT2462": "remote/holders/Keystone-2462.pdf"}
+              "MSS12C02LS": "remote/switches/MSS12C02LS-BB2.0.pdf", "BT2462": "remote/holders/Keystone-2462.pdf"}
 LIB = {"R": "Device:R", "C": "Device:C", "CP": "Device:C_Polarized", "D": "Device:D_Schottky", "LED": "Device:LED",
        "Q": "Transistor_FET:AO3401A", "LDO": "Regulator_Linear:HT75xx-1-SOT89", "DRV": "Driver_Motor:DRV8833PWP",
        "U": "rokenbox:NORA-B226", "UR": "rokenbox:AN54LQ-P05", "HALL": "Sensor_Magnetic:DRV5033FAxDBZ", "L": "Device:L",
@@ -48,7 +48,7 @@ LIB = {"R": "Device:R", "C": "Device:C", "CP": "Device:C_Polarized", "D": "Devic
        "MH": "Mechanical:MountingHole", "BT": "Device:Battery", "CLIP": "Connector_Generic:Conn_01x01", "M": "Motor:Motor_DC"}
 LED_FP = {"LTST-S270KGKT": FP["LED_SIDE"], "LTST-S270KSKT": FP["LED_SIDE"]}
 LED_COLOUR = {"LTST-S270KGKT": "green", "LTST-S270KSKT": "amber", "LED_G": "green", "LED_Y": "amber"}
-SWITCH_FP = {"TACT7": FP["PTS645"], "EVQP7C01P": FP["EVQP7C"], "MSK12C02": FP["MSK12C02"], "SLIDE_V": FP["SLIDE_V"]}
+SWITCH_FP = {"TACT7": FP["PTS645"], "EVQP7C01P": FP["EVQP7C"], "MSK12C02": FP["MSK12C02"], "MSS12C02LS": FP["SLIDE_SMD"]}
 NOT_ASSEMBLED = ("TP", "TC", "MH", "M")
 def mk(ref, kind, value, pins, pos=None, rot=0, side="F", sch_rot=None, cat=None, dnp=False, group=""):
     key = cat or value
@@ -166,7 +166,7 @@ def vehicle():
 def remote():
     P = []
     P.append(mk("BT1", "BT", "2xAA", {"1": "BAT_IN", "2": "GND"}, (27.165, -1.5), 0, side="B", cat="BT2462"))
-    P.append(mk("SW1", "SPDT", "POWER", {"2": "BAT_IN", "1": "BAT_SW", "3": None}, (-22, -18.5), 0, cat="SLIDE_V"))
+    P.append(mk("SW1", "SPDT", "POWER", {"2": "BAT_IN", "1": "BAT_SW", "3": None}, (-20, -18.5), 0, cat="MSS12C02LS"))
     P.append(mk("Q1", "Q", "AO3401A", {"1": "GND", "3": "BAT_SW", "2": "VDD"}, (-11.5, -15.5), 0))
     P.append(C("C1", "10u", "VDD", "GND", (-9.8, -11.6), 90))
     P.append(C("C2", "100n", "VDD", "GND", (-7.2, -11.6), 90))

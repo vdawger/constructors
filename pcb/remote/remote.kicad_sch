@@ -3214,7 +3214,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Button_Switch_THT:SW_Slide_SPDT_Straight_CK_OS102011MS2Q"
+		(property "Footprint" "rokenbox:SW_SPDT_Shouhan_MSS12C02LS"
 			(at 68.58 45.72 0)
 			(effects
 				(font
@@ -3223,7 +3223,7 @@
 				(hide yes)
 			)
 		)
-		(property "Datasheet" "${KIPRJMOD}/../../docs/datasheets/remote/switches/OS102011MS2QN1C.pdf"
+		(property "Datasheet" "${KIPRJMOD}/../../docs/datasheets/remote/switches/MSS12C02LS-BB2.0.pdf"
 			(at 68.58 45.72 0)
 			(effects
 				(font
@@ -3232,7 +3232,7 @@
 				(hide yes)
 			)
 		)
-		(property "LCSC" "C2800116"
+		(property "LCSC" "C3008585"
 			(at 68.58 45.72 0)
 			(effects
 				(font
@@ -3241,7 +3241,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "OS102011MS2QN1C (450 at LCSC; SS-12D00-G3 C22355741 needs a 2.5 mm-pitch footprint and a 6.5 mm knob: see docs/remote-options.md)"
+		(property "MPN" "MSS12C02LS-BB2.0"
 			(at 68.58 45.72 0)
 			(effects
 				(font

@@ -28,12 +28,12 @@ Left for layout: cell pitch for the 11 mm wide clips (12–12.5 mm), antenna edg
 
 ## Remote: parts from the research, and what is still open
 
-[`../docs/remote-options.md`](../docs/remote-options.md) has the options. Taken in `gen.py`: XL-1608SYGC-06 (green) and XL-1608UYC-06 (amber) LEDs through 470 Ω, and KH-6X6X7H-STM 7 mm buttons. The buttons' land pattern (±3.975 × ±2.25 mm) matches the PTS645 footprint, so the footprint and shell are unchanged.
+[`../docs/remote-options.md`](../docs/remote-options.md) has the options. Taken in `gen.py`: the SMD MSS12C02LS-BB2.0 power switch, XL-1608SYGC-06 (green) and XL-1608UYC-06 (amber) LEDs through 470 Ω, and KH-6X6X7H-STM 7 mm buttons. The buttons' land pattern (±3.975 × ±2.25 mm) matches the PTS645 footprint, so the footprint and shell are unchanged.
 
 Open:
 
-1. Power switch (Will to decide): SS-12D00-G3 needs a 2.5 mm-pitch footprint and a 6.5 mm knob in place of 8.7 mm, or the SMD MSS12C02LS-BB2.0 with a shorter knob. SW1 is THT and its pins land under the battery holder on the back (holder centre (0, −9), 59.5 × 32.9 mm), whichever THT part is used.
-2. Keystone 2462 footprint: KiCad's `BatteryHolder_Keystone_2462_2xAA` puts the terminals 14.99 mm apart; the rev K drawing says 14.50 mm (mounting holes 15.00 mm, Ø3.50). Check against a real holder and fix the footprint and `HOLDER_PIN_TO_CENTRE` in the shell together.
+1. Power switch: MSS12C02LS-BB2.0 (C3008585, 51 k stock, about $0.07), SMD so JLC places it and nothing is hand-soldered. Footprint `lib/rokenbox.pretty/SW_SPDT_Shouhan_MSS12C02LS` is drawn from the data sheet land pattern; the knob is 3.9 mm above the board, against 8.7 mm for the old C&K part. Check the knob feel on a sample.
+2. Keystone 2462 footprint: KiCad's `BatteryHolder_Keystone_2462_2xAA` puts the terminals 14.99 mm apart; the rev K drawing says 14.50 mm (mounting holes 15.00 mm, Ø3.50). Will is checking a real holder; then fix the footprint and `HOLDER_PIN_TO_CENTRE` in the shell together.
 3. Bench checks: LED brightness at 470 Ω on a half-used pack, and the module's GPIO drop at 2–3 mA.
 
 ## History
