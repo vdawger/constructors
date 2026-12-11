@@ -1,0 +1,34 @@
+category,file,lcsc,brand,source_url
+battery,MY-AAA-19-J,C6937104,MYOUNG,https://datasheet.lcsc.com/datasheet/pdf/b5953874350f465dec3e0fbc2666dcb4.pdf?productCode=C6937104
+battery,MY-AAA-20-J,C6937107,MYOUNG,https://datasheet.lcsc.com/datasheet/pdf/79e836848861264c18b59c7e848332da.pdf?productCode=C6937107
+battery,MY-AAA-5214,C5371791,MYOUNG,https://datasheet.lcsc.com/datasheet/pdf/810b47734af4965fd9407af77ca1fa21.pdf?productCode=C5371791
+battery,MY-AAA-5203,C5371792,MYOUNG,https://datasheet.lcsc.com/datasheet/pdf/bb581b84a45f4eaedb232c6ad8b07070.pdf?productCode=C5371792
+leds,LTST-S270KGKT,C125113,LITEON,https://datasheet.lcsc.com/datasheet/pdf/83ca6330b0504673b014b686b3c6052f.pdf?productCode=C125113
+leds,LTST-S270KSKT,C133119,LITEON,https://datasheet.lcsc.com/datasheet/pdf/dbcc276c38a548d58c092408e61bb998.pdf?productCode=C133119
+leds,LTST-S270KRKT,C125114,LITEON,https://datasheet.lcsc.com/datasheet/pdf/9e05dc8a2e2f43b7a3f7edba6dddbe1d.pdf?productCode=C125114
+leds,XL-1606SYGC,C965864,XINGLIGHT,https://datasheet.lcsc.com/datasheet/pdf/df3d6596f3ca03498cdaea8784883bd7.pdf?productCode=C965864
+leds,XL-1606UYC,C965862,XINGLIGHT,https://datasheet.lcsc.com/datasheet/pdf/7892b5baf492feb811e3fd2845869033.pdf?productCode=C965862
+leds,XL-1606SURC,C965860,XINGLIGHT,https://datasheet.lcsc.com/datasheet/pdf/474b7d3c9b2c2c1299854fcb6f1a7cfb.pdf?productCode=C965860
+switches,EVQP7J01P,C2828254,PANASONIC,https://datasheet.lcsc.com/datasheet/pdf/a367885971cdd1d24bab13ef022f39c4.pdf?productCode=C2828254
+switches,EVQP7C01P,C388883,PANASONIC,https://datasheet.lcsc.com/datasheet/pdf/50f2e5c5d2b1740c391cf2c92c7be0fe.pdf?productCode=C388883
+switches,TS24CA,C393942,SHOU HAN,https://datasheet.lcsc.com/datasheet/pdf/18e10a18b694191d090bf9cd1261c089.pdf?productCode=C393942
+switches,1TS003B-1600-3500A-CT,C255808,HYP,https://datasheet.lcsc.com/datasheet/pdf/4ee2971cf0c081489bec9667355a0a22.pdf?productCode=C255808
+switches,MSK12C02,C431540,SHOU HAN,https://datasheet.lcsc.com/datasheet/pdf/5162155576bfd231c35aa9a893d25c8c.pdf?productCode=C431540
+switches,MSK12C02G15-B,C22435661,HanElectricity,https://datasheet.lcsc.com/datasheet/pdf/68a09e09f2832937b9427adc0050478d.pdf?productCode=C22435661
+switches,PCM12SMTR,C221841,C&K,https://datasheet.lcsc.com/datasheet/pdf/677f227074f0d201058521a10a93c772.pdf?productCode=C221841
+power,HT7533-1,C14289,HOLTEK,
+power,XC6206P332MR-G,C5446,TOREX,https://datasheet.lcsc.com/datasheet/pdf/221c990eb3a74b8a8233f22168ce0d59.pdf?productCode=C5446
+power,RT9080-33GJ5,C841192,RICHTEK,https://datasheet.lcsc.com/datasheet/pdf/2701e0c3a2b84b9965f7a61f2c14e970.pdf?productCode=C841192
+power,TPS7A0233DBVR,C5142805,TI,https://datasheet.lcsc.com/datasheet/pdf/6cf66299339917aa914fb7b772607d1e.pdf?productCode=C5142805
+power,RVT1A221M0605,C72494,ROQANG,https://datasheet.lcsc.com/datasheet/pdf/28b7f65130241c48e650f325ce318c84.pdf?productCode=C72494
+power,CL31A476MQHNNNE,C68361,Samsung Electro-Mechanics,https://datasheet.lcsc.com/datasheet/pdf/a66bb393d10144afbbfdb4d0e46ce85c.pdf?productCode=C68361
+power,B5819W-SL,C8598,JSCJ,https://datasheet.lcsc.com/datasheet/pdf/4ac2c059be7c462694ab0715ce987a85.pdf?productCode=C8598
+motor-drivers,DRV8833PWPR,C50506,TI,https://datasheet.lcsc.com/datasheet/pdf/3d86b6fa488c4f549741f86b89cb8f61.pdf?productCode=C50506
+motor-drivers,DRV8837DSGR,C39159,TI,https://datasheet.lcsc.com/datasheet/pdf/de98dbd1aa9940a48289a47a9134557d.pdf?productCode=C39159
+motor-drivers,TC118S,C88308,FM,https://datasheet.lcsc.com/datasheet/pdf/91b17570cd458a31637cccc81d9a0a60.pdf?productCode=C88308
+motor-drivers,AT8833CT,C575404,ZHONGKEWEI,https://datasheet.lcsc.com/datasheet/pdf/9926a1ffb5940ebe6df61213b3bd60fd.pdf?productCode=C575404
+sensors,DRV5032FADBZR,C140921,TI,https://datasheet.lcsc.com/datasheet/pdf/3b047002428ba8c7e48cff6d07986fab.pdf?productCode=C140921
+sensors,HAL2041SO,C22400320,Hallwee,https://datasheet.lcsc.com/datasheet/pdf/13381f1fc84189c340a96ac18f4b905a.pdf?productCode=C22400320
+connectors,S2B-PH-K-S,C173752,JST,https://datasheet.lcsc.com/datasheet/pdf/6c6fce4367275d84ec6a99bf09f1250f.pdf?productCode=C173752
+modules,NORA-B2_DataSheet,C48581114,u-blox,https://content.u-blox.com/sites/default/files/documents/NORA-B2_DataSheet_UBXDOC-1023859458-38975.pdf
+modules,NORA-B2_SIM,,u-blox,https://content.u-blox.com/sites/default/files/documents/NORA-B2_SIM_UBXDOC-465451970-3345.pdf
