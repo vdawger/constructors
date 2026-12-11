@@ -144,7 +144,7 @@ def ld_tower() -> Flat:
     bx = P.LOADER_BRACE_X
     z0b, z1b = BRACE_SIDE_TAB_Z
     f.cut_polys.append(g2.rect_pts(*_slot(bx, z0b, bx + T, z1b)))
-    f.holes += [(O1[0], O1[1], P.BUSHING_HOLE), (O2[0], O2[1], P.BUSHING_HOLE)]
+    f.holes += [(O1[0], O1[1], P.BUSHING_HOLE), (O2[0], O2[1], P.BUSHING_HOLE), (P.V05_FORK_MAST_BOLT[0], P.V05_FORK_MAST_BOLT[1], P.HOLE_M3)]
     f.etch += [E.bolt_ring(O1[0], O1[1], 6.0, 6, 1.1), E.bolt_ring(O2[0], O2[1], 5.0, 6, 0.9), E.stripes(10.0, 37.5, 50.0, 42.5, 2.5),
                E.inset_outline(f.solid(), 3.0, 0.6).difference(box(0.0, 0.0, 60.0, 44.0)).difference(Point(*O1).buffer(9.0)).difference(Point(*O2).buffer(8.0))]
     f.etch_faces = ("near", "far")
@@ -504,7 +504,7 @@ def pair_frames_xz(y_left0: float, y_left1: float):
     return [(1, frame_xz(y_left0, T)), (-1, frame_xz(-y_left1, T))]
 
 
-def emit_loader_base(s: Script) -> None:
+def emit_loader_base(s: Script, o2_spacer: bool = True) -> None:
     W, WD = WOOD, WOOD_DARK
     g = "loader_frame"
     emit_flat(s, ld_saddle(), frame_xy(SZ0), "loader_saddle", T, WD, g)
@@ -513,7 +513,7 @@ def emit_loader_base(s: Script) -> None:
     for side, fr in pair_frames_xz(*P.LOADER_TOWER_Y):
         emit_flat(s, tw, fr, f"loader_tower_{'left' if side > 0 else 'right'}", T, W, g, copy=0 if side > 0 else 1)
     emit_flat(s, ld_brace(), frame_yz(P.LOADER_BRACE_X), "loader_brace", T, W, g)
-    for side in (1, -1):
+    for side in (1, -1) if o2_spacer else ():
         tag = "left" if side > 0 else "right"
         a, b = (P.LOADER_TOWER_Y[1] + P.BUSHING_FLANGE_T + 0.05, P.V05_LEVEL_Y[0] - 0.05)
         s.cyl_y(f"loader_o2_spacer_{tag}", O2[0], O2[1], 6.0, side * a, side * b, color=PRINTED, group=g)
@@ -570,8 +570,12 @@ def emit_loader_pivots(s: Script, tool: str, level: str, q) -> None:
     hw.side_pivot(s, "loader_p", P0, [(P.LOADER_ARM_Y, rot, True), (P.LOADER_BUCKET_Y, tool, True)], rot, head_out=True)
     hw.side_pivot(s, "loader_q", q, [(P.LOADER_BUCKET_Y, tool, True), (P.V05_LEVEL_Y, level, True)], level)
     hw.spacers(s, "loader_q", q, P.LOADER_BUCKET_Y[1], P.V05_LEVEL_Y[0], level)
+    emit_drive_pins(s)
+
+
+def emit_drive_pins(s: Script) -> None:
     link_bolt(s, "loader_link_root", (LD_DOWN.carriage_x, kin.LD_ZP), "loader_act_links", "loader_carriage")
-    hw.side_pivot(s, "loader_link_tip", LD_DOWN.horn, [(P.V05_LINK_Y, "loader_act_links", True), (P.V05_CHEEK_Y, rot, False)], "loader_act_links")
+    hw.side_pivot(s, "loader_link_tip", LD_DOWN.horn, [(P.V05_LINK_Y, "loader_act_links", True), (P.V05_CHEEK_Y, "loader_rotor", False)], "loader_act_links")
 
 
 def emit_loader(s: Script) -> Dict[str, List[str]]:
