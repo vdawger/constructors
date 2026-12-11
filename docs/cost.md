@@ -1,5 +1,7 @@
 # Cost per building block (v0.5, rough, conservative)
 
+How components and packs are sold: [kits.md](kits.md).
+
 Status 2026-12-10: desk estimates in USD, not quotes. Nothing has been ordered. The lines most likely to move are the JLCPCB extended-part fees, the two radio modules, shipping, and US import duty on assembled boards. [Lookups still owed](#lookups-still-owed) lists what to price on JLCPCB and DigiKey to firm these up.
 
 ## Basis
