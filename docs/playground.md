@@ -39,7 +39,7 @@ An open crate for the forklift: 72 × 72 mm, 34 mm tall, holding four blocks (`f
 
 - **Build:** eight flats glued tab-and-slot: a floor, two sides, two ends and three runners underneath. The walls and runners tab into notches round the floor's edge, and the ends tab into the sides.
 - **Fork channels:** the runners stand 7 mm tall, at the centre and under each side. That leaves two channels between them, each wide enough for an inner and an outer tine, which sit 1–4 mm off the floor when lowered. The forks go in from either end.
-- **Load:** four blocks, 2 × 2, inside the 66 mm interior. On the tines the crate tips back by the forks' tilt (up to 15.6°), so it slides against the backplate rather than off the tips.
+- **Load:** four blocks, 2 × 2, inside the 66 mm interior. The forks stay level, so the forklift can set the crate down on a platform and back away (`forklift_platform.png`).
 
 ## Parts
 

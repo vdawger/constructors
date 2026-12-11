@@ -84,19 +84,50 @@ def blocks_script(which: str) -> Script:
 
 
 CRATE_X = P.V05_FORK_SHANK_X1 + 0.5 + playground.CRATE_HW
-POCKET_LIFT_DEG = 25.0
-POCKET_PYLON_X = 134.9
+POCKET_PYLON_X = P.V05_FORK_SHANK_X1 + 3.5 + playground.SHORT_HW
+POCKET_TINE_Z = playground.T + playground.LEVEL - playground.T - playground.POCKET_V - P.V05_FORK_TINE_T / 2
+PLATFORM_EDGE_X = P.V05_FORK_SHANK_X1 + 0.5
+PLATFORM_TOP = playground.LEVEL + playground.T
+PLATFORM_TINE_GAP = 2.0
+
+
+def tine_lift(world_z: float) -> float:
+    return world_z - (fork.BZ0 + P.V05_LIFT)
+
+
+def crate_cargo(b: "playground.Builder", z: float) -> List[str]:
+    out = b.crate(CRATE_X, 0.0, z)
+    off = playground.CRATE_IN - playground.BLOCK_HW - 0.4
+    for x in (-off, off):
+        for y in (-off, off):
+            out += b.block(CRATE_X + x, y, z + playground.CRATE_WALL_Z + playground.TAB_L)
+    return out
 
 
 def forklift_crate_script() -> Script:
     s = vehicle_script("forklift")
     b = playground.Builder(s, "wood", prefix="cargo")
-    out = b.crate(CRATE_X, 0.0, 0.0)
-    off = playground.CRATE_IN - playground.BLOCK_HW - 0.4
-    for x in (-off, off):
-        for y in (-off, off):
-            out += b.block(CRATE_X + x, y, playground.CRATE_WALL_Z + playground.TAB_L)
+    s.finish(crate_cargo(b, 0.0))
+    return s
+
+
+def platform_place_lift() -> float:
+    return tine_lift(PLATFORM_TOP + PLATFORM_TINE_GAP)
+
+
+def forklift_platform_script() -> Script:
+    s = vehicle_script("forklift")
+    b = playground.Builder(s, "wood", prefix="cargo")
+    xc = PLATFORM_EDGE_X + playground.DECK_L / 2
+    out = b.deck(xc, 0.0, PLATFORM_TOP)
+    g = playground.GRID
+    for x in (PLATFORM_EDGE_X + g / 2, PLATFORM_EDGE_X + playground.DECK_L - g / 2):
+        for dy in (-g / 2, g / 2):
+            out += b.foot(x, dy)
+        out += b.portal(x, 0.0, "y", playground.T)
+    out += crate_cargo(b, PLATFORM_TOP)
     s.finish(out)
+    s.cmd("joint.drive", joint="Forklift arm", value=fork.arm_deg_for_lift(platform_place_lift()))
     return s
 
 
@@ -109,7 +140,7 @@ def forklift_pylon_script(fence: bool = False) -> Script:
     else:
         out = b.foot(POCKET_PYLON_X, 0.0) + b.pylon(POCKET_PYLON_X, 0.0, playground.T)
     s.finish(out)
-    s.cmd("joint.drive", joint="Forklift arm", value=POCKET_LIFT_DEG)
+    s.cmd("joint.drive", joint="Forklift arm", value=fork.arm_deg_for_lift(tine_lift(POCKET_TINE_Z)))
     return s
 
 

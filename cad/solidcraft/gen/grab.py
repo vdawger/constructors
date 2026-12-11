@@ -7,7 +7,6 @@ from shapely.ops import unary_union
 
 import addons as A
 import etch as E
-import fork
 import g2
 import hw
 import kin
@@ -20,10 +19,14 @@ from sc_actuator import Z as ACT_Z
 T = P.PLY_T
 C = P.SLOT_CLR
 LIFT = P.V05_LIFT
-BX = P.V05_FORK_BACK_X
+BX = P.V05_GRAB_BACK_X
+Q0 = P.V05_GRAB_Q
+P0 = P.LOADER_P_DOWN
+O1, O2 = kin.O1, kin.O2
 BF = BX + T
 YI, YO = P.LOADER_BUCKET_Y
-BZ0, BZ1 = fork.BZ0, fork.BZ1
+BZ0, BZ1 = P.V05_GRAB_BACK_Z
+SIDE_TAB_Z = ((BZ0 + 6.0, BZ0 + 14.0), (BZ1 - 14.0, BZ1 - 6.0))
 PIVOT = (97.5, 24.0)
 CLAW_Z = 7.0
 TOP_Z = 12.0
@@ -116,7 +119,7 @@ def grip_drop(a: float) -> float:
 
 
 def carriage_pt(pt: L.Pt, a: float) -> L.Pt:
-    t = fork.tilts(a, 60)[-1][1]
+    t = tilts(a, 60)[-1][1]
     p = L.rot_about(P.LOADER_P_DOWN, kin.O1, a)
     d = L.rot_about(pt, P.LOADER_P_DOWN, t)
     return (p[0] + d[0] - P.LOADER_P_DOWN[0], p[1] + d[1] - P.LOADER_P_DOWN[1])
@@ -143,7 +146,7 @@ def stop_deg() -> float:
 
 
 def tilt_deg(a: float) -> float:
-    return math.degrees(fork.tilts(a, 60)[-1][1])
+    return math.degrees(tilts(a, 60)[-1][1])
 
 
 def rod_value(a: float) -> float:
@@ -169,7 +172,29 @@ def clip_span() -> Tuple[float, float]:
     return x0, A.LD_DRIVE.tail_xs()[0] - 0.05
 
 
+def tilts(travel: float, n: int = 81) -> List[Tuple[float, float, float]]:
+    r0, r1 = L.norm(L.sub(Q0, O2)), L.norm(L.sub(Q0, P0))
+    a0 = L.ang(L.sub(Q0, P0))
+    q = Q0
+    out = []
+    for i in range(n + 1):
+        a = travel * i / n
+        p = L.rot_about(P0, O1, a)
+        q = L.circle_hit(O2, r0, p, r1, q)
+        other = L.rot_about(q, O2, 2 * (L.ang(L.sub(p, O2)) - L.ang(L.sub(q, O2))))
+        t = (L.ang(L.sub(q, p)) - a0 + math.pi) % (2 * math.pi) - math.pi
+        out.append((a, t, L.norm(L.sub(q, other))))
+    return out
+
+
 def check_layout() -> None:
+    ts = tilts(kin.TRAVEL)
+    lo, hi = (math.degrees(min(t for _, t, _ in ts)), math.degrees(max(t for _, t, _ in ts)))
+    if lo < P.V05_GRAB_TILT_DEG[0] or hi > P.V05_GRAB_TILT_DEG[1]:
+        raise SystemExit(f"grabber carriage tilts {lo:.1f}..{hi:.1f} deg over the lift")
+    gap = min(g for _, _, g in ts)
+    if gap < P.V05_GRAB_BRANCH_GAP:
+        raise SystemExit(f"grabber linkage comes within {gap:.1f} mm of its crossed branch")
     if contact_y(0.0) - NECK_HW < 2.0:
         raise SystemExit("grabber claws close onto the wedge neck")
     if claw_world(0.0).distance(claw_world(0.0, -1)) < 0.5:
@@ -195,7 +220,7 @@ def tab_slots(tabs: Sequence[Tuple[float, float]], z: float) -> List[Tuple[float
 def gr_back() -> Flat:
     f = Flat("grab_back", "GR-BACK", kit="grabber")
     f.add_rects.append((-YI + C, BZ0, YI - C, BZ1))
-    f.add_rects += [(-YO, z0, YO, z1) for z0, z1 in fork.SIDE_TAB_Z]
+    f.add_rects += [(-YO, z0, YO, z1) for z0, z1 in SIDE_TAB_Z]
     f.cut_rects += tab_slots(TABS_TOP, TOP_Z) + tab_slots(TABS_GUIDE, GUIDE_Z)
     f.etch.append(E.stripes(-YI + 3.0, BZ1 - 8.0, YI - 3.0, BZ1 - 2.5, 3.0))
     f.etch_text += [(f"MAX {P.LOADER_PAYLOAD_G:.0f}G", 0.0, BZ1 - 13.0, 4.0), ("CONSTRUCTORS", 0.0, pre(GUIDE_Z) - 8.0, 3.0)]
@@ -241,13 +266,20 @@ def gr_claw() -> Flat:
 
 
 def gr_level() -> Flat:
-    return Flat(**{**fork.fk_level().__dict__, "name": "grab_level_link", "label": "GR-LVL", "kit": "grabber"})
+    f = Flat("grab_level_link", "GR-LVL", qty=2, kit="grabber")
+    f.add_hulls.append(([(O2[0], O2[1], 5.0), (Q0[0], Q0[1], 5.0)], ()))
+    f.holes += [(O2[0], O2[1], P.BUSHING_HOLE), (Q0[0], Q0[1], P.BUSHING_HOLE)]
+    return f
 
 
 def gr_side() -> Flat:
-    f = fork.fk_side()
-    return Flat(**{**f.__dict__, "name": "grab_side", "label": "GR-SIDE", "kit": "grabber",
-                   "etch_text": [("G5", t[1], t[2], t[3]) for t in f.etch_text]})
+    f = Flat("grab_side", "GR-SIDE", qty=2, kit="grabber")
+    f.add_hulls.append(([(P0[0], P0[1], 5.5), (Q0[0], Q0[1], 5.5)], [(BX, BZ0), (BX + T + 3.0, BZ0), (BX + T + 3.0, BZ1), (BX, BZ1)]))
+    f.cut_polys += [g2.rect_pts(BX - C / 2, z0 - C / 2, BX + T + C / 2, z1 + C / 2) for z0, z1 in SIDE_TAB_Z]
+    f.holes += [(P0[0], P0[1], P.BUSHING_HOLE), (Q0[0], Q0[1], P.BUSHING_HOLE)]
+    f.etch_text.append(("G5", 0.5 * (P0[0] + Q0[0]) - 0.5, 0.5 * (P0[1] + Q0[1]), 4.0))
+    f.etch_faces = ("near", "far")
+    return f
 
 
 def flats() -> List[Flat]:
@@ -283,7 +315,7 @@ def emit(s: Script) -> Dict[str, List[str]]:
         s.cyl_z(f"grab_spacer_{tag}", PIVOT[0], sg * PIVOT[1], 6.0, pre(CLAW_Z + T + 0.05), pre(TOP_Z - 0.05), color=A.PRINTED, group=g)
         s.cyl_z(f"grab_spacer_{tag}", PIVOT[0], sg * PIVOT[1], PIN_D + 0.2, pre(CLAW_Z), pre(TOP_Z), op="cut")
         s.cyl_z(f"grab_anchor_{tag}", ANCHOR[0], sg * ANCHOR[1], PIN_D, pre(CLAW_Z - 3.0), pre(TOP_Z + T + 1.0), color=A.STEEL, group=g)
-    A.emit_loader_pivots(s, "grab_carriage", "grab_level_links", P.V05_FORK_Q)
+    A.emit_loader_pivots(s, "grab_carriage", "grab_level_links", Q0)
     emit_flat(s, gr_rod(), frame_yz(WEDGE_X), "grab_wedge", T, A.PRINTED, "grab_rod")
     a = open_a()
     cl = gr_claw()

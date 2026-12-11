@@ -3,6 +3,7 @@ from typing import Dict, List, Tuple
 
 import addons as A
 import combo as K
+import fork as F
 import grab as G
 import kin
 import params as P
@@ -116,6 +117,12 @@ def loader_joints(s: Script, attach: str = GROUND, tool: str = "loader_bucket", 
     pin("Bucket pivot", "loader_rotor", tool, P.LOADER_P_DOWN)
     pin("Level link root", "loader_frame", level, kin.O2)
     pin("Level link tip", level, tool, q)
+    _loader_drive(s)
+
+
+def _loader_drive(s: Script) -> None:
+    def pin(name, a, b, pt, limits=None):
+        _pin(s, name, a, b, pt, limits)
     c = (kin.loader_pose(0.0).carriage_x, kin.LD_ZP)
     stroke = abs(kin.loader_pose(1.0).carriage_x - c[0])
     s.cmd("joint.create", type="slider", name="Loader carriage", flip=True, limits=[[-1.0, r6(stroke + 1.0)]],
@@ -150,11 +157,22 @@ def dump_joints(s: Script, attach: str = GROUND) -> None:
 
 
 def forklift_joints(s: Script, attach: str = GROUND) -> None:
-    loader_joints(s, attach, "fork_carriage", "fork_level_links", P.V05_FORK_Q, "Forklift arm", "Forklift attach")
+    _attach(s, "Forklift attach", "loader_frame", attach)
+    _pin(s, "Forklift arm", "loader_frame", "loader_rotor", kin.O1, [[0, r6(math.degrees(kin.TRAVEL))]])
+    _pin(s, "Fork pin", "loader_rotor", "fork_p_pin", F.P0)
+    p0 = [r6(F.P0[0]), 0, r6(F.P0[1])]
+    s.cmd("joint.create", type="slider", name="Fork slot", flip=True, limits=[[r6(F.SLOT_X[0] - F.P0[0]), r6(F.SLOT_X[1] - F.P0[0])]],
+          a={"occurrence": "fork_carriage:1", "point": p0, "z": [1, 0, 0]},
+          b={"occurrence": "fork_p_pin:1", "point": p0, "z": [1, 0, 0]}, quiet=True)
+    g0 = [r6(F.MX), 0, r6(F.GZ[0])]
+    s.cmd("joint.create", type="slider", name="Fork lift", flip=True, limits=[[-0.5, r6(F.LIFT_MAX + 0.5)]],
+          a={"occurrence": "loader_frame:1", "point": g0, "z": [0, 0, 1]},
+          b={"occurrence": "fork_carriage:1", "point": g0, "z": [0, 0, 1]}, quiet=True)
+    _loader_drive(s)
 
 
 def grabber_joints(s: Script, attach: str = GROUND) -> None:
-    loader_joints(s, attach, "grab_carriage", "grab_level_links", P.V05_FORK_Q, "Grabber arm", "Grabber attach")
+    loader_joints(s, attach, "grab_carriage", "grab_level_links", G.Q0, "Grabber arm", "Grabber attach")
     x, z = G.WEDGE_X, G.pre(G.GUIDE_Z)
     s.cmd("joint.create", type="slider", name="Grab rod", flip=True, limits=[[r6(-G.RISE - 0.5), 0.5]],
           a={"occurrence": "grab_carriage:1", "point": [r6(x), 0, r6(z)], "z": [0, 0, 1]},

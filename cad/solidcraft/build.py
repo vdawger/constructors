@@ -45,7 +45,7 @@ SKATE_COMPS = list(asm.skate_groups(make.skateboard_script(False)).keys())
 MOVING = {"loader": ["loader_rotor", "loader_bucket", "loader_level_links", "loader_act_links", "loader_carriage"],
           "dump": ["dump_bed", "dump_tailgate", "dump_act_links", "dump_carriage"],
           "combo": ["combo_scoop", "combo_bed", "combo_tailgate", "combo_bed_links", "combo_front_carriage", "combo_rear_carriage"],
-          "forklift": ["loader_rotor", "fork_carriage", "fork_level_links", "loader_act_links", "loader_carriage"],
+          "forklift": ["loader_rotor", "fork_carriage", "fork_p_pin", "loader_act_links", "loader_carriage"],
           "grabber": ["loader_rotor", "grab_carriage", "grab_level_links", "loader_act_links", "loader_carriage", "grab_rod", "grab_claw_left",
                       "grab_claw_right"]}
 PAYLOAD_G = {"loader": P.LOADER_PAYLOAD_G, "dump": P.DUMP_PAYLOAD_G, "combo": P.DUMP_PAYLOAD_G, "forklift": P.LOADER_PAYLOAD_G, "grabber": P.LOADER_PAYLOAD_G}
@@ -129,7 +129,8 @@ def build_designs(t0):
                          ("blocks_dump", make.blocks_script("dump"), BUILD), ("forklift_crate", make.forklift_crate_script(), BUILD),
                          ("forklift_pylon", make.forklift_pylon_script(), BUILD), ("grabber_pylon", make.grabber_script("pylon", False), BUILD),
                          ("grabber_pylon_carry", make.grabber_script("pylon", True), BUILD), ("grabber_block", make.grabber_script("block", False), BUILD),
-                         ("grabber_block_carry", make.grabber_script("block", True), BUILD), ("forklift_fence", make.forklift_pylon_script(True), BUILD)):
+                         ("grabber_block_carry", make.grabber_script("block", True), BUILD), ("forklift_fence", make.forklift_pylon_script(True), BUILD),
+                         ("forklift_platform", make.forklift_platform_script(), BUILD)):
         path = os.path.join(SCRIPTS, f"{name}.json")
         s.dump(path)
         scx.run_script(path, save=os.path.join(out, f"{name}.sc"), results=False)
@@ -147,6 +148,12 @@ def pose_check(design, occurrence, want_deg):
     w = scx.exec_cmd(design, "occurrence.properties", {"occurrence": f"{occurrence}:1"})["placement"]["world"]
     got = w["angle_deg"] if w["axis"][1] <= 0 else -w["angle_deg"]
     return {"want_deg": round(want_deg, 3), "got_deg": round(got, 3), "error_deg": round(got - want_deg, 3)}
+
+
+def lift_check(design, occurrence, want_mm):
+    w = scx.exec_cmd(design, "occurrence.properties", {"occurrence": f"{occurrence}:1"})["placement"]["world"]
+    x, z = w["position"][0], w["position"][2]
+    return {"want_mm": round(want_mm, 3), "got_mm": round(z, 3), "error_mm": round(z - want_mm, 3), "drift_x_mm": round(x, 3)}
 
 
 def drive_many(design, values, out):
@@ -172,7 +179,7 @@ def interf(design, extra=None):
 
 def checks(t0):
     fresh(REPORTS)
-    res = {"static": {}, "motion": {}, "ground": {}, "near": {}, "pose": {}}
+    res = {"static": {}, "motion": {}, "ground": {}, "near": {}, "pose": {}, "lift": {}}
     sk = os.path.join(DESIGNS, "skateboard.sc")
     skt = os.path.join(DESIGNS, "skateboard_tracked.sc")
     hatch_open = os.path.join(BUILD, "skateboard_hatch_open.sc")
@@ -191,8 +198,10 @@ def checks(t0):
     fk = os.path.join(DESIGNS, "vehicle_forklift.sc")
     fk_up = os.path.join(BUILD, "vehicle_forklift_up.sc")
     drive(fk, "Forklift arm", LD_TRAVEL, fk_up)
-    res["pose"] = {"forklift raised, fork tilt": pose_check(fk_up, "fork_carriage", math.degrees(fork.tilts(math.radians(LD_TRAVEL))[-1][1]))}
+    res["pose"] = {"forklift raised, fork tilt": pose_check(fk_up, "fork_carriage", 0.0)}
     log(t0, f"pose forklift raised: {res['pose']['forklift raised, fork tilt']}")
+    res["lift"] = {"forklift raised, fork rise": lift_check(fk_up, "fork_carriage", fork.LIFT_MAX)}
+    log(t0, f"lift forklift raised: {res['lift']['forklift raised, fork rise']}")
     gb = os.path.join(DESIGNS, "vehicle_grabber.sc")
     gb_up = os.path.join(BUILD, "vehicle_grabber_up.sc")
     drive_many(gb, {"Grab rod": -grab.RISE, "Claw left": -grab.OPEN_DEG, "Claw right": grab.OPEN_DEG, "Grabber arm": grab.stop_deg()}, gb_up)
@@ -221,6 +230,7 @@ def checks(t0):
                                  ("forklift_crate", os.path.join(BUILD, "forklift_crate.sc"), None),
                                  ("forklift_pylon", os.path.join(BUILD, "forklift_pylon.sc"), None),
                                  ("forklift_fence", os.path.join(BUILD, "forklift_fence.sc"), None),
+                                 ("forklift_platform", os.path.join(BUILD, "forklift_platform.sc"), None),
                                  ("grabber_pylon", os.path.join(BUILD, "grabber_pylon.sc"), None),
                                  ("grabber_pylon_carry", os.path.join(BUILD, "grabber_pylon_carry.sc"), None),
                                  ("grabber_block", os.path.join(BUILD, "grabber_block.sc"), None),
@@ -356,6 +366,7 @@ def checks(t0):
     bad += [k for k, v in res["near"].items() if v["overlaps"]]
     bad += [k for k in ("low edge inside dump wall by", "low edge above dump wall by") if res["pair"][k] < 3.0]
     bad += [k for k, v in res["pose"].items() if abs(v["error_deg"]) > 0.5]
+    bad += [k for k, v in res["lift"].items() if abs(v["error_mm"]) > 0.5 or abs(v["drift_x_mm"]) > 0.5]
     if abs(res["track"]["band_min_z"]) > 0.05:
         bad.append("track band does not reach the ground")
     if bad or res["ground"]["skateboard, hatch shut"]["min_z"] < 4.0:
@@ -559,6 +570,8 @@ def renders(t0):
         ("forklift_crate.png", os.path.join(BUILD, "forklift_crate.sc"), cam([70, 0, 30], -43, 29, 560), []),
         ("forklift_pylon.png", os.path.join(BUILD, "forklift_pylon.sc"), cam([80, 0, 40], -52, 20, 520), []),
         ("forklift_fence.png", os.path.join(BUILD, "forklift_fence.sc"), cam([90, 0, 40], -52, 20, 500), []),
+        ("forklift_platform.png", os.path.join(BUILD, "forklift_platform.sc"), cam([150, 0, 60], -40, 25, 700), []),
+        ("forklift_platform_side.png", os.path.join(BUILD, "forklift_platform.sc"), cam([150, 0, 60], 180, 0, 600, 0.0), []),
         ("grabber_pylon.png", os.path.join(BUILD, "grabber_pylon.sc"), cam([110, 0, 15], -34, 29, 300), []),
         ("grabber_block_top.png", os.path.join(BUILD, "grabber_block.sc"), cam([115, 0, 8], 0, 89.9, 240, 0.0), []),
         ("grabber_block_carry_top.png", os.path.join(BUILD, "grabber_block_carry.sc"), cam([115, 0, 8], 0, 89.9, 240, 0.0), []),
@@ -674,7 +687,7 @@ def video(t0, width=1280, height=800, fps=20):
         ("4_garbage_truck", cb, cb_study, "Attach and work", 2 * cb_steps + 1, cam([5, 0, 55], 140, 18, 660),
          f"4 - Garbage truck: one screw lifts the scoop, then tips the bed {cb_tip:.0f} degrees"),
         ("5_forklift", fk, fk_study, "Attach and lift", 201, cam([30, 0, 45], 140, 20, 600),
-         "5 - Forklift: one screw lifts the forks about 79 mm; they stay within 10 degrees of level"),
+         "5 - Forklift: one screw lifts the forks straight up 120 mm on a mast; they stay level"),
         ("6_tracked_loader", os.path.join(DESIGNS, "vehicle_loader_tracked.sc"), ld_study, "Attach and lift", 201, cam([30, 0, 40], 140, 20, 600),
          "6 - Tracked: same skateboard; printed TPU tracks replace the belts and wheels"),
         ("7_grabber", os.path.join(DESIGNS, "vehicle_grabber.sc"), gb_study, "Attach and grab", 201, cam([110, 0, 10], 150, 35, 300),
