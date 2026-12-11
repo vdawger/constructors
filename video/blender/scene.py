@@ -450,6 +450,50 @@ class Motion:
         return v[i] + (v[i + 1] - v[i]) * (f - i)
 
 
+def densify(me, max_len):
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    while True:
+        long = [e for e in bm.edges if e.calc_length() > max_len]
+        if not long:
+            break
+        bmesh.ops.subdivide_edges(bm, edges=long, cuts=1, use_grid_fill=True)
+    bm.to_mesh(me)
+    bm.free()
+
+
+class TrackBand:
+    def __init__(self, obj, side, rear, front, zc, pitch_r):
+        self.obj, self.side = obj, side
+        densify(obj.data, 2.0 * MM)
+        self.xr, self.xf, self.zc, self.r0 = rear, front, zc, pitch_r
+        n = len(obj.data.vertices)
+        co = np.zeros(n * 3)
+        obj.data.vertices.foreach_get("co", co)
+        self.co = co.reshape(n, 3)
+        x, z = self.co[:, 0], self.co[:, 2]
+        straight = front - rear
+        self.loop = 2 * straight + 2 * math.pi * pitch_r
+        arc_f, arc_r = np.arctan2(z - zc, x - front), np.mod(np.arctan2(z - zc, x - rear), 2 * math.pi)
+        top, bottom = (x > rear) & (x < front) & (z >= zc), (x > rear) & (x < front) & (z < zc)
+        self.s = np.where(top, x - rear, np.where(bottom, straight + math.pi * pitch_r + front - x,
+                          np.where(x >= front, straight + pitch_r * (math.pi / 2 - arc_f), 2 * straight + math.pi * pitch_r + pitch_r * (1.5 * math.pi - arc_r))))
+        self.r = np.where(top, z - zc, np.where(bottom, zc - z, np.where(x >= front, np.hypot(x - front, z - zc), np.hypot(x - rear, z - zc))))
+
+    def apply(self, d):
+        L, r0 = self.xf - self.xr, self.r0
+        s = np.mod(self.s + d, self.loop)
+        a1, a2, a3 = L, L + math.pi * r0, 2 * L + math.pi * r0
+        phi_f = math.pi / 2 - (s - a1) / r0
+        phi_r = 1.5 * math.pi - (s - a3) / r0
+        x = np.select([s < a1, s < a2, s < a3], [self.xr + s, self.xf + self.r * np.cos(phi_f), self.xf - (s - a2)], self.xr + self.r * np.cos(phi_r))
+        z = np.select([s < a1, s < a2, s < a3], [self.zc + self.r, self.zc + self.r * np.sin(phi_f), self.zc - self.r], self.zc + self.r * np.sin(phi_r))
+        co = self.co.copy()
+        co[:, 0], co[:, 2] = x, z
+        self.obj.data.vertices.foreach_set("co", co.ravel())
+        self.obj.data.update()
+
+
 SPIN_KEYS = ("wheel_rim", "wheel_tyre", "pulley_", "axle_front", "axle_rear", "track_sprocket", "drive_gear")
 
 
@@ -611,6 +655,7 @@ class Vehicle:
             dh = math.radians((h1 - h0 + 180.0) % 360.0 - 180.0) * 50.0
             dist["left"].append(dist["left"][-1] + ds - dh)
             dist["right"].append(dist["right"][-1] + ds + dh)
+        self.roll = dist
         for (pos, side), pv in self.pivots.items():
             base = pv.matrix_basis.copy()
             bake_matrices(pv, [base @ Matrix.Rotation(d / self.wheel_r, 4, "Y") for d in dist[side]])
@@ -631,6 +676,16 @@ class Vehicle:
                 continue
             groups.setdefault(self.occ_of.get(bname), []).append((o.data, Matrix.Identity(4)))
         return groups
+
+    def track_bands(self):
+        out = []
+        for side in ("left", "right"):
+            o = self.meshes.get(f"track_band_{side}")
+            if o is None:
+                continue
+            rear, front = (self.pivots[(pos, side)].matrix_basis.translation for pos in ("rear", "front"))
+            out.append(TrackBand(o, side, rear.x, front.x, (rear.z + front.z) / 2, self.wheel_r * MM))
+        return out
 
     def bodies_in(self, occ):
         return [o for n, o in self.meshes.items() if self.occ_of.get(n) == occ]
@@ -1085,10 +1140,20 @@ class Show:
             v.bake(self.tl)
         self.tailgates()
         self.cargo_motion()
+        self.run_tracks()
         self.remote()
         self.rings()
         self.leds()
         self.cameras()
+
+    def run_tracks(self):
+        bands = [(v, b) for v in self.v.values() for b in v.track_bands()]
+
+        def roll(scene, depsgraph=None):
+            i = min(max(scene.frame_current - 1, 0), self.tl.n - 1)
+            for v, b in bands:
+                b.apply(v.roll[b.side][i] * MM)
+        bpy.app.handlers.frame_change_pre.append(roll)
 
     def loader_reach(self):
         ld, du = self.v["loader"], self.v["dump"]
@@ -1162,12 +1227,17 @@ class Show:
         fk.act(62.7, 63.7, u_place, 0.0)
         self.crate_lift = (57.7, 60.7, touch_h)
         gb = v["grabber"]
+        reach = self.cargo.pieces["grab_pylon"][0]["rest"][0] / MM
+        node = (2 * HALF_L - LV["grid"] / 2, HALF_W - LV["grid"] / 2)
+        place = (node[0] - reach, node[1])
         gb.at_rest((-260.0, 250.0), 180.0)
-        gb.move(66.6, 67.7, [(-310.0, 250.0)])
-        gb.act(67.9, 69.1, 0.0, 1.0)
-        gb.move(69.3, 71.5, [(-400.0, 250.0)])
-        gb.act(71.7, 72.9, 1.0, 0.0)
-        gb.move(73.1, 74.3, [(-330.0, 250.0)], reverse=True)
+        gb.move(66.4, 67.3, [(-310.0, 250.0)])
+        gb.act(67.4, 68.4, 0.0, META["grab_closed_u"])
+        gb.act(68.5, 69.1, META["grab_closed_u"], 1.0)
+        gb.move(69.2, 73.4, bezier((-310.0, 250.0), (-470.0, 250.0), (-560.0, place[1]), (-440.0, place[1])) + [place])
+        gb.act(73.5, 74.4, 1.0, 0.0)
+        gb.move(74.6, 75.6, [(place[0] - 60.0, place[1])], reverse=True)
+        self.pylon_hold = (67.4, 74.45)
 
     def tailgates(self):
         for name, gain, start, limit in (("dump", 1.5, 12.0, 60.0),):
@@ -1210,7 +1280,7 @@ class Show:
         gb = v["grabber"]
         py = c.pieces["grab_pylon"][0]
         u_g = self.u_for_rise(gb, "grab_carriage:1", Vector(py["rest"]), META["grab_drop"])
-        bake_matrices(py, carried(gb, "grab_carriage:1", tl, (67.7, 73.1), lambda k: rest_of(py), u_g))
+        bake_matrices(py, carried(gb, "grab_carriage:1", tl, self.pylon_hold, lambda k: rest_of(py), u_g))
 
     def physics(self, heap, crate, crate_mats):
         tl, v = self.tl, self.v
@@ -1367,7 +1437,7 @@ class Show:
              [(47.9, 420), (49.0, 420), (52.6, 460), (54.9, 440)], 5.6),
             ("forklift", 56.2, 64.6, vt("forklift", (60.0, 0.0, 40.0)), [(56.2, -78), (58.7, -88), (64.6, -100)], [(56.2, 14), (58.7, 18), (64.6, 24)],
              [(56.2, 1400), (58.7, 430), (64.6, 480)], [(56.2, 430), (58.7, 430), (64.6, 480)], 5.6),
-            ("grabber", 66.0, 74.1, vt("grabber", (60.0, 0.0, 25.0)), [(66.0, 150), (68.5, 130), (74.1, 105)], [(66.0, 12), (68.5, 18), (74.1, 22)],
+            ("grabber", 66.0, 74.1, vt("grabber", (60.0, 0.0, 25.0)), [(66.0, 150), (68.5, 130), (71.0, 115), (74.1, 85)], [(66.0, 12), (68.5, 18), (74.1, 26)],
              [(66.0, 1400), (68.5, 400), (74.1, 460)], [(66.0, 400), (68.5, 400), (74.1, 460)], 5.6),
         ]
         g_t = vt("grabber", (60.0, 0.0, 25.0))
@@ -1375,7 +1445,7 @@ class Show:
 
         def final_t(t):
             return g_t(min(t, 74.3)).lerp(center, smoother((t - 74.1) / 6.0))
-        shots.append(("final", 74.1, DURATION, final_t, [(74.1, 105), (77.1, 170), (DURATION, 232)], [(74.1, 22), (78.1, 24), (DURATION, 27)],
+        shots.append(("final", 74.1, DURATION, final_t, [(74.1, 85), (77.1, 170), (DURATION, 232)], [(74.1, 22), (78.1, 24), (DURATION, 27)],
                       [(74.1, 460), (77.1, 1100), (DURATION, 3500)], [(74.1, 460), (77.1, 1000), (DURATION, 3000)], 8.0))
         shots.append(("loop", LOOP[0], LOOP[1], lambda t: center, [(LOOP[0], 218), (LOOP[1], 246)], [(LOOP[0], 25), (LOOP[1], 23)],
                       [(LOOP[0], 2900), (LOOP[1], 2700)], 2300, 8.0))
