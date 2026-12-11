@@ -133,6 +133,7 @@ h2 {
   text-decoration: none;
   font-weight: 650;
   font-size: 15px;
+  white-space: nowrap;
   transition: background 0.2s;
 }
 
@@ -724,6 +725,119 @@ input[type="range"] {
   box-shadow:
     0 0 0 3px rgba(61, 250, 122, 0.25),
     0 0 14px #3dfa7a;
+}
+
+.caps-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.cap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 20px;
+  border-radius: 20px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+
+.cap-link {
+  text-decoration: none;
+  transition:
+    transform 0.15s,
+    box-shadow 0.2s;
+}
+
+.cap-link:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 0 0 2px var(--ink),
+    var(--shadow);
+}
+
+.cap-link:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.cap-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 46px;
+  height: 46px;
+  padding: 0 10px;
+  border-radius: 14px;
+  margin-bottom: 4px;
+  background: var(--ink);
+  color: #fff;
+}
+
+.cap-icon svg {
+  width: 26px;
+  height: 26px;
+}
+
+.cap-icon-pair {
+  gap: 6px;
+  padding: 0 12px;
+}
+
+.cap-icon-yellow {
+  background: var(--yellow);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.cap-icon-blue {
+  background: var(--blue);
+  color: #fff;
+}
+
+.cap-icon-ink {
+  background: var(--ink);
+  color: var(--yellow);
+}
+
+.cap-icon-green {
+  background: var(--green);
+  color: #fff;
+}
+
+.cap-icon-red {
+  background: var(--red);
+  color: #fff;
+}
+
+.cap-icon-ply {
+  background: var(--ply);
+  color: var(--ply-ink);
+}
+
+.cap-value {
+  font-size: clamp(22px, 2.3vw, 28px);
+  font-weight: 850;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+  color: var(--ink);
+}
+
+.cap-value-num {
+  font-size: clamp(30px, 3.4vw, 42px);
+  font-weight: 900;
+  line-height: 1.02;
+  font-variant-numeric: tabular-nums;
+}
+
+.cap-label {
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.35;
+  color: var(--ink-soft);
 }
 
 .build-grid {
@@ -2084,6 +2198,14 @@ input[type="range"] {
   opacity: 0.7;
 }
 
+@media (max-width: 1080px) {
+  .bar-links a,
+  .bar-cta {
+    padding: 8px 9px;
+    font-size: 14px;
+  }
+}
+
 @media (max-width: 980px) {
   .kits-addons-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2140,6 +2262,11 @@ input[type="range"] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .caps-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
   .video-slot {
     min-height: 200px;
   }
@@ -2164,6 +2291,41 @@ input[type="range"] {
 
   .bar-links {
     gap: 0;
+  }
+
+  .bar-links a,
+  .bar-cta {
+    padding: 6px;
+  }
+
+  .cap {
+    padding: 14px;
+    gap: 6px;
+    border-radius: 16px;
+  }
+
+  .cap-icon {
+    min-width: 40px;
+    height: 40px;
+    padding: 0 8px;
+    border-radius: 12px;
+  }
+
+  .cap-icon svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .cap-value {
+    font-size: 19px;
+  }
+
+  .cap-value-num {
+    font-size: 28px;
+  }
+
+  .cap-label {
+    font-size: 13px;
   }
 
   .picker label {
