@@ -33,13 +33,28 @@ TOP1, TOP2, RAMP_RUN, LANDING = LV["top1"], LV["top2"], LV["ramp_run"], LV["land
 FLOOR = (RUG_T - TABLE_Z) / MM
 LEVEL = TOP2 - TOP1
 HALF_L, HALF_W = LV["deck_l"] / 2, LV["deck_w"] / 2
-RAMPS = (((-1100.0, -480.0), 270.0, 1), ((-1100.0, -680.0), 270.0, 2), ((-1100.0, -880.0), 270.0, 3), ((-1000.0, -1160.0), 0.0, 4),
-         ((-800.0, -1160.0), 0.0, 5), ((-500.0, -1080.0), 90.0, 6), ((-500.0, -880.0), 90.0, 7), ((-500.0, -680.0), 90.0, 8))
-DECKS = ((-1100.0, -1160.0, 3), (-500.0, -1160.0, 5), (-500.0, -400.0, 8))
-SEAMS = ((-1100.0, -680.0, 270.0, 1, 1), (-1100.0, -880.0, 270.0, 2, 2), (-1100.0, -1080.0, 270.0, 3, 3), (-1000.0, -1160.0, 0.0, 3, 1),
-         (-800.0, -1160.0, 0.0, 4, 3), (-600.0, -1160.0, 0.0, 5, 1), (-500.0, -1080.0, 90.0, 5, 3), (-500.0, -880.0, 90.0, 6, 3),
-         (-500.0, -680.0, 90.0, 7, 3), (-500.0, -480.0, 90.0, 8, 1))
-COLUMNS = ((-1180.0, -1220.0, 3, 2), (-420.0, -1220.0, 5, 2))
+CLIMB_TOP = (-500.0, -400.0)
+
+
+def climb_layout():
+    r, hl, hw = RAMP_RUN, HALF_L, HALF_W
+    top_x, top_y = CLIMB_TOP
+    c0 = top_y - hw - 3 * r
+    d5 = (top_x, c0 - hw)
+    b0 = d5[0] - hl - 2 * r
+    d3 = (b0 - hl, d5[1])
+    a0 = d3[1] + hw + 3 * r
+    ramps = (tuple(((d3[0], a0 - i * r), 270.0, 1 + i) for i in range(3)) + tuple(((b0 + i * r, d3[1]), 0.0, 4 + i) for i in range(2))
+             + tuple(((top_x, c0 + i * r), 90.0, 6 + i) for i in range(3)))
+    decks = ((d3[0], d3[1], 3), (d5[0], d5[1], 5), (top_x, top_y, 8))
+    seams = (tuple((d3[0], a0 - (i + 1) * r, 270.0, i + 1, n) for i, n in enumerate((1, 2, 3)))
+             + tuple((b0 + i * r, d3[1], 0.0, 3 + i, n) for i, n in enumerate((1, 3, 1)))
+             + tuple((top_x, c0 + i * r, 90.0, 5 + i, n) for i, n in enumerate((3, 3, 3, 1))))
+    columns = ((d3[0] - hl + 20.0, d3[1] - hw + 20.0, 3, 2), (d5[0] + hl - 20.0, d5[1] - hw + 20.0, 5, 2))
+    return ramps, decks, seams, columns, a0
+
+
+RAMPS, DECKS, SEAMS, COLUMNS, CLIMB_START = climb_layout()
 
 
 def seam_z(k):
@@ -334,17 +349,19 @@ def height(x, y):
 
 def table_height(x, y):
     t = LV["t"]
-    if -RAMP_RUN - 200 <= x <= -200 and 0 <= y <= 160:
-        return ramp_z(x - (-RAMP_RUN - 200), t, TOP1)
-    if -RAMP_RUN <= x <= 0 and 0 <= y <= 160:
+    dl, dw = 2 * HALF_L, 2 * HALF_W
+    yx, yy = LV["yard"]
+    if -RAMP_RUN - dl <= x <= -dl and 0 <= y <= dw:
+        return ramp_z(x + RAMP_RUN + dl, t, TOP1)
+    if -RAMP_RUN <= x <= 0 and 0 <= y <= dw:
         return ramp_z(x + RAMP_RUN, TOP1, TOP2)
-    if 0 <= x <= 200 and 0 <= y <= 160:
+    if 0 <= x <= dl and 0 <= y <= dw:
         return TOP2
-    if 200 <= x <= 200 + RAMP_RUN and -160 <= y <= 0:
-        return ramp_z(200 + RAMP_RUN - x, t, TOP1)
-    if -200 <= x <= 200 and -160 <= y <= 160:
+    if dl <= x <= dl + RAMP_RUN and -dw <= y <= 0:
+        return ramp_z(dl + RAMP_RUN - x, t, TOP1)
+    if -dl <= x <= dl and -dw <= y <= dw:
         return TOP1
-    if -600 <= x <= 600 and -320 <= y <= 320:
+    if -yx <= x <= yx and -yy <= y <= yy:
         return t
     return 0.0
 
@@ -950,14 +967,17 @@ PRESSES = [(2.2, 1), (13.0, 2), (25.6, 1), (47.2, 3), (55.5, 4), (65.3, 5)]
 REMOTE_AT = (-800.0, -610.0, 25.0)
 DURATION = 83.5
 LOOP = (84.5, 88.5)
-PARK = (-1100.0, -321.0)
-HEAP = (-1330.0, -50.0)
+PARK = (DECKS[0][0], CLIMB_START + 159.0)
+HEAP = (PARK[0] - 230.0, -50.0)
 LOADER_CARRY = 0.8
 FRICTION = {"combo_scoop:1": 0.2, "loader_bucket:1": 0.7}
 LIP_FRICTION = 0.2
 LOADER_LEVEL = 0.72
 TIP_AT = (-440.0, -230.0)
-PHYS_END = 55.0
+PHYS_END = 64.0
+FORK = META["fork"]
+FORK_DRIVE_IN = 126.0
+FORK_CARRIAGE = "fork_carriage:1"
 MID = (-450.0, -450.0, -150.0)
 
 
@@ -1084,11 +1104,11 @@ class Show:
         du.at_rest((-900.0, 60.0), 270.0)
         du.move(3.8, 6.4, [(-900.0, -120.0)])
         du.move(9.2, 12.2, bezier((-900.0, -120.0), (-900.0, -240.0), (PARK[0], PARK[1] + 130.0), PARK))
-        du.move(26.5, 31.0, [(-1100.0, -1160.0)])
+        du.move(26.5, 31.0, [DECKS[0][:2]])
         du.turn(31.1, 32.0, 270.0, 360.0)
-        du.move(32.1, 35.0, [(-500.0, -1160.0)])
+        du.move(32.1, 35.0, [DECKS[1][:2]])
         du.turn(35.1, 36.0, 0.0, 90.0)
-        du.move(36.1, 40.6, [(-500.0, TIP_AT[1])])
+        du.move(36.1, 40.6, [(CLIMB_TOP[0], TIP_AT[1])])
         du.turn(40.8, 41.8, 90.0, 180.0)
         du.move(42.0, 42.8, [TIP_AT], reverse=True)
         du.act(43.0, 44.8, 0.0, 1.0)
@@ -1104,28 +1124,43 @@ class Show:
         ld.move(15.9, 16.6, [clear], reverse=True)
         arc = bezier(clear, (clear[0], clear[1] - 130.0), (back[0] + 110.0, dump_y), back)
         ld.move(16.7, 19.5, arc, reverse=True)
-        ld.act(19.6, 20.4, 0.3, LOADER_LEVEL)
-        ld.move(20.5, 21.8, [(dump_x - 70.0, dump_y)])
-        ld.act(21.9, 22.5, LOADER_LEVEL, LOADER_CARRY)
-        ld.move(22.6, 23.1, [(dump_x, dump_y)])
+        ld.move(19.6, 20.9, [(dump_x - 120.0, dump_y)])
+        ld.act(21.0, 21.6, 0.3, LOADER_LEVEL)
+        ld.move(21.65, 22.05, [(dump_x - 70.0, dump_y)])
+        ld.act(22.1, 22.6, LOADER_LEVEL, LOADER_CARRY)
+        ld.move(22.65, 23.15, [(dump_x, dump_y)])
         ld.act(23.2, 23.9, LOADER_CARRY, 1.0)
         ld.act(24.0, 24.2, 1.0, 0.94)
         ld.act(24.2, 24.4, 0.94, 1.0)
         ld.act(24.5, 24.9, 1.0, LOADER_CARRY)
         ld.move(25.0, 25.6, [(dump_x - 120.0, dump_y)], reverse=True)
         ld.act(25.4, 26.1, LOADER_CARRY, 0.3)
-        cb = v["combo"]
-        cb.at_rest((-100.0, -240.0), 180.0)
-        cb.move(48.2, 50.4, [(-250.0, -240.0)])
-        cb.act(50.6, 52.4, 0.0, 0.4)
-        cb.act(53.0, 54.2, 0.4, 0.0)
         fk = v["forklift"]
-        fk.at_rest((540.0, 250.0), 180.0)
-        fk.move(56.5, 58.1, [(420.0, 250.0)])
-        fk.act(58.3, 59.8, 0.0, 0.5)
-        fk.move(60.0, 62.1, [(290.0, 250.0)])
-        fk.act(62.3, 63.5, 0.5, 0.0)
-        fk.move(63.7, 64.7, [(380.0, 250.0)], reverse=True)
+        place = (-2 * HALF_L - FORK["edge_x"], -HALF_W)
+        pick = (place[0] - FORK_DRIVE_IN, place[1])
+        crate = (pick[0] + FORK["crate_x"], pick[1])
+        cb = v["combo"]
+        dump_y = crate[1] - FORK["crate_hw"] - 1.0 + self.rear_x(cb, FORK["crate_top"] + 2.0)
+        cb.at_rest((crate[0] + 150.0, -240.0), 180.0)
+        cb.move(48.2, 50.0, [(crate[0] - 50.0, -240.0)])
+        cb.act(50.1, 51.1, 0.0, META["combo_tip"])
+        cb.move(51.2, 51.7, [(crate[0], -240.0)], reverse=True)
+        cb.turn(51.8, 52.4, 180.0, 270.0)
+        cb.move(52.5, 53.0, [(crate[0], dump_y)], reverse=True)
+        cb.act(53.1, 53.9, META["combo_tip"], 1.0)
+        cb.act(54.2, 55.0, 1.0, 0.0)
+        cb.move(55.1, 56.4, bezier((crate[0], dump_y), (crate[0], dump_y - 50.0), (crate[0] + 50.0, -250.0), (crate[0] + 110.0, -250.0)))
+        pick_h, touch_h = FORK["pickup"], FORK["pickup"] + TOP1 - LV["t"]
+        u_lift, u_clear, u_place = (self.u_for_rise(fk, FORK_CARRIAGE, Vector((0.12, 0, 0)), h) for h in (pick_h + 8.0, touch_h + 10.0, touch_h - 3.5))
+        fk.at_rest((pick[0] - 136.0, pick[1]), 0.0)
+        fk.move(56.5, 57.6, [pick])
+        fk.act(57.7, 58.2, 0.0, u_lift)
+        fk.act(58.3, 59.3, u_lift, u_clear)
+        fk.move(59.4, 60.6, [place])
+        fk.act(60.7, 61.5, u_clear, u_place)
+        fk.move(61.6, 62.6, [(pick[0] - 20.0, pick[1])], reverse=True)
+        fk.act(62.7, 63.7, u_place, 0.0)
+        self.crate_lift = (57.7, 60.7, touch_h)
         gb = v["grabber"]
         gb.at_rest((-260.0, 250.0), 180.0)
         gb.move(66.6, 67.7, [(-310.0, 250.0)])
@@ -1135,7 +1170,7 @@ class Show:
         gb.move(73.1, 74.3, [(-330.0, 250.0)], reverse=True)
 
     def tailgates(self):
-        for name, gain, start, limit in (("dump", 1.5, 12.0, 60.0),):
+        for name, gain, start, limit in (("dump", 1.5, 12.0, 60.0), ("combo", 2.5, 0.0, 75.0)):
             v = self.v[name]
             occ = f"{name}_tailgate:1"
             bodies = v.bodies_in(occ)
@@ -1160,19 +1195,24 @@ class Show:
         for i, (x, y, yaw) in enumerate(((60.0, 330.0, 0.0), (-150.0, 330.0, 20.0), (140.0, -340.0, 10.0))):
             c.loose("loose_pylons", i, x, y, yaw)
         heap = c.pieces["loader_blocks"] + c.pieces["dump_blocks"] + [lb[i] for i in range(4, 8)]
-        self.physics(heap)
+        fk = v["forklift"]
+        t_in, t_lower, touch_h = self.crate_lift
+        p = Vector((0.12, 0, 0))
+        u_c, u_touch = (self.u_for_rise(fk, FORK_CARRIAGE, p, h) for h in (FORK["pickup"], touch_h))
+        i_out = next(i for i in range(int(round(t_lower * FPS)), tl.n) if fk.us[i] <= u_touch)
+        crate = c.pieces["crate"][0]
+        crate_mats = carried(fk, FORK_CARRIAGE, tl, (t_in, i_out / FPS), lambda k: rest_of(crate), u_c)
+        bake_matrices(crate, crate_mats)
+        self.physics(heap, crate, crate_mats)
         for i in range(3):
             c.loose("loose_blocks", i, 480.0 + 30.0 * i, -300.0, 20.0 * i)
         fk = v["forklift"]
-        u_c = self.u_for_rise(fk, "fork_carriage:1", Vector((0.12, 0, 0)), 2.5)
-        for o in c.pieces["crate"] + c.pieces["crate_blocks"]:
-            bake_matrices(o, carried(fk, "fork_carriage:1", tl, (58.1, 63.7), lambda k, o=o: rest_of(o), u_c))
         gb = v["grabber"]
         py = c.pieces["grab_pylon"][0]
         u_g = self.u_for_rise(gb, "grab_carriage:1", Vector(py["rest"]), META["grab_drop"])
         bake_matrices(py, carried(gb, "grab_carriage:1", tl, (67.7, 73.1), lambda k: rest_of(py), u_g))
 
-    def physics(self, heap):
+    def physics(self, heap, crate, crate_mats):
         tl, v = self.tl, self.v
         rng = random.Random(5)
         pre = Physics(72, FPS, CACHE, bake_matrices)
@@ -1194,10 +1234,14 @@ class Show:
                 if (name, occ) in wedges:
                     ph.kinematic(f"{name}_{occ}_lip", [(lip_wedge(vv, wedges[(name, occ)]), Matrix.Identity(4))], mats, friction=LIP_FRICTION)
                 ph.kinematic(f"{name}_{occ}", parts, mats, friction=FRICTION.get(occ, 0.4))
+        ph.kinematic("crate", [(crate.data, Matrix.Identity(4))], crate_mats[:n], friction=0.5)
         for o, m in zip(heap, settled):
             ph.active(o.name, o.data, m, sleeping=True)
         for o, ms in zip(heap, ph.run()):
             bake_matrices(o, ms + [ms[-1]] * (tl.n - n))
+
+    def rear_x(self, v, below_mm):
+        return min(vt.co.x for o in v.meshes.values() for vt in o.data.vertices if vt.co.z < below_mm * MM) / MM
 
     def u_for_rise(self, v, occ, p, rise_mm):
         for i in range(401):
@@ -1312,15 +1356,15 @@ class Show:
              [(13.7, 420), (15.5, 420), (18.0, 480), (21.0, 540), (24.9, 580)], 5.6),
             ("climb_a", 26.3, 31.1, vt("dump"), [(26.3, 150), (31.1, 185)], [(26.3, 12), (31.1, 22)], [(26.3, 1300), (27.6, 560), (31.1, 620)],
              [(26.3, 420), (27.6, 460), (31.1, 520)], 5.6),
-            ("climb_wide", 31.1, 36.1, lambda t: to_world(-800.0, -1000.0, seam_z(3)), [(31.1, -80), (36.1, -60)], [(31.1, 18), (36.1, 22)],
+            ("climb_wide", 31.1, 36.1, lambda t: to_world((DECKS[0][0] + DECKS[1][0]) / 2, DECKS[0][1] + 2 * HALF_W, seam_z(3)), [(31.1, -80), (36.1, -60)], [(31.1, 18), (36.1, 22)],
              [(31.1, 1500), (36.1, 1350)], [(31.1, 1100), (36.1, 1000)], 8.0),
             ("climb_b", 36.1, 41.0, vt("dump"), [(36.1, -20), (41.0, 10)], [(36.1, 18), (41.0, 26)], [(36.1, 620), (41.0, 560)],
              [(36.1, 500), (41.0, 460)], 5.6),
             ("tip", 41.0, 47.2, vt("dump"), [(41.0, -60), (47.2, -100)], [(41.0, 22), (47.2, 26)], [(41.0, 520), (47.2, 500)],
              [(41.0, 440), (47.2, 440)], 5.6),
-            ("combo", 47.9, 54.9, vt("combo"), [(47.9, -70), (51.0, -95), (54.9, -120)], [(47.9, 16), (54.9, 22)],
-             [(47.9, 1300), (49.0, 480), (54.9, 460)], [(47.9, 420), (49.0, 420), (54.9, 440)], 5.6),
-            ("forklift", 56.2, 64.6, vt("forklift", (40.0, 0.0, 30.0)), [(56.2, 40), (58.7, 60), (64.6, 95)], [(56.2, 12), (58.7, 18), (64.6, 24)],
+            ("combo", 47.9, 54.9, vt("combo"), [(47.9, -70), (50.5, -95), (52.4, -55), (54.9, -35)], [(47.9, 16), (52.4, 22), (54.9, 26)],
+             [(47.9, 1300), (49.0, 480), (52.4, 500), (54.9, 520)], [(47.9, 420), (49.0, 420), (54.9, 460)], 5.6),
+            ("forklift", 56.2, 64.6, vt("forklift", (40.0, 0.0, 30.0)), [(56.2, -135), (58.7, -115), (64.6, -80)], [(56.2, 12), (58.7, 18), (64.6, 24)],
              [(56.2, 1400), (58.7, 430), (64.6, 480)], [(56.2, 430), (58.7, 430), (64.6, 480)], 5.6),
             ("grabber", 66.0, 74.1, vt("grabber", (60.0, 0.0, 25.0)), [(66.0, 150), (68.5, 130), (74.1, 105)], [(66.0, 12), (68.5, 18), (74.1, 22)],
              [(66.0, 1400), (68.5, 400), (74.1, 460)], [(66.0, 400), (68.5, 400), (74.1, 460)], 5.6),
