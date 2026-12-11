@@ -1,4 +1,4 @@
-# Rigmote site
+# Rocking Rigs site
 
 Marketing site: Vite, TypeScript and three.js. The 3D models are the real CAD, not stand-ins.
 
