@@ -137,7 +137,7 @@ def site() -> Tuple[Script, Dict[str, List[List[str]]]]:
         add("frame", lambda: b.pylon(x, y, T))
     for x in (-hx, hx):
         for y in (-hy, hy):
-            add("level1", lambda: b.deck(x, y, TOP1))
+            add("collider_only" if (x, y) == (-PG.RAMP_RUN / 2, hy) else "level1", lambda: b.deck(x, y, TOP1))
     for y in (g / 2, PG.DECK_W - g / 2):
         add("frame", lambda: b.foot(-PG.DECK_L - g / 2, y))
         add("frame", lambda: b.portal(-PG.DECK_L, y, "x", T))

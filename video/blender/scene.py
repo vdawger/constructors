@@ -1039,8 +1039,10 @@ MID = (-450.0, -450.0, -150.0)
 
 def build_site():
     meshes, _ = import_glb("site", "site")
-    for o in meshes.values():
+    unseen = {n for piece in META["site"]["roles"].get("collider_only", []) for n in piece}
+    for b, o in meshes.items():
         o.matrix_world = Matrix.Translation((0, 0, TABLE_Z))
+        o.hide_render = b in unseen
     return meshes
 
 

@@ -29,5 +29,5 @@ Outputs land in `out/` (gitignored): `constructors_opening.mp4`, `constructors_l
 - The loader follows the CAD's dump sequence: it carries level at 72 % lift, stops short of the truck, rises to 80 % so the bucket clears the bed wall, creeps in until the tracks touch, then lifts fully. It reverses out of the heap on a wide arc because a tighter turn throws the heaped blocks out of its shallow bucket.
 - Bullet multiplies the two friction values, so the bucket uses 0.7 (0.49 against a block, like plywood) to hold its load, and a separate 0.2 lip wedge lets blocks slide up into it.
 - The garbage truck does not tip its bed in the film. The CAD scoop's chute ends on top of the bed's front wall, and the 16.6 mm gap under the tailgate rod is lower than a 17.5 mm block, so blocks can't leave the bed. Its scoop surface uses 0.2 friction so the blocks slide over the wall.
-- Tracks are not animated; only the sprockets turn.
+- The level-1 tile under the upper ramp is exported but not rendered (`collider_only`). The ramp's low landing sits in the same plane, and rendering both made the surface flicker. The tile stays in the export because the physics hash covers the site mesh, and removing it would re-simulate and move every block away from the approved run.
 - Cycles at 48 samples with OpenImageDenoise. EEVEE is only for the sheet and animatic.
