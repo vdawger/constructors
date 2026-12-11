@@ -13,7 +13,7 @@ import params as P
 import skate
 from flats import Flat, emit_flat
 from sc import Script, frame_xy, frame_yz
-from sc_actuator import ACCENT, PRINTED, STEEL, Z, Drive
+from sc_actuator import ACCENT, STEEL, Z, Drive
 
 T = P.PLY_T
 C = P.SLOT_CLR
@@ -59,9 +59,6 @@ def _chute_points() -> List[L.Pt]:
 
 
 SIDE_TOP = min(p[1] for p in _chute_points()) - P.V05_COMBO_RIM_DROP
-TG = (H[0] - 2.0, SIDE_TOP - 4.0)
-TG_HALF_Y = BY0 - 0.2
-TG_Z = (FLOOR_Z1 + 0.2, TG[1] - 4.0)
 BED_S0 = STROKE_A + P.V05_COMBO_BED_DWELL
 LINK_LEN = L.norm(L.sub(LUG, (REAR0 + BED_S0, ZP)))
 LUG_SLOT0 = (LUG[0] - BED_S0, LUG[1])
@@ -250,8 +247,6 @@ def cb_side() -> Flat:
     f.add_rects += [(x - 5.0, FLOOR_Z0, x + 5.0, FLOOR_Z1 + 1.0) for x in SIDE_TABS_X]
     v0, v1 = FRONT_SIDE_TAB_V
     f.cut_rects.append((FRONT_X0 - C / 2, FLOOR_Z1 + v0 - C / 2, BED_X1 + OUT, FLOOR_Z1 + v1 + C / 2))
-    f.add_hulls.append(([(TG[0], TG[1], 4.5)], [(H[0], SIDE_TOP - 9.0), (H[0] + 4.0, SIDE_TOP - 9.0), (H[0] + 4.0, SIDE_TOP), (H[0], SIDE_TOP)]))
-    f.holes.append((TG[0], TG[1], P.HOLE_M3))
     f.etch += A.body_side_etch(H[0] + 6.0, FRONT_X0 - 4.0, FLOOR_Z1 + 2.5, SIDE_TOP - 3.0)
     f.etch_text.append(("CONSTRUCTORS", -8.0, 0.5 * (FLOOR_Z1 + SIDE_TOP) - 0.5, 6.0))
     f.etch_faces = ("near", "far")
@@ -283,14 +278,6 @@ def cb_bed_link() -> Flat:
     for x, z in (LUG_SLOT0, LINK_C0):
         f.holes.append((x, z, P.BUSHING_HOLE))
     f.add_hulls.append(([(LUG_SLOT0[0], LUG_SLOT0[1], 4.0), (LINK_C0[0], LINK_C0[1], 4.5)], ()))
-    return f
-
-
-def cb_tailgate() -> Flat:
-    f = Flat("combo_tailgate", "CB-GATE", kit="combo")
-    f.add_rects.append((-TG_HALF_Y, TG_Z[0], TG_HALF_Y, TG_Z[1]))
-    f.etch.append(E.chevrons(-TG_HALF_Y + 2.5, TG_Z[0] + 2.0, TG_HALF_Y - 2.5, TG_Z[1] - 2.0, 3.5))
-    f.etch_faces = ("near",)
     return f
 
 
@@ -354,7 +341,7 @@ def cb_body() -> Dict[str, Flat]:
 
 def flats() -> List[Flat]:
     return [cb_saddle(), cb_rail(), cb_rear_plate(), cb_ear(), cb_floor(), cb_side(), cb_front_wall(), cb_hinge_lug(), cb_lift_lug(),
-            cb_bed_link(), cb_tailgate(), cb_scoop_side(), cb_scoop_floor(), cb_scoop_back(), cb_arm(), cb_ear_cam(), *cb_body().values()]
+            cb_bed_link(), cb_scoop_side(), cb_scoop_floor(), cb_scoop_back(), cb_arm(), cb_ear_cam(), *cb_body().values()]
 
 
 def _tag(side: int) -> str:
@@ -400,16 +387,6 @@ def emit(s: Script) -> Dict[str, List[str]]:
     for fl, yr in ((cb_hinge_lug(), P.DUMP_HINGE_LUG_Y), (cb_lift_lug(), P.V05_COMBO_LUG_Y)):
         for side, fr in _pair(*yr):
             emit_flat(s, fl, fr, f"{fl.name}_{_tag(side)}", T, WD, g, copy=0 if side > 0 else 1)
-    g = "combo_tailgate"
-    emit_flat(s, cb_tailgate(), frame_yz(TG[0] - T / 2), "combo_tailgate", T, W, g)
-    px, pz = TG
-    for side in (1, -1):
-        b = f"combo_tailgate_clip_{_tag(side)}"
-        y0, y1 = sorted((side * P.V05_COMBO_TG_CLIP_Y[0], side * P.V05_COMBO_TG_CLIP_Y[1]))
-        s.box(b, px - 3.5, y0, TG_Z[1] - 3.5, px + 3.5, y1, pz + 3.5, color=PRINTED, group=g)
-        s.box(b, px - T / 2 - 0.05, y0 - 0.1, TG_Z[1] - 3.6, px + T / 2 + 0.05, y1 + 0.1, TG_Z[1] + 0.1, op="cut")
-        s.cyl_y(b, px, pz, P.HOLE_M3, y0 - 0.1, y1 + 0.1, op="cut")
-    hw.rod_nuts(s, "combo_tailgate", "y", TG, -BY1, BY1, g)
     g = "combo_bed_links"
     lk = cb_bed_link()
     for side, fr in _pair(*P.V05_COMBO_BED_LINK_Y):

@@ -185,5 +185,3 @@ def combo_joints(s: Script, attach: str = GROUND) -> None:
     _pin(s, "Bed link pivot", "combo_rear_carriage", "combo_bed_links", K.LINK_C0, [[-120, 120]])
     _x_slider(s, "Front carriage", "combo_frame", "combo_front_carriage", K.FRONT0, K.STROKE)
     _x_slider(s, "Rear carriage", "combo_frame", "combo_rear_carriage", K.REAR0, K.STROKE)
-    _pin(s, "Tailgate pivot", "combo_bed", "combo_tailgate", K.TG, [[-90, 90]])
-    s.cmd("joint.motion_link", a="Bed hinge", b="Tailgate pivot", ratio=-1, quiet=True)
