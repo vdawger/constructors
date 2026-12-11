@@ -177,6 +177,23 @@ def interf(design, extra=None):
     return scx.exec_cmd(design, "inspect.interference", params)
 
 
+LED_VIEW_STATES = ("skateboard, hatch shut", "loader lowered", "dump stowed", "combo stowed", "forklift lowered", "grabber lowered, claws open",
+                   "tracked skateboard")
+
+
+def led_view(design, tag):
+    probe = Script()
+    for name, (x, y, z), d in skate.led_view_probes():
+        probe.cyl(name, (x, y, z + P.V05_LIFT), d, P.V05_LED_VIEW_D, P.V05_LED_VIEW_LEN)
+    job = os.path.join(BUILD, f"led_view_{tag}.json")
+    probe.dump(job)
+    out = os.path.join(BUILD, f"led_view_{tag}.sc")
+    scx.run_script(job, design_in=design, save=out, results=False)
+    r = scx.exec_cmd(out, "inspect.interference", {"exclude_pairs": [], "skip_within": None})
+    hits = sorted({(i["a"], i["b"]) for i in r["interferences"] if i["a"].startswith("led_view_") != i["b"].startswith("led_view_")})
+    return {"probes": len(skate.led_view_probes()), "blocked": [list(h) for h in hits]}
+
+
 def checks(t0):
     fresh(REPORTS)
     res = {"static": {}, "motion": {}, "ground": {}, "near": {}, "pose": {}, "lift": {}}
@@ -222,6 +239,11 @@ def checks(t0):
         lows = sorted((b["bbox"]["min"][2], b["name"]) for b in m["bodies"] if not b["name"].startswith(("wheel_", "track_band_")))
         res["ground"][label] = {"min_z": lows[0][0], "body": lows[0][1], "next": [[round(z, 3), n] for z, n in lows[1:4]]}
         log(t0, f"static {label}: {r['count']} overlaps, lowest {lows[0]}")
+    res["led_view"] = {}
+    for label, d in states:
+        if label in LED_VIEW_STATES:
+            res["led_view"][label] = led_view(d, label.split(",")[0].replace(" ", "_"))
+            log(t0, f"led view {label}: {len(res['led_view'][label]['blocked'])} blocked")
     for route, design, extra in (("remote", os.path.join(DESIGNS, "remote.sc"), {"exclude_pairs": []}),
                                  ("playground_bridge", os.path.join(DESIGNS, "playground_bridge.sc"), None),
                                  ("playground_plateau", os.path.join(BUILD, "playground_plateau.sc"), {"exclude_pairs": []}),
@@ -364,6 +386,7 @@ def checks(t0):
         subs = [v] if "clear" in v else list(v.values())
         bad += [k for sv in subs if not sv["clear"] or sv["truncated"]]
     bad += [k for k, v in res["near"].items() if v["overlaps"]]
+    bad += [f"rear lights hidden: {k}" for k, v in res["led_view"].items() if v["blocked"]]
     bad += [k for k in ("low edge inside dump wall by", "low edge above dump wall by") if res["pair"][k] < 3.0]
     bad += [k for k, v in res["pose"].items() if abs(v["error_deg"]) > 0.5]
     bad += [k for k, v in res["lift"].items() if abs(v["error_mm"]) > 0.5 or abs(v["drift_x_mm"]) > 0.5]
@@ -421,7 +444,7 @@ def lasers(t0):
 PRINTED_UNIQUE = ["motor_clip_left", "aux_motor_clip", "axle_block_rear_left", "axle_block_front_left", "pto_block_rear", "tensioner_arm_left",
                   "pulley_rear_left", "wheel_rim_rear_left", "wheel_tyre_rear_left", "end_nut_block_front_left", "deck_corner_fl", "hatch_post_left",
                   "ch_plunger", "switch_knob", "light_pipe_0", "drive_pinion_left", "drive_gear_left", "axle_rear_left", "axle_front_left",
-                  "aux_pinion10", f"pto_gear{P.V05_PTO_TEETH}", "pto_axle_2L", "idler_left"]
+                  "aux_pinion10", f"pto_gear{P.V05_PTO_TEETH}", "pto_axle_2L", "idler_left", "hitch"]
 LOADER_PRINTED = ["loader_hub_left", "loader_horn_left", "loader_o2_spacer_left", "loader_act_gear_block", "loader_act_gear16",
                   "loader_act_tail_block", "loader_act_carriage", "loader_peg_0", "loader_act_cover", "loader_beacon", "loader_exhaust"]
 DUMP_PRINTED = ["dump_tailgate_clip_left", "dump_act_gear_block", "dump_act_tail_block", "dump_act_cover", "dump_exhaust"]
@@ -521,6 +544,7 @@ def renders(t0):
         ("pcb_layout_iso.png", sk, cam([0, 0, 15], 35, 45, 300), GHOST_LID + ghost_walls),
         ("pcb_layout_top.png", sk, cam([0, 0, 10], 0, 89.9, 300, 0.0), GHOST_LID),
         ("rear_controls_closeup.png", sk, cam([-58, 4, 12], 90, 10, 110), []),
+        ("rear_hitch.png", sk, cam([-62, 0, 18], 55, 22, 150), []),
         ("battery_hatch_open.png", os.path.join(BUILD, "skateboard_hatch_open.sc"), cam([20, 0, 25], 35, 40, 300), []),
         ("pto_mesh_loader.png", ld, cam([0, 0, 33], 60, 18, 150), ["--body", "loader_saddle:opacity=0.15", "--body", "deck:opacity=0.15"]),
         ("loader_lowered.png", ld, cam([30, 0, 40], 140, 22, 520), []),
@@ -540,8 +564,8 @@ def renders(t0):
         ("combo_side_tipped.png", cb_up, cam([10, 0, 55], 180, 0, 600, 0.0), []),
         ("combo_cam_closeup.png", cb_scoop, cam([38, 0, 45], 150, 15, 200), ["--body", "combo_bed_link_left:opacity=0.3", "--body", "combo_side_left:opacity=0.3",
                                                                             "--body", "combo_floor:opacity=0.3", "--body", "combo_rail_left:opacity=0.15"]),
-        ("forklift_lowered.png", fk, cam([30, 0, 40], 140, 22, 520), []),
-        ("forklift_raised.png", os.path.join(BUILD, "vehicle_forklift_up.sc"), cam([30, 0, 55], 140, 22, 560), []),
+        ("forklift_lowered.png", fk, cam([40, 0, 90], 140, 22, 680), []),
+        ("forklift_raised.png", os.path.join(BUILD, "vehicle_forklift_up.sc"), cam([40, 0, 110], 140, 22, 720), []),
         ("forklift_side_lowered.png", fk, cam([30, 0, 45], 180, 0, 600, 0.0), []),
         ("forklift_side_raised.png", os.path.join(BUILD, "vehicle_forklift_up.sc"), cam([30, 0, 45], 180, 0, 600, 0.0), []),
         ("tracked_skateboard_iso.png", skt, cam([0, 0, 18], 35, 28, 380), []),
@@ -567,9 +591,9 @@ def renders(t0):
         ("playground_plateau.png", os.path.join(BUILD, "playground_plateau.sc"), cam([-120, 0, 20], -30, 32, 1000), []),
         ("blocks_loader.png", os.path.join(BUILD, "blocks_loader.sc"), cam([60, 0, 40], -40, 38, 520), []),
         ("blocks_dump.png", os.path.join(BUILD, "blocks_dump.sc"), cam([0, 0, 60], -140, 42, 560), []),
-        ("forklift_crate.png", os.path.join(BUILD, "forklift_crate.sc"), cam([70, 0, 30], -43, 29, 560), []),
-        ("forklift_pylon.png", os.path.join(BUILD, "forklift_pylon.sc"), cam([80, 0, 40], -52, 20, 520), []),
-        ("forklift_fence.png", os.path.join(BUILD, "forklift_fence.sc"), cam([90, 0, 40], -52, 20, 500), []),
+        ("forklift_crate.png", os.path.join(BUILD, "forklift_crate.sc"), cam([95, 0, 80], -43, 29, 700), []),
+        ("forklift_pylon.png", os.path.join(BUILD, "forklift_pylon.sc"), cam([110, 0, 80], -52, 20, 680), []),
+        ("forklift_fence.png", os.path.join(BUILD, "forklift_fence.sc"), cam([115, 0, 80], -52, 20, 680), []),
         ("forklift_platform.png", os.path.join(BUILD, "forklift_platform.sc"), cam([150, 0, 60], -40, 25, 700), []),
         ("forklift_platform_side.png", os.path.join(BUILD, "forklift_platform.sc"), cam([150, 0, 60], 180, 0, 600, 0.0), []),
         ("grabber_pylon.png", os.path.join(BUILD, "grabber_pylon.sc"), cam([110, 0, 15], -34, 29, 300), []),
