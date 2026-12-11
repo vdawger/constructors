@@ -44,7 +44,7 @@ An open crate for the forklift: 72 × 72 mm, 34 mm tall, holding four blocks (`f
 ## Parts
 
 - **Platform:** 160 × 160 mm (4 × 4 grid). It is square so platforms and ramps can face any way, and it prints on a 180 × 180 mm bed (Bambu A1 mini) with 10 mm to spare on every side. 180 would not work: platform sizes must be whole 40 mm grid steps.
-  - The tracked base (138 mm wide) fits on one platform. The loader (192 mm) and the forklift with forks out (206 mm) overhang a lone platform; on a layout of two or more they don't.
+  - The tracked base (138 mm wide) fits on one platform. The loader (197 mm with the hitch) and the forklift (193 mm) overhang a lone platform; on a layout of two or more they don't.
 - **Ramp:** one level up over one platform length (160 mm, four grid steps), 160 mm wide. Its footprint is exactly one platform, so a ramp drops into any platform's spot in a layout with no gap at either end. A 36 mm flat landing at each end sits flush with the surface it meets and carries a row of nodes, so a portal can hold a ramp landing and a platform together. Between the landings the deck slopes at 24.4°.
   - It is five glued flats: deck, two landings and two side walls. The walls rise 8 mm above the deck as curbs and carry hazard stripes. The deck has engraved grooves across it for grip.
 - **Blades:** short (one and two levels) and long (one level). **Feet.**
@@ -69,7 +69,7 @@ An open crate for the forklift: 72 × 72 mm, 34 mm tall, holding four blocks (`f
   - Portals cross both seams. Pylons stand at three corners and at two mid-platform nodes.
   - Long-blade fences run along two outer edges, crossing at the corner.
   - A ramp leads up from an approach tile, joined by two portals.
-- **Parking garage:** floors two levels apart give 77 mm of headroom; three levels give 117 mm, enough for the loader and forklift. Chain ramps nose to tail to climb more than one level. Not modelled yet.
+- **Parking garage:** floors two levels apart give 77 mm of headroom; three levels give 117 mm, enough for the loader. The forklift's mast (155 mm) needs four (157 mm). Chain ramps nose to tail to climb more than one level. Not modelled yet.
 
 ## Not done yet
 

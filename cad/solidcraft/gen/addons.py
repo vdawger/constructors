@@ -144,7 +144,7 @@ def ld_tower() -> Flat:
     bx = P.LOADER_BRACE_X
     z0b, z1b = BRACE_SIDE_TAB_Z
     f.cut_polys.append(g2.rect_pts(*_slot(bx, z0b, bx + T, z1b)))
-    f.holes += [(O1[0], O1[1], P.BUSHING_HOLE), (O2[0], O2[1], P.BUSHING_HOLE), (P.V05_FORK_MAST_BOLT[0], P.V05_FORK_MAST_BOLT[1], P.HOLE_M3)]
+    f.holes += [(O1[0], O1[1], P.BUSHING_HOLE), (O2[0], O2[1], P.BUSHING_HOLE)]
     f.etch += [E.bolt_ring(O1[0], O1[1], 6.0, 6, 1.1), E.bolt_ring(O2[0], O2[1], 5.0, 6, 0.9), E.stripes(10.0, 37.5, 50.0, 42.5, 2.5),
                E.inset_outline(f.solid(), 3.0, 0.6).difference(box(0.0, 0.0, 60.0, 44.0)).difference(Point(*O1).buffer(9.0)).difference(Point(*O2).buffer(8.0))]
     f.etch_faces = ("near", "far")
@@ -505,7 +505,7 @@ def pair_frames_xz(y_left0: float, y_left1: float):
     return [(1, frame_xz(y_left0, T)), (-1, frame_xz(-y_left1, T))]
 
 
-def emit_loader_base(s: Script, o2_spacer: bool = True) -> None:
+def emit_loader_base(s: Script) -> None:
     W, WD = WOOD, WOOD_DARK
     g = "loader_frame"
     emit_flat(s, ld_saddle(), frame_xy(SZ0), "loader_saddle", T, WD, g)
@@ -514,7 +514,7 @@ def emit_loader_base(s: Script, o2_spacer: bool = True) -> None:
     for side, fr in pair_frames_xz(*P.LOADER_TOWER_Y):
         emit_flat(s, tw, fr, f"loader_tower_{'left' if side > 0 else 'right'}", T, W, g, copy=0 if side > 0 else 1)
     emit_flat(s, ld_brace(), frame_yz(P.LOADER_BRACE_X), "loader_brace", T, W, g)
-    for side in (1, -1) if o2_spacer else ():
+    for side in (1, -1):
         tag = "left" if side > 0 else "right"
         a, b = (P.LOADER_TOWER_Y[1] + P.BUSHING_FLANGE_T + 0.05, P.V05_LEVEL_Y[0] - 0.05)
         s.cyl_y(f"loader_o2_spacer_{tag}", O2[0], O2[1], 6.0, side * a, side * b, color=PRINTED, group=g)
