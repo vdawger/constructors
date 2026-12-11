@@ -1,6 +1,6 @@
 # Vehicle v0.5 BOM options (open items)
 
-Status 2026-12-10: research only. Nothing is ordered, and \`pcb/gen.py\` is not changed yet.
+Status 2026-12-11: research only, nothing is ordered. The recommended picks are now in the v0.5 schematics (\`pcb/gen.py\`; defaults taken are listed in [\`pcb/README.md\`](../pcb/README.md)).
 Stock and prices are live JLCPCB parts-library values, pulled 2026-12-10 22:10–22:45 PT (JLCPCB assembly unit price in USD at 100 and 1000 pcs).
 **Basic** means no $3 feeder fee per order. Every other part here is **Extended**; none came back as Preferred.
 The datasheets are in [\`docs/datasheets/\`](datasheets/), one folder per category. [\`datasheets/sources.csv\`](datasheets/sources.csv) lists each file's source URL.
