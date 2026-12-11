@@ -171,6 +171,33 @@
           <rect x="5" y="11" width="7" height="7" rx="1" />
           <path d="M23 25l2-9 2 9" />
         </symbol>
+        <symbol id="i-bolt" viewBox="0 0 32 32">
+          <path d="M18 3L7 18h8l-1 11 11-15h-8z" />
+        </symbol>
+        <symbol id="i-multi" viewBox="0 0 32 32">
+          <rect x="4" y="4" width="10" height="10" rx="2" />
+          <rect x="18" y="4" width="10" height="10" rx="2" />
+          <rect x="4" y="18" width="10" height="10" rx="2" />
+          <rect x="18" y="18" width="10" height="10" rx="2" />
+        </symbol>
+        <symbol id="i-switch" viewBox="0 0 32 32">
+          <circle cx="7" cy="16" r="3" />
+          <circle cx="25" cy="7" r="3" />
+          <circle cx="25" cy="16" r="3" />
+          <circle cx="25" cy="25" r="3" />
+          <path d="M10 16h12M10 14l12-6M10 18l12 6" />
+        </symbol>
+        <symbol id="i-channels" viewBox="0 0 32 32">
+          <rect x="3" y="8" width="26" height="16" rx="8" />
+          <circle cx="10" cy="16" r="2.2" />
+          <circle cx="16" cy="16" r="2.2" />
+          <circle cx="22" cy="16" r="2.2" />
+        </symbol>
+        <symbol id="i-battery" viewBox="0 0 32 32">
+          <rect x="4" y="10" width="21" height="12" rx="2.5" />
+          <path d="M25 13h3v6h-3" />
+          <path d="M9 14v4M14 14v4M19 14v4" />
+        </symbol>
       </defs>
     </svg>
 
@@ -183,6 +210,7 @@
         <a href="#modular"><svg aria-hidden="true"><use href="#i-loader" /></svg><span>Machines</span></a>
         <a href="#make"><svg aria-hidden="true"><use href="#i-laser" /></svg><span>Make</span></a>
         <a href="#remote"><svg aria-hidden="true"><use href="#i-signal" /></svg><span>Remote</span></a>
+        <a href="#capabilities"><svg aria-hidden="true"><use href="#i-bolt" /></svg><span>Capabilities</span></a>
         <a href="#build"><svg aria-hidden="true"><use href="#i-glue" /></svg><span>Build</span></a>
         <a href="#kits"><svg aria-hidden="true"><use href="#i-tag" /></svg><span>Kits</span></a>
         <a href="/marketplace/"><svg aria-hidden="true"><use href="#i-bag" /></svg><span>Marketplace</span></a>
@@ -284,6 +312,58 @@
           <label><input type="radio" name="channel" value="1" aria-label="Dump" /><i class="led"></i><svg aria-hidden="true"><use href="#i-dump" /></svg></label>
           <label><input type="radio" name="channel" value="2" aria-label="Forklift" /><i class="led"></i><svg aria-hidden="true"><use href="#i-forklift" /></svg></label>
         </fieldset>
+      </section>
+
+      <section class="section section-ply" id="capabilities">
+        <header class="section-head">
+          <span class="kicker"><svg aria-hidden="true"><use href="#i-bolt" /></svg>Capabilities</span>
+          <h2>Built to play together.</h2>
+        </header>
+        <div class="caps-grid">
+          <article class="cap">
+            <span class="cap-icon cap-icon-yellow"><svg aria-hidden="true"><use href="#i-multi" /></svg></span>
+            <span class="cap-value cap-value-num">8 × 8</span>
+            <span class="cap-label">Up to 8 remotes and 8 bases at once</span>
+          </article>
+          <article class="cap">
+            <span class="cap-icon cap-icon-blue"><svg aria-hidden="true"><use href="#i-switch" /></svg></span>
+            <span class="cap-value cap-value-num">1 → 8</span>
+            <span class="cap-label">One remote drives up to 8 bases, one at a time</span>
+          </article>
+          <article class="cap">
+            <span class="cap-icon cap-icon-ink"><svg aria-hidden="true"><use href="#i-signal" /></svg></span>
+            <span class="cap-value cap-value-num">20 ft</span>
+            <span class="cap-label">About 6 m wireless range</span>
+          </article>
+          <article class="cap">
+            <span class="cap-icon cap-icon-green"><svg aria-hidden="true"><use href="#i-channels" /></svg></span>
+            <span class="cap-value">8 channels</span>
+            <span class="cap-label">Channel matching, no pairing</span>
+          </article>
+          <article class="cap">
+            <span class="cap-icon cap-icon-red"><svg aria-hidden="true"><use href="#i-battery" /></svg></span>
+            <span class="cap-value">AA + AAA</span>
+            <span class="cap-label">Remote runs on AA, base on AAA</span>
+          </article>
+          <article class="cap">
+            <span class="cap-icon cap-icon-ply cap-icon-pair">
+              <svg aria-hidden="true"><use href="#i-wheels" /></svg>
+              <svg aria-hidden="true"><use href="#i-tracks" /></svg>
+            </span>
+            <span class="cap-value">Wheels or tracks</span>
+            <span class="cap-label">Skid steering on both</span>
+          </article>
+          <article class="cap">
+            <span class="cap-icon cap-icon-yellow"><svg aria-hidden="true"><use href="#i-snap" /></svg></span>
+            <span class="cap-value">Swap add-ons</span>
+            <span class="cap-label">Loader, dump, forklift and more</span>
+          </article>
+          <a class="cap cap-link" href="https://github.com/vdawger/constructors" rel="noopener">
+            <span class="cap-icon cap-icon-green"><svg aria-hidden="true"><use href="#i-code" /></svg></span>
+            <span class="cap-value">Open source</span>
+            <span class="cap-label">Designs free on GitHub</span>
+          </a>
+        </div>
       </section>
 
       <section class="section section-sky" id="build">
