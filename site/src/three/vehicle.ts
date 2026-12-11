@@ -3,7 +3,7 @@ import { after, ease, tween } from "../frame";
 import { type AddonId, clip, loadModel, type Model, occurrence } from "./models";
 
 const DROP = 0.16;
-const WHEELED = ["belt_left", "belt_right", "wheels_left", "wheels_right"];
+const WHEELED = ["wheels_left", "wheels_right"];
 
 type Mounted = { id: AddonId; model: Model; action: AnimationAction | undefined };
 

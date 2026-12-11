@@ -55,7 +55,7 @@ class Drive:
         s.cyl_x(b, 0, Z, P.BRG_D, c0 + 0.05, c1 - 0.05, color=STEEL, group=group)
         s.cyl_x(b, 0, Z, 3.0, c0 - 0.1, c1 + 0.1, op="cut")
         gt = P.V05_GEAR_T
-        b = f"{p}_gear16"
+        b = f"{p}_gear{P.V05_ADDON_GEAR_T}"
         prof = [g2.rot(q, (0, 0), kin.addon_rot()) for q in g2.involute_gear(P.G_MOD, P.V05_ADDON_GEAR_T, 0.0)]
         prof = [(gy, Z + gz) for gy, gz in prof]
         s.prism(b, {"origin": [self.g - gt / 2, 0, 0], "x_dir": [0, 1, 0], "y_dir": [0, 0, 1]}, [prof], t=gt, color=ACCENT, group=group)
@@ -78,6 +78,10 @@ class Drive:
         r = P.ACT_BOSS_D / 2 + P.V05_COVER_CLR
         return [(self.x_lo - r, self.x_hi + r, min(Z - P.V05_COVER_CLR, self.zp - r), self.zp + r)]
 
+    def pto_slot(self):
+        gh = P.V05_GEAR_T / 2 + P.V05_COVER_CLR
+        return (self.g - gh, self.g + gh, Z0 - 0.1, P.V05_PTO_Z + P.V05_PTO_TIP_R + P.V05_COVER_CLR)
+
     def cover_xs(self):
         c = P.V05_COVER_CLR / 3
         ends = [self.block_xs()] + [t for _, t in self.tails()]
@@ -90,7 +94,7 @@ class Drive:
         x0, x1 = self.cover_xs()
         s.box(b, x0, -y1, Z0, x1, y1, zt + w, color=COVER, group=group)
         s.box(b, x0 + w, -y0, Z0 - 0.1, x1 - w, y0, zt, op="cut")
-        for sx0, sx1, sz0, sz1 in self.cover_slots():
+        for sx0, sx1, sz0, sz1 in self.cover_slots() + [self.pto_slot()]:
             s.box(b, sx0, -y1 - 0.1, sz0, sx1, y1 + 0.1, sz1, op="cut")
         c = P.V05_COVER_CLR / 3
         for (bx0, bx1), hw in [(self.block_xs(), P.ACT_BLOCK_HALF_W)] + [(t, TAIL_HALF_W) for _, t in self.tails()]:

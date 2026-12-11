@@ -86,7 +86,7 @@ const POSTERS: readonly PosterSpec[] = [
 const PCB =
   /^(pcb|pcb_.*|led_\d+|ch_button|power_switch|cell_clip_.*|remote_(pcb|silk_.*|module|switch_.*|led_.*|slide))$/;
 const BOUGHT =
-  /(^n20_|^cell_\d|^belt_|_screw$|_screw_|_nylock|_rod$|_bolt_|^remote_(cell_.*|battery_holder|bolt_.*))/;
+  /(^n20_|^cell_\d|_screw$|_screw_|_nylock|_rod$|_bolt_|^remote_(cell_.*|battery_holder|bolt_.*))/;
 const PLY_COLORS = new Set(["#e3c99a", "#cfae78"]);
 
 function fail(message: string): never {

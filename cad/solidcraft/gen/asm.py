@@ -13,14 +13,26 @@ Y = (0, 1, 0)
 NY = (0, -1, 0)
 
 
-BUILD_ORDER: List[Tuple[str, Tuple[float, float, float], float]] = [
-    ("pcb_parts", (0, 0, 1), 50), ("drive_left", (0, 0, 1), 60), ("drive_right", (0, 0, 1), 60), ("aux_drive", (0, 0, 1), 60),
-    ("axles_left", (0, 0, 1), 60), ("axles_right", (0, 0, 1), 60), ("pto", (0, 0, 1), 60),
-    ("end_wall_front", (1, 0, 0), 60), ("end_wall_rear", (-1, 0, 0), 60),
-    ("side_wall_left", (0, 1, 0), 60), ("side_wall_right", (0, -1, 0), 60),
-    ("belt_left", (0, 1, 0), 70), ("belt_right", (0, -1, 0), 70),
-    ("wheels_left", (0, 1, 0), 70), ("wheels_right", (0, -1, 0), 70),
-    ("battery", (0, 0, 1), 60), ("deck", (0, 0, 1), 60),
+BUILD_ORDER: List[Tuple[str, Tuple[float, float, float], float, str]] = [
+    ("pcb_parts", (0, 0, 1), 50, "The PCB is the floor: switch, button, LEDs and cell clips come soldered on"),
+    ("aux_drive", (0, 0, 1), 60, "PTO motor drops into its cradle; the cradle pegs into the PCB"),
+    ("pto", (1, 0, 0), 40, "PTO gear slides onto the motor shaft (glued)"),
+    ("drive_left", (0, 0, 1), 60, "Left drive motor and clip peg into the PCB"),
+    ("drive_right", (0, 0, 1), 60, "Right drive motor and clip"),
+    ("axle_blocks_left", (0, 0, 1), 50, "Front axle blocks peg in"),
+    ("axle_blocks_right", (0, 0, 1), 50, "Front axle blocks peg in"),
+    ("end_wall_front", (1, 0, 0), 60, "End walls: the PCB tabs lock into their slots"),
+    ("end_wall_rear", (-1, 0, 0), 60, "Rear wall: the finger opening lines up with the switch, button and LEDs"),
+    ("side_wall_left", (0, 1, 0), 60, "Side walls close the box"),
+    ("side_wall_right", (0, -1, 0), 60, "Side walls close the box"),
+    ("hubs_left", (0, 1, 0), 60, "Drive hub goes through the wall onto the motor shaft (glued)"),
+    ("hubs_right", (0, -1, 0), 60, "Drive hub goes through the wall onto the motor shaft (glued)"),
+    ("front_axle_left", (0, 1, 0), 60, "Front axles slide through the wall into their blocks"),
+    ("front_axle_right", (0, -1, 0), 60, "Front axles slide through the wall into their blocks"),
+    ("wheels_left", (0, 1, 0), 70, "TPU wheels snap onto the hex ends"),
+    ("wheels_right", (0, -1, 0), 70, "TPU wheels snap onto the hex ends"),
+    ("battery", (0, 0, 1), 60, "Three AAA cells press into the clips"),
+    ("deck", (0, 0, 1), 60, "The deck tabs in on top; an add-on drops on over it"),
 ]
 STEPS_PER_PART = 8
 GROUND = "pcb"
@@ -52,7 +64,7 @@ def skate_assembly(s: Script, with_build_sliders: bool = True) -> None:
     make_components(s, groups)
     s.cmd("occurrence.ground", occurrence=f"{GROUND}:1", grounded=True)
     if with_build_sliders:
-        for comp, d, _ in BUILD_ORDER:
+        for comp, d, _, _ in BUILD_ORDER:
             s.cmd("joint.create", type="slider", name=f"in {comp}", flip=True, limits=[[0, 200]],
                   a={"occurrence": f"{GROUND}:1", "point": [0, 0, 0], "z": list(d)},
                   b={"occurrence": f"{comp}:1", "point": [0, 0, 0], "z": list(d)}, quiet=True)
@@ -66,7 +78,7 @@ def build_study(s: Script, name: str = "Build skateboard") -> int:
     keys = []
     n = len(BUILD_ORDER)
     total = (n + 1) * STEPS_PER_PART
-    for i, (comp, _, dist) in enumerate(BUILD_ORDER):
+    for i, (comp, _, dist, _) in enumerate(BUILD_ORDER):
         t0 = i * STEPS_PER_PART
         t1 = t0 + STEPS_PER_PART
         keys.append({"joint": f"in {comp}", "points": [[0, dist], [t0, dist], [t1, 0], [total, 0]]})

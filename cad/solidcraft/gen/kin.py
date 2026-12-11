@@ -62,18 +62,10 @@ def dump_pose(t: float) -> DumpPose:
     return DumpPose(beta, b, L.slider_x(b, P.DUMP_LINK_L, ZP, True))
 
 
-def aux_mesh_angle() -> float:
-    return math.atan2(P.V05_PTO_Z - P.V05_MOTOR_AXIS_Z, -P.V05_AUX_Y)
-
-
-def pto_rot() -> float:
-    return aux_mesh_angle() + math.pi - math.pi / P.V05_PTO_TEETH
-
-
 def addon_rot() -> float:
     za, zb = P.V05_PTO_TEETH, P.V05_ADDON_GEAR_T
     pitch_a = 2 * math.pi / za
-    delta = (pto_rot() - math.pi / 2) % pitch_a
+    delta = (-math.pi / 2) % pitch_a
     return 1.5 * math.pi + math.pi / zb - delta * za / zb
 
 
