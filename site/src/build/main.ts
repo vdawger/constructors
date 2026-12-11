@@ -1,0 +1,653 @@
+import "../style.css";
+import { $ } from "../ui.ts";
+import {
+  BATTERIES_NOTE,
+  CART_STORAGE_KEY,
+  CATALOG_GROUPS,
+  type CartItemId,
+  COMPONENT_BY_ID,
+  COMPONENTS,
+  type ComponentDef,
+  type ComponentId,
+  type DriveComponentId,
+  GITHUB_URL,
+  KIT_BY_ID,
+  PRICE_LABEL,
+} from "./catalog.ts";
+import { type Cart, planScene, type ScenePlan, sanitizeCart } from "./plan.ts";
+import { BuildRoomScene, type HighlightQuery, type HitTarget } from "./scene.ts";
+
+const PRESETS: Record<string, Cart> = {
+  starter: { "kit-starter": 1 },
+  boards: { "base-board": 3 },
+  fleet: { "kit-base-wheels": 3, "kit-remote": 1, loader: 2, dump: 1, combo: 1, forklift: 1 },
+  clear: {},
+};
+
+function readStoredCart(): Cart {
+  try {
+    const raw = window.localStorage.getItem(CART_STORAGE_KEY);
+    if (!raw) return {};
+    return sanitizeCart(JSON.parse(raw));
+  } catch {
+    return {};
+  }
+}
+
+function writeStoredCart(cart: Cart): void {
+  try {
+    const clean = sanitizeCart(cart);
+    if (Object.keys(clean).length === 0) {
+      window.localStorage.removeItem(CART_STORAGE_KEY);
+    } else {
+      window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(clean));
+    }
+  } catch {
+    return;
+  }
+}
+
+function initialCart(): Cart {
+  const params = new URLSearchParams(window.location.search);
+  const preset = params.get("preset");
+  if (preset && preset in PRESETS) {
+    const picked = PRESETS[preset];
+    if (picked) {
+      writeStoredCart(picked);
+      return { ...picked };
+    }
+  }
+  return readStoredCart();
+}
+
+function svgIcon(id: string): SVGSVGElement {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("aria-hidden", "true");
+  const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+  use.setAttribute("href", `#${id}`);
+  svg.append(use);
+  return svg;
+}
+
+function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className?: string,
+  text?: string,
+): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function makeableLabel(makeable: ComponentDef["makeable"]): string | null {
+  if (makeable === "laser") return "Laser-cut at home";
+  if (makeable === "print") return "3D print at home";
+  return null;
+}
+
+function formatUsd(amount: number): string {
+  return `$${amount}`;
+}
+
+class BuildPage {
+  private cart: Cart = initialCart();
+  private plan: ScenePlan = planScene(this.cart);
+  private baseKitDrive: DriveComponentId = "wheels";
+  private room: BuildRoomScene | null = null;
+  private hoverHighlight: HighlightQuery = { kind: "none" };
+  private pinnedHighlight: HighlightQuery = { kind: "none" };
+  private sceneHoverTarget: HitTarget | null = null;
+
+  private readonly pickerHost = $("[data-picker]");
+  private readonly cartHost = $("[data-cart-list]");
+  private readonly cartTotalEl = $("[data-cart-total]");
+  private readonly cartCountEl = $("[data-cart-count]");
+  private readonly batteryNoteEl = $("[data-battery-note]");
+  private readonly statusEl = $("[data-status]");
+  private readonly statusTextEl = $("[data-status-text]");
+  private readonly missingHost = $("[data-missing-list]");
+  private readonly missingCountEl = $("[data-missing-count]");
+  private readonly makeNoteHost = $("[data-make-note]");
+  private readonly stageHost = $("[data-room-stage]");
+  private readonly tooltipEl = $("[data-scene-tooltip]");
+  private readonly resetViewBtn = $("[data-reset-view]");
+
+  constructor() {
+    this.mountScene();
+    this.bindPresets();
+    this.resetViewBtn.addEventListener("click", () => {
+      this.room?.resetView();
+    });
+    this.render();
+  }
+
+  private mountScene(): void {
+    try {
+      this.room = new BuildRoomScene(this.stageHost, {
+        onHover: (target) => {
+          this.sceneHoverTarget = target;
+          this.updateTooltip();
+          this.applyDomHighlights();
+        },
+        onSelect: (target) => {
+          if (!target) {
+            this.pinnedHighlight = { kind: "none" };
+          } else if (target.state === "bought" && target.cartLineId) {
+            const same =
+              this.pinnedHighlight.kind === "cartLine" &&
+              this.pinnedHighlight.cartLineId === target.cartLineId;
+            this.pinnedHighlight = same
+              ? { kind: "none" }
+              : { kind: "cartLine", cartLineId: target.cartLineId };
+          } else if (target.state === "ghost" && !target.optionalGhost) {
+            const same =
+              this.pinnedHighlight.kind === "missing" &&
+              this.pinnedHighlight.componentId === target.componentId;
+            this.pinnedHighlight = same
+              ? { kind: "none" }
+              : { kind: "missing", componentId: target.componentId };
+          } else {
+            this.pinnedHighlight = { kind: "object", objectId: target.objectId };
+          }
+          this.syncHighlight();
+          this.scrollToPinned();
+        },
+      });
+    } catch {
+      this.room = null;
+      this.stageHost.classList.add("ready", "webgl-unavailable");
+      const fallback = el("div", "build-webgl-fallback");
+      fallback.append(
+        el("strong", undefined, "3D living room preview unavailable"),
+        el(
+          "p",
+          undefined,
+          "WebGL is not available in this browser, but your component picker, status summary, missing-parts helper, and cart all work below.",
+        ),
+      );
+      this.stageHost.prepend(fallback);
+    }
+  }
+
+  private bindPresets(): void {
+    for (const btn of document.querySelectorAll("[data-preset]")) {
+      if (!(btn instanceof HTMLButtonElement)) continue;
+      btn.addEventListener("click", () => {
+        const key = btn.dataset["preset"] ?? "clear";
+        const preset = PRESETS[key];
+        if (!preset) return;
+        this.cart = { ...preset };
+        this.pinnedHighlight = { kind: "none" };
+        this.hoverHighlight = { kind: "none" };
+        this.commit();
+      });
+    }
+  }
+
+  private qtyOf(id: CartItemId): number {
+    return this.cart[id] ?? 0;
+  }
+
+  private adjust(id: CartItemId, delta: number): void {
+    const next = Math.max(0, Math.min(99, this.qtyOf(id) + delta));
+    if (next === 0) delete this.cart[id];
+    else this.cart[id] = next;
+    this.commit();
+  }
+
+  private commit(): void {
+    this.cart = sanitizeCart(this.cart);
+    writeStoredCart(this.cart);
+    this.plan = planScene(this.cart);
+    this.render();
+  }
+
+  private activeHighlight(): HighlightQuery {
+    if (this.hoverHighlight.kind !== "none") return this.hoverHighlight;
+    return this.pinnedHighlight;
+  }
+
+  private syncHighlight(): void {
+    this.room?.setHighlight(this.activeHighlight());
+    this.applyDomHighlights();
+  }
+
+  private updateTooltip(): void {
+    const t = this.sceneHoverTarget;
+    if (!t) {
+      this.tooltipEl.hidden = true;
+      this.tooltipEl.textContent = "";
+      return;
+    }
+    const statusText =
+      t.state === "bought" ? "In cart" : t.optionalGhost ? "Optional extra base" : "Missing · click to view";
+    this.tooltipEl.textContent = `${t.label} · ${statusText}`;
+    this.tooltipEl.hidden = false;
+  }
+
+  private applyDomHighlights(): void {
+    const sceneTarget = this.sceneHoverTarget;
+    const active = this.activeHighlight();
+
+    const litCartLine: CartItemId | null =
+      sceneTarget?.state === "bought"
+        ? sceneTarget.cartLineId
+        : active.kind === "cartLine"
+          ? active.cartLineId
+          : null;
+
+    const litMissing: ComponentId | null =
+      sceneTarget?.state === "ghost" && !sceneTarget.optionalGhost
+        ? sceneTarget.componentId
+        : active.kind === "missing"
+          ? active.componentId
+          : null;
+
+    for (const row of this.cartHost.querySelectorAll("[data-cart-line]")) {
+      if (!(row instanceof HTMLElement)) continue;
+      row.classList.toggle("is-lit", litCartLine !== null && row.dataset["cartLine"] === litCartLine);
+    }
+
+    for (const row of this.missingHost.querySelectorAll("[data-missing-comp]")) {
+      if (!(row instanceof HTMLElement)) continue;
+      row.classList.toggle("is-lit", litMissing !== null && row.dataset["missingComp"] === litMissing);
+    }
+  }
+
+  private scrollToPinned(): void {
+    const active = this.pinnedHighlight;
+    if (active.kind === "cartLine") {
+      const target = this.cartHost.querySelector(`[data-cart-line="${active.cartLineId}"]`);
+      if (target instanceof HTMLElement) {
+        target.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    } else if (active.kind === "missing") {
+      const target = this.missingHost.querySelector(`[data-missing-comp="${active.componentId}"]`);
+      if (target instanceof HTMLElement) {
+        target.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    }
+  }
+
+  private render(): void {
+    this.renderStatus();
+    this.renderPicker();
+    this.renderCart();
+    this.renderMissing();
+    this.applyDomHighlights();
+    if (this.room) {
+      void this.room.sync(this.plan);
+    }
+  }
+
+  private renderStatus(): void {
+    this.statusEl.dataset["tone"] = this.plan.statusTone;
+    this.statusTextEl.textContent = this.plan.status;
+  }
+
+  private makeStepper(id: CartItemId, label: string): HTMLElement {
+    const qty = this.qtyOf(id);
+    const wrap = el("div", "byo-stepper");
+
+    const minus = el("button", "byo-step-btn", "−");
+    minus.type = "button";
+    minus.disabled = qty === 0;
+    minus.setAttribute("aria-label", `Remove one ${label}`);
+    minus.addEventListener("click", () => this.adjust(id, -1));
+
+    const count = el("span", "byo-step-qty", String(qty));
+    count.setAttribute("aria-live", "polite");
+
+    const plus = el("button", "byo-step-btn byo-step-plus", "+");
+    plus.type = "button";
+    plus.setAttribute("aria-label", `Add one ${label}`);
+    plus.addEventListener("click", () => this.adjust(id, 1));
+
+    wrap.append(minus, count, plus);
+    return wrap;
+  }
+
+  private renderPicker(): void {
+    const frag = document.createDocumentFragment();
+
+    for (const group of CATALOG_GROUPS) {
+      const section = el("section", "byo-group");
+      section.id = `group-${group.id}`;
+
+      const head = el("header", "byo-group-head");
+      head.append(el("h2", undefined, group.title), el("p", undefined, group.subtitle));
+      section.append(head);
+
+      const grid = el("div", group.id === "kits" ? "byo-cards byo-cards-kits" : "byo-cards");
+
+      if (group.id === "kits") {
+        grid.append(this.makeStarterKitCard(), this.makeBaseKitCard(), this.makeRemoteKitCard());
+      } else {
+        const items = COMPONENTS.filter((c) => c.group === group.id);
+        for (const item of items) {
+          grid.append(this.makeComponentCard(item));
+        }
+      }
+
+      section.append(grid);
+      frag.append(section);
+    }
+
+    this.pickerHost.replaceChildren(frag);
+  }
+
+  private makeStarterKitCard(): HTMLElement {
+    const kit = KIT_BY_ID["kit-starter"];
+    const card = el("article", "byo-card byo-card-kit");
+    if (this.qtyOf(kit.id) > 0) card.classList.add("in-cart");
+
+    const top = el("div", "byo-card-top");
+    const media = el("div", "byo-card-thumb");
+    const img = document.createElement("img");
+    img.src = kit.thumb;
+    img.alt = kit.name;
+    img.loading = "lazy";
+    media.append(img);
+
+    const info = el("div", "byo-card-info");
+    if (kit.badge) info.append(el("span", "byo-pill byo-pill-yellow", kit.badge));
+    info.append(el("h3", undefined, kit.name), el("p", "byo-card-desc", kit.description));
+    top.append(media, info);
+
+    const foot = el("div", "byo-card-foot");
+    const priceWrap = el("div", "byo-price-wrap");
+    priceWrap.append(el("span", "byo-price", formatUsd(kit.price)), el("span", "byo-price-est", PRICE_LABEL));
+    foot.append(priceWrap, this.makeStepper(kit.id, kit.name));
+
+    card.append(top, foot);
+    return card;
+  }
+
+  private makeBaseKitCard(): HTMLElement {
+    const activeId: CartItemId = this.baseKitDrive === "tracks" ? "kit-base-tracks" : "kit-base-wheels";
+    const kit = KIT_BY_ID[activeId];
+    const totalBasesInCart = this.qtyOf("kit-base-wheels") + this.qtyOf("kit-base-tracks");
+
+    const card = el("article", "byo-card byo-card-kit");
+    if (totalBasesInCart > 0) card.classList.add("in-cart");
+
+    const top = el("div", "byo-card-top");
+    const media = el("div", "byo-card-thumb");
+    const img = document.createElement("img");
+    img.src = kit.thumb;
+    img.alt = "Controllable base kit";
+    img.loading = "lazy";
+    media.append(img);
+
+    const info = el("div", "byo-card-info");
+    info.append(
+      el("h3", undefined, "Controllable base kit"),
+      el("p", "byo-card-desc", "Board, 3 motors, hardware, plywood, printed parts + drive set"),
+    );
+
+    const driveSwitch = el("div", "byo-drive-toggle");
+    driveSwitch.setAttribute("role", "group");
+    driveSwitch.setAttribute("aria-label", "Base kit drive type");
+
+    for (const option of [
+      { id: "wheels" as const, label: "Wheels", kitId: "kit-base-wheels" as const },
+      { id: "tracks" as const, label: "Tracks", kitId: "kit-base-tracks" as const },
+    ]) {
+      const btn = el("button", "byo-drive-btn");
+      btn.type = "button";
+      const count = this.qtyOf(option.kitId);
+      btn.textContent = count > 0 ? `${option.label} (${count})` : option.label;
+      btn.setAttribute("aria-pressed", this.baseKitDrive === option.id ? "true" : "false");
+      btn.addEventListener("click", () => {
+        this.baseKitDrive = option.id;
+        this.renderPicker();
+      });
+      driveSwitch.append(btn);
+    }
+
+    info.append(driveSwitch);
+    top.append(media, info);
+
+    const foot = el("div", "byo-card-foot");
+    const priceWrap = el("div", "byo-price-wrap");
+    priceWrap.append(el("span", "byo-price", formatUsd(kit.price)), el("span", "byo-price-est", PRICE_LABEL));
+    foot.append(priceWrap, this.makeStepper(activeId, kit.name));
+
+    card.append(top, foot);
+    return card;
+  }
+
+  private makeRemoteKitCard(): HTMLElement {
+    const kit = KIT_BY_ID["kit-remote"];
+    const card = el("article", "byo-card byo-card-kit");
+    if (this.qtyOf(kit.id) > 0) card.classList.add("in-cart");
+
+    const top = el("div", "byo-card-top");
+    const media = el("div", "byo-card-thumb");
+    const img = document.createElement("img");
+    img.src = kit.thumb;
+    img.alt = kit.name;
+    img.loading = "lazy";
+    media.append(img);
+
+    const info = el("div", "byo-card-info");
+    info.append(el("h3", undefined, kit.name), el("p", "byo-card-desc", kit.description));
+    top.append(media, info);
+
+    const foot = el("div", "byo-card-foot");
+    const priceWrap = el("div", "byo-price-wrap");
+    priceWrap.append(el("span", "byo-price", formatUsd(kit.price)), el("span", "byo-price-est", PRICE_LABEL));
+    foot.append(priceWrap, this.makeStepper(kit.id, kit.name));
+
+    card.append(top, foot);
+    return card;
+  }
+
+  private makeComponentCard(comp: ComponentDef): HTMLElement {
+    const card = el("article", "byo-card");
+    if (this.qtyOf(comp.id) > 0) card.classList.add("in-cart");
+
+    const top = el("div", "byo-card-top");
+    if (comp.thumb) {
+      const media = el("div", "byo-card-thumb");
+      const img = document.createElement("img");
+      img.src = comp.thumb;
+      img.alt = comp.name;
+      img.loading = "lazy";
+      media.append(img);
+      top.append(media);
+    } else {
+      const iconBox = el("div", "byo-card-icon");
+      iconBox.append(svgIcon(comp.icon));
+      top.append(iconBox);
+    }
+
+    const info = el("div", "byo-card-info");
+    const badges = el("div", "byo-card-badges");
+    const makeBadge = makeableLabel(comp.makeable);
+    if (makeBadge) {
+      badges.append(
+        el("span", comp.makeable === "laser" ? "byo-pill byo-pill-ply" : "byo-pill byo-pill-blue", makeBadge),
+      );
+    }
+    if (comp.note) {
+      badges.append(el("span", "byo-pill byo-pill-ink", comp.note));
+    }
+    if (badges.childElementCount > 0) info.append(badges);
+    info.append(el("h3", undefined, comp.name), el("p", "byo-card-desc", comp.description));
+    top.append(info);
+
+    const foot = el("div", "byo-card-foot");
+    const priceWrap = el("div", "byo-price-wrap");
+    priceWrap.append(
+      el("span", "byo-price", formatUsd(comp.price)),
+      el("span", "byo-price-est", PRICE_LABEL),
+    );
+    foot.append(priceWrap, this.makeStepper(comp.id, comp.name));
+
+    card.append(top, foot);
+    return card;
+  }
+
+  private renderCart(): void {
+    const lines = this.plan.cartLines;
+    this.cartCountEl.textContent = String(this.plan.totals.itemCount);
+    this.cartTotalEl.textContent = formatUsd(this.plan.totals.estimatedUsd);
+
+    const { aaaBatteries, aaBatteries } = this.plan.totals;
+    if (aaaBatteries > 0 || aaBatteries > 0) {
+      const needParts: string[] = [];
+      if (aaaBatteries > 0) needParts.push(`${aaaBatteries}×AAA`);
+      if (aaBatteries > 0) needParts.push(`${aaBatteries}×AA`);
+      this.batteryNoteEl.textContent = `${BATTERIES_NOTE} (for this cart: ${needParts.join(" + ")}).`;
+    } else {
+      this.batteryNoteEl.textContent = BATTERIES_NOTE;
+    }
+
+    if (lines.length === 0) {
+      this.cartHost.replaceChildren(
+        el(
+          "p",
+          "byo-empty",
+          "Nothing in your cart yet. Add a kit or individual parts to see them assemble in the room.",
+        ),
+      );
+      return;
+    }
+
+    const list = el("ul", "byo-cart-lines");
+    for (const line of lines) {
+      const li = el("li", "byo-cart-line");
+      li.dataset["cartLine"] = line.lineId;
+
+      const mainBtn = el("button", "byo-cart-line-main");
+      mainBtn.type = "button";
+      mainBtn.setAttribute("aria-label", `Highlight ${line.name} in 3D room`);
+      mainBtn.append(
+        el("span", "byo-cart-line-name", line.name),
+        el("span", "byo-cart-line-sub", `${line.qty} × ${formatUsd(line.unitPrice)} · ${PRICE_LABEL}`),
+      );
+      mainBtn.addEventListener("click", () => {
+        const same =
+          this.pinnedHighlight.kind === "cartLine" && this.pinnedHighlight.cartLineId === line.lineId;
+        this.pinnedHighlight = same ? { kind: "none" } : { kind: "cartLine", cartLineId: line.lineId };
+        this.syncHighlight();
+      });
+
+      const right = el("div", "byo-cart-line-right");
+      right.append(
+        el("span", "byo-cart-line-total", formatUsd(line.lineTotal)),
+        this.makeStepper(line.itemId, line.name),
+      );
+
+      li.addEventListener("pointerenter", () => {
+        this.hoverHighlight = { kind: "cartLine", cartLineId: line.lineId };
+        this.syncHighlight();
+      });
+      li.addEventListener("pointerleave", () => {
+        if (this.hoverHighlight.kind === "cartLine" && this.hoverHighlight.cartLineId === line.lineId) {
+          this.hoverHighlight = { kind: "none" };
+          this.syncHighlight();
+        }
+      });
+
+      li.append(mainBtn, right);
+      list.append(li);
+    }
+
+    this.cartHost.replaceChildren(list);
+  }
+
+  private renderMissing(): void {
+    const missing = this.plan.missing;
+    const totalMissingUnits = missing.reduce((sum, item) => sum + item.qty, 0);
+    this.missingCountEl.textContent = String(totalMissingUnits);
+
+    if (missing.length === 0) {
+      const message =
+        this.plan.totals.itemCount === 0
+          ? "Pick any part to see what else is needed to drive."
+          : "Nothing missing for the bases and remotes in your room.";
+      this.missingHost.replaceChildren(el("p", "byo-empty", message));
+    } else {
+      const list = el("ul", "byo-missing-list");
+      for (const item of missing) {
+        const comp = COMPONENT_BY_ID[item.componentId];
+        const li = el("li", "byo-missing-row");
+        li.dataset["missingComp"] = item.componentId;
+
+        const infoBtn = el("button", "byo-missing-info");
+        infoBtn.type = "button";
+        infoBtn.setAttribute("aria-label", `Highlight ghost ${comp.name} in 3D room`);
+
+        const titleRow = el("span", "byo-missing-title");
+        titleRow.append(el("strong", undefined, `${item.qty}× ${comp.name}`));
+        const badge = makeableLabel(item.makeable);
+        if (badge) {
+          titleRow.append(
+            el("span", item.makeable === "laser" ? "byo-pill byo-pill-ply" : "byo-pill byo-pill-blue", badge),
+          );
+        }
+
+        infoBtn.append(
+          titleRow,
+          el(
+            "span",
+            "byo-missing-sub",
+            `${comp.description} · ${formatUsd(comp.price * item.qty)} (${PRICE_LABEL})`,
+          ),
+        );
+        infoBtn.addEventListener("click", () => {
+          const same =
+            this.pinnedHighlight.kind === "missing" && this.pinnedHighlight.componentId === item.componentId;
+          this.pinnedHighlight = same ? { kind: "none" } : { kind: "missing", componentId: item.componentId };
+          this.syncHighlight();
+        });
+
+        const addBtn = el("button", "btn byo-add-missing", `Add to cart (${item.qty})`);
+        addBtn.type = "button";
+        addBtn.addEventListener("click", () => {
+          this.adjust(item.componentId, item.qty);
+        });
+
+        li.addEventListener("pointerenter", () => {
+          this.hoverHighlight = { kind: "missing", componentId: item.componentId };
+          this.syncHighlight();
+        });
+        li.addEventListener("pointerleave", () => {
+          if (
+            this.hoverHighlight.kind === "missing" &&
+            this.hoverHighlight.componentId === item.componentId
+          ) {
+            this.hoverHighlight = { kind: "none" };
+            this.syncHighlight();
+          }
+        });
+
+        li.append(infoBtn, addBtn);
+        list.append(li);
+      }
+      this.missingHost.replaceChildren(list);
+    }
+
+    const note = el("div", "byo-diy-note");
+    const hasMakeable = missing.some((m) => m.makeable !== null);
+    note.classList.toggle("is-highlighted", hasMakeable);
+    const p = el("p");
+    p.append(
+      "Make it yourself: Wood parts can be laser-cut and plastic parts 3D-printed at home from the free, open-source files on ",
+    );
+    const ghLink = el("a", undefined, "GitHub");
+    ghLink.href = GITHUB_URL;
+    ghLink.rel = "noopener";
+    p.append(ghLink, ", or compare complete bundles on the ");
+    const kitsLink = el("a", undefined, "kits page");
+    kitsLink.href = "/#kits";
+    p.append(kitsLink, ".");
+    note.append(svgIcon("i-code"), p);
+    this.makeNoteHost.replaceChildren(note);
+  }
+}
+
+new BuildPage();

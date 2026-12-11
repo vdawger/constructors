@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Build Your Own · Rigmote</title>
+    <meta
+      name="description"
+      content="Build your own Rigmote setup from kits or individual components and preview everything assembled in a 3D living room, with missing parts ghosted."
+    />
+    <link rel="canonical" href="https://rigmote.com/build/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://rigmote.com/build/" />
+    <meta property="og:site_name" content="Rigmote" />
+    <meta property="og:title" content="Build Your Own · Rigmote" />
+    <meta
+      property="og:description"
+      content="Pick kits or individual parts and see your controllable bases, add-ons and remotes assembled in a 3D living room."
+    />
+    <meta name="theme-color" content="#f2b705" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <svg width="0" height="0" class="sprite" aria-hidden="true">
+      <defs>
+        <symbol id="i-loader" viewBox="0 0 32 32">
+          <path d="M5 21V12h7l3 5h4v4" />
+          <path d="M7 12V8h5v4" />
+          <path d="M19 17l5-7h3" />
+          <path d="M25 10l3 3-1 7h-5" />
+          <circle cx="9" cy="23" r="3" />
+          <circle cx="19" cy="23" r="3" />
+        </symbol>
+        <symbol id="i-dump" viewBox="0 0 32 32">
+          <path d="M3 20h26" />
+          <path d="M5 17l3-9 14 4-2 6" />
+          <path d="M22 13h4l3 4v3" />
+          <circle cx="9" cy="23" r="3" />
+          <circle cx="23" cy="23" r="3" />
+        </symbol>
+        <symbol id="i-combo" viewBox="0 0 32 32">
+          <path d="M8 20V9h14l3 6v5" />
+          <path d="M8 13h14" />
+          <path d="M8 16l-5-5 3-3 5 4" />
+          <path d="M3 20h26" />
+          <circle cx="11" cy="23" r="3" />
+          <circle cx="23" cy="23" r="3" />
+        </symbol>
+        <symbol id="i-forklift" viewBox="0 0 32 32">
+          <path d="M12 20V9h7l3 7v4" />
+          <path d="M8 4v18" />
+          <path d="M8 22h-5" />
+          <path d="M8 15h-5" />
+          <path d="M12 20h11" />
+          <circle cx="15" cy="23" r="3" />
+          <circle cx="24" cy="23" r="3" />
+        </symbol>
+        <symbol id="i-grabber" viewBox="0 0 32 32">
+          <path d="M16 3v9" />
+          <path d="M10 12h12" />
+          <path d="M11 12c-4 4-4 9 0 13l2-2c-2-3-2-6 0-8" />
+          <path d="M21 12c4 4 4 9 0 13l-2-2c2-3 2-6 0-8" />
+        </symbol>
+        <symbol id="i-wheels" viewBox="0 0 32 32">
+          <circle cx="9" cy="16" r="6" />
+          <circle cx="9" cy="16" r="2" />
+          <circle cx="23" cy="16" r="6" />
+          <circle cx="23" cy="16" r="2" />
+        </symbol>
+        <symbol id="i-tracks" viewBox="0 0 32 32">
+          <rect x="3" y="10" width="26" height="12" rx="6" />
+          <circle cx="9" cy="16" r="3" />
+          <circle cx="23" cy="16" r="3" />
+          <path d="M13 10v-2M17 10v-2M21 10v-2M13 24v-2M17 24v-2M21 24v-2" />
+        </symbol>
+        <symbol id="i-laser" viewBox="0 0 32 32">
+          <path d="M16 3v10" />
+          <path d="M12 3h8" />
+          <path d="M16 13l-3 6h6z" />
+          <path d="M4 24h24l-3 4H7z" />
+          <path d="M16 19v5" stroke-dasharray="1 2" />
+        </symbol>
+        <symbol id="i-printer" viewBox="0 0 32 32">
+          <rect x="4" y="4" width="24" height="24" rx="3" />
+          <path d="M4 10h24" />
+          <path d="M13 10v5h6v-5" />
+          <path d="M16 15v3" />
+          <path d="M10 24h12v-4H10z" />
+        </symbol>
+        <symbol id="i-chip" viewBox="0 0 32 32">
+          <rect x="7" y="7" width="18" height="18" rx="2" />
+          <rect x="12" y="12" width="8" height="8" />
+          <path d="M11 3v4M16 3v4M21 3v4M11 25v4M16 25v4M21 25v4M3 11h4M3 16h4M3 21h4M25 11h4M25 16h4M25 21h4" />
+        </symbol>
+        <symbol id="i-bag" viewBox="0 0 32 32">
+          <path d="M6 11h20l-2 17H8z" />
+          <path d="M11 11V8a5 5 0 0110 0v3" />
+        </symbol>
+        <symbol id="i-glue" viewBox="0 0 32 32">
+          <path d="M11 13h10v14a2 2 0 01-2 2h-6a2 2 0 01-2-2z" />
+          <path d="M13 13V9h6v4" />
+          <path d="M16 9V3" />
+          <path d="M16 3l-1 2h2z" />
+        </symbol>
+        <symbol id="i-screw" viewBox="0 0 32 32">
+          <path d="M9 6h14v4H9z" />
+          <path d="M13 10v16l3 3 3-3V10" />
+          <path d="M13 14l6 2M13 18l6 2M13 22l6 2" />
+        </symbol>
+        <symbol id="i-snap" viewBox="0 0 32 32">
+          <path d="M16 3v12" />
+          <path d="M11 10l5 5 5-5" />
+          <rect x="5" y="19" width="22" height="8" rx="2" />
+          <path d="M10 19v-2M16 19v-2M22 19v-2" />
+        </symbol>
+        <symbol id="i-tag" viewBox="0 0 32 32">
+          <path d="M4 16V5h11l13 13-11 11z" />
+          <circle cx="10" cy="11" r="2" />
+        </symbol>
+        <symbol id="i-gift" viewBox="0 0 32 32">
+          <rect x="4" y="12" width="24" height="6" />
+          <path d="M6 18v10h20V18" />
+          <path d="M16 12v16" />
+          <path d="M16 12c-6 0-8-6-4-6 3 0 4 6 4 6zM16 12c6 0 8-6 4-6-3 0-4 6-4 6z" />
+        </symbol>
+        <symbol id="i-signal" viewBox="0 0 32 32">
+          <path d="M16 20v8" />
+          <circle cx="16" cy="17" r="2" />
+          <path d="M11 12a7 7 0 0010 0M7 8a12 12 0 0018 0" transform="rotate(180 16 11)" />
+        </symbol>
+        <symbol id="i-code" viewBox="0 0 32 32">
+          <path d="M11 9l-7 7 7 7M21 9l7 7-7 7M18 6l-4 20" />
+        </symbol>
+        <symbol id="i-playground" viewBox="0 0 32 32">
+          <path d="M3 25h26" />
+          <path d="M4 25v-7h8l7 7" />
+          <rect x="5" y="11" width="7" height="7" rx="1" />
+          <path d="M23 25l2-9 2 9" />
+        </symbol>
+        <symbol id="i-bolt" viewBox="0 0 32 32">
+          <path d="M18 3L7 18h8l-1 11 11-15h-8z" />
+        </symbol>
+        <symbol id="i-battery" viewBox="0 0 32 32">
+          <rect x="4" y="10" width="21" height="12" rx="2.5" />
+          <path d="M25 13h3v6h-3" />
+          <path d="M9 14v4M14 14v4M19 14v4" />
+        </symbol>
+        <symbol id="i-reset" viewBox="0 0 32 32">
+          <path d="M7 14a9 9 0 111.8 5.4" />
+          <path d="M4 11l3 4 4-3" />
+        </symbol>
+      </defs>
+    </svg>
+
+    <header class="bar">
+      <a class="brand" href="/" aria-label="Rigmote home">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>RIGMOTE</span>
+      </a>
+      <nav class="bar-links" aria-label="Sections">
+        <a href="/#modular"><svg aria-hidden="true"><use href="#i-loader" /></svg><span>Machines</span></a>
+        <a href="/#make"><svg aria-hidden="true"><use href="#i-laser" /></svg><span>Make</span></a>
+        <a href="/#remote"><svg aria-hidden="true"><use href="#i-signal" /></svg><span>Remote</span></a>
+        <a href="/#build"><svg aria-hidden="true"><use href="#i-glue" /></svg><span>Build</span></a>
+        <a href="/#kits"><svg aria-hidden="true"><use href="#i-tag" /></svg><span>Kits</span></a>
+        <a href="/build/" aria-current="page"><svg aria-hidden="true"><use href="#i-snap" /></svg><span>Build your own</span></a>
+        <a href="/marketplace/"><svg aria-hidden="true"><use href="#i-bag" /></svg><span>Marketplace</span></a>
+      </nav>
+      <a class="bar-cta" href="#cart-panel"><svg aria-hidden="true"><use href="#i-bag" /></svg><span>Your cart</span></a>
+    </header>
+
+    <main id="top">
+      <section class="byo-hero" aria-label="Build your own">
+        <div class="byo-hero-inner">
+          <span class="kicker"><svg aria-hidden="true"><use href="#i-snap" /></svg>Component builder · Estimated prices</span>
+          <h1>Build your own from components.</h1>
+          <p class="byo-sub">
+            Pick kits or individual parts and see everything assembled in a living room. Missing parts show as ghosts so you can add them in one click—or laser-cut and 3D-print them at home.
+          </p>
+          <div class="byo-presets">
+            <span class="byo-presets-label">Try an example:</span>
+            <button type="button" class="byo-preset-btn" data-preset="starter">Starter bundle</button>
+            <button type="button" class="byo-preset-btn" data-preset="boards">3 base boards only</button>
+            <button type="button" class="byo-preset-btn" data-preset="fleet">3 bases + 5 add-ons</button>
+            <button type="button" class="byo-preset-btn byo-preset-clear" data-preset="clear">Clear cart</button>
+          </div>
+        </div>
+        <div class="stripe" aria-hidden="true"></div>
+      </section>
+
+      <section class="byo-workspace" aria-label="Interactive builder">
+        <div class="byo-stage-col">
+          <div class="byo-status" data-status data-tone="empty" role="status" aria-live="polite">
+            <span class="byo-status-dot" aria-hidden="true"></span>
+            <span data-status-text>Your room is empty · pick a kit or parts to start building</span>
+          </div>
+
+          <div class="byo-room-card">
+            <div class="byo-room-stage" data-room-stage>
+              <div class="byo-legend" role="note" aria-label="Scene legend">
+                <span class="byo-legend-swatch byo-swatch-solid" aria-hidden="true"></span>
+                <span>Solid = in your cart</span>
+                <span class="byo-legend-sep" aria-hidden="true">·</span>
+                <span class="byo-legend-swatch byo-swatch-ghost" aria-hidden="true"></span>
+                <span>Ghost = you'll need it</span>
+              </div>
+              <div class="byo-scene-tooltip" data-scene-tooltip hidden></div>
+              <button type="button" class="byo-reset-btn" data-reset-view aria-label="Reset camera view">
+                <svg aria-hidden="true"><use href="#i-reset" /></svg>
+                <span>Reset view</span>
+              </button>
+              <div class="byo-scene-hint" aria-hidden="true">drag to look · click parts to highlight</div>
+            </div>
+          </div>
+
+          <section class="byo-panel" id="missing-panel" aria-labelledby="missing-heading">
+            <header class="byo-panel-head">
+              <h2 id="missing-heading">What's missing</h2>
+              <span class="byo-count-badge" data-missing-count>0</span>
+            </header>
+            <div data-missing-list></div>
+            <div data-make-note></div>
+          </section>
+
+          <section class="byo-panel" id="cart-panel" aria-labelledby="cart-heading">
+            <header class="byo-panel-head">
+              <h2 id="cart-heading">Your cart</h2>
+              <span class="byo-count-badge" data-cart-count>0</span>
+            </header>
+            <div data-cart-list></div>
+            <div class="byo-battery-note">
+              <svg aria-hidden="true"><use href="#i-battery" /></svg>
+              <span data-battery-note>Bring your own: 3×AAA per base, 2×AA per remote</span>
+            </div>
+            <div class="byo-cart-foot">
+              <div class="byo-total-block">
+                <span class="byo-total-label">Estimated total · Coming soon</span>
+                <strong class="byo-total-value" data-cart-total>$0</strong>
+              </div>
+              <button type="button" class="btn btn-primary byo-checkout" disabled aria-disabled="true">
+                Checkout · Coming soon
+              </button>
+            </div>
+          </section>
+        </div>
+
+        <section class="byo-picker-col" data-picker aria-label="Component catalog"></section>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="stripe" aria-hidden="true"></div>
+      <div class="foot-row">
+        <span class="brand"><span class="brand-mark" aria-hidden="true"></span>RIGMOTE</span>
+        <a href="https://github.com/vdawger/constructors" rel="noopener"><svg aria-hidden="true"><use href="#i-code" /></svg>Source, CAD and PCBs</a>
+      </div>
+      <p>Hardware and software are open source. See the repository for licenses.</p>
+    </footer>
+
+    <script type="module" src="/src/build/main.ts"></script>
+  </body>
+</html>
