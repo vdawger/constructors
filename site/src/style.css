@@ -95,9 +95,11 @@ h2 {
   align-items: center;
   gap: 10px;
   font-weight: 900;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-decoration: none;
   font-size: 15px;
+  white-space: nowrap;
+  flex: none;
 }
 
 .brand-mark {
@@ -2221,6 +2223,12 @@ input[type="range"] {
 }
 
 @media (max-width: 1080px) {
+  .brand {
+    gap: 8px;
+    font-size: 14px;
+    letter-spacing: 0.04em;
+  }
+
   .bar-links a,
   .bar-cta {
     padding: 8px 9px;
@@ -2302,11 +2310,13 @@ input[type="range"] {
   }
 }
 
-@media (max-width: 520px) {
-  .brand > span:last-child {
+@media (max-width: 600px) {
+  .bar .brand > span:last-child {
     display: none;
   }
+}
 
+@media (max-width: 520px) {
   .bar {
     gap: 8px;
   }
