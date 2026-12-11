@@ -22,6 +22,8 @@ from sc import Script  # noqa: E402
 CACHE = os.path.join(HERE, "cache")
 DESIGNS = os.path.join(SC, "designs")
 SAMPLES = 41
+YARD = (600.0, 320.0)
+YARD_TILES = (round(YARD[0] / PG.DECK_L), round(YARD[1] / PG.DECK_W))
 CHORD = 0.04
 
 T = PG.T
@@ -114,16 +116,18 @@ def site() -> Tuple[Script, Dict[str, List[List[str]]]]:
     for x in (-hx, hx):
         for y in (-hy, hy):
             add("tile", lambda: b.deck(x, y, T))
-    for x in (-500.0, -300.0, -100.0, 100.0, 300.0, 500.0):
-        for y in (-240.0, -80.0, 80.0, 240.0):
-            if (abs(x) < 200 and abs(y) < 160) or (x, y) in ((-300.0, 80.0), (300.0, -80.0)):
+    nx, ny = YARD_TILES
+    ramp_tiles = ((-PG.DECK_L - PG.RAMP_RUN / 2, hy), (PG.DECK_L + PG.RAMP_RUN / 2, -hy))
+    for x in ((i + 0.5) * PG.DECK_L for i in range(-nx, nx)):
+        for y in ((j + 0.5) * PG.DECK_W for j in range(-ny, ny)):
+            if (abs(x) < PG.DECK_L and abs(y) < PG.DECK_W) or (x, y) in ramp_tiles:
                 continue
             add("yard", lambda: b.deck(x, y, T))
     for y in (-ey + g, ey - g):
         add("frame", lambda: b.portal(0.0, y, "x", T))
     for x in (-ex + g, ex - g):
         add("frame", lambda: b.portal(x, 0.0, "y", T))
-    for x, y in ((ex, ey), (ex, -ey), (-ex, -ey), (-ex, ey), (hx, hy - g / 2), (-hx, -hy + g / 2)):
+    for x, y in ((ex, ey), (ex, -ey), (-ex, -ey), (-ex, ey), (hx - g / 2, hy - g / 2), (-hx + g / 2, -hy + g / 2)):
         add("frame", lambda: b.pylon(x, y, T))
     for x in (-hx, hx):
         for y in (-hy, hy):
@@ -143,7 +147,7 @@ def site() -> Tuple[Script, Dict[str, List[List[str]]]]:
     add("fence", lambda: b.blade("pg_long_1", ex, g, "y", TOP2, flip=True))
     add("fence", lambda: b.blade("pg_long_1", hx, ey, "x", TOP2))
     add("fence", lambda: b.pylon(ex, ey, TOP2, 2))
-    for x, y, lv in ((-640.0, 300.0, 2), (-600.0, 340.0, 1), (-640.0, 220.0, 1)):
+    for x, y, lv in ((-640.0, 360.0, 2), (-600.0, 360.0, 1), (-560.0, 360.0, 1)):
         add("tower", lambda: b.foot(x, y))
         add("tower", lambda: b.pylon(x, y, T, lv))
     s.finish()
@@ -166,10 +170,6 @@ def cargo() -> Tuple[Script, Dict[str, List[List[str]]]]:
         for y in (-make.BLOCK_Y, make.BLOCK_Y):
             add("dump_blocks", lambda: b.block(make.BED_X0 + i * make.BED_PITCH, y, make.BED_FLOOR_Z + PG.TAB_L, turn=i % 2 == 1))
     add("crate", lambda: b.crate(make.CRATE_X, 0.0, 0.0))
-    off = PG.CRATE_IN - PG.BLOCK_HW - 0.4
-    for x in (-off, off):
-        for y in (-off, off):
-            add("crate_blocks", lambda: b.block(make.CRATE_X + x, y, PG.CRATE_WALL_Z + PG.TAB_L))
     xc, _ = grab.obstacle("pylon")
     add("grab_pylon", lambda: b.foot(xc, 0.0) + b.pylon(xc, 0.0, T))
     for i in range(14):
@@ -221,8 +221,12 @@ def main() -> None:
         print(f"exported {name}", flush=True)
     _, drop = grabber_keys()
     meta["grab_drop"] = drop
+    meta["combo_tip"] = combo.BED_S0 / combo.STROKE
+    meta["fork"] = {"crate_x": make.CRATE_X, "edge_x": make.PLATFORM_EDGE_X, "pickup": make.tine_lift(PG.RUNNER_H - P.V05_FORK_TINE_T / 2),
+                    "crate_hw": PG.CRATE_HW, "crate_top": PG.CRATE_WALL_Z + PG.CRATE_H}
     meta["levels"] = {"t": T, "top1": TOP1, "top2": TOP2, "grid": PG.GRID, "deck_l": PG.DECK_L, "deck_w": PG.DECK_W,
-                      "ramp_run": PG.RAMP_RUN, "landing": PG.LANDING, "slope": PG.SLOPE}
+                      "ramp_run": PG.RAMP_RUN, "landing": PG.LANDING, "slope": PG.SLOPE,
+                      "yard": [YARD_TILES[0] * PG.DECK_L, YARD_TILES[1] * PG.DECK_W]}
     meta["kit_pitch"] = KIT_PITCH
     meta["wheel_r"] = P.V05_WHEEL_D / 2
     meta["crate_runner_h"] = PG.RUNNER_H

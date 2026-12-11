@@ -11,6 +11,7 @@ CACHE = os.path.join(HERE, "cache")
 BLENDER = os.environ.get("BLENDER", "/Applications/Blender.app/Contents/MacOS/Blender")
 FFMPEG = os.environ.get("FFMPEG", "/opt/homebrew/bin/ffmpeg")
 VENV_PY = os.path.join(ROOT, ".venv", "bin", "python")
+MUSIC = os.path.join(ROOT, "video", "music", "out", "constructors_opening_music.wav")
 FPS = 24
 
 
@@ -46,9 +47,12 @@ def stage_sheet(engine, samples, pct):
 
 
 def stage_movie(name, engine, samples, pct, crf):
+    if not os.path.exists(MUSIC):
+        sys.exit(f"missing {MUSIC}: run python3 video/music/build.py first")
     d = os.path.join(OUT, f"{name}_frames")
     blender("main", d, engine, samples, pct)
-    encode(d, os.path.join(OUT, f"constructors_{name}.mp4"), crf)
+    music = ("-i", MUSIC, "-map", "0:v", "-map", "1:a", "-c:a", "aac", "-b:a", "256k", "-shortest")
+    encode(d, os.path.join(OUT, f"constructors_{name}.mp4"), crf, music)
     shutil.rmtree(d)
 
 
