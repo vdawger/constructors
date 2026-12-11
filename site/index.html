@@ -185,7 +185,7 @@
         <a href="#remote"><svg aria-hidden="true"><use href="#i-signal" /></svg><span>Remote</span></a>
         <a href="#build"><svg aria-hidden="true"><use href="#i-glue" /></svg><span>Build</span></a>
         <a href="#kits"><svg aria-hidden="true"><use href="#i-tag" /></svg><span>Kits</span></a>
-        <a href="#market"><svg aria-hidden="true"><use href="#i-bag" /></svg><span>Market</span></a>
+        <a href="/marketplace/"><svg aria-hidden="true"><use href="#i-bag" /></svg><span>Marketplace</span></a>
       </nav>
       <a class="bar-cta" href="#notify"><svg aria-hidden="true"><use href="#i-bell" /></svg><span>Notify me</span></a>
     </header>
@@ -531,14 +531,21 @@
             <div class="card-body"><span>Yours here</span></div>
           </article>
         </div>
-        <form class="notify" id="notify" data-notify novalidate>
-          <svg class="notify-icon" aria-hidden="true"><use href="#i-bell" /></svg>
-          <input type="email" name="email" required placeholder="you@example.com" aria-label="Email" autocomplete="email" />
-          <button type="submit" class="btn btn-primary">Notify me</button>
-          <p class="notify-done" role="status" hidden>
-            <svg aria-hidden="true"><use href="#i-check" /></svg><span>Sign-ups aren't open yet. <a href="https://github.com/vdawger/constructors">Watch the repo</a> to hear first.</span>
-          </p>
-        </form>
+        <ul class="market-cats" aria-label="Marketplace categories">
+          <li><span>Base materials</span></li>
+          <li><span>Add-ons</span></li>
+          <li><span>Base objects</span></li>
+          <li><span>Remote designs</span></li>
+          <li><span>Stationary controllables</span></li>
+        </ul>
+        <div class="market-actions" id="notify">
+          <a class="btn btn-primary" href="/marketplace/">
+            <svg aria-hidden="true"><use href="#i-bag" /></svg>Preview the marketplace
+          </a>
+          <button type="button" class="btn" disabled aria-disabled="true">
+            <svg aria-hidden="true"><use href="#i-bell" /></svg>Notify me · Coming soon
+          </button>
+        </div>
       </section>
     </main>
 
@@ -546,7 +553,7 @@
       <div class="stripe" aria-hidden="true"></div>
       <div class="foot-row">
         <span class="brand"><span class="brand-mark" aria-hidden="true"></span>RIGMOTE</span>
-        <a href="https://github.com/vdawger/constructors"><svg aria-hidden="true"><use href="#i-code" /></svg>Source, CAD and PCBs</a>
+        <a href="https://github.com/vdawger/constructors" rel="noopener"><svg aria-hidden="true"><use href="#i-code" /></svg>Source, CAD and PCBs</a>
       </div>
       <p>Hardware and software are open source. See the repository for licenses.</p>
     </footer>

@@ -1,5 +1,4 @@
 import "./style.css";
-import { mountMarket } from "./sections/market";
 import { $$ } from "./ui";
 
 type Mount = (host: HTMLElement) => Promise<void>;
@@ -35,4 +34,3 @@ const lazy = new IntersectionObserver(
 
 for (const el of $$("[data-view]")) lazy.observe(el);
 for (const el of $$("[data-hero]")) void start(el, () => import("./sections/hero"));
-mountMarket();
