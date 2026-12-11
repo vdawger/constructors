@@ -565,8 +565,8 @@ def link_bolt(s: Script, name: str, c, links: str, carriage: str) -> None:
     hw.bushings(s, name, c, [((sg * P.V05_LINK_Y[0], sg * P.V05_LINK_Y[1]), links) for sg in (1, -1)])
 
 
-def emit_loader_pivots(s: Script, tool: str, level: str, q) -> None:
-    fr, rot = "loader_frame", "loader_rotor"
+def emit_loader_pivots(s: Script) -> None:
+    fr, rot, tool, level, q = "loader_frame", "loader_rotor", "loader_bucket", "loader_level_links", Q0
     hw.side_pivot(s, "loader_o2", O2, [(P.LOADER_TOWER_Y, fr, True), (P.V05_LEVEL_Y, level, True)], fr)
     hw.side_pivot(s, "loader_p", P0, [(P.LOADER_ARM_Y, rot, True), (P.LOADER_BUCKET_Y, tool, True)], rot, head_out=True)
     hw.side_pivot(s, "loader_q", q, [(P.LOADER_BUCKET_Y, tool, True), (P.V05_LEVEL_Y, level, True)], level)
@@ -582,7 +582,7 @@ def emit_drive_pins(s: Script) -> None:
 def emit_loader(s: Script) -> Dict[str, List[str]]:
     W, WD = WOOD, WOOD_DARK
     emit_loader_base(s)
-    emit_loader_pivots(s, "loader_bucket", "loader_level_links", Q0)
+    emit_loader_pivots(s)
     g = "loader_level_links"
     lv = ld_level()
     for side, fr in pair_frames_xz(*P.V05_LEVEL_Y):
