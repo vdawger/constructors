@@ -71,7 +71,7 @@ def hex_lin(h: str):
 
 
 PALETTE = {
-    "#e3c99a": "ply", "#cfae78": "ply_dark", "#d9b77e": "ply", "#2f7fc1": "pla_blue", "#f2b705": "pla_yellow", "#3b4046": "pla_dark",
+    "#e3c99a": "ply", "#cfae78": "ply_dark", "#d9b77e": "ply", "#2f7fc1": "pla_black", "#1f1f22": "pla_black", "#f2b705": "pla_yellow", "#3b4046": "pla_dark",
     "#3a3f47": "pla_dark", "#2b2b2b": "tpu", "#9aa1ab": "steel", "#f2f0e6": "nylon", "#c0392b": "motor", "#1e7a3c": "pcb", "#222831": "ic",
     "#39424e": "cell", "#d8eef7": "clear", "#29c45a": "led_g", "#ffb000": "led_a", "#e0402a": "led_r", "#1d1d1d": "silk", "#ff8c1a": "beacon",
     "#444444": "pla_dark", "#555555": "pla_dark", "#999999": "steel", "#f4efe4": "nylon",
@@ -185,7 +185,7 @@ class Mats:
         mk = {
             "ply": lambda: self.wood("plywood", birch, birch_d, 160.0, char=hex_lin("#5b3b22")),
             "ply_dark": lambda: self.wood("plywood_dark", hex_lin("#dcc093"), hex_lin("#bf9d68"), 160.0, char=hex_lin("#55361f")),
-            "pla_blue": lambda: self.printed("pla_blue", hex_lin("#2f7fc1")),
+            "pla_black": lambda: self.printed("pla_black", hex_lin("#1f1f22"), rough=0.62),
             "pla_yellow": lambda: self.printed("pla_yellow", hex_lin("#f2b705")),
             "pla_dark": lambda: self.printed("pla_dark", hex_lin("#3b4046")),
             "beacon": lambda: self.printed("pla_orange", hex_lin("#ff8c1a")),
@@ -1179,6 +1179,11 @@ class Show:
         du.act(43.0, 44.8, 0.0, 1.0)
         du.move(45.2, 46.0, [(TIP_AT[0] - 80.0, TIP_AT[1])])
         du.act(46.1, 47.4, 1.0, 0.0)
+        out = (TIP_AT[0] - 95.0, TIP_AT[1])
+        du.move(74.2, 74.9, [out])
+        du.turn(75.0, 76.2, 180.0, 270.0)
+        du.move(76.3, 83.5, bezier(out, (out[0], out[1] - 70.0), (CLIMB_TOP[0], out[1] - 100.0), (CLIMB_TOP[0], CLIMB_TOP[1] - 20.0))
+                + [(CLIMB_TOP[0], CLIMB_TOP[1] - 360.0)])
         ld = v["loader"]
         dump_x, dump_y = self.loader_reach()
         ld.at_rest((HEAP[0], HEAP[1] - 180.0), 90.0)
@@ -1225,6 +1230,10 @@ class Show:
         fk.act(60.7, 61.5, u_clear, u_place)
         fk.move(61.6, 62.6, [(pick[0] - 20.0, pick[1])], reverse=True)
         fk.act(62.7, 63.7, u_place, 0.0)
+        lane = 240.0
+        fk.move(75.8, 76.6, [(-490.0, pick[1])], reverse=True)
+        fk.turn(77.2, 78.2, 0.0, 90.0)
+        fk.move(78.3, 83.5, bezier((-490.0, pick[1]), (-490.0, lane - 60.0), (-450.0, lane), (-320.0, lane)) + [(-100.0, lane)])
         self.crate_lift = (57.7, 60.7, touch_h)
         gb = v["grabber"]
         reach = self.cargo.pieces["grab_pylon"][0]["rest"][0] / MM
@@ -1236,7 +1245,9 @@ class Show:
         gb.act(68.5, 69.1, META["grab_closed_u"], 1.0)
         gb.move(69.2, 73.4, bezier((-310.0, 250.0), (-470.0, 250.0), (-560.0, place[1]), (-440.0, place[1])) + [place])
         gb.act(73.5, 74.4, 1.0, 0.0)
-        gb.move(74.6, 75.6, [(place[0] - 60.0, place[1])], reverse=True)
+        gb.move(74.6, 80.0, [(-320.0, place[1])], reverse=True)
+        gb.move(80.7, 82.1, [(-480.0, place[1])], reverse=True)
+        gb.turn(82.2, 83.5, 0.0, 180.0)
         self.pylon_hold = (67.4, 74.45)
 
     def tailgates(self):
