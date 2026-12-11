@@ -1,15 +1,5 @@
 import { execFileSync } from "node:child_process";
-import {
-  copyFileSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-  statSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -23,9 +13,7 @@ const ROOT = resolve(SITE, "..");
 const CAD = join(ROOT, "cad", "solidcraft");
 const DESIGNS = join(CAD, "designs");
 const SHEETS = join(CAD, "laser", "sheets");
-const VIDEO_OUT = join(ROOT, "video", "blender", "out");
 const OUT_MODELS = join(SITE, "public", "models");
-const OUT_MEDIA = join(SITE, "public", "media");
 const CLI = process.env["SOLIDCRAFT_CLI"] ?? "/Users/willviana/code/solidcraft/target/release/solidcraft-cli";
 const CHORD_MM = 0.3;
 const SELF = fileURLToPath(import.meta.url);
@@ -60,10 +48,7 @@ const MODELS: readonly ModelSpec[] = [
     out: "skateboard",
     design: "skateboard.sc",
     keep: "all",
-    clips: [
-      { clip: "build", study: "Build skateboard", seconds: 14 },
-      { clip: "hatch", study: "Hatch", seconds: 1.2 },
-    ],
+    clips: [{ clip: "build", study: "Build skateboard", seconds: 14 }],
   },
   { out: "tracks", design: "skateboard_tracked.sc", keep: ["track_left:1", "track_right:1"], clips: [] },
   ...ADDONS.map(
@@ -393,17 +378,6 @@ function buildSheet() {
   writeFileSync(out, svg);
 }
 
-function copyHeroVideo() {
-  if (!existsSync(VIDEO_OUT)) return;
-  const clips = readdirSync(VIDEO_OUT).filter((f) => /\.(mp4|webm)$/.test(f));
-  mkdirSync(OUT_MEDIA, { recursive: true });
-  for (const f of clips) {
-    const src = join(VIDEO_OUT, f);
-    const dst = join(OUT_MEDIA, f);
-    if (stale(dst, [src])) copyFileSync(src, dst);
-  }
-}
-
 async function main() {
   if (!existsSync(CLI))
     fail(`no solidcraft-cli at ${CLI}: build it (cad/solidcraft/README.md) or set SOLIDCRAFT_CLI`);
@@ -412,7 +386,7 @@ async function main() {
     if (!existsSync(d)) fail(`missing ${d}: run python3 cad/solidcraft/build.py designs`);
   }
   mkdirSync(OUT_MODELS, { recursive: true });
-  const work = mkdtempSync(join(tmpdir(), "constructors-site-"));
+  const work = mkdtempSync(join(tmpdir(), "rigmote-site-"));
   try {
     const skate = new Set(
       parseOccurrences(
@@ -428,7 +402,6 @@ async function main() {
     for (const spec of MODELS) await buildModel(io, spec, skate, work);
     for (const spec of POSTERS) buildPoster(spec, work);
     buildSheet();
-    copyHeroVideo();
   } finally {
     rmSync(work, { recursive: true, force: true });
   }

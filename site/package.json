@@ -1,5 +1,5 @@
 {
-  "name": "constructors-site",
+  "name": "rigmote-site",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -8,8 +8,9 @@
   },
   "scripts": {
     "models": "node scripts/models.ts",
-    "dev": "npm run models && vite",
-    "build": "npm run models && vite build",
+    "media": "node scripts/media.ts",
+    "dev": "npm run models && npm run media && vite",
+    "build": "npm run models && npm run media && vite build",
     "preview": "vite preview",
     "format": "biome format --write .",
     "format:check": "biome format .",
