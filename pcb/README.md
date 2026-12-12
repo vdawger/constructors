@@ -23,8 +23,9 @@ These follow the research recommendations; each is a one-line change in `gen.py`
 3. One Hall sensor, fitted: add-on present or absent. Telling add-ons apart is left to the remote.
 4. NORA-B226 stays; LCSC has none, so it is consigned from DigiKey or swapped for NORA-B206/B216 on a first run.
 5. U3 bridge B is unused (inputs grounded, outputs open).
+6. 2WD now, 4WD later on the same board (2026-12-11): front motor pads M4/M5 sit in parallel with M1/M2, not fitted on a 2WD build. A 4WD build solders the front motors there and changes R2/R3 to 0R22. Why: [`../docs/v0.5.md`](../docs/v0.5.md) B2.
 
-Left for layout: cell pitch for the 11 mm wide clips (12–12.5 mm), antenna edge and keep-out, motor pad positions.
+Placement inputs from the CAD ([`../cad/params.py`](../cad/params.py)): cell positions `V05_CELL_X` (one cell behind the PTO, two ahead at a 12.5 mm pitch for the 11 mm clips), the radio module `V05_RADIO_BOX` on the right-hand long edge with its antenna outward, and the motor clip and block peg holes from `skate.block_pegs()`. `skate.check_antenna` stops the CAD build if a tall part comes within 10 mm of the antenna. Still to place: the motor pads beside each motor's tail.
 
 ## Remote: parts from the research, and what is still open
 

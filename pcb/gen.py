@@ -125,15 +125,16 @@ def vehicle():
     P.append(R("R2", "0R47", "ISEN1A", "GND", group=g))
     P.append(R("R3", "0R47", "ISEN1B", "GND", group=g))
     P.append(R("R6", "10k", "+3V3", "MOT_FAULT", group=g))
-    for m, c, net, label in (("M1", "C18", "MOT_L", "N20 left 150:1"), ("M2", "C19", "MOT_R", "N20 right 150:1")):
-        P.append(mk(m, "M", label, {"1": f"{net}_A", "2": f"{net}_B"}, cat="N20", group=g))
+    for m, c, net, label, fourwd in (("M1", "C18", "MOT_L", "N20 left rear 50:1", False), ("M2", "C19", "MOT_R", "N20 right rear 50:1", False),
+                                     ("M4", "C23", "MOT_L", "N20 left front 50:1 (4WD)", True), ("M5", "C24", "MOT_R", "N20 right front 50:1 (4WD)", True)):
+        P.append(mk(m, "M", label, {"1": f"{net}_A", "2": f"{net}_B"}, cat="N20", dnp=fourwd, group=g))
         P.append(C(c, "100n", f"{net}_A", f"{net}_B", group=g))
     g = "aux"
     P += drv("U3", 2, ("AUX_IN1", "AUX_IN2", "GND", "GND"), ("MOT_AUX_A", "MOT_AUX_B", None, None), ("ISEN2A", "ISEN2A"), ("C14", "C15", "C16"), g)
     P.append(R("R4", "0R47", "ISEN2A", "GND", group=g))
     P.append(R("R5", "10k", "ISEN2A", "AUX_ISENSE", group=g))
     P.append(C("C17", "100n", "AUX_ISENSE", "GND", group=g))
-    P.append(mk("M3", "M", "N20 aux (PTO) 10:1", {"1": "MOT_AUX_A", "2": "MOT_AUX_B"}, cat="N20", group=g))
+    P.append(mk("M3", "M", "N20 aux (PTO) 50:1", {"1": "MOT_AUX_A", "2": "MOT_AUX_B"}, cat="N20", group=g))
     P.append(C("C20", "100n", "MOT_AUX_A", "MOT_AUX_B", group=g))
     g = "sense"
     P.append(R("R7", "1M", "VBAT", "VBAT_SENSE", group=g))
@@ -149,18 +150,19 @@ def vehicle():
         P.append(LED(f"D{i + 3}", "LTST-S270KSKT", f"LED{i}_A", "GND", group=g))
         P.append(R(f"R{10 + i}", "1k", f"LED_CH{i}", f"LED{i}_A", group=g))
     groups = [("power", "Power: 3×AAA, soft power switch, isolated radio rail", 150), ("radio", "Radio: u-blox NORA-B226 (nRF54L05)", 120),
-              ("drive", "Drive motors: U2 DRV8833, left and right N20", 150), ("aux", "Aux (PTO) motor: U3 DRV8833 bridge A, current sense", 150),
+              ("drive", "Drive motors: U2 DRV8833, left and right N20 (rear; front pads for 4WD)", 150), ("aux", "Aux (PTO) motor: U3 DRV8833 bridge A, current sense", 150),
               ("sense", "Battery voltage and add-on Hall sensor", 120), ("ui", "Rear-edge controls and lights (side-facing parts)", 140)]
     notes = ["Vehicle v0.5 schematic, first pass. Layout is not started: the board is 111.6 x 61.6 mm and is the skateboard floor (docs/v0.5.md B1).",
              "Parts and the reasons for them: docs/bom-options.md (sourcing research, 2026-12-10). Open decisions are listed in pcb/README.md.",
              "Power: Q1/Q2 back-to-back P-FETs block a reversed pack; SW1 grounds PGATE to switch on. D1 + C5/C6 hold the radio rail through motor-start dips.",
              "Current limit: DRV8833 trips at 160-240 mV over Rsense, so 0R47 gives about 0.43 A per bridge (about 1.3 A for three stalled motors).",
+             "2WD or 4WD: M4/M5 pads sit in parallel with M1/M2 on the same bridge. 2WD leaves them empty; 4WD solders front motors there and fits R2/R3 0R22 (about 0.9 A per bridge).",
              "Aux end of travel: ISEN2A (0-0.2 V) is filtered by R5/C17 into AIN5 (P1.12). Sample during PWM on-time; treat it as a trend.",
              "U3 bridge B is unused: inputs grounded, outputs open, and its sense pin shares R4 (no current flows while its outputs are off).",
-             "Motors: N20 leads solder to 2.54 mm pads; C18-C20 sit across each motor's pads to keep brush noise off the radio.",
+             "Motors: N20 leads solder to 2.54 mm pads; C18-C20, C23 and C24 sit across each motor's pads to keep brush noise off the radio.",
              "Battery: VBAT x 0.248 into AIN4 (P1.11). Hall: DRV5032FA omnipolar push-pull on P0.04 tells the firmware an add-on is fitted.",
              "Antenna: NORA-B2 SIM 3.2.4 - module centred on a board edge, no copper 8.2 x 2.4 mm at the antenna, 10 mm ground around, nothing tall within 10 mm."]
-    return dict(name="vehicle", title="Constructors skateboard controller v0.5 (NORA-B226, 3xAAA, 3x N20)", parts=P, flags=["GND", "VBAT", "VIN_LDO", "VINT1", "VINT2"],
+    return dict(name="vehicle", title="Constructors skateboard controller v0.5 (NORA-B226, 3xAAA, N20 2WD/4WD + PTO)", parts=P, flags=["GND", "VBAT", "VIN_LDO", "VINT1", "VINT2"],
                 notes=notes, groups=groups, holes=[], rev="v0.5 first pass")
 # ---------------------------------------------------------------- remote
 def remote():

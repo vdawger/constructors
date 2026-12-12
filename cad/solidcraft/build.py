@@ -59,10 +59,10 @@ ADDONS = ("loader", "dump", "combo", "forklift", "grabber")
 TRACKS = ["track_left:1", "track_right:1"]
 
 
-def designed_pairs(tracked: bool):
+def designed_pairs(tracked: bool, awd: bool = False):
     out = []
     for side in ("left", "right"):
-        for pos, ax in (("rear", f"drive_hub_{side}"), ("front", f"axle_front_{side}")):
+        for pos, ax in (("rear", f"drive_hub_{side}"), ("front", f"drive_hub_front_{side}" if awd else f"axle_front_{side}")):
             out.append([ax, f"track_sprocket_{pos}_{side}" if tracked else f"wheel_{pos}_{side}"])
     return out
 
@@ -90,13 +90,14 @@ def fresh_videos(prefix):
 
 def build_designs(t0):
     fresh(SCRIPTS, DESIGNS, BUILD)
-    jobs = [("skateboard", make.skateboard_script(True)), ("skateboard_tracked", make.skateboard_script(False, True))]
+    jobs = [("skateboard", make.skateboard_script(True)), ("skateboard_tracked", make.skateboard_script(False, True)),
+            ("skateboard_4wd", make.skateboard_script(False, False, True))]
     jobs += [(f"vehicle_{w}{t}", make.vehicle_script(w, t == "_tracked")) for t in ("", "_tracked") for w in ADDONS]
     for name, s in jobs:
         base = name.replace("_tracked", "")
         if name == "skateboard":
             asm.build_study(s)
-        elif base == "skateboard":
+        elif base.startswith("skateboard"):
             pass
         elif base == "vehicle_loader":
             s.cmd("motion.study", name="Travel", steps=20, keys=[{"joint": "Loader arm", "points": [[0, 0], [20, round(LD_TRAVEL, 4)]]}])
@@ -163,7 +164,8 @@ def measure(design):
 
 
 def interf(design, extra=None):
-    params = {"exclude_pairs": designed_pairs("_tracked" in os.path.basename(design)), "skip_within": None}
+    name = os.path.basename(design)
+    params = {"exclude_pairs": designed_pairs("_tracked" in name, "_4wd" in name), "skip_within": None}
     if extra:
         params.update(extra)
     return scx.exec_cmd(design, "inspect.interference", params)
@@ -216,7 +218,7 @@ def checks(t0):
     res["lift"]["grabber raised, head rise"] = lift_check(gb_up, grab.CARRIAGE, fork.LIFT_MAX)
     log(t0, f"pose and lift grabber raised: {res['pose']['grabber raised, head tilt']} {res['lift']['grabber raised, head rise']}")
     tip = CB_TIPPED["Bed hinge"]
-    states = [("skateboard", sk), ("loader lowered", ld),
+    states = [("skateboard", sk), ("4WD skateboard", os.path.join(DESIGNS, "skateboard_4wd.sc")), ("loader lowered", ld),
               ("loader raised", ld_up), ("dump stowed", db), ("dump tipped 50 deg", db_up), ("combo stowed", cb),
               ("combo scoop up", cb_scoop), (f"combo bed tipped {tip:.0f} deg", cb_up), ("forklift lowered", fk), ("forklift raised", fk_up),
               ("grabber lowered, claws open", gb), ("grabber raised, claws shut", gb_up),

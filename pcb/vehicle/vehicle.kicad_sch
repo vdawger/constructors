@@ -5,7 +5,7 @@
 	(uuid "95f511f7-083e-545b-8af1-178ff82d33c3")
 	(paper "A2")
 	(title_block
-		(title "Constructors skateboard controller v0.5 (NORA-B226, 3xAAA, 3x N20)")
+		(title "Constructors skateboard controller v0.5 (NORA-B226, 3xAAA, N20 2WD/4WD + PTO)")
 		(date "2026-12-11")
 		(rev "v0.5 first pass")
 		(company "Constructors")
@@ -8341,7 +8341,7 @@
 	)
 	(rectangle
 		(start 303.53 25.4)
-		(end 457.2 157.48)
+		(end 467.36 198.12)
 		(stroke
 			(width 0.3)
 			(type dash)
@@ -8351,7 +8351,7 @@
 		)
 		(uuid "ff1cea22-f2b0-5deb-affd-8c6a06678aae")
 	)
-	(text "Drive motors: U2 DRV8833, left and right N20"
+	(text "Drive motors: U2 DRV8833, left and right N20 (rear; front pads for 4WD)"
 		(exclude_from_sim no)
 		(at 307.34 31.75 0)
 		(effects
@@ -9573,7 +9573,7 @@
 				)
 			)
 		)
-		(property "Value" "N20 left 150:1"
+		(property "Value" "N20 left rear 50:1"
 			(at 317.69 134.65 0)
 			(effects
 				(font
@@ -9813,7 +9813,7 @@
 				)
 			)
 		)
-		(property "Value" "N20 right 150:1"
+		(property "Value" "N20 right rear 50:1"
 			(at 387.54 134.65 0)
 			(effects
 				(font
@@ -10036,9 +10036,489 @@
 		)
 		(uuid "2a25e965-75f7-515d-8426-f6adc64a478f")
 	)
+	(symbol
+		(lib_id "Motor:Motor_DC")
+		(at 313.69 173.99 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(dnp yes)
+		(uuid "fdc4a377-bfd2-5d65-a81d-79bbb253907a")
+		(property "Reference" "M4"
+			(at 317.69 172.69 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "N20 left front 50:1 (4WD)"
+			(at 317.69 175.29 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"
+			(at 313.69 173.99 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 313.69 173.99 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "LCSC" ""
+			(at 313.69 173.99 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "MPN" "N20 gearmotor, leads soldered to the pads by the builder"
+			(at 313.69 173.99 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "8ab7f78a-16e6-5750-82ac-0e17dbbb07c9")
+		)
+		(pin "2"
+			(uuid "080d9adc-1b5f-5290-b162-f48e39adbf61")
+		)
+		(instances
+			(project "vehicle"
+				(path "/95f511f7-083e-545b-8af1-178ff82d33c3"
+					(reference "M4")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 313.69 168.91)
+			(xy 313.69 166.37)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "e190ac8a-20f8-5be0-a655-cfb64cd3d2b7")
+	)
+	(label "MOT_L_A"
+		(at 313.69 166.37 270)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "84e67a05-24c6-56db-ac2d-4d7525ffc0a0")
+	)
+	(wire
+		(pts
+			(xy 313.69 181.61)
+			(xy 313.69 184.15)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "d9b90ef4-6fd8-5c55-9078-4c3f69bd4e5c")
+	)
+	(label "MOT_L_B"
+		(at 313.69 184.15 90)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "04c4020c-a776-5c4b-a3f9-3967e92311ab")
+	)
+	(symbol
+		(lib_id "Device:C")
+		(at 358.14 162.56 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "ad8afb2d-5412-5bb3-a755-e9132d99d1e0")
+		(property "Reference" "C23"
+			(at 358.14 160.16 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "100n"
+			(at 358.14 164.96 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
+			(at 358.14 162.56 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 358.14 162.56 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "LCSC" "C14663"
+			(at 358.14 162.56 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "MPN" "CC0603KRX7R9BB104"
+			(at 358.14 162.56 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "a03df77d-f650-5621-b237-fb0625e816e2")
+		)
+		(pin "2"
+			(uuid "b3efc60c-bf96-57e2-8ab1-e7f52fe58fe0")
+		)
+		(instances
+			(project "vehicle"
+				(path "/95f511f7-083e-545b-8af1-178ff82d33c3"
+					(reference "C23")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 354.33 162.56)
+			(xy 351.79 162.56)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "3d590406-0e92-50ab-a00f-47051b383121")
+	)
+	(label "MOT_L_A"
+		(at 351.79 162.56 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "43dc58c4-ceac-5499-9e54-1734cb6d4821")
+	)
+	(wire
+		(pts
+			(xy 361.95 162.56)
+			(xy 364.49 162.56)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "213774cf-f972-5e4b-a581-05b666d0377c")
+	)
+	(label "MOT_L_B"
+		(at 364.49 162.56 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "334052d4-c610-50d1-8802-db87b36fbd22")
+	)
+	(symbol
+		(lib_id "Motor:Motor_DC")
+		(at 383.54 173.99 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(dnp yes)
+		(uuid "8d079a9b-9701-5026-9fbe-f50b70df5f36")
+		(property "Reference" "M5"
+			(at 387.54 172.69 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "N20 right front 50:1 (4WD)"
+			(at 387.54 175.29 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"
+			(at 383.54 173.99 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 383.54 173.99 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "LCSC" ""
+			(at 383.54 173.99 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "MPN" "N20 gearmotor, leads soldered to the pads by the builder"
+			(at 383.54 173.99 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "64865442-24a9-5aee-9a57-796a37adb4e0")
+		)
+		(pin "2"
+			(uuid "86ab83cf-8f23-5b05-b39c-84f83c20ec4b")
+		)
+		(instances
+			(project "vehicle"
+				(path "/95f511f7-083e-545b-8af1-178ff82d33c3"
+					(reference "M5")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 383.54 168.91)
+			(xy 383.54 166.37)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8c29c97b-5ccc-5e48-a0f8-2351984c83e6")
+	)
+	(label "MOT_R_A"
+		(at 383.54 166.37 270)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "9bfde3bc-5d17-544b-b622-d58e655667c4")
+	)
+	(wire
+		(pts
+			(xy 383.54 181.61)
+			(xy 383.54 184.15)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f4f53d22-efc3-5d40-b647-12586b088834")
+	)
+	(label "MOT_R_B"
+		(at 383.54 184.15 90)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "0532da28-b1b7-54e5-bdd8-ff30dd87c452")
+	)
+	(symbol
+		(lib_id "Device:C")
+		(at 426.72 162.56 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "c0bcd93a-1958-571b-abdb-79b9ad345815")
+		(property "Reference" "C24"
+			(at 426.72 160.16 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "100n"
+			(at 426.72 164.96 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
+			(at 426.72 162.56 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 426.72 162.56 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "LCSC" "C14663"
+			(at 426.72 162.56 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "MPN" "CC0603KRX7R9BB104"
+			(at 426.72 162.56 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "e9b789e9-b3df-5fa4-9c8f-1325fc665207")
+		)
+		(pin "2"
+			(uuid "5d29bc57-5e09-53a8-afb3-7adfeb263d29")
+		)
+		(instances
+			(project "vehicle"
+				(path "/95f511f7-083e-545b-8af1-178ff82d33c3"
+					(reference "C24")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 422.91 162.56)
+			(xy 420.37 162.56)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "ead19ff6-5ca1-5dfe-8901-4cc52e84bc45")
+	)
+	(label "MOT_R_A"
+		(at 420.37 162.56 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "fb563f43-bc82-5465-929d-fa69bbe49e23")
+	)
+	(wire
+		(pts
+			(xy 430.53 162.56)
+			(xy 433.07 162.56)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "cdf34c46-544e-5bdd-981f-27f86d5939f6")
+	)
+	(label "MOT_R_B"
+		(at 433.07 162.56 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "76f47263-1f61-5011-bc78-7fc57322bb0d")
+	)
 	(rectangle
 		(start 15.24 205.74)
-		(end 148.59 341.63)
+		(end 148.59 342.9)
 		(stroke
 			(width 0.3)
 			(type dash)
@@ -10050,7 +10530,7 @@
 	)
 	(text "Aux (PTO) motor: U3 DRV8833 bridge A, current sense"
 		(exclude_from_sim no)
-		(at 19.05 212.09 0)
+		(at 19.05 213.36 0)
 		(effects
 			(font
 				(size 2.5 2.5)
@@ -11099,7 +11579,7 @@
 	)
 	(symbol
 		(lib_id "Device:C")
-		(at 40.64 302.26 90)
+		(at 40.64 303.53 90)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -11107,7 +11587,7 @@
 		(dnp no)
 		(uuid "28e13516-24f9-5274-93f6-28b1b87535e2")
 		(property "Reference" "C17"
-			(at 40.64 299.86 0)
+			(at 40.64 301.13 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -11115,7 +11595,7 @@
 			)
 		)
 		(property "Value" "100n"
-			(at 40.64 304.66 0)
+			(at 40.64 305.93 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -11123,7 +11603,7 @@
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
-			(at 40.64 302.26 0)
+			(at 40.64 303.53 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -11132,7 +11612,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 40.64 302.26 0)
+			(at 40.64 303.53 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -11141,7 +11621,7 @@
 			)
 		)
 		(property "LCSC" "C14663"
-			(at 40.64 302.26 0)
+			(at 40.64 303.53 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -11150,7 +11630,7 @@
 			)
 		)
 		(property "MPN" "CC0603KRX7R9BB104"
-			(at 40.64 302.26 0)
+			(at 40.64 303.53 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -11175,8 +11655,8 @@
 	)
 	(wire
 		(pts
-			(xy 36.83 302.26)
-			(xy 34.29 302.26)
+			(xy 36.83 303.53)
+			(xy 34.29 303.53)
 		)
 		(stroke
 			(width 0)
@@ -11185,7 +11665,7 @@
 		(uuid "2073e8f3-f198-5fe4-88dc-9482dc6b0ce1")
 	)
 	(label "AUX_ISENSE"
-		(at 34.29 302.26 180)
+		(at 34.29 303.53 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -11197,8 +11677,8 @@
 	)
 	(wire
 		(pts
-			(xy 44.45 302.26)
-			(xy 46.99 302.26)
+			(xy 44.45 303.53)
+			(xy 46.99 303.53)
 		)
 		(stroke
 			(width 0)
@@ -11207,7 +11687,7 @@
 		(uuid "cc7678a9-e9f9-5780-a98c-a91fbd4df93e")
 	)
 	(label "GND"
-		(at 46.99 302.26 0)
+		(at 46.99 303.53 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -11234,7 +11714,7 @@
 				)
 			)
 		)
-		(property "Value" "N20 aux (PTO) 10:1"
+		(property "Value" "N20 aux (PTO) 50:1"
 			(at 73.85 317.53 0)
 			(effects
 				(font
@@ -11339,7 +11819,7 @@
 	)
 	(symbol
 		(lib_id "Device:C")
-		(at 115.57 302.26 90)
+		(at 115.57 303.53 90)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -11347,7 +11827,7 @@
 		(dnp no)
 		(uuid "3a530189-66c6-5521-a1ea-39fd84327150")
 		(property "Reference" "C20"
-			(at 115.57 299.86 0)
+			(at 115.57 301.13 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -11355,7 +11835,7 @@
 			)
 		)
 		(property "Value" "100n"
-			(at 115.57 304.66 0)
+			(at 115.57 305.93 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -11363,7 +11843,7 @@
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
-			(at 115.57 302.26 0)
+			(at 115.57 303.53 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -11372,7 +11852,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 115.57 302.26 0)
+			(at 115.57 303.53 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -11381,7 +11861,7 @@
 			)
 		)
 		(property "LCSC" "C14663"
-			(at 115.57 302.26 0)
+			(at 115.57 303.53 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -11390,7 +11870,7 @@
 			)
 		)
 		(property "MPN" "CC0603KRX7R9BB104"
-			(at 115.57 302.26 0)
+			(at 115.57 303.53 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -11415,8 +11895,8 @@
 	)
 	(wire
 		(pts
-			(xy 111.76 302.26)
-			(xy 109.22 302.26)
+			(xy 111.76 303.53)
+			(xy 109.22 303.53)
 		)
 		(stroke
 			(width 0)
@@ -11425,7 +11905,7 @@
 		(uuid "564e7402-78e3-50c0-862c-03e3e2f2a72a")
 	)
 	(label "MOT_AUX_A"
-		(at 109.22 302.26 180)
+		(at 109.22 303.53 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -11437,8 +11917,8 @@
 	)
 	(wire
 		(pts
-			(xy 119.38 302.26)
-			(xy 121.92 302.26)
+			(xy 119.38 303.53)
+			(xy 121.92 303.53)
 		)
 		(stroke
 			(width 0)
@@ -11447,7 +11927,7 @@
 		(uuid "8cf6bc24-829c-56bd-a847-2a17ecd36aa9")
 	)
 	(label "MOT_AUX_B"
-		(at 121.92 302.26 0)
+		(at 121.92 303.53 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -11471,7 +11951,7 @@
 	)
 	(text "Battery voltage and add-on Hall sensor"
 		(exclude_from_sim no)
-		(at 160.02 212.09 0)
+		(at 160.02 213.36 0)
 		(effects
 			(font
 				(size 2.5 2.5)
@@ -12120,7 +12600,7 @@
 	)
 	(text "Rear-edge controls and lights (side-facing parts)"
 		(exclude_from_sim no)
-		(at 284.48 212.09 0)
+		(at 284.48 213.36 0)
 		(effects
 			(font
 				(size 2.5 2.5)
@@ -13212,7 +13692,7 @@
 	)
 	(text "Vehicle v0.5 schematic, first pass. Layout is not started: the board is 111.6 x 61.6 mm and is the skateboard floor (docs/v0.5.md B1)."
 		(exclude_from_sim no)
-		(at 15 355.6 0)
+		(at 15 356.87 0)
 		(effects
 			(font
 				(size 1.8 1.8)
@@ -13234,7 +13714,7 @@
 	)
 	(text "Power: Q1/Q2 back-to-back P-FETs block a reversed pack; SW1 grounds PGATE to switch on. D1 + C5/C6 hold the radio rail through motor-start dips."
 		(exclude_from_sim no)
-		(at 15 364.49 0)
+		(at 15 365.76 0)
 		(effects
 			(font
 				(size 1.8 1.8)
@@ -13254,7 +13734,7 @@
 		)
 		(uuid "3b29432c-6870-5967-be04-0247b88133c9")
 	)
-	(text "Aux end of travel: ISEN2A (0-0.2 V) is filtered by R5/C17 into AIN5 (P1.12). Sample during PWM on-time; treat it as a trend."
+	(text "2WD or 4WD: M4/M5 pads sit in parallel with M1/M2 on the same bridge. 2WD leaves them empty; 4WD solders front motors there and fits R2/R3 0R22 (about 0.9 A per bridge)."
 		(exclude_from_sim no)
 		(at 15 374.65 0)
 		(effects
@@ -13265,7 +13745,7 @@
 		)
 		(uuid "b0fc2904-5cdd-541a-806b-982959bbc4be")
 	)
-	(text "U3 bridge B is unused: inputs grounded, outputs open, and its sense pin shares R4 (no current flows while its outputs are off)."
+	(text "Aux end of travel: ISEN2A (0-0.2 V) is filtered by R5/C17 into AIN5 (P1.12). Sample during PWM on-time; treat it as a trend."
 		(exclude_from_sim no)
 		(at 15 378.46 0)
 		(effects
@@ -13276,7 +13756,7 @@
 		)
 		(uuid "96ffd3f3-708d-56d8-957b-8831480a268b")
 	)
-	(text "Motors: N20 leads solder to 2.54 mm pads; C18-C20 sit across each motor's pads to keep brush noise off the radio."
+	(text "U3 bridge B is unused: inputs grounded, outputs open, and its sense pin shares R4 (no current flows while its outputs are off)."
 		(exclude_from_sim no)
 		(at 15 383.54 0)
 		(effects
@@ -13287,7 +13767,7 @@
 		)
 		(uuid "8225ac2b-35ea-5d65-9c31-956af1c33300")
 	)
-	(text "Battery: VBAT x 0.248 into AIN4 (P1.11). Hall: DRV5032FA omnipolar push-pull on P0.04 tells the firmware an add-on is fitted."
+	(text "Motors: N20 leads solder to 2.54 mm pads; C18-C20, C23 and C24 sit across each motor's pads to keep brush noise off the radio."
 		(exclude_from_sim no)
 		(at 15 387.35 0)
 		(effects
@@ -13298,7 +13778,7 @@
 		)
 		(uuid "d093ca93-7aa2-5a69-a96b-f3b38385bdac")
 	)
-	(text "Antenna: NORA-B2 SIM 3.2.4 - module centred on a board edge, no copper 8.2 x 2.4 mm at the antenna, 10 mm ground around, nothing tall within 10 mm."
+	(text "Battery: VBAT x 0.248 into AIN4 (P1.11). Hall: DRV5032FA omnipolar push-pull on P0.04 tells the firmware an add-on is fitted."
 		(exclude_from_sim no)
 		(at 15 392.43 0)
 		(effects
@@ -13308,6 +13788,17 @@
 			(justify left bottom)
 		)
 		(uuid "b1c69cb7-1887-5b79-b912-6445fa31374b")
+	)
+	(text "Antenna: NORA-B2 SIM 3.2.4 - module centred on a board edge, no copper 8.2 x 2.4 mm at the antenna, 10 mm ground around, nothing tall within 10 mm."
+		(exclude_from_sim no)
+		(at 15 396.24 0)
+		(effects
+			(font
+				(size 1.8 1.8)
+			)
+			(justify left bottom)
+		)
+		(uuid "2f16e389-9627-5a6f-9b79-bf22e17c2376")
 	)
 	(sheet_instances
 		(path "/"
