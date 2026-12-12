@@ -26,9 +26,9 @@ Outputs land in `out/` (gitignored): `constructors_opening.mp4`, `constructors_l
 /Applications/Blender.app/Contents/MacOS/Blender -b -P video/blender/dioramas.py -- --scene spiral
 ```
 
-Scenes: `spiral`, `layers`, `bunks`, `lego`, `duplo`, `lotr`, `kitchen`. Each writes `out/dioramas/<scene>.png` (Cycles, 1080p, about 20 s). Add `--engine EEVEE --samples 16 --pct 50` for a quick layout check. They need only `cache/kit.glb` and the vehicle GLBs from the `cad` stage.
+Scenes: `spiral`, `layers`, `bunks`, `lotr`, `kitchen`. Each writes `out/dioramas/<scene>.png` (Cycles, 1080p, about 20 s). Add `--engine EEVEE --samples 16 --pct 50` for a quick layout check. They need only `cache/kit.glb` and the vehicle GLBs from the `cad` stage.
 
-A scene is a list of grid cells in `dioramas.py`: platforms (`deck`) and ramps (`ramp`/`run`) at whole levels. `diorama_kit.Grid` adds what holds them up the way the kit does: feet, pylons at the platform's corner nodes, and an extra platform every two levels, because a pylon is at most two levels tall and pylons only stand on platforms. A ramp can't sit above another ramp in the same cell, since its pylons would have to stand on a slope. `Grid.validate` prints a `WARN` for every ramp end that doesn't meet a surface at its height.
+A scene is a list of grid cells in `dioramas.py`: platforms (`deck`) and ramps (`ramp`/`run`) at whole levels. `diorama_kit.Grid` adds what holds them up the way the kit does: feet, pylons at the platform's corner nodes, and an extra platform every two levels, because a pylon is at most two levels tall and pylons only stand on platforms. A ramp can't sit above another ramp in the same cell, since its pylons would have to stand on a slope. `Grid.validate` prints a `WARN` for every ramp end that doesn't meet a surface at its height. `Grid.battlements` lines a platform's edge nodes with long blades (fences) alternating with two-level pylons (parapets), leaving gate cells open where a ramp arrives.
 
 ## How it is built
 
