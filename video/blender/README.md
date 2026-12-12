@@ -20,6 +20,16 @@ python3 video/blender/render.py final --redo 1055-1116,1151-1315
 
 Outputs land in `out/` (gitignored): `constructors_opening.mp4`, `constructors_loop.mp4` / `.webm` (a seamless ping-pong drift for the hero), `constructors_poster.jpg`. After using the outputs, delete the frame folders and the SolidCraft outputs (`bash cad/solidcraft/clean.sh`).
 
+## Build-idea stills
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender -b -P video/blender/dioramas.py -- --scene spiral
+```
+
+Scenes: `spiral`, `layers`, `bunks`, `lego`, `duplo`, `lotr`, `kitchen`. Each writes `out/dioramas/<scene>.png` (Cycles, 1080p, about 20 s). Add `--engine EEVEE --samples 16 --pct 50` for a quick layout check. They need only `cache/kit.glb` and the vehicle GLBs from the `cad` stage.
+
+A scene is a list of grid cells in `dioramas.py`: platforms (`deck`) and ramps (`ramp`/`run`) at whole levels. `diorama_kit.Grid` adds what holds them up the way the kit does: feet, pylons at the platform's corner nodes, and an extra platform every two levels, because a pylon is at most two levels tall and pylons only stand on platforms. A ramp can't sit above another ramp in the same cell, since its pylons would have to stand on a slope. `Grid.validate` prints a `WARN` for every ramp end that doesn't meet a surface at its height.
+
 ## How it is built
 
 - `cad_export.py` runs in the repo `.venv`. It exports every vehicle, the remote, the construction site and the cargo as GLB. It also drives each add-on's joints through a SolidCraft motion study and saves each moving part's pose per step. The site and cargo are made from the `playground.Builder` pieces (platforms, ramps, portals, pylons, blocks, crate). The grabber study clamps the claws at the angle where they meet the pylon, as `grab.grip_angle` computes it.
