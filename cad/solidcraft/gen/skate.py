@@ -89,11 +89,12 @@ def tall_parts() -> List[Tuple[Rect, float]]:
         hx = P.V05_AXLE_BLOCK_HALF_X["front"]
         y0, y1 = ys(side, *P.V05_AXLE_BLOCK_Y["front"])
         out.append(((X_FRONT - hx, y0, X_FRONT + hx, y1), P.V05_AXLE_BLOCK_Z1))
-    fx = P.V05_AUX_FACE_X
-    out.append(((fx - P.N20_GB - P.N20_CAN, AUX_Y - 6.0, fx, AUX_Y + 6.0), PTO_Z + 5.0))
+    mx0, mx1 = aux_motor_xs()
+    out.append(((mx0, AUX_Y - 6.0, mx1, AUX_Y + 6.0), PTO_Z + 5.0))
     out.append(((P.V05_AUX_CRADLE_X[0], AUX_Y - 8.0, P.V05_AUX_CRADLE_X[1], AUX_Y + 8.0), PTO_Z + 4.0))
     r = P.V05_PTO_HUB_D / 2
-    out.append(((PTO_X, AUX_Y - r, P.V05_PTO_HUB_X1, AUX_Y + r), PTO_Z + r))
+    hx0, hx1 = sorted((PTO_X, P.V05_PTO_HUB_END_X))
+    out.append(((hx0, AUX_Y - r, hx1, AUX_Y + r), PTO_Z + r))
     rg = P.V05_PTO_TIP_R
     out.append(((PTO_X - 2.0, AUX_Y - rg, PTO_X + 2.0, AUX_Y + rg), PTO_Z + rg))
     r = P.V05_CELL_D / 2
@@ -101,6 +102,12 @@ def tall_parts() -> List[Tuple[Rect, float]]:
         out.append(((cx - r, -P.V05_CELL_L / 2, cx + r, P.V05_CELL_L / 2), P.V05_CELL_Z + r))
         out.append(((cx - P.V05_CELL_CLIP_HALF_X, -P.V05_CELL_CLIP_Y1, cx + P.V05_CELL_CLIP_HALF_X, P.V05_CELL_CLIP_Y1), P.V05_CELL_CLIP_Z1))
     return out
+
+
+def aux_motor_xs() -> Tuple[float, float]:
+    fx = P.V05_AUX_FACE_X
+    a, b = sorted((fx, fx + P.V05_AUX_DIR * (P.N20_GB + P.N20_CAN)))
+    return a, b
 
 
 def tall_rects() -> List[Rect]:
@@ -493,9 +500,12 @@ def emit_drivetrain(s: Script, tracked: bool = False, awd: bool = False) -> None
 
     g = "aux_drive"
     fx = P.V05_AUX_FACE_X
+    dx = P.V05_AUX_DIR
     b = "n20_aux"
-    s.box(b, fx - P.N20_GB - P.N20_CAN, AUX_Y - 6.0, PTO_Z - 5.0, fx, AUX_Y + 6.0, PTO_Z + 5.0, color=MOTOR, group=g)
-    s.join_prism(b, {"origin": [fx - 0.01, 0, 0], "x_dir": [0, 1, 0], "y_dir": [0, 0, 1]}, [g2.d_shape(AUX_Y, PTO_Z, 1.45, 0.98)], t=P.V05_AUX_SHAFT_TIP_X - fx + 0.01)
+    mx0, mx1 = aux_motor_xs()
+    s.box(b, mx0, AUX_Y - 6.0, PTO_Z - 5.0, mx1, AUX_Y + 6.0, PTO_Z + 5.0, color=MOTOR, group=g)
+    sx0, sx1 = sorted((fx + dx * 0.01, P.V05_AUX_SHAFT_TIP_X))
+    s.join_prism(b, {"origin": [sx0, 0, 0], "x_dir": [0, 1, 0], "y_dir": [0, 0, 1]}, [g2.d_shape(AUX_Y, PTO_Z, 1.45, 0.98)], t=sx1 - sx0)
     b = "aux_motor_cradle"
     cx0, cx1 = P.V05_AUX_CRADLE_X
     lw = P.V05_CLIP_LEG
@@ -507,8 +517,9 @@ def emit_drivetrain(s: Script, tracked: bool = False, awd: bool = False) -> None
     gt = P.V05_GEAR_T
     b = f"pto_gear{P.V05_PTO_TEETH}"
     gear_yz(s, b, P.V05_PTO_TEETH, AUX_Y, PTO_Z, PTO_X - gt / 2, PTO_X + gt / 2, 0.0, PRINTED, g)
-    s.cyl_x(b, AUX_Y, PTO_Z, P.V05_PTO_HUB_D, PTO_X + gt / 2 - 0.01, P.V05_PTO_HUB_X1, op="join")
-    bx0, bx1 = fx + 0.2, P.V05_PTO_HUB_X1 + 0.1
+    hx0, hx1 = sorted((PTO_X - dx * (gt / 2 - 0.01), P.V05_PTO_HUB_END_X))
+    s.cyl_x(b, AUX_Y, PTO_Z, P.V05_PTO_HUB_D, hx0, hx1, op="join")
+    bx0, bx1 = sorted((fx - dx * 0.2, P.V05_PTO_HUB_END_X - dx * 0.1))
     s.cut_prism(b, {"origin": [bx0, 0, 0], "x_dir": [0, 1, 0], "y_dir": [0, 0, 1]}, [g2.d_shape(AUX_Y, PTO_Z, *P.V05_N20_D_BORE)], t=bx1 - bx0)
 
 

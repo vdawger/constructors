@@ -25,7 +25,7 @@ These follow the research recommendations; each is a one-line change in `gen.py`
 5. U3 bridge B is unused (inputs grounded, outputs open).
 6. 2WD now, 4WD later on the same board (2026-12-11): front motor pads M4/M5 sit in parallel with M1/M2, not fitted on a 2WD build. A 4WD build solders the front motors there and changes R2/R3 to 0R22. Why: [`../docs/v0.5.md`](../docs/v0.5.md) B2.
 
-Placement inputs from the CAD ([`../cad/params.py`](../cad/params.py)): cell positions `V05_CELL_X` (one cell behind the PTO, two ahead at a 12.5 mm pitch for the 11 mm clips), the radio module `V05_RADIO_BOX` on the right-hand long edge with its antenna outward, and the motor clip and block peg holes from `skate.block_pegs()`. `skate.check_antenna` stops the CAD build if a tall part comes within 10 mm of the antenna. Still to place: the motor pads beside each motor's tail.
+Placement inputs from the CAD ([`../cad/params.py`](../cad/params.py)): cell positions `V05_CELL_X` (all three behind the PTO at a 12 mm pitch for the 11 mm clips), the PTO gear slot at `V05_PTO_X`, the radio module `V05_RADIO_BOX` on the right-hand long edge with its antenna outward, and the motor clip and block peg holes from `skate.block_pegs()`. `skate.check_antenna` stops the CAD build if a tall part comes within 10 mm of the antenna. Still to place: the motor pads beside each motor's tail.
 
 ## Remote: parts from the research, and what is still open
 
