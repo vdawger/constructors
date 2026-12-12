@@ -339,16 +339,18 @@ def bunks():
     g.plan()
     g.build()
     bed = K.Grid(p, at=(0.0, 0.0, low), name="bottom_bunk")
-    bed.area(-1, 11, 5, 9, 0)
-    bed.clear(4, 8).clear(5, 8)
-    bed.area(6, 10, 7, 9, 0).area(6, 10, 7, 9, 2)
-    bed.run(4, 8, 0, 0, 2)
+    bed.area(0, 6, 5, 7, 0)
+    bed.clear(1, 7).clear(2, 7)
+    bed.area(3, 6, 6, 7, 0).area(3, 6, 6, 7, 2)
+    bed.run(1, 7, 0, 0, 2)
     bed.plan()
     bed.build()
-    bed.battlements(6, 10, 7, 9, 2, sides="ws", gates={(6, 8)})
-    K.vehicle("forklift", bed.world(8, 8, 2), 200.0)
-    K.vehicle("dump", bed.world(2, 7, 0), 0.0)
-    K.vehicle("grabber", bed.world(9, 5, 0), 180.0)
+    bed.battlements(3, 6, 6, 7, 2, sides="ws", gates={(3, 7)})
+    K.vehicle("forklift", bed.world(5, 7, 2), 200.0)
+    K.vehicle("dump", bed.world(1, 5, 0), 0.0)
+    K.vehicle("grabber", bed.world(5, 5, 0), 180.0)
+    quilt2 = S.fabric("quilt_low", S.hex_lin("#4f7fbf"), bump=0.3)
+    S.box("quilt_low", (0.72, 0.9, 0.04), (1.47, 1.2, low + 0.02), quilt2, bevel=0.015)
     K.vehicle("loader", g.world(0, 0, 6), 90.0)
     tshirt("tshirt", (650, -420, 0), "#d6402f", rot=20.0, seed=12)
     jeans("jeans", (1350, -200, 6), "#34507a", rot=-70.0, seed=13)
@@ -364,9 +366,9 @@ def bunks():
     spares(p, (0.45, -0.45, 0.006), 23)
     K.lights(sky=1.2, sun_dir=(0.9, -0.3, 0.45), sun_energy=4.0, fill=[((0.6, -1.4, 2.4), (3.0, 2.0), 170.0, (1.0, 0.97, 0.94)),
                                                                      ((0.8, 0.2, 0.75), (1.6, 0.6), 25.0, (1.0, 0.95, 0.9))])
-    book("bunk_book", (300, 1350, 403), "#7a2e35", rot=-30.0)
-    cushion("bunk_pillow", (-150, 1300, 403), "#f2f2f2", rot=80.0, size=(500, 300, 110))
-    wood_blocks("bunk_blocks", (1200, 1000, 403), 4, 31)
+    book("bunk_book", (500, 1420, 400), "#7a2e35", rot=-30.0)
+    cushion("bunk_pillow", (1700, 1200, 400), "#f2f2f2", rot=80.0, size=(500, 300, 110))
+    wood_blocks("bunk_blocks", (250, 1420, 400), 4, 31)
     K.camera((0.35, 0.55, 0.4), -115.0, 19.0, 3.0, 30.0, 2.8)
 
 
@@ -477,22 +479,64 @@ def plate_of(name, at, r=110.0):
     K.cyl(name, r, 10, (at[0], at[1], at[2] + 5), K.mat("china", "#f4f2ee", rough=0.25), r2=r * 0.8, bevel=2)
 
 
+def fronts(name, x0, x1, y_face, z0, z1, n, m, handle, facing=-1, drawers=False, up=False):
+    w = (x1 - x0) / n
+    y = y_face + facing * 0.009
+    if drawers:
+        h = (z1 - z0) / n
+        for q in range(n):
+            zc = z0 + (q + 0.5) * h
+            S.box(f"{name}_{q}", (x1 - x0 - 0.006, 0.018, h - 0.006), ((x0 + x1) / 2, y, zc), m, bevel=0.002)
+            S.box(f"{name}_pull_{q}", (min(0.3, (x1 - x0) * 0.5), 0.02, 0.012), ((x0 + x1) / 2, y + facing * 0.018, zc + h * 0.3), handle, bevel=0.004)
+        return
+    for q in range(n):
+        xc = x0 + (q + 0.5) * w
+        S.box(f"{name}_{q}", (w - 0.006, 0.018, z1 - z0), (xc, y, (z0 + z1) / 2), m, bevel=0.002)
+        hx = xc + (w / 2 - 0.05) * (1 if q % 2 == 0 else -1)
+        hz = z0 + 0.12 if up else z1 - 0.15
+        S.box(f"{name}_pull_{q}", (0.012, 0.02, 0.16), (hx, y + facing * 0.018, hz), handle, bevel=0.004)
+
+
 def kitchen():
-    stone = K.mat("tile_floor", "#cfcac2", rough=0.55)
-    floor(m=stone)
-    wall = K.mat("kitchen_wall", "#f1efea", rough=0.92)
-    frame = K.mat("kitchen_frame", "#2a2a2a", rough=0.4)
-    K.wall_with_windows("north", "x", 2.1, (-4.0, 4.0), 2.8, 0.2, wall, [(-0.9, 0.9, 1.05, 2.3)], frame)
+    floor(m=K.mat("stone_floor", "#d4d0ca", rough=0.5))
+    wall = K.mat("kitchen_wall", "#f3f1ec", rough=0.92)
+    frame = K.mat("kitchen_frame", "#1e1e1e", rough=0.4)
+    K.wall_with_windows("north", "x", 2.1, (-4.0, 4.0), 2.8, 0.2, wall, [(-0.75, 0.75, 1.1, 2.2)], frame)
     K.wall_with_windows("west", "y", -2.6, (-4.0, 2.1), 2.8, 0.2, wall, [], frame)
-    cab = K.mat("cabinet", "#5c6f62", rough=0.5)
-    top_m = K.mat("quartz", "#f2f0eb", rough=0.18, coat=0.2)
-    S.box("back_run", (4.2, 0.62, 0.88), (0.0, 1.69, 0.44), cab, bevel=0.006)
+    cab = K.mat("cabinet", "#eceae4", rough=0.45)
+    wood = S.MATS.wood("island_wood", S.hex_lin("#6b4a30"), S.hex_lin("#4a3120"), 30.0, rough=0.45, grain_axis="Z", distortion=2.0)
+    top_m = K.mat("black_quartz", "#141415", rough=0.22, coat=0.3)
+    handle = K.mat("handle", "#1a1a1a", rough=0.3, metal=0.8)
+    steel = K.mat("steel", "#c9ccd0", rough=0.25, metal=1.0)
+    S.box("back_run", (4.2, 0.6, 0.86), (0.0, 1.7, 0.43), cab, bevel=0.004)
     S.box("back_top", (4.24, 0.66, 0.04), (0.0, 1.68, 0.9), top_m, bevel=0.004)
-    for x in (-1.6, 1.6):
-        S.box(f"upper_{x}", (1.2, 0.36, 0.75), (x, 1.85, 1.85), cab, bevel=0.006)
-    S.box("fridge", (0.9, 0.7, 2.0), (2.6, 1.6, 1.0), K.mat("steel_fridge", "#c9ccd0", rough=0.25, metal=1.0), bevel=0.01)
-    S.box("island_body", (1.86, 0.9, 0.84), (0.0, 0.0, 0.42), cab, bevel=0.006)
+    fronts("back_doors", -2.1, -0.4, 1.4, 0.1, 0.84, 3, cab, handle)
+    fronts("back_sink", -0.4, 0.4, 1.4, 0.1, 0.84, 2, cab, handle)
+    fronts("back_drawers", 0.4, 0.95, 1.4, 0.1, 0.84, 3, cab, handle, drawers=True)
+    fronts("back_oven", 0.95, 1.55, 1.4, 0.1, 0.84, 1, K.mat("oven_glass", "#1c1d1f", rough=0.15, coat=0.5), steel, drawers=True)
+    fronts("back_doors_r", 1.55, 2.1, 1.4, 0.1, 0.84, 1, cab, handle)
+    S.box("plinth", (4.2, 0.55, 0.1), (0.0, 1.72, 0.05), K.mat("plinth", "#2a2a2a", rough=0.6))
+    S.box("splash", (4.2, 0.02, 0.58), (0.0, 2.0, 1.21), K.mat("splash", "#f6f4ef", rough=0.15, coat=0.4))
+    for q in range(1, 8):
+        S.box(f"grout_{q}", (4.2, 0.022, 0.003), (0.0, 2.0, 0.92 + q * 0.072), K.mat("grout", "#d9d5cc", rough=0.9))
+    S.box("sink", (0.6, 0.4, 0.02), (0.0, 1.65, 0.915), K.mat("sink", "#2b2b2c", rough=0.3, metal=0.5))
+    K.cyl("tap", 12, 300, (0, 1910, 1070), steel, segs=16)
+    S.box("tap_spout", (0.03, 0.2, 0.025), (0.0, 1.82, 1.21), steel, bevel=0.008)
+    S.box("hob", (0.6, 0.5, 0.008), (1.25, 1.68, 0.924), K.mat("hob", "#0d0d0e", rough=0.1, coat=0.8))
+    S.box("hood", (0.62, 0.48, 0.12), (1.25, 1.8, 1.62), steel, bevel=0.004)
+    S.box("hood_chimney", (0.28, 0.25, 1.1), (1.25, 1.88, 2.23), steel, bevel=0.004)
+    for x0, x1 in ((-2.1, -0.85), (1.65, 2.1)):
+        S.box(f"upper_{x0}", (x1 - x0, 0.34, 0.75), ((x0 + x1) / 2, 1.85, 1.86), cab, bevel=0.004)
+        fronts(f"upper_doors_{x0}", x0, x1, 1.68, 1.49, 2.23, max(1, round((x1 - x0) / 0.42)), cab, handle, up=True)
+    S.box("fridge", (0.9, 0.7, 2.0), (2.6, 1.6, 1.0), steel, bevel=0.01)
+    S.box("fridge_gap", (0.004, 0.02, 1.9), (2.6, 1.25, 1.0), K.mat("gap", "#3a3a3a"))
+    for x in (2.56, 2.64):
+        S.box(f"fridge_handle_{x}", (0.02, 0.03, 0.6), (x, 1.22, 1.15), handle, bevel=0.005)
+    S.box("pantry", (0.55, 0.62, 2.3), (3.33, 1.7, 1.15), cab, bevel=0.004)
+    fronts("pantry_doors", 3.06, 3.6, 1.39, 0.1, 2.25, 1, cab, handle)
+    S.box("island_body", (1.86, 0.9, 0.84), (0.0, 0.0, 0.42), wood, bevel=0.004)
     S.box("island_top", (1.92, 0.96, 0.04), (0.0, 0.0, 0.86), top_m, bevel=0.004)
+    fronts("island_front", -0.93, 0.93, -0.45, 0.06, 0.82, 4, wood, handle, facing=-1)
     shade = K.mat("pendant_kitchen", "#1d1d1d", rough=0.4)
     bulb = S.MATS.emissive("bulb_kitchen", (1.0, 0.85, 0.65, 1), 15.0)
     for x in (-0.6, 0.0, 0.6):
@@ -541,13 +585,13 @@ def kitchen():
     K.vehicle("forklift", c.world(7, 4, 0), 270.0)
     zb = 920.0
     for nm, at, size, col, rot in (("cereal", (-1500, 1650), (200, 70, 300), "#e8b43a", 10.0), ("cereal_2", (-1250, 1700), (190, 65, 280), "#c4281c", -6.0),
-                                    ("milk", (-1050, 1600), (70, 70, 200), "#f4f4f4", 0.0), ("toaster", (1300, 1700), (280, 160, 180), "#c9ccd0", 0.0),
-                                    ("bread_bag", (1650, 1650), (300, 130, 110), "#e9d6b0", 20.0)):
+                                    ("milk", (-1050, 1600), (70, 70, 200), "#f4f4f4", 0.0), ("toaster", (1850, 1700), (280, 160, 180), "#c9ccd0", 0.0),
+                                    ("bread_bag", (-1850, 1650), (300, 130, 110), "#e9d6b0", 20.0)):
         flat(nm, (at[0], at[1], zb), size, col, rot, rough=0.5, bevel=4)
     K.cyl("kettle", 80, 200, (600, 1680, zb + 100), K.mat("kettle", "#2a2a2a", rough=0.25, metal=0.8), r2=60)
     for q in range(4):
-        plate_of(f"rack_plate_{q}", (-300 + q * 30, 1700, zb + 20 + q * 12), r=100.0)
-    flat("towel_k", (-200, 1370, 380), (260, 10, 380), "#c84a3a", rough=0.95, bevel=3)
+        plate_of(f"rack_plate_{q}", (-650 + q * 30, 1700, zb + 20 + q * 12), r=100.0)
+    flat("towel_k", (1250, 1365, 560), (260, 10, 300), "#c84a3a", rough=0.95, bevel=3)
     rng = random.Random(61)
     cereal_m = K.mat("cereal_bits", "#e0a43a", rough=0.7)
     for q in range(14):
