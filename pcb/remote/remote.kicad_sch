@@ -3074,7 +3074,7 @@
 		(at 25.4 53.34 0)
 		(unit 1)
 		(exclude_from_sim no)
-		(in_bom yes)
+		(in_bom no)
 		(on_board yes)
 		(dnp no)
 		(uuid "042956c6-9bd9-510c-8867-788c84bb6559")
@@ -3094,7 +3094,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Battery:BatteryHolder_Keystone_2462_2xAA"
+		(property "Footprint" "rokenbox:BatteryHolder_Keystone_2462_2xAA"
 			(at 25.4 53.34 0)
 			(effects
 				(font
@@ -3333,7 +3333,7 @@
 				)
 			)
 		)
-		(property "Value" "AO3401A"
+		(property "Value" "AO3415A"
 			(at 110.68 54.64 0)
 			(effects
 				(font
@@ -3359,7 +3359,7 @@
 				(hide yes)
 			)
 		)
-		(property "LCSC" "C15127"
+		(property "LCSC" "C133233"
 			(at 106.68 53.34 0)
 			(effects
 				(font
@@ -3368,7 +3368,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "AO3401A"
+		(property "MPN" "AO3415A"
 			(at 106.68 53.34 0)
 			(effects
 				(font
