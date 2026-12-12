@@ -225,6 +225,7 @@ def spiral():
     shoe("shoe_b", (1180, 80, 6), "#2f4a6e", rot=95.0)
     K.lights(sky=1.4, sun_dir=(-0.35, 0.8, 0.5), sun_energy=5.0, fill=[((0.0, -1.5, 2.6), (3.0, 2.0), 160.0, (1.0, 0.97, 0.94))])
     K.camera((0.0, -0.05, 0.38), -112.0, 26.0, 3.6, 47.0, 2.2)
+    return {"g": g}
 
 
 def teddy(at, rot=0.0, size=1.0):
@@ -291,6 +292,7 @@ def layers():
     crayons("den_crayons", (-560, -560, 6), 47)
     K.lights(sky=1.2, sun_dir=(0.45, 0.8, 0.45), sun_energy=4.5, fill=[((0.0, -1.2, 2.6), (3.0, 2.0), 170.0, (1.0, 0.97, 0.94))])
     K.camera((0.05, 0.05, 0.16), -108.0, 30.0, 3.0, 45.0, 2.4)
+    return {"g": g}
 
 
 def bunks():
@@ -370,6 +372,7 @@ def bunks():
     cushion("bunk_pillow", (1700, 1200, 400), "#f2f2f2", rot=80.0, size=(500, 300, 110))
     wood_blocks("bunk_blocks", (250, 1420, 400), 4, 31)
     K.camera((0.35, 0.55, 0.4), -115.0, 19.0, 3.0, 30.0, 2.8)
+    return {"g": g, "bed": bed}
 
 
 def lotr():
@@ -473,6 +476,7 @@ def lotr():
     K.lights(sky=0.7, sun_dir=(-0.5, 0.85, 0.22), sun_energy=4.0, sun_color=(1.0, 0.78, 0.55),
              fill=[((0.0, -1.0, 2.6), (3.0, 2.0), 110.0, (1.0, 0.93, 0.85))])
     K.camera((0.3, 0.1, 1.0), -97.0, 17.0, 3.8, 35.0, 3.2)
+    return {"g": g, "o": o}
 
 
 def plate_of(name, at, r=110.0):
@@ -546,7 +550,7 @@ def kitchen():
     p = K.Pieces()
     sx, sy = -0.88, -0.4
     g = K.Grid(p, at=(sx, sy, 0.0), name="kitchen")
-    g.deck(-1, -1, 0).deck(-2, -1, 0)
+    g.area(-4, -1, -3, -1, 0)
     i, j, k = g.run(0, -1, 0, 0, 12)
     g.deck(i, j, k)
     i, j, k = g.run(12, 0, k, 90, 6)
@@ -605,14 +609,15 @@ def kitchen():
     backpack("kitchen_bag", (-1250, -250, 0), "#2a64c5", rot=80.0, tilt=(-10.0, 0.0))
     toy_car("kitchen_car", (300, -1100, 0), "#f2b705", rot=-30.0)
     K.cyl("pet_bowl", 110, 60, (-1300, 700, 30), K.mat("pet_bowl", "#7aa6c2", rough=0.3), r2=90)
-    for q, (x, z, c) in enumerate(((2400, 1300, "#f2b705"), (2650, 1150, "#2a64c5"), (2500, 900, "#d6402f"))):
-        ob = K.box(f"fridge_art_{q}", (180, 2, 230), (x, 1246, z), K.mat(f"fridge_art_{q}", c, rough=0.9))
+    for q, (x, z, col) in enumerate(((2400, 1300, "#f2b705"), (2650, 1150, "#2a64c5"), (2500, 900, "#d6402f"))):
+        ob = K.box(f"fridge_art_{q}", (180, 2, 230), (x, 1246, z), K.mat(f"fridge_art_{q}", col, rough=0.9))
         place(ob, 0.0, (0.0, q * 4.0 - 4.0))
     spares(p, (0.9, -0.85, 0.0), 62, decks=2, pylons=3, feet=2)
     K.vehicle("dump", g.world(12, -1, 12), 90.0)
     K.vehicle("loader", g.world(12, 6, 18), 180.0)
     K.lights(sky=1.3, sun_dir=(-0.2, 0.9, 0.5), sun_energy=4.5, fill=[((0.4, -1.3, 2.5), (3.0, 2.0), 170.0, (1.0, 0.97, 0.94))])
     K.camera((0.3, 0.0, 0.5), -55.0, 26.0, 3.8, 35.0, 2.8)
+    return {"g": g, "c": c}
 
 
 SCENES = {"spiral": spiral, "layers": layers, "bunks": bunks, "lotr": lotr, "kitchen": kitchen}

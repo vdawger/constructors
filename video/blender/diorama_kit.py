@@ -93,6 +93,17 @@ class Grid:
                 self.ramp(i + s * di, j + s * dj, k + s, h)
         return i + n * di, j + n * dj, k - n if down else k + n
 
+    def height(self, x, y):
+        cell = (round(x / CELL), round(y / CELL))
+        r = self.ramps.get(cell)
+        if r:
+            k, h = r
+            dx, dy = DIRS[h]
+            u = (x - cell[0] * CELL) * dx + (y - cell[1] * CELL) * dy + CELL / 2
+            return S.ramp_z(u, surf(k), surf(k + 1))
+        d = self.decks.get(cell)
+        return surf(max(d)) if d else 0.0
+
     def top(self, cell):
         r = self.ramps.get(cell)
         d = self.decks.get(cell)
@@ -226,6 +237,9 @@ def ball(name, scale_mm, loc_mm, m, rot=(0, 0, 0)):
     return S.ellipsoid(name, tuple(v * MM for v in scale_mm), tuple(v * MM for v in loc_mm), m, rot=rot)
 
 
+STATIC = []
+
+
 def vehicle(name, at_m, rot=0.0, tag=None):
     meshes, _ = S.import_glb(name, tag or f"{name}_{len(bpy.data.objects)}")
     objs = list(meshes.values())
@@ -236,6 +250,7 @@ def vehicle(name, at_m, rot=0.0, tag=None):
         o.parent = root
     c = Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))
     root.matrix_world = Matrix.Translation(at_m) @ rotz(rot) @ Matrix.Translation(-c)
+    STATIC.append(root)
     return root
 
 
