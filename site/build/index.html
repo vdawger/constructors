@@ -166,13 +166,17 @@
         <a href="/build/" aria-current="page"><svg aria-hidden="true"><use href="#i-snap" /></svg><span>Build your own</span></a>
         <a href="/marketplace/"><svg aria-hidden="true"><use href="#i-bag" /></svg><span>Marketplace</span></a>
       </nav>
-      <a class="bar-cta" href="#cart-panel"><svg aria-hidden="true"><use href="#i-bag" /></svg><span>Your cart</span></a>
+      <a class="bar-cta" href="#cart-panel">
+        <svg aria-hidden="true"><use href="#i-bag" /></svg>
+        <span>Your cart</span>
+        <span class="cart-badge" data-header-cart-badge hidden>0</span>
+      </a>
     </header>
 
     <main id="top">
       <section class="byo-hero" aria-label="Build your own">
         <div class="byo-hero-inner">
-          <span class="kicker"><svg aria-hidden="true"><use href="#i-snap" /></svg>Component builder · Estimated prices</span>
+          <span class="kicker"><svg aria-hidden="true"><use href="#i-snap" /></svg>Pre-order store · Ships Spring 2027</span>
           <h1>Build your own from components.</h1>
           <p class="byo-sub">
             Pick kits or individual parts and see everything assembled in a living room. Missing parts show as ghosts so you can add them in one click—or laser-cut and 3D-print them at home.
@@ -232,13 +236,20 @@
               <svg aria-hidden="true"><use href="#i-battery" /></svg>
               <span data-battery-note>Bring your own: 3×AAA per base, 2×AA per remote</span>
             </div>
+            <div class="byo-preorder-notice" role="note">
+              <strong>Pre-order · estimated delivery Spring 2027.</strong>
+              <span>Charged at checkout · full refund any time before shipping.</span>
+              <a href="/store/faq/">Pre-order FAQ &amp; terms</a>
+            </div>
+            <div class="byo-checkout-error" data-checkout-error role="alert" hidden></div>
             <div class="byo-cart-foot">
               <div class="byo-total-block">
-                <span class="byo-total-label">Estimated total · Coming soon</span>
+                <span class="byo-total-label">Subtotal</span>
                 <strong class="byo-total-value" data-cart-total>$0</strong>
+                <span class="byo-total-sub">Shipping &amp; tax calculated at checkout</span>
               </div>
-              <button type="button" class="btn btn-primary byo-checkout" disabled aria-disabled="true">
-                Checkout · Coming soon
+              <button type="button" class="btn btn-primary byo-checkout" data-checkout-btn disabled aria-disabled="true">
+                Pre-order now
               </button>
             </div>
           </section>
@@ -252,7 +263,10 @@
       <div class="stripe" aria-hidden="true"></div>
       <div class="foot-row">
         <span class="brand"><span class="brand-mark" aria-hidden="true"></span>ROCKING RIGS</span>
-        <a href="https://github.com/vdawger/constructors" rel="noopener"><svg aria-hidden="true"><use href="#i-code" /></svg>Source, CAD and PCBs</a>
+        <div class="foot-links">
+          <a href="/store/faq/"><svg aria-hidden="true"><use href="#i-tag" /></svg>Pre-order FAQ</a>
+          <a href="https://github.com/vdawger/constructors" rel="noopener"><svg aria-hidden="true"><use href="#i-code" /></svg>Source, CAD and PCBs</a>
+        </div>
       </div>
       <p>Hardware and software are open source. See the repository for licenses.</p>
     </footer>

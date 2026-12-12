@@ -1,27 +1,47 @@
-import type { AddonId, ModelName } from "../three/models.ts";
+import {
+  type AddonComponentId,
+  type BaseCoreComponentId,
+  CATALOG_BY_ID,
+  type CartItemId,
+  type ComponentId,
+  type DriveComponentId,
+  type KitId,
+  type PlaygroundComponentId,
+  PREORDER_NOTICE,
+  PREORDER_SHORT_LABEL,
+  type PreorderInfo,
+  type RemoteComponentId,
+  type Sku,
+} from "../store/catalog.ts";
+import type { ModelName } from "../three/models.ts";
+
+export type {
+  AddonComponentId,
+  BaseCoreComponentId,
+  CartItemId,
+  ComponentId,
+  DriveComponentId,
+  KitId,
+  PlaygroundComponentId,
+  PreorderInfo,
+  RemoteComponentId,
+  Sku,
+};
+
+export { CART_STORAGE_KEY } from "../store/cart.ts";
+export {
+  CATALOG_BY_ID,
+  CATALOG_BY_SKU,
+  CATALOG_ITEMS,
+  formatUsdCents,
+  isSku,
+  PREORDER_NOTICE,
+  PREORDER_SHIPS,
+  PREORDER_SHORT_LABEL,
+  SUPPORT_EMAIL,
+} from "../store/catalog.ts";
 
 export type Makeable = "laser" | "print" | null;
-
-export type BaseCoreComponentId = "base-board" | "base-motors" | "base-hardware" | "base-wood" | "base-print";
-
-export type DriveComponentId = "wheels" | "tracks";
-
-export type RemoteComponentId = "remote-board" | "remote-shell";
-
-export type AddonComponentId = AddonId;
-
-export type PlaygroundComponentId = "playground";
-
-export type ComponentId =
-  | BaseCoreComponentId
-  | DriveComponentId
-  | RemoteComponentId
-  | AddonComponentId
-  | PlaygroundComponentId;
-
-export type KitId = "kit-starter" | "kit-base-wheels" | "kit-base-tracks" | "kit-remote";
-
-export type CartItemId = ComponentId | KitId;
 
 export type CatalogGroupId = "kits" | "base" | "drive" | "remote" | "addons" | "playground";
 
@@ -53,10 +73,14 @@ export type ModelMapping =
 
 export type ComponentDef = {
   id: ComponentId;
+  sku: Sku;
   name: string;
   shortName: string;
   description: string;
   price: number;
+  priceCents: number;
+  maxQtyPerOrder: number;
+  preorder: PreorderInfo;
   group: Exclude<CatalogGroupId, "kits">;
   makeable: Makeable;
   icon: string;
@@ -66,9 +90,13 @@ export type ComponentDef = {
 
 export type KitDef = {
   id: KitId;
+  sku: Sku;
   name: string;
   description: string;
   price: number;
+  priceCents: number;
+  maxQtyPerOrder: number;
+  preorder: PreorderInfo;
   components: readonly ComponentId[];
   icon: string;
   thumb: string;
@@ -76,9 +104,9 @@ export type KitDef = {
   driveVariant?: DriveComponentId;
 };
 
-export const PRICE_LABEL = "Estimated · Coming soon";
+export const PRICE_LABEL = PREORDER_SHORT_LABEL;
+export const CHECKOUT_PREORDER_NOTICE = PREORDER_NOTICE;
 export const BATTERIES_NOTE = "Bring your own: 3×AAA per base, 2×AA per remote";
-export const CART_STORAGE_KEY = "rigmote-cart-v1";
 export const GITHUB_URL = "https://github.com/vdawger/constructors";
 
 export const BASE_CORE_COMPONENTS: readonly BaseCoreComponentId[] = [
@@ -101,103 +129,29 @@ export const ADDON_COMPONENTS: readonly AddonComponentId[] = [
   "grabber",
 ];
 
-export const COMPONENTS: readonly ComponentDef[] = [
-  {
-    id: "base-board",
-    name: "Base board",
-    shortName: "board",
-    description: "Assembled PCB with radio and motor drivers",
-    price: 75,
-    group: "base",
-    makeable: null,
-    icon: "i-chip",
-  },
-  {
-    id: "base-motors",
-    name: "Drive motors",
-    shortName: "motors",
-    description: "3× N20 gearmotors",
-    price: 25,
-    group: "base",
-    makeable: null,
-    icon: "i-bolt",
-  },
-  {
-    id: "base-hardware",
-    name: "Base hardware pack",
-    shortName: "hardware",
-    description: "Belts, screws, nuts, bearings",
-    price: 15,
-    group: "base",
-    makeable: null,
-    icon: "i-screw",
-  },
-  {
-    id: "base-wood",
-    name: "Base wood kit",
-    shortName: "wood",
-    description: "Pre-cut birch plywood",
-    price: 15,
-    group: "base",
-    makeable: "laser",
-    icon: "i-laser",
-  },
-  {
-    id: "base-print",
-    name: "Base printed parts",
-    shortName: "printed parts",
-    description: "Gears, axles, pulleys",
-    price: 15,
-    group: "base",
-    makeable: "print",
-    icon: "i-printer",
-  },
-  {
-    id: "wheels",
-    name: "Wheel set",
-    shortName: "wheels",
-    description: "Printed rims + TPU tyres",
-    price: 15,
-    group: "drive",
-    makeable: "print",
-    icon: "i-wheels",
-  },
-  {
-    id: "tracks",
-    name: "Track set",
-    shortName: "tracks",
-    description: "Printed sprockets + TPU tracks",
-    price: 15,
-    group: "drive",
-    makeable: "print",
-    icon: "i-tracks",
-  },
-  {
-    id: "remote-board",
-    name: "Remote board",
-    shortName: "remote board",
-    description: "Assembled PCB, 8 buttons",
-    price: 79,
-    group: "remote",
-    makeable: null,
-    icon: "i-chip",
-  },
-  {
-    id: "remote-shell",
-    name: "Remote shell",
-    shortName: "remote shell",
-    description: "Printed housing and standoffs",
-    price: 25,
-    group: "remote",
-    makeable: "print",
-    icon: "i-signal",
-  },
+type ComponentUiMeta = {
+  id: ComponentId;
+  shortName: string;
+  group: Exclude<CatalogGroupId, "kits">;
+  makeable: Makeable;
+  icon: string;
+  thumb?: string;
+  note?: string;
+};
+
+const COMPONENT_UI_META: readonly ComponentUiMeta[] = [
+  { id: "base-board", shortName: "board", group: "base", makeable: null, icon: "i-chip" },
+  { id: "base-motors", shortName: "motors", group: "base", makeable: null, icon: "i-bolt" },
+  { id: "base-hardware", shortName: "hardware", group: "base", makeable: null, icon: "i-screw" },
+  { id: "base-wood", shortName: "wood", group: "base", makeable: "laser", icon: "i-laser" },
+  { id: "base-print", shortName: "printed parts", group: "base", makeable: "print", icon: "i-printer" },
+  { id: "wheels", shortName: "wheels", group: "drive", makeable: "print", icon: "i-wheels" },
+  { id: "tracks", shortName: "tracks", group: "drive", makeable: "print", icon: "i-tracks" },
+  { id: "remote-board", shortName: "remote board", group: "remote", makeable: null, icon: "i-chip" },
+  { id: "remote-shell", shortName: "remote shell", group: "remote", makeable: "print", icon: "i-signal" },
   {
     id: "loader",
-    name: "Loader",
     shortName: "loader",
-    description: "Front scoop add-on",
-    price: 29,
     group: "addons",
     makeable: null,
     icon: "i-loader",
@@ -205,10 +159,7 @@ export const COMPONENTS: readonly ComponentDef[] = [
   },
   {
     id: "dump",
-    name: "Dump truck",
     shortName: "dump truck",
-    description: "Tipping hopper bed add-on",
-    price: 25,
     group: "addons",
     makeable: null,
     icon: "i-dump",
@@ -216,10 +167,7 @@ export const COMPONENTS: readonly ComponentDef[] = [
   },
   {
     id: "combo",
-    name: "Garbage truck",
     shortName: "garbage truck",
-    description: "Rear-loader compactor add-on",
-    price: 25,
     group: "addons",
     makeable: null,
     icon: "i-combo",
@@ -227,10 +175,7 @@ export const COMPONENTS: readonly ComponentDef[] = [
   },
   {
     id: "forklift",
-    name: "Forklift",
     shortName: "forklift",
-    description: "Vertical mast and forks add-on",
-    price: 25,
     group: "addons",
     makeable: null,
     icon: "i-forklift",
@@ -238,10 +183,7 @@ export const COMPONENTS: readonly ComponentDef[] = [
   },
   {
     id: "grabber",
-    name: "Grabber head",
     shortName: "grabber",
-    description: "Claw head · requires a forklift",
-    price: 15,
     group: "addons",
     makeable: null,
     icon: "i-grabber",
@@ -250,22 +192,46 @@ export const COMPONENTS: readonly ComponentDef[] = [
   },
   {
     id: "playground",
-    name: "Playground starter",
     shortName: "playground",
-    description: "Platform, ramps, pylons, crate",
-    price: 29,
     group: "playground",
     makeable: null,
     icon: "i-playground",
   },
 ];
 
-export const KITS: readonly KitDef[] = [
+export const COMPONENTS: readonly ComponentDef[] = COMPONENT_UI_META.map((meta) => {
+  const item = CATALOG_BY_ID[meta.id];
+  const base: ComponentDef = {
+    id: meta.id,
+    sku: item.sku,
+    name: item.name,
+    shortName: meta.shortName,
+    description: item.description,
+    price: item.priceCents / 100,
+    priceCents: item.priceCents,
+    maxQtyPerOrder: item.maxQtyPerOrder,
+    preorder: item.preorder,
+    group: meta.group,
+    makeable: meta.makeable,
+    icon: meta.icon,
+  };
+  if (meta.thumb !== undefined) base.thumb = meta.thumb;
+  if (meta.note !== undefined) base.note = meta.note;
+  return base;
+});
+
+type KitUiMeta = {
+  id: KitId;
+  components: readonly ComponentId[];
+  icon: string;
+  thumb: string;
+  badge?: string;
+  driveVariant?: DriveComponentId;
+};
+
+const KIT_UI_META: readonly KitUiMeta[] = [
   {
     id: "kit-starter",
-    name: "Starter bundle",
-    description: "Controllable base + remote + loader",
-    price: 269,
     components: [
       "base-board",
       "base-motors",
@@ -283,9 +249,6 @@ export const KITS: readonly KitDef[] = [
   },
   {
     id: "kit-base-wheels",
-    name: "Controllable base kit (wheeled)",
-    description: "Board, 3 motors, hardware, plywood, printed parts + wheels",
-    price: 159,
     components: ["base-board", "base-motors", "base-hardware", "base-wood", "base-print", "wheels"],
     icon: "i-wheels",
     thumb: "/models/skateboard.webp",
@@ -293,9 +256,6 @@ export const KITS: readonly KitDef[] = [
   },
   {
     id: "kit-base-tracks",
-    name: "Controllable base kit (tracked)",
-    description: "Board, 3 motors, hardware, plywood, printed parts + tracks",
-    price: 159,
     components: ["base-board", "base-motors", "base-hardware", "base-wood", "base-print", "tracks"],
     icon: "i-tracks",
     thumb: "/models/skateboard.webp",
@@ -303,14 +263,31 @@ export const KITS: readonly KitDef[] = [
   },
   {
     id: "kit-remote",
-    name: "Remote kit",
-    description: "Assembled board, 8 buttons, printed shell",
-    price: 99,
     components: ["remote-board", "remote-shell"],
     icon: "i-signal",
     thumb: "/models/remote.webp",
   },
 ];
+
+export const KITS: readonly KitDef[] = KIT_UI_META.map((meta) => {
+  const item = CATALOG_BY_ID[meta.id];
+  const base: KitDef = {
+    id: meta.id,
+    sku: item.sku,
+    name: item.name,
+    description: item.description,
+    price: item.priceCents / 100,
+    priceCents: item.priceCents,
+    maxQtyPerOrder: item.maxQtyPerOrder,
+    preorder: item.preorder,
+    components: meta.components,
+    icon: meta.icon,
+    thumb: meta.thumb,
+  };
+  if (meta.badge !== undefined) base.badge = meta.badge;
+  if (meta.driveVariant !== undefined) base.driveVariant = meta.driveVariant;
+  return base;
+});
 
 export const COMPONENT_MODELS: Record<ComponentId, ModelMapping> = {
   "base-board": {
@@ -413,11 +390,11 @@ export const CATALOG_GROUPS: readonly { id: CatalogGroupId; title: string; subti
 ];
 
 export function isComponentId(value: string): value is ComponentId {
-  return value in COMPONENT_BY_ID;
+  return Object.hasOwn(COMPONENT_BY_ID, value);
 }
 
 export function isKitId(value: string): value is KitId {
-  return value in KIT_BY_ID;
+  return Object.hasOwn(KIT_BY_ID, value);
 }
 
 export function isCartItemId(value: string): value is CartItemId {

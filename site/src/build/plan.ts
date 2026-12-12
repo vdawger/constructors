@@ -1,22 +1,24 @@
+import { type Cart, sanitizeCart } from "../store/cart.ts";
 import {
   ADDON_COMPONENTS,
   type AddonComponentId,
   BASE_CORE_COMPONENTS,
   type BaseCoreComponentId,
+  CATALOG_BY_ID,
   type CartItemId,
   COMPONENT_BY_ID,
   type ComponentId,
   type DriveComponentId,
-  isCartItemId,
   isKitId,
   KIT_BY_ID,
   type KitId,
   type Makeable,
   REMOTE_COMPONENTS,
   type RemoteComponentId,
+  type Sku,
 } from "./catalog.ts";
 
-export type Cart = Partial<Record<CartItemId, number>>;
+export { type Cart, sanitizeCart };
 
 export type ObjectState = "bought" | "ghost";
 
@@ -46,11 +48,14 @@ export type SceneObject = {
 export type CartLine = {
   lineId: CartItemId;
   itemId: CartItemId;
+  sku: Sku;
   kind: "kit" | "component";
   name: string;
   unitPrice: number;
+  unitPriceCents: number;
   qty: number;
   lineTotal: number;
+  lineTotalCents: number;
 };
 
 export type BasePartStatus = {
@@ -132,6 +137,7 @@ export type ScenePlan = {
   totals: {
     itemCount: number;
     estimatedUsd: number;
+    subtotalCents: number;
     aaaBatteries: number;
     aaBatteries: number;
   };
@@ -144,7 +150,6 @@ type AddonAssembly = {
 };
 
 const MAX_EXTRA_GHOST_BASES = 2;
-const MAX_QTY = 99;
 
 const KIT_ORDER: readonly KitId[] = ["kit-starter", "kit-base-wheels", "kit-base-tracks", "kit-remote"];
 
@@ -175,18 +180,6 @@ const MISSING_ORDER: readonly ComponentId[] = [
   "grabber",
   "playground",
 ];
-
-export function sanitizeCart(raw: unknown): Cart {
-  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return {};
-  const result: Cart = {};
-  for (const [key, value] of Object.entries(raw)) {
-    if (!isCartItemId(key)) continue;
-    if (typeof value !== "number" || !Number.isFinite(value)) continue;
-    const qty = Math.min(MAX_QTY, Math.floor(value));
-    if (qty > 0) result[key] = qty;
-  }
-  return result;
-}
 
 function slotPosition(zone: PositionSlot["zone"], index: number, total: number): PositionSlot {
   if (zone === "base") {
@@ -356,25 +349,29 @@ export function planScene(inputCart: Cart): ScenePlan {
   const cart = sanitizeCart(inputCart);
   const cartLines: CartLine[] = [];
   let itemCount = 0;
-  let estimatedUsd = 0;
+  let subtotalCents = 0;
 
   for (const id of ALL_ITEM_ORDER) {
     const qty = cart[id] ?? 0;
     if (qty <= 0) continue;
+    const catalogItem = CATALOG_BY_ID[id];
     const kind = isKitId(id) ? "kit" : "component";
-    const name = isKitId(id) ? KIT_BY_ID[id].name : COMPONENT_BY_ID[id].name;
-    const unitPrice = isKitId(id) ? KIT_BY_ID[id].price : COMPONENT_BY_ID[id].price;
+    const unitPrice = catalogItem.priceCents / 100;
+    const lineTotalCents = catalogItem.priceCents * qty;
     cartLines.push({
       lineId: id,
       itemId: id,
+      sku: catalogItem.sku,
       kind,
-      name,
+      name: catalogItem.name,
       unitPrice,
+      unitPriceCents: catalogItem.priceCents,
       qty,
-      lineTotal: unitPrice * qty,
+      lineTotal: lineTotalCents / 100,
+      lineTotalCents,
     });
     itemCount += qty;
-    estimatedUsd += unitPrice * qty;
+    subtotalCents += lineTotalCents;
   }
 
   const kitBaseEntries: { cartLineId: KitId; drive: DriveComponentId }[] = [];
@@ -796,7 +793,8 @@ export function planScene(inputCart: Cart): ScenePlan {
     statusTone,
     totals: {
       itemCount,
-      estimatedUsd,
+      estimatedUsd: subtotalCents / 100,
+      subtotalCents,
       aaaBatteries: boughtBaseCount * 3,
       aaBatteries: boughtRemoteCount * 2,
     },

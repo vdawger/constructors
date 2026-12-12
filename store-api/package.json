@@ -1,0 +1,21 @@
+{
+  "name": "rockingrigs-store-api",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "wrangler dev",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test src/*.test.ts",
+    "ci": "npm run typecheck && npm test"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "4.20250529.0",
+    "@types/node": "22.20.6",
+    "typescript": "7.0.2",
+    "wrangler": "4.19.1"
+  }
+}

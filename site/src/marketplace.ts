@@ -1,5 +1,8 @@
 import "./style.css";
+import { initHeaderCartBadgeSync } from "./store/cart.ts";
 import { $$ } from "./ui";
+
+initHeaderCartBadgeSync();
 
 const tabs = $$("[data-cat-tab]");
 const listings = $$("[data-listing]");

@@ -16,7 +16,7 @@
     "format:check": "biome format .",
     "lint": "biome lint .",
     "typecheck": "tsc --noEmit",
-    "test": "node --test src/build/plan.test.ts",
+    "test": "node --test src/build/plan.test.ts src/store/store.test.ts",
     "ci": "npm run format:check && npm run lint && npm run typecheck && npm run build"
   },
   "dependencies": {
