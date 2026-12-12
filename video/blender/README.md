@@ -37,11 +37,11 @@ python3 video/blender/render.py shorts_preview --only kitchen
 python3 video/blender/render.py shorts --samples 48
 ```
 
-Five 15 s landscape shorts, one per build-idea scene: `layers`, `spiral`, `bunks`, `lotr`, `kitchen`. Each one opens on a remote picking a channel, follows that vehicle, cuts to a second remote and the vehicle it works with, then pulls out wide with every vehicle moving, and ends on the Rocking Rigs card (`endcard.py`). `shorts_preview` is a quick EEVEE pass that writes `out/rockingrigs_<name>_preview.mp4`. `shorts` renders in Cycles (about 8 s a frame, 313 frames a short) and writes `out/rockingrigs_<name>.mp4`.
+Five 15 s portrait (1080×1920) shorts, one per build-idea scene: `layers`, `spiral`, `bunks`, `lotr`, `kitchen`. Each one opens on a remote picking a channel, follows that vehicle, cuts to a second remote and the vehicle it works with, then pulls out wide with every vehicle moving, and ends on the Rocking Rigs card (`endcard.py`). `shorts_preview` is a quick EEVEE pass that writes `out/rockingrigs_<name>_preview.mp4`. `shorts` renders in Cycles (about 8 s a frame, 313 frames a short) and writes `out/rockingrigs_<name>.mp4`.
 
 Frames are kept in `out/short_<name>_frames/`, and a rerun renders only missing frames. To redo part of a short after a change, pass `--redo 120-200`.
 
-Each short starts on a different vehicle, and its choreography, camera moves, tagline and music offset all live in its function in `shorts.py`. The music offset puts a remote-press sound from the opening soundtrack right on the first tap, so every short uses a different part of the track. The combo can't hand blocks on, since they can't leave its bed, so in the kitchen it scoops its own pile while the forklift carries the crate past.
+Each short starts on a different vehicle, and its choreography, camera moves, tagline and music offset all live in its function in `shorts.py`. The music offset puts a remote-press sound from the opening soundtrack right on the first tap, so every short uses a different part of the track. Vehicles drive at no more than 85 mm/s on average (about 130 mm/s at the peak of the ease) and turn at no more than 80°/s, close to the real car's 12–16 cm/s. Faster driving looked unsafe, so a short shows a shorter drive instead. `Rig.move` and `Rig.turn` raise an error naming the longest allowed distance or the shortest allowed time. The combo can't hand blocks on, since they can't leave its bed, so in the kitchen it scoops its own pile while the forklift carries the crate past.
 
 ## How it is built
 

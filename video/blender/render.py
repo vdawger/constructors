@@ -67,10 +67,11 @@ def stage_short(name, engine, samples, pct, redo, suffix):
     with open(os.path.join(d, "short.json")) as fh:
         spec = json.load(fh)
     card = os.path.join(d, "card.png")
-    run([VENV_PY, os.path.join(HERE, "endcard.py"), "--tagline", spec["tagline"], "--out", card])
+    w, h = spec["size"]
+    run([VENV_PY, os.path.join(HERE, "endcard.py"), "--tagline", spec["tagline"], "--size", f"{w}x{h}", "--out", card])
     end = (spec["frames"] - 1) / FPS
     hold = SHORT_LEN - end + 0.5
-    filt = (f"[0:v]scale=1920:1080,tpad=stop_mode=clone:stop_duration={hold:.3f},trim=duration={SHORT_LEN},setpts=PTS-STARTPTS[s];"
+    filt = (f"[0:v]scale={w}:{h},tpad=stop_mode=clone:stop_duration={hold:.3f},trim=duration={SHORT_LEN},setpts=PTS-STARTPTS[s];"
             f"[1:v]format=rgba,fade=in:st={end - 0.6:.3f}:d=0.5:alpha=1,trim=duration={SHORT_LEN}[c];"
             f"[s][c]overlay=shortest=1:format=auto,fade=out:st={SHORT_LEN - 0.7}:d=0.7,format=yuv420p[v];"
             f"[2:a]afade=in:d=0.15,afade=out:st={SHORT_LEN - 1.2}:d=1.2[a]")

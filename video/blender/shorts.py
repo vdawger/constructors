@@ -19,6 +19,12 @@ TAP = 0.25
 PRESS_A, POWER_A = 1.3, 0.5
 PRESS_B, POWER_B = 7.1, 6.75
 SHOTS = (2.45, 6.65, 7.95, 10.6)
+DRIVE_MM_S = 85.0
+TURN_DEG_S = 80.0
+FRAME = S.FRAMES["portrait"]
+WIDE_SCALE = 1.0
+REMOTE_SCALE = 0.65
+WIDE_TILT = 14.0
 CHANNEL = {"dump": 1, "loader": 2, "combo": 3, "forklift": 4, "grabber": 5}
 SLIDE = 3.0 * MM
 KIT = ("deck_", "ramp_", "pylon_", "foot_", "long_", "portal_")
@@ -45,6 +51,19 @@ class Rig(S.Vehicle):
     def __init__(self, name, tl, grid):
         super().__init__(name, tl, S.GRAY[CHANNEL[name]], name == "loader")
         self.grid = grid
+
+    def move(self, t0, t1, pts, heading=None, reverse=False):
+        x, y, _ = self.pose_at(t0)
+        seg = [(x, y)] + [tuple(p) for p in pts]
+        mm = sum(math.dist(seg[i], seg[i + 1]) for i in range(len(seg) - 1))
+        if mm / (t1 - t0) > DRIVE_MM_S:
+            raise ValueError(f"{self.name} drives {mm:.0f} mm in {t1 - t0:.2f} s at {t0}: shorten it to {DRIVE_MM_S * (t1 - t0):.0f} mm or less")
+        super().move(t0, t1, pts, heading, reverse)
+
+    def turn(self, t0, t1, h0, h1):
+        if abs(h1 - h0) / (t1 - t0) > TURN_DEG_S:
+            raise ValueError(f"{self.name} turns {abs(h1 - h0):.0f} deg in {t1 - t0:.2f} s at {t0}: give it {abs(h1 - h0) / TURN_DEG_S:.2f} s or more")
+        super().turn(t0, t1, h0, h1)
 
     def matrix_at(self, t):
         x, y, h = self.pose_at(t)
@@ -318,9 +337,11 @@ class Short:
         for name, s0, s1, r in (("remote_a", 0.0, t0, remote_a), ("remote_b", t1, t2, remote_b)):
             led = r.led
             S.make_shot(sc, name, s0, s1, lambda t, led=led: led, [(s0, r.yaw - 128), (s1, r.yaw - 104)], [(s0, 44), (s1, 36)],
-                        [(s0, 300), (s1, 185)], [(s0, 140), (s1, 82)], 2.8, 1.0)
-        for name, s0, s1, (target, az, el, dist, width, fstop) in (("a", t0, t1, a), ("b", t2, t3, b), ("wide", t3, END, wide)):
-            S.make_shot(sc, name, s0, s1, target, az, el, dist, width, fstop, 1.0)
+                        [(s0, 300), (s1, 185)], [(s0, 140), (s1, 82)], 2.8, REMOTE_SCALE)
+        for name, s0, s1, (target, az, el, dist, width, fstop) in (("a", t0, t1, a), ("b", t2, t3, b)):
+            S.make_shot(sc, name, s0, s1, target, az, el, dist, width, fstop, FRAME[2])
+        target, az, el, dist, width, fstop = wide
+        S.make_shot(sc, "wide", t3, END, target, az, [(t, e + WIDE_TILT) for t, e in el], dist, width, fstop, WIDE_SCALE)
 
     def finish(self):
         self.props.drop_unused()
@@ -346,30 +367,30 @@ def layers():
     reach_x = 250.0 - max(-lo.y, hi.y) / MM - front.x / MM - 1.0
     lane = 160.0 + (blo.x + bhi.x) / 2 / MM
     ld.drive = []
-    ld.at_rest((reach_x - 150.0, lane), 0.0)
+    ld.at_rest((reach_x - 110.0, lane), 0.0)
     ld.hold(S.LOADER_LEVEL)
-    ld.move(1.9, 2.9, [(reach_x - 70.0, lane)])
+    ld.move(1.9, 3.0, [(reach_x - 40.0, lane)])
     ld.act(3.0, 3.4, S.LOADER_LEVEL, S.LOADER_CARRY)
-    ld.move(3.45, 3.85, [(reach_x, lane)])
+    ld.move(3.4, 3.9, [(reach_x, lane)])
     ld.act(3.9, 4.6, S.LOADER_CARRY, 1.0)
     ld.act(4.7, 4.85, 1.0, 0.94)
     ld.act(4.85, 5.0, 0.94, 1.0)
     ld.act(5.1, 5.5, 1.0, S.LOADER_CARRY)
-    ld.move(5.6, 6.2, [(reach_x - 120.0, lane)], reverse=True)
+    ld.move(5.6, 6.8, [(reach_x - 100.0, lane)], reverse=True)
     ld.act(6.0, 6.6, S.LOADER_CARRY, 0.3)
-    ld.move(9.6, 12.9, [(-430.0, lane)], reverse=True)
+    ld.move(9.6, 12.9, [(reach_x - 360.0, lane)], reverse=True)
     ld.act(10.4, 11.4, 0.3, 0.0)
-    du.turn(7.5, 8.3, 90.0, 0.0)
-    du.move(8.4, 10.4, [(1020.0, 160.0)])
-    du.act(10.6, 11.6, 0.0, 1.0)
-    du.act(12.2, 12.95, 1.0, 0.55)
+    du.turn(7.2, 8.4, 90.0, 0.0)
+    du.move(8.5, 11.0, [(450.0, 160.0)])
+    du.act(11.1, 12.1, 0.0, 1.0)
+    du.act(12.4, 12.95, 1.0, 0.55)
     fk = sh.rig("forklift", g, (450.0, 960.0), 0.0)
     fk.move(9.0, 12.9, [(700.0, 960.0)])
     fk.act(10.8, 12.0, 0.0, 0.6)
     cb = sh.rig("combo", g, (520.0, 800.0), 180.0)
-    cb.move(6.5, 12.9, [(-120.0, 800.0)])
+    cb.move(6.5, 12.9, [(40.0, 800.0)])
     gb = sh.rig("grabber", g, (160.0, -600.0), 90.0)
-    gb.move(8.0, 12.9, [(160.0, -60.0)])
+    gb.move(8.0, 12.9, [(160.0, -200.0)])
     gb.act(11.0, 12.2, 0.0, 0.5)
     sh.bake()
     ra = Remote("remote_a", (-0.66, -0.42, 0.006), 35.0, POWER_A, CHANNEL["loader"], PRESS_A)
@@ -418,18 +439,18 @@ def grab_pylon(sh, gb, t_close, t_open_end):
 def spiral():
     sh = Short("spiral", 0.9, "Rewarding creativity")
     g = sh.grids["g"]
-    du = sh.rig("dump", g, (-480.0, 0.0), 180.0)
-    du.move(1.6, 3.6, [(-60.0, 0.0)], reverse=True)
+    du = sh.rig("dump", g, (-240.0, 0.0), 180.0)
+    du.move(1.4, 3.6, [(-60.0, 0.0)], reverse=True)
     du.act(3.9, 5.1, 0.0, 1.0)
     du.act(5.7, 6.5, 1.0, 0.2)
     du.move(11.0, 12.9, [(-170.0, 0.0)])
     ld = sh.rig("loader", g, (480.0, 480.0), 180.0)
-    ld.move(7.6, 12.9, [(-300.0, 480.0)])
+    ld.move(7.6, 12.9, [(80.0, 480.0)])
     ld.act(8.2, 9.4, 0.0, S.LOADER_LEVEL)
     gb = sh.rig("grabber", g, (480.0, -480.0), 90.0)
-    gb.move(7.0, 12.9, [(480.0, 300.0)])
+    gb.move(7.0, 12.9, [(480.0, -80.0)])
     fk = sh.rig("forklift", g, (-640.0, -480.0), 0.0)
-    fk.move(8.0, 12.9, [(-100.0, -480.0)])
+    fk.move(8.0, 12.9, [(-240.0, -480.0)])
     fk.act(11.0, 12.2, 0.0, 0.5)
     sh.bake()
     ra = Remote("remote_a", (-0.55, -0.85, 0.006), 15.0, POWER_A, CHANNEL["dump"], PRESS_A)
@@ -456,21 +477,21 @@ def bunks():
     fk = sh.rig("forklift", floor, (160.0 + S.FORK["crate_x"], 800.0), 180.0)
     u_up = fork_u(fk, S.FORK["pickup"] + 14.0)
     fk.act(2.35, 2.85, 0.0, u_up)
-    fk.move(3.0, 4.6, [(620.0, 800.0)], reverse=True)
-    fk.act(4.8, 5.4, u_up, 0.0)
-    fk.move(5.6, 6.2, [(700.0, 800.0)], reverse=True)
-    cb = sh.rig("combo", floor, (0.0, 0.0), 90.0)
-    cb.move(7.8, 9.8, [(0.0, 800.0)])
-    cb.turn(9.9, 10.5, 90.0, 0.0)
-    cb.move(10.6, 11.5, [(300.0, 800.0)])
-    cb.act(11.6, 12.5, 0.0, S.META["combo_tip"])
+    fk.move(3.0, 5.2, [(457.0, 800.0)], reverse=True)
+    fk.act(5.3, 5.9, u_up, 0.0)
+    fk.move(6.0, 6.9, [(530.0, 800.0)], reverse=True)
+    cb = sh.rig("combo", floor, (0.0, 600.0), 90.0)
+    cb.move(7.6, 10.1, [(0.0, 800.0)])
+    cb.turn(10.2, 11.4, 90.0, 0.0)
+    cb.move(11.5, 12.6, [(80.0, 800.0)])
+    cb.act(11.9, 12.9, 0.0, S.META["combo_tip"])
     du = sh.rig("dump", floor, (-1280.0, 0.0), 0.0)
-    du.move(8.5, 12.9, [(-560.0, 0.0)])
+    du.move(8.5, 12.9, [(-920.0, 0.0)])
     gb = sh.rig("grabber", floor, (560.0, 1040.0), 0.0)
     gb.move(9.0, 12.9, [(800.0, 1040.0)])
     gb.act(10.5, 11.8, 0.0, 0.6)
     sh.bake()
-    lift_crate(sh, fk, 2.35, 5.4)
+    lift_crate(sh, fk, 2.35, 5.9)
     ra = Remote("remote_a", (0.05, -0.2, 0.0), 20.0, POWER_A, CHANNEL["forklift"], PRESS_A)
     rb = Remote("remote_b", (0.7, 1.02, 1.2325), 200.0, POWER_B, CHANNEL["combo"], PRESS_B)
     fk.select(ra.picked)
@@ -486,27 +507,27 @@ def bunks():
 def lotr():
     sh = Short("lotr", 45.9, "Quality collaboration")
     g = sh.grids["g"]
-    gb = sh.rig("grabber", g, (-700.0, -160.0), 0.0)
-    gb.move(2.4, 3.1, [(-507.6, -160.0)])
-    gb.act(3.2, 3.9, 0.0, S.META["grab_closed_u"])
+    gb = sh.rig("grabber", g, (-300.0, -160.0), 0.0)
+    gb.move(2.2, 3.2, [(-220.0, -160.0)])
+    gb.act(3.3, 3.9, 0.0, S.META["grab_closed_u"])
     gb.act(4.0, 4.5, S.META["grab_closed_u"], 1.0)
-    gb.move(4.6, 5.9, [(-107.6, -160.0)])
+    gb.move(4.6, 5.9, [(-110.0, -160.0)])
     gb.act(6.0, 6.6, 1.0, 0.0)
     gb.move(11.4, 12.5, [(-150.0, -160.0)], reverse=True)
-    ld = sh.rig("loader", g, (-960.0, -320.0), 0.0)
+    ld = sh.rig("loader", g, (-520.0, -320.0), 0.0)
     ld.move(7.6, 10.0, [(-320.0, -320.0)])
     ld.act(8.0, 9.0, 0.0, S.LOADER_LEVEL)
-    ld.turn(10.2, 11.0, 0.0, 90.0)
-    ld.move(11.1, 12.4, [(-320.0, -160.0)])
+    ld.turn(10.1, 11.3, 0.0, 90.0)
+    ld.move(11.4, 12.7, [(-320.0, -220.0)])
     du = sh.rig("dump", g, (-640.0, 0.0), 0.0)
     du.move(9.0, 12.9, [(-400.0, 0.0)])
     fk = sh.rig("forklift", g, (800.0, -320.0), 180.0)
-    fk.move(8.5, 12.9, [(300.0, -320.0)])
+    fk.move(8.5, 12.9, [(440.0, -320.0)])
     fk.act(10.0, 11.0, 0.0, 0.4)
     cb = sh.rig("combo", g, (950.0, -480.0), 180.0)
-    cb.move(8.0, 12.9, [(300.0, -480.0)])
+    cb.move(8.0, 12.9, [(550.0, -480.0)])
     sh.bake()
-    grab_pylon(sh, gb, 3.2, 6.65)
+    grab_pylon(sh, gb, 3.3, 6.65)
     ra = Remote("remote_a", (-0.7, -0.45, 0.75), 10.0, POWER_A, CHANNEL["grabber"], PRESS_A)
     rb = Remote("remote_b", (1.12, -0.25, 0.75), 88.0, POWER_B, CHANNEL["loader"], PRESS_B)
     gb.select(ra.picked)
@@ -522,19 +543,19 @@ def lotr():
 def kitchen():
     sh = Short("kitchen", 64.0, "")
     g, c = sh.grids["g"], sh.grids["c"]
-    cb = sh.rig("combo", g, (-640.0, -480.0), 0.0)
-    cb.move(2.1, 3.7, [(-430.0, -480.0)])
+    cb = sh.rig("combo", g, (-560.0, -480.0), 0.0)
+    cb.move(2.0, 3.7, [(-430.0, -480.0)])
     cb.act(3.9, 4.9, 0.0, S.META["combo_tip"])
-    cb.move(5.5, 6.5, [(-300.0, -480.0)])
+    cb.move(5.2, 6.8, [(-300.0, -480.0)])
     cb.act(10.8, 11.8, S.META["combo_tip"], 0.0)
     fk = sh.rig("forklift", g, (-560.0, -160.0), 0.0)
     u_up = fork_u(fk, 20.0)
     fk.act(8.0, 8.5, 0.0, u_up)
-    fk.move(8.7, 12.9, [(150.0, -160.0)])
+    fk.move(8.7, 12.9, [(-220.0, -160.0)])
     du = sh.rig("dump", g, (1920.0, -160.0), 90.0)
-    du.move(9.0, 12.9, [(1920.0, 560.0)])
+    du.move(9.0, 12.9, [(1920.0, 170.0)])
     ld = sh.rig("loader", g, (1920.0, 960.0), 180.0)
-    ld.move(9.5, 12.9, [(1440.0, 960.0)])
+    ld.move(9.5, 12.9, [(1640.0, 960.0)])
     gb = sh.rig("grabber", c, (1000.0, 720.0), 0.0)
     gb.move(9.0, 12.9, [(1150.0, 720.0)])
     gb.act(10.2, 11.4, 0.0, 0.6)
@@ -586,12 +607,12 @@ def main():
     opts = parse_args()
     sh = SHORTS[opts["short"]]()
     sc = bpy.context.scene
-    S.setup_render(opts["engine"], int(opts["pct"]), int(opts["samples"]), opts["out"], (1920, 1080, 1.0))
+    S.setup_render(opts["engine"], int(opts["pct"]), int(opts["samples"]), opts["out"], FRAME)
     frames = frame_list(opts["frames"], sh.tl.n)
     redo = set(frame_list(opts["redo"], sh.tl.n)) if opts["redo"] else set()
     os.makedirs(opts["out"], exist_ok=True)
     with open(os.path.join(opts["out"], "short.json"), "w") as fh:
-        json.dump({"music": sh.music, "tagline": sh.tagline, "frames": sh.tl.n}, fh)
+        json.dump({"music": sh.music, "tagline": sh.tagline, "frames": sh.tl.n, "size": FRAME[:2]}, fh)
     for f in frames:
         done = os.path.join(opts["out"], f"f_{f:04d}.png")
         if os.path.exists(done) and f not in redo:
