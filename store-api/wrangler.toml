@@ -1,0 +1,19 @@
+name = "rockingrigs-store-api"
+main = "src/index.ts"
+compatibility_date = "2025-12-01"
+
+routes = [
+  { pattern = "rockingrigs.com/api/*", zone_name = "rockingrigs.com" }
+]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "rockingrigs-store"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+[vars]
+PREORDER_CHARGE_MODE = "now"
+SHIPPING_COUNTRIES = "US"
+AUTOMATIC_TAX = "false"
+SITE_URL = "https://rockingrigs.com"

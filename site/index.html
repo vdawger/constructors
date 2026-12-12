@@ -216,7 +216,11 @@
         <a href="/build/"><svg aria-hidden="true"><use href="#i-snap" /></svg><span>Build your own</span></a>
         <a href="/marketplace/"><svg aria-hidden="true"><use href="#i-bag" /></svg><span>Marketplace</span></a>
       </nav>
-      <a class="bar-cta" href="#notify"><svg aria-hidden="true"><use href="#i-bell" /></svg><span>Notify me</span></a>
+      <a class="bar-cta" href="/build/">
+        <svg aria-hidden="true"><use href="#i-bag" /></svg>
+        <span>Pre-order</span>
+        <span class="cart-badge" data-header-cart-badge hidden>0</span>
+      </a>
     </header>
 
     <main id="top">
@@ -401,9 +405,9 @@
 
       <section class="section section-ply" id="kits">
         <header class="section-head">
-          <span class="kicker"><svg aria-hidden="true"><use href="#i-tag" /></svg>Coming soon</span>
-          <h2>Buy a kit.</h2>
-          <p>Estimated prices. We'll lower them as we firm up sourcing. Every design stays free and open source.</p>
+          <span class="kicker"><svg aria-hidden="true"><use href="#i-tag" /></svg>Pre-order · Spring 2027</span>
+          <h2>Pre-order a kit.</h2>
+          <p>Reserve yours for estimated delivery Spring 2027. Full refund any time before shipping. Every design stays free and open source.</p>
         </header>
 
         <div class="kits-grid">
@@ -417,11 +421,11 @@
               <h3>Starter bundle</h3>
               <div class="kit-price-block">
                 <span class="kit-price">$269</span>
-                <span class="kit-est">Estimated · Coming soon</span>
+                <span class="kit-est">Pre-order · ships Spring 2027</span>
               </div>
               <p class="kit-desc">Controllable base + remote + loader. Everything to build and drive your first machine.</p>
-              <p class="kit-meta">Bring 6 AAA + 2 AA batteries.</p>
-              <button type="button" class="btn kit-action" disabled aria-disabled="true">Coming soon</button>
+              <p class="kit-meta">Batteries not included.</p>
+              <button type="button" class="btn btn-primary kit-action" data-preorder-item="kit-starter">Pre-order</button>
             </div>
           </article>
 
@@ -433,11 +437,16 @@
               <h3>Controllable base kit</h3>
               <div class="kit-price-block">
                 <span class="kit-price">$159</span>
-                <span class="kit-est">Estimated · Coming soon</span>
+                <span class="kit-est">Pre-order · ships Spring 2027</span>
               </div>
               <p class="kit-desc">Wheeled or tracked. Includes the assembled board, 3 motors, hardware, printed parts and pre-cut birch plywood.</p>
-              <p class="kit-meta">Bring 6 AAA batteries.</p>
-              <button type="button" class="btn kit-action" disabled aria-disabled="true">Coming soon</button>
+              <fieldset class="kit-drive-toggle">
+                <legend class="sr-only">Controllable base kit drive</legend>
+                <button type="button" class="byo-drive-btn" data-home-drive="kit-base-wheels" aria-pressed="true">Wheels</button>
+                <button type="button" class="byo-drive-btn" data-home-drive="kit-base-tracks" aria-pressed="false">Tracks</button>
+              </fieldset>
+              <p class="kit-meta">Batteries not included.</p>
+              <button type="button" class="btn btn-primary kit-action" data-preorder-base-kit>Pre-order</button>
             </div>
           </article>
 
@@ -449,11 +458,11 @@
               <h3>Remote</h3>
               <div class="kit-price-block">
                 <span class="kit-price">$99</span>
-                <span class="kit-est">Estimated · Coming soon</span>
+                <span class="kit-est">Pre-order · ships Spring 2027</span>
               </div>
               <p class="kit-desc">Assembled board, 8 channel buttons, printed shell.</p>
-              <p class="kit-meta">Bring 2 AA batteries.</p>
-              <button type="button" class="btn kit-action" disabled aria-disabled="true">Coming soon</button>
+              <p class="kit-meta">Batteries not included.</p>
+              <button type="button" class="btn btn-primary kit-action" data-preorder-item="kit-remote">Pre-order</button>
             </div>
           </article>
         </div>
@@ -472,9 +481,9 @@
                 <h4>Loader</h4>
                 <div class="kit-price-block">
                   <span class="kit-price">$29</span>
-                  <span class="kit-est">Estimated · Coming soon</span>
+                  <span class="kit-est">Pre-order · ships Spring 2027</span>
                 </div>
-                <button type="button" class="btn kit-action" disabled aria-disabled="true">Coming soon</button>
+                <button type="button" class="btn btn-primary kit-action" data-preorder-item="loader">Pre-order</button>
               </div>
             </article>
 
@@ -486,9 +495,9 @@
                 <h4>Dump truck</h4>
                 <div class="kit-price-block">
                   <span class="kit-price">$25</span>
-                  <span class="kit-est">Estimated · Coming soon</span>
+                  <span class="kit-est">Pre-order · ships Spring 2027</span>
                 </div>
-                <button type="button" class="btn kit-action" disabled aria-disabled="true">Coming soon</button>
+                <button type="button" class="btn btn-primary kit-action" data-preorder-item="dump">Pre-order</button>
               </div>
             </article>
 
@@ -500,9 +509,9 @@
                 <h4>Garbage truck</h4>
                 <div class="kit-price-block">
                   <span class="kit-price">$25</span>
-                  <span class="kit-est">Estimated · Coming soon</span>
+                  <span class="kit-est">Pre-order · ships Spring 2027</span>
                 </div>
-                <button type="button" class="btn kit-action" disabled aria-disabled="true">Coming soon</button>
+                <button type="button" class="btn btn-primary kit-action" data-preorder-item="combo">Pre-order</button>
               </div>
             </article>
 
@@ -514,9 +523,9 @@
                 <h4>Forklift</h4>
                 <div class="kit-price-block">
                   <span class="kit-price">$25</span>
-                  <span class="kit-est">Estimated · Coming soon</span>
+                  <span class="kit-est">Pre-order · ships Spring 2027</span>
                 </div>
-                <button type="button" class="btn kit-action" disabled aria-disabled="true">Coming soon</button>
+                <button type="button" class="btn btn-primary kit-action" data-preorder-item="forklift">Pre-order</button>
               </div>
             </article>
 
@@ -529,9 +538,9 @@
                 <p class="kit-meta">Needs a forklift</p>
                 <div class="kit-price-block">
                   <span class="kit-price">$15</span>
-                  <span class="kit-est">Estimated · Coming soon</span>
+                  <span class="kit-est">Pre-order · ships Spring 2027</span>
                 </div>
-                <button type="button" class="btn kit-action" disabled aria-disabled="true">Coming soon</button>
+                <button type="button" class="btn btn-primary kit-action" data-preorder-item="grabber">Pre-order</button>
               </div>
             </article>
           </div>
@@ -546,10 +555,10 @@
               <h3>Playground starter</h3>
               <div class="kit-price-block">
                 <span class="kit-price">$29</span>
-                <span class="kit-est">Estimated · Coming soon</span>
+                <span class="kit-est">Pre-order · ships Spring 2027</span>
               </div>
               <p class="kit-desc">Platform, ramps, pylons, crate.</p>
-              <button type="button" class="btn kit-action" disabled aria-disabled="true">Coming soon</button>
+              <button type="button" class="btn btn-primary kit-action" data-preorder-item="playground">Pre-order</button>
             </div>
           </article>
 
@@ -578,7 +587,7 @@
           </a>
         </div>
 
-        <p class="kits-foot">Prices are early estimates and will go down, not up. Batteries and shipping not included.</p>
+        <p class="kits-foot">Estimated delivery Spring 2027 · US shipping first · full refund any time before shipping · batteries not included. <a href="/store/faq/">Pre-order FAQ &amp; terms</a>.</p>
       </section>
 
       <section class="section" id="market">
@@ -641,7 +650,10 @@
       <div class="stripe" aria-hidden="true"></div>
       <div class="foot-row">
         <span class="brand"><span class="brand-mark" aria-hidden="true"></span>ROCKING RIGS</span>
-        <a href="https://github.com/vdawger/constructors" rel="noopener"><svg aria-hidden="true"><use href="#i-code" /></svg>Source, CAD and PCBs</a>
+        <div class="foot-links">
+          <a href="/store/faq/"><svg aria-hidden="true"><use href="#i-tag" /></svg>Pre-order FAQ</a>
+          <a href="https://github.com/vdawger/constructors" rel="noopener"><svg aria-hidden="true"><use href="#i-code" /></svg>Source, CAD and PCBs</a>
+        </div>
       </div>
       <p>Hardware and software are open source. See the repository for licenses.</p>
     </footer>

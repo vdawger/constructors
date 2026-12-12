@@ -1,8 +1,14 @@
 import "../style.css";
+import {
+  cartToCheckoutItems,
+  initHeaderCartBadgeSync,
+  readStoredCart,
+  writeStoredCart,
+} from "../store/cart.ts";
 import { $ } from "../ui.ts";
 import {
   BATTERIES_NOTE,
-  CART_STORAGE_KEY,
+  CATALOG_BY_ID,
   CATALOG_GROUPS,
   type CartItemId,
   COMPONENT_BY_ID,
@@ -10,9 +16,11 @@ import {
   type ComponentDef,
   type ComponentId,
   type DriveComponentId,
+  formatUsdCents,
   GITHUB_URL,
   KIT_BY_ID,
   PRICE_LABEL,
+  SUPPORT_EMAIL,
 } from "./catalog.ts";
 import { type Cart, planScene, type ScenePlan, sanitizeCart } from "./plan.ts";
 import { BuildRoomScene, type HighlightQuery, type HitTarget } from "./scene.ts";
@@ -23,29 +31,6 @@ const PRESETS: Record<string, Cart> = {
   fleet: { "kit-base-wheels": 3, "kit-remote": 1, loader: 2, dump: 1, combo: 1, forklift: 1 },
   clear: {},
 };
-
-function readStoredCart(): Cart {
-  try {
-    const raw = window.localStorage.getItem(CART_STORAGE_KEY);
-    if (!raw) return {};
-    return sanitizeCart(JSON.parse(raw));
-  } catch {
-    return {};
-  }
-}
-
-function writeStoredCart(cart: Cart): void {
-  try {
-    const clean = sanitizeCart(cart);
-    if (Object.keys(clean).length === 0) {
-      window.localStorage.removeItem(CART_STORAGE_KEY);
-    } else {
-      window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(clean));
-    }
-  } catch {
-    return;
-  }
-}
 
 function initialCart(): Cart {
   const params = new URLSearchParams(window.location.search);
@@ -86,8 +71,25 @@ function makeableLabel(makeable: ComponentDef["makeable"]): string | null {
   return null;
 }
 
-function formatUsd(amount: number): string {
-  return `$${amount}`;
+function parseCheckoutError(body: unknown): string | null {
+  if (typeof body !== "object" || body === null) return null;
+  const err = (body as Record<string, unknown>)["error"];
+  return typeof err === "string" && err.trim().length > 0 ? err.trim() : null;
+}
+
+function parseCheckoutUrl(body: unknown): string | null {
+  if (typeof body !== "object" || body === null) return null;
+  const url = (body as Record<string, unknown>)["url"];
+  if (typeof url !== "string") return null;
+  try {
+    const parsed = new URL(url, window.location.origin);
+    if (parsed.protocol === "https:" || parsed.origin === window.location.origin) {
+      return parsed.href;
+    }
+    return null;
+  } catch {
+    return null;
+  }
 }
 
 class BuildPage {
@@ -98,6 +100,8 @@ class BuildPage {
   private hoverHighlight: HighlightQuery = { kind: "none" };
   private pinnedHighlight: HighlightQuery = { kind: "none" };
   private sceneHoverTarget: HitTarget | null = null;
+  private isCheckingOut = false;
+  private checkoutError: string | null = null;
 
   private readonly pickerHost = $("[data-picker]");
   private readonly cartHost = $("[data-cart-list]");
@@ -112,12 +116,18 @@ class BuildPage {
   private readonly stageHost = $("[data-room-stage]");
   private readonly tooltipEl = $("[data-scene-tooltip]");
   private readonly resetViewBtn = $("[data-reset-view]");
+  private readonly checkoutBtn = $("[data-checkout-btn]") as HTMLButtonElement;
+  private readonly checkoutErrorEl = $("[data-checkout-error]");
 
   constructor() {
+    initHeaderCartBadgeSync();
     this.mountScene();
     this.bindPresets();
     this.resetViewBtn.addEventListener("click", () => {
       this.room?.resetView();
+    });
+    this.checkoutBtn.addEventListener("click", () => {
+      void this.startCheckout();
     });
     this.render();
   }
@@ -190,9 +200,11 @@ class BuildPage {
   }
 
   private adjust(id: CartItemId, delta: number): void {
-    const next = Math.max(0, Math.min(99, this.qtyOf(id) + delta));
+    const maxQty = CATALOG_BY_ID[id].maxQtyPerOrder;
+    const next = Math.max(0, Math.min(maxQty, this.qtyOf(id) + delta));
     if (next === 0) delete this.cart[id];
     else this.cart[id] = next;
+    this.checkoutError = null;
     this.commit();
   }
 
@@ -201,6 +213,71 @@ class BuildPage {
     writeStoredCart(this.cart);
     this.plan = planScene(this.cart);
     this.render();
+  }
+
+  private async startCheckout(): Promise<void> {
+    if (this.isCheckingOut) return;
+    const items = cartToCheckoutItems(this.cart);
+    if (items.length === 0) return;
+
+    this.isCheckingOut = true;
+    this.checkoutError = null;
+    this.renderCheckoutState();
+
+    try {
+      const response = await fetch("/api/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items }),
+      });
+
+      let payload: unknown = null;
+      try {
+        payload = await response.json();
+      } catch {
+        payload = null;
+      }
+
+      if (!response.ok) {
+        const apiError = parseCheckoutError(payload);
+        this.checkoutError =
+          apiError ??
+          `Pre-order checkout is temporarily unavailable (${response.status}). Please try again shortly or email ${SUPPORT_EMAIL}.`;
+        this.isCheckingOut = false;
+        this.renderCheckoutState();
+        return;
+      }
+
+      const checkoutUrl = parseCheckoutUrl(payload);
+      if (!checkoutUrl) {
+        this.checkoutError = `Checkout could not be started. Please try again or email ${SUPPORT_EMAIL}.`;
+        this.isCheckingOut = false;
+        this.renderCheckoutState();
+        return;
+      }
+
+      window.location.assign(checkoutUrl);
+    } catch {
+      this.checkoutError = `Pre-order checkout is currently unavailable. Please check your connection or email ${SUPPORT_EMAIL}.`;
+      this.isCheckingOut = false;
+      this.renderCheckoutState();
+    }
+  }
+
+  private renderCheckoutState(): void {
+    const empty = this.plan.totals.itemCount === 0;
+    const disabled = empty || this.isCheckingOut;
+    this.checkoutBtn.disabled = disabled;
+    this.checkoutBtn.setAttribute("aria-disabled", disabled ? "true" : "false");
+    this.checkoutBtn.textContent = this.isCheckingOut ? "Redirecting to checkout…" : "Pre-order now";
+
+    if (this.checkoutError) {
+      this.checkoutErrorEl.textContent = this.checkoutError;
+      this.checkoutErrorEl.hidden = false;
+    } else {
+      this.checkoutErrorEl.textContent = "";
+      this.checkoutErrorEl.hidden = true;
+    }
   }
 
   private activeHighlight(): HighlightQuery {
@@ -288,6 +365,7 @@ class BuildPage {
 
   private makeStepper(id: CartItemId, label: string): HTMLElement {
     const qty = this.qtyOf(id);
+    const maxQty = CATALOG_BY_ID[id].maxQtyPerOrder;
     const wrap = el("div", "byo-stepper");
 
     const minus = el("button", "byo-step-btn", "−");
@@ -301,6 +379,7 @@ class BuildPage {
 
     const plus = el("button", "byo-step-btn byo-step-plus", "+");
     plus.type = "button";
+    plus.disabled = qty >= maxQty;
     plus.setAttribute("aria-label", `Add one ${label}`);
     plus.addEventListener("click", () => this.adjust(id, 1));
 
@@ -357,7 +436,10 @@ class BuildPage {
 
     const foot = el("div", "byo-card-foot");
     const priceWrap = el("div", "byo-price-wrap");
-    priceWrap.append(el("span", "byo-price", formatUsd(kit.price)), el("span", "byo-price-est", PRICE_LABEL));
+    priceWrap.append(
+      el("span", "byo-price", formatUsdCents(kit.priceCents)),
+      el("span", "byo-price-est", PRICE_LABEL),
+    );
     foot.append(priceWrap, this.makeStepper(kit.id, kit.name));
 
     card.append(top, foot);
@@ -411,7 +493,10 @@ class BuildPage {
 
     const foot = el("div", "byo-card-foot");
     const priceWrap = el("div", "byo-price-wrap");
-    priceWrap.append(el("span", "byo-price", formatUsd(kit.price)), el("span", "byo-price-est", PRICE_LABEL));
+    priceWrap.append(
+      el("span", "byo-price", formatUsdCents(kit.priceCents)),
+      el("span", "byo-price-est", PRICE_LABEL),
+    );
     foot.append(priceWrap, this.makeStepper(activeId, kit.name));
 
     card.append(top, foot);
@@ -437,7 +522,10 @@ class BuildPage {
 
     const foot = el("div", "byo-card-foot");
     const priceWrap = el("div", "byo-price-wrap");
-    priceWrap.append(el("span", "byo-price", formatUsd(kit.price)), el("span", "byo-price-est", PRICE_LABEL));
+    priceWrap.append(
+      el("span", "byo-price", formatUsdCents(kit.priceCents)),
+      el("span", "byo-price-est", PRICE_LABEL),
+    );
     foot.append(priceWrap, this.makeStepper(kit.id, kit.name));
 
     card.append(top, foot);
@@ -481,7 +569,7 @@ class BuildPage {
     const foot = el("div", "byo-card-foot");
     const priceWrap = el("div", "byo-price-wrap");
     priceWrap.append(
-      el("span", "byo-price", formatUsd(comp.price)),
+      el("span", "byo-price", formatUsdCents(comp.priceCents)),
       el("span", "byo-price-est", PRICE_LABEL),
     );
     foot.append(priceWrap, this.makeStepper(comp.id, comp.name));
@@ -493,7 +581,8 @@ class BuildPage {
   private renderCart(): void {
     const lines = this.plan.cartLines;
     this.cartCountEl.textContent = String(this.plan.totals.itemCount);
-    this.cartTotalEl.textContent = formatUsd(this.plan.totals.estimatedUsd);
+    this.cartTotalEl.textContent = formatUsdCents(this.plan.totals.subtotalCents);
+    this.renderCheckoutState();
 
     const { aaaBatteries, aaBatteries } = this.plan.totals;
     if (aaaBatteries > 0 || aaBatteries > 0) {
@@ -526,7 +615,7 @@ class BuildPage {
       mainBtn.setAttribute("aria-label", `Highlight ${line.name} in 3D room`);
       mainBtn.append(
         el("span", "byo-cart-line-name", line.name),
-        el("span", "byo-cart-line-sub", `${line.qty} × ${formatUsd(line.unitPrice)} · ${PRICE_LABEL}`),
+        el("span", "byo-cart-line-sub", `${line.qty} × ${formatUsdCents(line.unitPriceCents)} · ${line.sku}`),
       );
       mainBtn.addEventListener("click", () => {
         const same =
@@ -537,7 +626,7 @@ class BuildPage {
 
       const right = el("div", "byo-cart-line-right");
       right.append(
-        el("span", "byo-cart-line-total", formatUsd(line.lineTotal)),
+        el("span", "byo-cart-line-total", formatUsdCents(line.lineTotalCents)),
         this.makeStepper(line.itemId, line.name),
       );
 
@@ -595,7 +684,7 @@ class BuildPage {
           el(
             "span",
             "byo-missing-sub",
-            `${comp.description} · ${formatUsd(comp.price * item.qty)} (${PRICE_LABEL})`,
+            `${comp.description} · ${formatUsdCents(comp.priceCents * item.qty)} (${PRICE_LABEL})`,
           ),
         );
         infoBtn.addEventListener("click", () => {
