@@ -1,9 +1,7 @@
 import math
 import os
-import random
 import sys
 
-import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
@@ -16,6 +14,7 @@ LEVEL = S.LEVEL
 T = S.LV["t"]
 DIRS = {0: (1, 0), 90: (0, 1), 180: (-1, 0), 270: (0, -1)}
 NODE = 60.0
+PITCH = S.LV["grid"]
 
 
 def rotz(deg):
@@ -30,6 +29,18 @@ class Pieces:
     def __init__(self):
         self.kit = S.Kit()
         self.n = 0
+        meshes, _ = S.import_glb("kit", "kit_long")
+        portal = list(S.META["kit"]["roles"]).index("portal")
+        long = meshes.pop("kit_long_1_0")
+        long.data.transform(Matrix.Translation((-portal * S.META["kit_pitch"] * MM, 0, 0)))
+        for c in list(long.users_collection):
+            c.objects.unlink(long)
+        self.kit.src["long"] = long
+        for o in meshes.values():
+            bpy.data.objects.remove(o)
+
+    def loose(self, role, at_m, rot=0.0, tilt=0.0):
+        return self.put(role, Matrix.Translation(at_m) @ rotz(rot) @ Matrix.Rotation(math.radians(tilt), 4, "X"))
 
     def put(self, role, m):
         ob = self.kit.src[role].copy()
@@ -50,9 +61,6 @@ class Grid:
 
     def world(self, i, j, k=0, dz=0.0):
         return self.m0 @ Vector((i * CELL * MM, j * CELL * MM, (surf(k) + dz) * MM))
-
-    def frame(self, i, j, k=0, h=0.0):
-        return Matrix.Translation(self.world(i, j, k)) @ (self.m0.to_3x3().to_4x4()) @ rotz(h)
 
     def put(self, role, x, y, z, h=0.0):
         return self.p.put(role, self.m0 @ Matrix.Translation((x * MM, y * MM, z * MM)) @ rotz(h))
@@ -159,6 +167,33 @@ class Grid:
             self.column(*cell)
         return self
 
+    def battlements(self, i0, i1, j0, j1, k, sides="nesw", gates=(), corners=True):
+        x0, x1 = i0 * CELL - NODE, i1 * CELL + NODE
+        y0, y1 = j0 * CELL - NODE, j1 * CELL + NODE
+        z = surf(k)
+        for (x, y), pair in (((x0, y0), "sw"), ((x1, y0), "se"), ((x0, y1), "nw"), ((x1, y1), "ne")):
+            if corners and all(c in sides for c in pair):
+                self.put("pylon_2", x, y, z)
+        lines = {"s": ((x0, y0), (1, 0), (0, 1)), "n": ((x0, y1), (1, 0), (0, -1)), "w": ((x0, y0), (0, 1), (1, 0)), "e": ((x1, y0), (0, 1), (-1, 0))}
+        for side in sides:
+            (sx, sy), (ux, uy), (ix, iy) = lines[side]
+            n = round(((x1 - x0) if ux else (y1 - y0)) / PITCH)
+            free = []
+            for q in range(1, n):
+                x, y = sx + ux * q * PITCH, sy + uy * q * PITCH
+                cell = (round((x + ix * NODE) / CELL), round((y + iy * NODE) / CELL))
+                free.append(None if cell in gates else (x, y))
+            last, q = "P", 0
+            while q < len(free):
+                a, b = free[q], (free[q + 1] if q + 1 < len(free) else None)
+                if a is not None and last == "P" and b is not None:
+                    self.put("long", (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z, 0.0 if ux else 90.0)
+                    last, q = "L", q + 2
+                    continue
+                if a is not None and last == "L":
+                    self.put("pylon_2", a[0], a[1], z)
+                last, q = "P", q + 1
+
     def plan(self):
         cells = set(self.decks) | set(self.ramps)
         i0, i1 = min(c[0] for c in cells), max(c[0] for c in cells)
@@ -173,98 +208,6 @@ class Grid:
             rows.append(f"{j:4d} " + "".join(row))
         print(f"{self.name} plan (x {i0}..{i1})", flush=True)
         print("\n".join(rows), flush=True)
-
-
-class Toys:
-    def __init__(self):
-        self.meshes = {}
-        self.mats = {}
-
-    def plastic(self, hexc, rough=0.28, clear=False):
-        key = (hexc, rough, clear)
-        if key not in self.mats:
-            m = S.MATS.principled(f"abs_{hexc}", S.hex_lin(hexc), rough=rough, spec=0.5, coat=0.15)
-            if clear:
-                b = m.node_tree.nodes["Principled BSDF"]
-                b.inputs["Transmission Weight"].default_value = 0.85
-                b.inputs["Roughness"].default_value = 0.08
-            self.mats[key] = m
-        return self.mats[key]
-
-    def brick_mesh(self, nx, ny, plates, pitch, studs=True):
-        key = (nx, ny, plates, pitch, studs)
-        if key in self.meshes:
-            return self.meshes[key]
-        s = pitch / 8.0
-        h = 3.2 * plates * s
-        bm = bmesh.new()
-        w, d = nx * pitch - 0.2 * s, ny * pitch - 0.2 * s
-        r = bmesh.ops.create_cube(bm, size=1.0)
-        bmesh.ops.scale(bm, vec=(w * MM, d * MM, h * MM), verts=r["verts"])
-        bmesh.ops.translate(bm, vec=(0, 0, h / 2 * MM), verts=r["verts"])
-        bmesh.ops.bevel(bm, geom=list(bm.edges), offset=0.35 * s * MM, segments=2, affect="EDGES")
-        if studs:
-            for ix in range(nx):
-                for iy in range(ny):
-                    c = bmesh.ops.create_cone(bm, cap_ends=True, segments=16, radius1=2.4 * s * MM, radius2=2.4 * s * MM, depth=1.8 * s * MM)
-                    bmesh.ops.translate(bm, vec=(((ix + 0.5) * pitch - nx * pitch / 2) * MM, ((iy + 0.5) * pitch - ny * pitch / 2) * MM,
-                                                 (h + 0.9 * s) * MM), verts=c["verts"])
-        me = bpy.data.meshes.new(f"brick_{nx}x{ny}x{plates}_{pitch}{'' if studs else '_tile'}")
-        bm.to_mesh(me)
-        bm.free()
-        me.materials.append(self.plastic("#888888"))
-        for p in me.polygons:
-            p.use_smooth = len(p.vertices) == 4 and abs(p.normal.z) < 0.5
-        self.meshes[key] = me
-        return me
-
-    def brick(self, m0, x, y, z, nx, ny, color, plates=3, pitch=8.0, rot=0.0, studs=True, clear=False):
-        me = self.brick_mesh(nx, ny, plates, pitch, studs)
-        ob = S.link(bpy.data.objects.new(me.name, me))
-        ob.material_slots[0].link = "OBJECT"
-        ob.material_slots[0].material = self.plastic(color, clear=clear)
-        ob.matrix_world = m0 @ Matrix.Translation((x * MM, y * MM, z * MM)) @ rotz(rot)
-        return ob
-
-    def building(self, m0, x, y, z, nx, ny, layers, wall, glass, roof, pitch=8.0, seed=0):
-        rng = random.Random(seed)
-        h = 3.2 * 3 * pitch / 8.0
-        for L in range(layers):
-            rows_own = L % 2 == 0
-            sides = []
-            if rows_own:
-                sides += [((0, 0), (1, 0), nx), ((0, ny - 1), (1, 0), nx)]
-                sides += [((0, 1), (0, 1), ny - 2), ((nx - 1, 1), (0, 1), ny - 2)]
-            else:
-                sides += [((0, 0), (0, 1), ny), ((nx - 1, 0), (0, 1), ny)]
-                sides += [((1, 0), (1, 0), nx - 2), ((1, ny - 1), (1, 0), nx - 2)]
-            window_row = L % 4 in (1, 2) and 0 < L < layers - 1
-            for (sx, sy), (ux, uy), n in sides:
-                pos = 0
-                lens = []
-                first = 2 if L % 2 else 4
-                while pos < n:
-                    ln = min(first if not lens else 4, n - pos)
-                    lens.append(ln)
-                    pos += ln
-                pos = 0
-                for ln in lens:
-                    cx = sx + ux * (pos + ln / 2) - nx / 2
-                    cy = sy + uy * (pos + ln / 2) - ny / 2
-                    bx, by = (ln, 1) if ux else (1, ln)
-                    if ux:
-                        cy += 0.5
-                    else:
-                        cx += 0.5
-                    is_glass = window_row and 0 < pos and pos + ln < n
-                    self.brick(m0, x + cx * pitch, y + cy * pitch, z + L * h, bx, by, glass if is_glass else wall, pitch=pitch,
-                               clear=is_glass and rng.random() < 0.9)
-                    pos += ln
-        self.brick(m0, x, y, z + layers * h, nx, ny, roof, plates=1, pitch=pitch)
-        return z + layers * h + h / 3
-
-    def plate(self, m0, x, y, z, nx, ny, color, pitch=8.0, studs=True):
-        return self.brick(m0, x, y, z, nx, ny, color, plates=1, pitch=pitch, studs=studs)
 
 
 def mat(name, hexc, rough=0.5, metal=0.0, coat=0.0):
