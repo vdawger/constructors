@@ -49,7 +49,7 @@ def footprint_text():
          '\t(fp_rect (start -5.45 -8.3) (end 5.45 6.5) (stroke (width 0.05) (type solid)) (fill none) (layer "F.CrtYd"))',
          '\t(fp_line (start -5.2 -4.7) (end 5.2 -4.7) (stroke (width 0.1) (type dash)) (layer "F.Fab"))',
          '\t(fp_text user "ANTENNA KEEP-OUT" (at 0 -6.6 0) (layer "F.Fab") (effects (font (size 0.6 0.6) (thickness 0.1))))',
-         '\t(fp_circle (center -5.9 5.5) (end -5.65 5.5) (stroke (width 0.2) (type solid)) (fill solid) (layer "F.SilkS"))']
+         '\t(fp_circle (center 5.9 5.5) (end 6.15 5.5) (stroke (width 0.2) (type solid)) (fill solid) (layer "F.SilkS"))']
     for p in PADS:
         x, y = pad_xy(p)
         L.append(f'\t(pad "{p}" smd rect (at {x:.2f} {-y:.2f}) (size 0.6 0.6) (layers "F.Cu" "F.Paste" "F.Mask"))')
@@ -102,6 +102,7 @@ def write_libs():
     with open(os.path.join(HERE, "lib", "rokenbox.kicad_sym"), "w") as f:
         import raytac_lib
         raytac_lib.write_footprint()
-        f.write('(kicad_symbol_lib (version 20241209) (generator "rokenbox_gen") (generator_version "9.0")\n' + symbol_sexpr() + "\n" + raytac_lib.symbol_sexpr() + "\n)\n")
+        import switch_lib
+        f.write('(kicad_symbol_lib (version 20241209) (generator "rokenbox_gen") (generator_version "9.0")\n' + symbol_sexpr() + "\n" + raytac_lib.symbol_sexpr() + "\n" + switch_lib.spdt_shield_sexpr() + "\n)\n")
 if __name__ == "__main__":
     write_libs(); print(len(PADS), "pads;", len(NC), "NC:", " ".join(NC))

@@ -10,7 +10,7 @@ bash pcb/ci.sh
 
 ## Status (2026-12-11)
 
-- **Skateboard v0.5 schematic:** drawn, ERC 0 errors / 0 warnings. 3×AAA in SMT clips, soft power switch, Schottky-isolated radio rail, HT7533-1, NORA-B226, two DRV8833 (drive on U2, PTO aux on U3 bridge A with its sense into an ADC pin), three N20s on solder pads, DRV5032 Hall sensor, and the rear-edge switch, button and side-view LEDs. Part picks follow [`../docs/bom-options.md`](../docs/bom-options.md). No layout yet: `vehicle/vehicle.kicad_pcb` is still the v0.3 40 × 56 mm board and is obsolete.
+- **Skateboard v0.5 schematic:** drawn, ERC 0 errors / 0 warnings. 3×AAA in SMT clips, soft power switch, Schottky-isolated radio rail, XC6206P332MR-G, NORA-B226, two DRV8833 (drive on U2, PTO aux on U3 bridge A with its sense into an ADC pin), three N20s on solder pads, DRV5032 Hall sensor, and the rear-edge switch, button and side-view LEDs. Part picks follow [`../docs/bom-options.md`](../docs/bom-options.md). No layout yet: `vehicle/vehicle.kicad_pcb` is still the v0.3 40 × 56 mm board and is obsolete.
 - **Remote v0.5 schematic:** regenerated from `gen.py` with the in-stock parts from the sourcing research and [`../docs/remote-options.md`](../docs/remote-options.md). Placement and footprints are unchanged, so the shell CAD is unchanged. `remote/remote.kicad_pcb` is still the routed v0.3 board and needs `run.sh remote` before ordering.
 - New footprints in `lib/rokenbox.pretty/`: the MYOUNG MY-AAA SMT clip (one 9 × 5 mm pad) and the Lite-On LTST-S270 side-view LED, both from the data sheets in `docs/datasheets/`.
 
@@ -34,7 +34,7 @@ Placement inputs from the CAD ([`../cad/params.py`](../cad/params.py)): cell pos
 Open:
 
 1. Power switch: MSS12C02LS-BB2.0 (C3008585, 51 k stock, about $0.07), SMD so JLC places it and nothing is hand-soldered. Footprint `lib/rokenbox.pretty/SW_SPDT_Shouhan_MSS12C02LS` is drawn from the data sheet land pattern; the knob is 3.9 mm above the board, against 8.7 mm for the old C&K part. Check the knob feel on a sample.
-2. Keystone 2462 footprint: KiCad's `BatteryHolder_Keystone_2462_2xAA` puts the terminals 14.99 mm apart; the rev K drawing says 14.50 mm (mounting holes 15.00 mm, Ø3.50). Will is checking a real holder; then fix the footprint and `HOLDER_PIN_TO_CENTRE` in the shell together.
+2. Keystone 2462 footprint: `lib/rokenbox.pretty/BatteryHolder_Keystone_2462_2xAA` follows the rev K drawing (terminals 14.50 mm, Ø3.50 locating holes 15.00 mm apart). The holder is hand-soldered, so it is left out of the JLC BOM.
 3. Bench checks: LED brightness at 470 Ω on a half-used pack, and the module's GPIO drop at 2–3 mA.
 
 ## History
