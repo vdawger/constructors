@@ -1,4 +1,5 @@
 import argparse
+import json
 import os
 import shutil
 import subprocess
@@ -55,6 +56,29 @@ def stage_movie(name, engine, samples, pct, crf, aspect, redo):
     encode(d, os.path.join(OUT, f"constructors_{name}.mp4"), crf, music)
 
 
+SHORTS = ("layers", "spiral", "bunks", "lotr", "kitchen")
+SHORT_LEN = 15.0
+
+
+def stage_short(name, engine, samples, pct, redo, suffix):
+    d = os.path.join(OUT, f"short_{name}{suffix}_frames")
+    run([BLENDER, "-b", "-P", os.path.join(HERE, "shorts.py"), "--", "--short", name, "--engine", engine, "--samples", str(samples), "--pct", str(pct),
+         "--out", d, "--redo", redo])
+    with open(os.path.join(d, "short.json")) as fh:
+        spec = json.load(fh)
+    card = os.path.join(d, "card.png")
+    run([VENV_PY, os.path.join(HERE, "endcard.py"), "--tagline", spec["tagline"], "--out", card])
+    end = (spec["frames"] - 1) / FPS
+    hold = SHORT_LEN - end + 0.5
+    filt = (f"[0:v]scale=1920:1080,tpad=stop_mode=clone:stop_duration={hold:.3f},trim=duration={SHORT_LEN},setpts=PTS-STARTPTS[s];"
+            f"[1:v]format=rgba,fade=in:st={end - 0.6:.3f}:d=0.5:alpha=1,trim=duration={SHORT_LEN}[c];"
+            f"[s][c]overlay=shortest=1:format=auto,fade=out:st={SHORT_LEN - 0.7}:d=0.7,format=yuv420p[v];"
+            f"[2:a]afade=in:d=0.15,afade=out:st={SHORT_LEN - 1.2}:d=1.2[a]")
+    run([FFMPEG, "-y", "-loglevel", "error", *frames_in(d), "-loop", "1", "-framerate", str(FPS), "-i", card, "-ss", str(spec["music"]), "-t", str(SHORT_LEN), "-i", MUSIC,
+         "-filter_complex", filt, "-map", "[v]", "-map", "[a]", "-t", str(SHORT_LEN), "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-c:a", "aac", "-b:a", "256k",
+         "-movflags", "+faststart", os.path.join(OUT, f"rockingrigs_{name}{suffix}.mp4")])
+
+
 def stage_loop(engine, samples, pct, redo):
     d = os.path.join(OUT, "loop_frames")
     blender("loop", d, engine, samples, pct, redo=redo)
@@ -72,6 +96,7 @@ def main():
     ap.add_argument("stages", nargs="*", default=["cad", "sheet", "final", "loop", "clean"])
     ap.add_argument("--samples", type=int, default=48)
     ap.add_argument("--redo", default="", help="frames to render again even if their PNG exists, e.g. 1055-1116,1151-1315 or main")
+    ap.add_argument("--only", default=",".join(SHORTS), help="shorts to build, e.g. layers,kitchen")
     a = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
     for st in a.stages:
@@ -89,6 +114,14 @@ def main():
             stage_movie("opening_portrait", "CYCLES", a.samples, 100, 18, "portrait", a.redo)
         elif st == "loop":
             stage_loop("CYCLES", a.samples, 100, a.redo)
+        elif st in ("shorts", "shorts_preview"):
+            if not os.path.exists(MUSIC):
+                sys.exit(f"missing {MUSIC}: run python3 video/music/build.py first")
+            for name in a.only.split(","):
+                if st == "shorts":
+                    stage_short(name, "CYCLES", a.samples, 100, a.redo, "")
+                else:
+                    stage_short(name, "BLENDER_EEVEE", 8, 50, a.redo, "_preview")
         elif st == "clean":
             shutil.rmtree(CACHE, ignore_errors=True)
         else:

@@ -30,6 +30,19 @@ Scenes: `spiral`, `layers`, `bunks`, `lotr`, `kitchen`. Each writes `out/diorama
 
 A scene is a list of grid cells in `dioramas.py`: platforms (`deck`) and ramps (`ramp`/`run`) at whole levels. `diorama_kit.Grid` adds what holds them up the way the kit does: feet, pylons at the platform's corner nodes, and an extra platform every two levels, because a pylon is at most two levels tall and pylons only stand on platforms. A ramp can't sit above another ramp in the same cell, since its pylons would have to stand on a slope. `Grid.validate` prints a `WARN` for every ramp end that doesn't meet a surface at its height. `Grid.battlements` lines a platform's edge nodes with long blades (fences) alternating with two-level pylons (parapets), leaving gate cells open where a ramp arrives.
 
+## Rocking Rigs shorts
+
+```bash
+python3 video/blender/render.py shorts_preview --only kitchen
+python3 video/blender/render.py shorts --samples 48
+```
+
+Five 15 s landscape shorts, one per build-idea scene: `layers`, `spiral`, `bunks`, `lotr`, `kitchen`. Each one opens on a remote picking a channel, follows that vehicle, cuts to a second remote and the vehicle it works with, then pulls out wide with every vehicle moving, and ends on the Rocking Rigs card (`endcard.py`). `shorts_preview` is a quick EEVEE pass that writes `out/rockingrigs_<name>_preview.mp4`. `shorts` renders in Cycles (about 8 s a frame, 313 frames a short) and writes `out/rockingrigs_<name>.mp4`.
+
+Frames are kept in `out/short_<name>_frames/`, and a rerun renders only missing frames. To redo part of a short after a change, pass `--redo 120-200`.
+
+Each short starts on a different vehicle, and its choreography, camera moves, tagline and music offset all live in its function in `shorts.py`. The music offset puts a remote-press sound from the opening soundtrack right on the first tap, so every short uses a different part of the track. The combo can't hand blocks on, since they can't leave its bed, so in the kitchen it scoops its own pile while the forklift carries the crate past.
+
 ## How it is built
 
 - `cad_export.py` runs in the repo `.venv`. It exports every vehicle, the remote, the construction site and the cargo as GLB. It also drives each add-on's joints through a SolidCraft motion study and saves each moving part's pose per step. The site and cargo are made from the `playground.Builder` pieces (platforms, ramps, portals, pylons, blocks, crate). The grabber study clamps the claws at the angle where they meet the pylon, as `grab.grip_angle` computes it.
