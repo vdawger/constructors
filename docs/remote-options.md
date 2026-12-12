@@ -1,6 +1,6 @@
 # Remote board: parts options (v0.5 follow-up)
 
-Researched 2026-12-11. Live data: JLCPCB parts-library API (stock, tier prices; Basic/Extended), LCSC product pages (params), DigiKey/Octopart (holders). Prices are USD per piece from JLC at the 100 and 1000 breaks. Extended parts add a one-time $3 feeder fee per distinct part. Datasheets are in [`docs/datasheets/remote/`](datasheets/remote/) as `<category>/<MPN>.pdf`.
+Researched 2026-12-11. Live data: JLCPCB parts-library API (stock, tier prices; Basic/Extended), LCSC product pages (params), DigiKey/Octopart (holders). Prices are USD per piece from JLC at the 100 and 1000 breaks. Extended parts add a one-time $3 feeder fee per distinct part. Datasheets are not kept in git: [`datasheets/sources.csv`](datasheets/sources.csv) lists them under `remote/<category>/<MPN>` with their LCSC numbers, and `python3 docs/datasheets/fetch.py` downloads the ones that have a URL.
 
 Context from the repo: remote powered by 2xAA direct (about 3.2 V fresh to about 2.0 V near empty, nRF54L05 module runs 1.7 to 3.5 V). LEDs are driven straight from GPIO through a series resistor (currently 1 k). Shell constants in `cad/solidcraft/gen/remote.py`: TACT_H 7.0, SLIDE_BODY 8.6x4.3x4.7, SLIDE_ACT 2.0, SLIDE_TOP 8.7, holder 59.5x32.9x16.
 

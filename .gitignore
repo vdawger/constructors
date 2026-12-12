@@ -60,3 +60,6 @@ pcb/*/*_schematic.pdf
 pcb/*/*.net
 pcb/*/*_placed.kicad_pcb
 pcb/renders/
+
+# Vendor datasheets: listed in docs/datasheets/sources.csv, downloaded by docs/datasheets/fetch.py
+docs/datasheets/**/*.pdf
