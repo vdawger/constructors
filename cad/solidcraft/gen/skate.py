@@ -34,7 +34,7 @@ UI_FACE_X = -EX0 + 0.2
 PEG_D = 1.5
 PEG_HOLE = 1.8
 X_REAR, X_FRONT = P.V05_X_REAR, P.V05_X_FRONT
-MOTOR_X = X_REAR
+MOTOR_XS = (X_REAR, X_FRONT)
 Rect = Tuple[float, float, float, float]
 Pt2 = Tuple[float, float]
 Frame2 = Callable[[float, float], Tuple[dict, float]]
@@ -53,10 +53,9 @@ def cell_x() -> Tuple[float, ...]:
     return P.V05_CELL_X
 
 
-def cell_opening() -> Rect:
-    x0, x1 = P.V05_CELL_OPENING_X
+def cell_openings() -> List[Rect]:
     hy = P.V05_CELL_OPENING_HALF_Y
-    return (x0, -hy, x1, hy)
+    return [(x0, -hy, x1, hy) for x0, x1 in P.V05_CELL_OPENINGS_X]
 
 
 def block_pegs() -> List[Tuple[float, float]]:
@@ -66,9 +65,9 @@ def block_pegs() -> List[Tuple[float, float]]:
         yc = side * 0.5 * sum(P.V05_AXLE_BLOCK_Y["front"])
         out += [(X_FRONT - hx + 1.5, yc), (X_FRONT + hx - 1.5, yc)]
     for side in (1, -1):
-        xm = MOTOR_X
         yc = 0.5 * sum(P.V05_MOTOR_CLIP_Y[side])
-        out += [(xm - 6.05 - P.V05_CLIP_LEG / 2, yc), (xm + 6.05 + P.V05_CLIP_LEG / 2, yc)]
+        for xm in MOTOR_XS:
+            out += [(xm - 6.05 - P.V05_CLIP_LEG / 2, yc), (xm + 6.05 + P.V05_CLIP_LEG / 2, yc)]
     cx0, cx1 = P.V05_AUX_CRADLE_X
     out += [(x, AUX_Y + sy * (6.05 + P.V05_CLIP_LEG / 2)) for x in (cx0 + 2.0, cx1 - 2.0) for sy in (1, -1)]
     return out
@@ -78,15 +77,15 @@ def tall_parts() -> List[Tuple[Rect, float]]:
     out: List[Tuple[Rect, float]] = []
     clip_top = MZ + 5.0 + P.V05_CLIP_TOP
     for side in (1, -1):
-        xm = MOTOR_X
         f = P.V05_DRIVE_MOTOR_FACE_Y
-        y0, y1 = ys(side, f - P.N20_GB - P.N20_CAN, f)
-        out.append(((xm - 6.0, y0, xm + 6.0, y1), MZ + 5.0))
-        y0, y1 = P.V05_MOTOR_CLIP_Y[side]
-        out.append(((xm - 8.0, y0, xm + 8.0, y1), clip_top))
-        y0, y1 = ys(side, f, P.V05_WALL_Y0)
         r = P.V05_DRIVE_HUB_D / 2
-        out.append(((X_REAR - r, y0, X_REAR + r, y1), AX + r))
+        for xm in MOTOR_XS:
+            y0, y1 = ys(side, f - P.N20_GB - P.N20_CAN, f)
+            out.append(((xm - 6.0, y0, xm + 6.0, y1), MZ + 5.0))
+            y0, y1 = P.V05_MOTOR_CLIP_Y[side]
+            out.append(((xm - 8.0, y0, xm + 8.0, y1), clip_top))
+            y0, y1 = ys(side, f, P.V05_WALL_Y0)
+            out.append(((xm - r, y0, xm + r, y1), AX + r))
         hx = P.V05_AXLE_BLOCK_HALF_X["front"]
         y0, y1 = ys(side, *P.V05_AXLE_BLOCK_Y["front"])
         out.append(((X_FRONT - hx, y0, X_FRONT + hx, y1), P.V05_AXLE_BLOCK_Z1))
@@ -137,7 +136,7 @@ def deck_slots() -> List[Rect]:
 
 
 def lego_holes() -> List[Tuple[float, float]]:
-    slots = deck_slots() + [cell_opening()]
+    slots = deck_slots() + cell_openings()
     tall = tall_rects()
     r = P.TECHNIC_HOLE_PLY / 2 + 1.0
     rp = P.TECHNIC_HOLE_PLY / 2 + P.V05_PIN_MARGIN
@@ -160,7 +159,7 @@ def deck() -> Flat:
     f = Flat("deck", "DECK", kit="skateboard")
     f.add_rects.append((-EX1, -HW, EX1, HW))
     f.cut_rects += deck_slots()
-    f.cut_rects.append(cell_opening())
+    f.cut_rects += cell_openings()
     f.holes += [(x, y, P.TECHNIC_HOLE_PLY) for x, y in lego_holes()]
     th = P.V05_HITCH_TONGUE_HALF_Y
     f.add_hulls.append(([(P.V05_HITCH_PIN_X, 0.0, th)], [(-EX1 + 0.5, -th), (-EX1 + 0.5, th)]))
@@ -394,10 +393,11 @@ def emit_drive_hub(s: Script, side: int, end_y: float, body: str = "", x: float 
     s.cut_prism(b, {"origin": [0, by1, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, [g2.d_shape(x, MZ, *P.V05_N20_D_BORE)], t=by1 - by0)
 
 
-def emit_wheels(s: Script, side: int) -> None:
+def emit_wheels(s: Script, side: int, awd: bool) -> None:
     tag = tag_of(side)
     g = "wheels_" + tag
-    axle_y(s, f"axle_front_{tag}", side, "front", X_FRONT, "front_axle_" + tag, P.V05_WHEEL_AXLE_Y1)
+    if not awd:
+        axle_y(s, f"axle_front_{tag}", side, "front", X_FRONT, "front_axle_" + tag, P.V05_WHEEL_AXLE_Y1)
     w0, w1 = P.V05_WHEEL_Y
     hy0, hy1 = P.V05_RIM_HUB_Y0, P.V05_WHEEL_AXLE_Y1
     wm = 0.5 * (w0 + w1)
@@ -438,11 +438,12 @@ def tread_outline(cx: float, cz: float, phase: float) -> List[Tuple[float, float
     return pts
 
 
-def emit_track(s: Script, side: int) -> None:
+def emit_track(s: Script, side: int, awd: bool) -> None:
     track_layout()
     tag = tag_of(side)
     g = "track_" + tag
-    axle_y(s, f"axle_front_{tag}", side, "front", X_FRONT, g, P.V05_AXLE_Y[1])
+    if not awd:
+        axle_y(s, f"axle_front_{tag}", side, "front", X_FRONT, g, P.V05_AXLE_Y[1])
     for x, pos in ((X_REAR, "rear"), (X_FRONT, "front")):
         track_sprocket(s, f"track_sprocket_{pos}_{tag}", side, x, g)
     r, h = P.V05_TRACK_PITCH_R, P.V05_TRACK_BAND_T / 2
@@ -450,7 +451,7 @@ def emit_track(s: Script, side: int) -> None:
     track_band(s, f"track_band_{tag}", loops, stadium_at, band_frame(side), g)
 
 
-def emit_drivetrain(s: Script, tracked: bool = False) -> None:
+def emit_drivetrain(s: Script, tracked: bool = False, awd: bool = False) -> None:
     if abs(MZ - AX) > 1e-6:
         raise SystemExit("drive motor shaft must be coaxial with the rear axle (V05_MOTOR_AXIS_Z = AXLE_Z)")
     pg = {(round(x, 3), round(y, 3)) for x, y in block_pegs()}
@@ -460,34 +461,35 @@ def emit_drivetrain(s: Script, tracked: bool = False) -> None:
     for side in (1, -1):
         tag = tag_of(side)
         g = "drive_" + tag
-        xm = MOTOR_X
         f = P.V05_DRIVE_MOTOR_FACE_Y
-        b = f"n20_{tag}"
-        y0, y1 = ys(side, f - P.N20_GB - P.N20_CAN, f)
-        s.box(b, xm - 6.0, y0, MZ - 5.0, xm + 6.0, y1, MZ + 5.0, color=MOTOR, group=g)
-        sy0, sy1 = ys(side, f - 0.01, f + P.N20_SHAFT)
-        s.join_prism(b, {"origin": [0, sy1, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, [g2.d_shape(xm, MZ, 1.45, 0.98)], t=sy1 - sy0)
-        b = f"motor_clip_{tag}"
-        cy0, cy1 = P.V05_MOTOR_CLIP_Y[side]
-        lw = P.V05_CLIP_LEG
-        top = MZ + 5.0 + P.V05_CLIP_TOP
-        s.box(b, xm - 6.05 - lw, cy0, PZ1, xm + 6.05 + lw, cy1, top, color=PRINTED, group=g)
-        s.box(b, xm - 6.05, cy0 - 0.1, PZ1 - 0.1, xm + 6.05, cy1 + 0.1, MZ + 5.05, op="cut")
-        pegs(s, b, mine(xm - 9.0, cy0, xm + 9.0, cy1))
+        end_y = P.V05_AXLE_Y[1] if tracked else P.V05_WHEEL_AXLE_Y1
+        for xm, pre in ((X_REAR, ""), (X_FRONT, "front_"))[:2 if awd else 1]:
+            b = f"n20_{pre}{tag}"
+            y0, y1 = ys(side, f - P.N20_GB - P.N20_CAN, f)
+            s.box(b, xm - 6.0, y0, MZ - 5.0, xm + 6.0, y1, MZ + 5.0, color=MOTOR, group=g)
+            sy0, sy1 = ys(side, f - 0.01, f + P.N20_SHAFT)
+            s.join_prism(b, {"origin": [0, sy1, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, [g2.d_shape(xm, MZ, 1.45, 0.98)], t=sy1 - sy0)
+            b = f"motor_clip_{pre}{tag}"
+            cy0, cy1 = P.V05_MOTOR_CLIP_Y[side]
+            lw = P.V05_CLIP_LEG
+            top = MZ + 5.0 + P.V05_CLIP_TOP
+            s.box(b, xm - 6.05 - lw, cy0, PZ1, xm + 6.05 + lw, cy1, top, color=PRINTED, group=g)
+            s.box(b, xm - 6.05, cy0 - 0.1, PZ1 - 0.1, xm + 6.05, cy1 + 0.1, MZ + 5.05, op="cut")
+            pegs(s, b, mine(xm - 9.0, cy0, xm + 9.0, cy1))
+            emit_drive_hub(s, side, end_y, f"drive_hub_{pre}{tag}", xm)
 
-        b = f"axle_block_front_{tag}"
-        hx = P.V05_AXLE_BLOCK_HALF_X["front"]
-        y0, y1 = ys(side, *P.V05_AXLE_BLOCK_Y["front"])
-        s.box(b, X_FRONT - hx, y0, PZ1, X_FRONT + hx, y1, P.V05_AXLE_BLOCK_Z1, color=PRINTED, group="axle_blocks_" + tag)
-        s.cyl_y(b, X_FRONT, AX, P.V05_AXLE_JOURNALS["front"][0][2] + P.V05_JOURNAL_CLR, y0 - 0.1, y1 + 0.1, op="cut")
-        pegs(s, b, mine(X_FRONT - hx, y0, X_FRONT + hx, y1))
+        if not awd:
+            b = f"axle_block_front_{tag}"
+            hx = P.V05_AXLE_BLOCK_HALF_X["front"]
+            y0, y1 = ys(side, *P.V05_AXLE_BLOCK_Y["front"])
+            s.box(b, X_FRONT - hx, y0, PZ1, X_FRONT + hx, y1, P.V05_AXLE_BLOCK_Z1, color=PRINTED, group="axle_blocks_" + tag)
+            s.cyl_y(b, X_FRONT, AX, P.V05_AXLE_JOURNALS["front"][0][2] + P.V05_JOURNAL_CLR, y0 - 0.1, y1 + 0.1, op="cut")
+            pegs(s, b, mine(X_FRONT - hx, y0, X_FRONT + hx, y1))
 
         if tracked:
-            emit_drive_hub(s, side, P.V05_AXLE_Y[1])
-            emit_track(s, side)
+            emit_track(s, side, awd)
         else:
-            emit_drive_hub(s, side, P.V05_WHEEL_AXLE_Y1)
-            emit_wheels(s, side)
+            emit_wheels(s, side, awd)
 
     g = "aux_drive"
     fx = P.V05_AUX_FACE_X
@@ -575,8 +577,8 @@ def check_ui() -> None:
         raise SystemExit("finger opening must reach above the channel and leave 3 mm of wall under the deck")
     f = P.V05_DRIVE_MOTOR_FACE_Y
     lw = P.V05_CLIP_LEG
-    blocks = [(MOTOR_X - 6.0, (f - P.N20_GB - P.N20_CAN, f)), (MOTOR_X - 6.0, (-f, -(f - P.N20_GB - P.N20_CAN)))]
-    blocks += [(MOTOR_X - 6.05 - lw, P.V05_MOTOR_CLIP_Y[side]) for side in (1, -1)]
+    blocks = [(X_REAR - 6.0, (f - P.N20_GB - P.N20_CAN, f)), (X_REAR - 6.0, (-f, -(f - P.N20_GB - P.N20_CAN)))]
+    blocks += [(X_REAR - 6.05 - lw, P.V05_MOTOR_CLIP_Y[side]) for side in (1, -1)]
     for name, y, h, depth, *_ in parts:
         for x0, (b0, b1) in blocks:
             if y + h > b0 and y - h < b1 and UI_FACE_X + 0.1 + depth > x0 - P.V05_UI_MOTOR_CLR:
@@ -584,6 +586,24 @@ def check_ui() -> None:
     tab = min(P.V05_PCB_END_TABS_Y[-1], key=abs)
     if abs(tab) - (TAB + C) / 2 - max(abs(y0), hy) < 1.5:
         raise SystemExit("rear-wall channel leaves under 1.5 mm of wood beside the PCB tab window")
+
+
+def antenna_strip() -> Rect:
+    x0, y0, x1, y1, _ = P.V05_RADIO_BOX
+    d = P.V05_ANTENNA_DEPTH
+    return (x0, y0, x1, y0 + d) if abs(y0) > abs(y1) else (x0, y1 - d, x1, y1)
+
+
+def check_antenna() -> None:
+    a0, b0, a1, b1 = antenna_strip()
+    if abs(max(abs(b0), abs(b1)) - (WY - P.V05_PCB_CLR)) > 0.5:
+        raise SystemExit("radio module must sit on the PCB's long edge with its antenna end outward: move V05_RADIO_BOX")
+    for (x0, y0, x1, y1), top in tall_parts():
+        if top - PZ1 < P.V05_ANTENNA_TALL:
+            continue
+        d = math.hypot(max(x0 - a1, 0, a0 - x1), max(y0 - b1, 0, b0 - y1))
+        if d < P.V05_ANTENNA_CLR:
+            raise SystemExit(f"a part {top - PZ1:.1f} mm tall at x {x0:.1f}..{x1:.1f}, y {y0:.1f}..{y1:.1f} is {d:.1f} mm from the radio antenna (needs {P.V05_ANTENNA_CLR}): move V05_RADIO_BOX or the part")
 
 
 def check_hitch(slope: float) -> None:
@@ -611,10 +631,12 @@ def emit_ui(s: Script) -> None:
         s.box(name, UI_FACE_X + 0.1, y - hy, PZ1, UI_FACE_X + 0.1 + depth, y + hy, PZ1 + tall, color=color, group=g)
     for i, (x0, y0, x1, y1, h) in enumerate(P.V05_IC_BOXES):
         s.box(f"pcb_ic_{i}", x0, y0, PZ1, x1, y1, PZ1 + h, color=IC, group=g)
+    x0, y0, x1, y1, h = P.V05_RADIO_BOX
+    s.box("pcb_radio", x0, y0, PZ1, x1, y1, PZ1 + h, color=IC, group=g)
 
 
-def build(s: Script, tracked: bool = False) -> None:
+def build(s: Script, tracked: bool = False, awd: bool = False) -> None:
     emit_wood(s)
-    emit_drivetrain(s, tracked)
+    emit_drivetrain(s, tracked, awd)
     emit_battery(s)
     emit_ui(s)

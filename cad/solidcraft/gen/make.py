@@ -24,11 +24,12 @@ from sc import Script  # noqa: E402
 SCRIPTS = os.path.join(SC, "scripts")
 
 
-def skateboard_script(sliders: bool = True, tracked: bool = False) -> Script:
+def skateboard_script(sliders: bool = True, tracked: bool = False, awd: bool = False) -> Script:
     skate.check_hitch(playground.SLOPE)
     skate.check_ui()
+    skate.check_antenna()
     s = Script()
-    skate.build(s, tracked)
+    skate.build(s, tracked, awd)
     s.lift(P.V05_LIFT)
     s.finish()
     asm.skate_assembly(s, with_build_sliders=sliders)
