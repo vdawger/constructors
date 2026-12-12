@@ -358,6 +358,10 @@ describe("POST /api/checkout", () => {
     assert.equal(sent.body.get("metadata[cart]"), "RR-KIT-STARTER:1,RR-ADDON-LOADER:2");
     assert.equal(sent.body.get("metadata[preorder]"), "spring-2027");
     assert.equal(sent.body.get("metadata[amount_total_cents]"), String(26900 + 5800));
+    assert.equal(
+      [...sent.body.keys()].some((k) => k.startsWith("payment_method_types")),
+      false,
+    );
   });
 
   it("builds Stripe setup mode session params when PREORDER_CHARGE_MODE is later", async () => {
@@ -393,6 +397,10 @@ describe("POST /api/checkout", () => {
     assert.equal(body.get("metadata[charge_mode]"), "later");
     assert.equal(body.get("metadata[amount_total_cents]"), "9900");
     assert.equal(body.get("setup_intent_data[metadata][cart]"), "RR-KIT-REMOTE:1");
+    assert.equal(
+      [...body.keys()].some((k) => k.startsWith("payment_method_types")),
+      false,
+    );
   });
 });
 
@@ -686,5 +694,91 @@ describe("charge-saved admin script", () => {
     assert.equal(piCall.body.get("amount"), "9900");
     assert.equal(piCall.body.get("customer"), "cus_saved_1");
     assert.equal(piCall.body.get("payment_method"), "pm_card_123");
+    assert.equal(
+      [...piCall.body.keys()].some((k) => k.startsWith("payment_method_types")),
+      false,
+    );
+
+    const pmListCall = calls.find((c) => c.url.includes("/payment_methods"));
+    assert.ok(pmListCall);
+    assert.equal(pmListCall.url.includes("type=card"), false);
+  });
+
+  it("charges Link and other non-card saved payment methods via setup_intent, customer default, or type-agnostic list", async () => {
+    const baseOrder: OrderRecord = {
+      id: "ord_link_1",
+      stripe_session_id: "cs_link_1",
+      stripe_customer_id: "cus_link_1",
+      email: "link@example.com",
+      name: "Link Buyer",
+      shipping: null,
+      items: "[]",
+      amount_total_cents: 15900,
+      currency: "usd",
+      charge_mode: "later",
+      status: "card_saved",
+      created_at: "2026-12-11T00:00:00.000Z",
+      updated_at: "2026-12-11T00:00:00.000Z",
+    };
+
+    const orders: OrderRecord[] = [
+      baseOrder,
+      { ...baseOrder, id: "ord_default_2", stripe_session_id: "cs_default_2", stripe_customer_id: "cus_default_2" },
+      { ...baseOrder, id: "ord_list_3", stripe_session_id: "cs_list_3", stripe_customer_id: "cus_list_3" },
+    ];
+
+    const chargedPms: string[] = [];
+    const urls: string[] = [];
+    const mockFetch: FetchLike = async (input, init) => {
+      urls.push(input);
+      if (input.includes("/v1/checkout/sessions/cs_link_1")) {
+        return new Response(
+          JSON.stringify({ id: "cs_link_1", setup_intent: { id: "seti_1", payment_method: "pm_link_from_setup" } }),
+          { status: 200 },
+        );
+      }
+      if (input.includes("/v1/checkout/sessions/")) {
+        return new Response(JSON.stringify({ id: "cs_other", setup_intent: null }), { status: 200 });
+      }
+      if (input.endsWith("/v1/customers/cus_default_2")) {
+        return new Response(
+          JSON.stringify({ id: "cus_default_2", invoice_settings: { default_payment_method: "pm_link_default" } }),
+          { status: 200 },
+        );
+      }
+      if (input.endsWith("/v1/customers/cus_list_3")) {
+        return new Response(
+          JSON.stringify({ id: "cus_list_3", invoice_settings: { default_payment_method: null } }),
+          { status: 200 },
+        );
+      }
+      if (input.includes("/v1/customers/cus_list_3/payment_methods")) {
+        assert.equal(input.includes("type="), false);
+        return new Response(JSON.stringify({ data: [{ id: "pm_link_listed", type: "link" }] }), { status: 200 });
+      }
+      if (input.endsWith("/v1/payment_intents")) {
+        const body = new URLSearchParams(typeof init?.body === "string" ? init.body : "");
+        chargedPms.push(body.get("payment_method") ?? "");
+        return new Response(JSON.stringify({ id: `pi_${chargedPms.length}`, status: "succeeded" }), { status: 200 });
+      }
+      return new Response("not found", { status: 404 });
+    };
+
+    const results = await chargeSavedOrders({
+      secretKey: "sk_test_mock",
+      orders,
+      dryRun: false,
+      fetchImpl: mockFetch,
+    });
+
+    assert.deepEqual(
+      results.map((r) => r.action),
+      ["charged", "charged", "charged"],
+    );
+    assert.deepEqual(chargedPms, ["pm_link_from_setup", "pm_link_default", "pm_link_listed"]);
+    assert.equal(
+      urls.some((u) => u.includes("type=card")),
+      false,
+    );
   });
 });

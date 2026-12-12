@@ -254,7 +254,7 @@ export function buildCheckoutSessionParams(options: {
     const dollars = (pricing.subtotalCents / 100).toFixed(pricing.subtotalCents % 100 === 0 ? 0 : 2);
     params.set(
       "custom_text[submit][message]",
-      `Pre-order total $${dollars} USD (estimated delivery Spring 2027). Your card will be saved and charged before shipment.`,
+      `Pre-order total $${dollars} USD (estimated delivery Spring 2027). Your payment method will be saved and charged before shipment.`,
     );
   }
 

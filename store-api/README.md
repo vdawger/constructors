@@ -61,17 +61,13 @@ Never commit `.dev.vars` or real keys (`.dev.vars` and `.wrangler/` are gitignor
 
 ### 2. Provision Cloudflare Worker & D1 Database
 
+The D1 database `rockingrigs-store` (`2b05db74-9181-4dfd-a525-77afde46001b`) is already created on Will's personal Cloudflare account, configured in `store-api/wrangler.toml`, and migration `0001` has already been applied remotely.
+
+To apply future migrations (or provision a fresh environment):
+
 ```bash
 cd store-api
 npx wrangler login
-npx wrangler d1 create rockingrigs-store
-```
-
-Paste the returned `database_id` into `store-api/wrangler.toml` replacing `REPLACE_WITH_D1_DATABASE_ID`.
-
-Apply the schema migration to the remote D1 database:
-
-```bash
 npx wrangler d1 migrations apply rockingrigs-store --remote
 ```
 
@@ -171,7 +167,7 @@ To enable automatic sales tax calculation in `PREORDER_CHARGE_MODE="now"`:
 
 ### Charge Later Mode (`PREORDER_CHARGE_MODE = "later"`)
 
-If you switch `PREORDER_CHARGE_MODE = "later"`, Checkout runs in `mode = "setup"` to save a card without charging immediately and records orders as `status = "card_saved"`. When ready to charge before shipment:
+If you switch `PREORDER_CHARGE_MODE = "later"`, Checkout runs in `mode = "setup"` to save a payment method without charging immediately and records orders as `status = "card_saved"`. When ready to charge before shipment:
 
 ```bash
 npx wrangler d1 execute rockingrigs-store --remote --json \

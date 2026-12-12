@@ -28,6 +28,82 @@ function encodeForm(entries: Record<string, string>): string {
   return params.toString();
 }
 
+function extractId(value: unknown): string | null {
+  if (typeof value === "string" && value.length > 0) return value;
+  if (typeof value === "object" && value !== null) {
+    const id = (value as Record<string, unknown>)["id"];
+    if (typeof id === "string" && id.length > 0) return id;
+  }
+  return null;
+}
+
+type PaymentMethodResolution =
+  | { readonly ok: true; readonly paymentMethodId: string }
+  | { readonly ok: false; readonly detail: string };
+
+async function resolveSavedPaymentMethodId(options: {
+  apiBase: string;
+  secretKey: string;
+  fetchImpl: FetchLike;
+  stripeSessionId: string;
+  stripeCustomerId: string;
+}): Promise<PaymentMethodResolution> {
+  const headers = { Authorization: `Bearer ${options.secretKey}` };
+
+  if (options.stripeSessionId) {
+    const sessionRes = await options.fetchImpl(
+      `${options.apiBase}/v1/checkout/sessions/${encodeURIComponent(options.stripeSessionId)}?expand[]=setup_intent`,
+      { method: "GET", headers },
+    );
+    if (sessionRes.ok) {
+      const sessionData = (await sessionRes.json().catch(() => null)) as {
+        setup_intent?: { payment_method?: unknown } | string | null;
+      } | null;
+      const setupIntent = sessionData?.setup_intent;
+      if (typeof setupIntent === "object" && setupIntent !== null) {
+        const fromSetupIntent = extractId(setupIntent.payment_method);
+        if (fromSetupIntent) {
+          return { ok: true, paymentMethodId: fromSetupIntent };
+        }
+      }
+    }
+  }
+
+  const customerRes = await options.fetchImpl(
+    `${options.apiBase}/v1/customers/${encodeURIComponent(options.stripeCustomerId)}`,
+    { method: "GET", headers },
+  );
+  if (customerRes.ok) {
+    const customerData = (await customerRes.json().catch(() => null)) as {
+      invoice_settings?: { default_payment_method?: unknown } | null;
+    } | null;
+    const defaultPm = extractId(customerData?.invoice_settings?.default_payment_method);
+    if (defaultPm) {
+      return { ok: true, paymentMethodId: defaultPm };
+    }
+  }
+
+  const pmRes = await options.fetchImpl(
+    `${options.apiBase}/v1/customers/${encodeURIComponent(options.stripeCustomerId)}/payment_methods?limit=10`,
+    { method: "GET", headers },
+  );
+  if (!pmRes.ok) {
+    return { ok: false, detail: `Failed to list payment methods (HTTP ${pmRes.status})` };
+  }
+
+  const pmData = (await pmRes.json().catch(() => null)) as {
+    data?: Array<{ id?: string; type?: string }>;
+  } | null;
+  const firstUsable = pmData?.data?.find(
+    (entry): entry is { id: string; type?: string } => typeof entry.id === "string" && entry.id.length > 0,
+  );
+  if (!firstUsable) {
+    return { ok: false, detail: "No saved payment method found for customer" };
+  }
+
+  return { ok: true, paymentMethodId: firstUsable.id };
+}
+
 export async function chargeSavedOrders(options: ChargeSavedOptions): Promise<ChargeSavedResult[]> {
   const secretKey = options.secretKey.trim();
   if (!secretKey) {
@@ -83,36 +159,24 @@ export async function chargeSavedOrders(options: ChargeSavedOptions): Promise<Ch
       continue;
     }
 
-    const pmRes = await fetchImpl(
-      `${apiBase}/v1/customers/${encodeURIComponent(order.stripe_customer_id)}/payment_methods?type=card&limit=1`,
-      {
-        method: "GET",
-        headers: { Authorization: `Bearer ${secretKey}` },
-      },
-    );
-    if (!pmRes.ok) {
+    const resolved = await resolveSavedPaymentMethodId({
+      apiBase,
+      secretKey,
+      fetchImpl,
+      stripeSessionId: order.stripe_session_id,
+      stripeCustomerId: order.stripe_customer_id,
+    });
+    if (!resolved.ok) {
       results.push({
         orderId: order.id,
         stripeSessionId: order.stripe_session_id,
         action: "failed",
         paymentIntentId: null,
-        detail: `Failed to list payment methods (HTTP ${pmRes.status})`,
+        detail: resolved.detail,
       });
       continue;
     }
-
-    const pmData = (await pmRes.json()) as { data?: Array<{ id?: string }> };
-    const paymentMethodId = pmData.data?.[0]?.id;
-    if (!paymentMethodId) {
-      results.push({
-        orderId: order.id,
-        stripeSessionId: order.stripe_session_id,
-        action: "failed",
-        paymentIntentId: null,
-        detail: "No saved card payment method found for customer",
-      });
-      continue;
-    }
+    const paymentMethodId = resolved.paymentMethodId;
 
     const piRes = await fetchImpl(`${apiBase}/v1/payment_intents`, {
       method: "POST",

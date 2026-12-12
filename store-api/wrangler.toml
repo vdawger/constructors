@@ -9,7 +9,7 @@ routes = [
 [[d1_databases]]
 binding = "DB"
 database_name = "rockingrigs-store"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "2b05db74-9181-4dfd-a525-77afde46001b"
 migrations_dir = "migrations"
 
 [vars]

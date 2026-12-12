@@ -41,7 +41,12 @@ describe("catalog", () => {
       assert.equal(item.currency, "usd");
       assert.ok(item.priceCents > 0);
       assert.equal(item.maxQtyPerOrder, 20);
+      assert.doesNotMatch(item.name, /skateboard/i);
+      assert.doesNotMatch(item.description, /\b(belts?|pulleys?|tensioners?|skateboard)\b/i);
     }
+
+    assert.equal(CATALOG_BY_SKU["RR-BASE-HARDWARE"].description, "M3 screws, lock nuts, threaded rod, epoxy");
+    assert.equal(CATALOG_BY_SKU["RR-BASE-PRINT"].description, "PTO gear, drive hubs, front axles, clips");
 
     assert.equal(CATALOG_BY_SKU["RR-BASE-BOARD"].priceCents, 7500);
     assert.equal(CATALOG_BY_SKU["RR-BASE-MOTORS"].priceCents, 2500);
