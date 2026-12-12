@@ -324,9 +324,11 @@ def cb_ear_cam() -> Flat:
     return f
 
 
-CB_CAB = B.Shell("combo_cab", "CB-CAB", "combo", 50.5, 64.0, 30.0, SZ1, 70.0, side_z0=51.3, rear=False, roof_x=(50.5, 64.0),
-                 end_tab_y=20.0, tab=4.0, windows={"side": [(53.0, 53.0, 59.5, 64.0)], "front": [(-23.0, 57.5, 23.0, 64.5), (-11.8, SZ0 - 1.0, 11.8, 55.2)]})
-CB_BEACON = (57.0, 0.0)
+CAB_X1 = P.V05_COMBO_SADDLE_FRONT_X
+CAB_X0 = CAB_X1 - 13.5
+CB_CAB = B.Shell("combo_cab", "CB-CAB", "combo", CAB_X0, CAB_X1, 30.0, SZ1, 70.0, side_z0=51.3, rear=False, roof_x=(CAB_X0, CAB_X1),
+                 end_tab_y=20.0, tab=4.0, windows={"side": [(CAB_X0 + 2.5, 53.0, CAB_X0 + 9.0, 64.0)], "front": [(-23.0, 57.5, 23.0, 64.5), (-11.8, SZ0 - 1.0, 11.8, 55.2)]})
+CB_BEACON = (CAB_X0 + 6.5, 0.0)
 
 
 def cb_body() -> Dict[str, Flat]:

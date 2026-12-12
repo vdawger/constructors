@@ -143,7 +143,7 @@ def run(mass_g: float) -> Dict:
     d_len = P.V05_RIM_HUB_Y0 - 0.3 - (P.V05_DRIVE_MOTOR_FACE_Y + 0.3)
     af = P.V05_AXLE_AF
     jd = P.V05_DRIVE_HUB_D
-    pto_len = P.V05_PTO_HUB_X1 - (P.V05_AUX_FACE_X + 0.2)
+    pto_len = abs(P.V05_PTO_HUB_END_X - (P.V05_AUX_FACE_X - P.V05_AUX_DIR * 0.2))
     rim_len = P.V05_WHEEL_AXLE_Y1 - P.V05_RIM_HUB_Y0
     wall_y = P.V05_WALL_Y0 + P.PLY_T / 2
     overhang = (P.V05_WHEEL_Y[0] + P.V05_WHEEL_Y[1]) / 2 - wall_y
