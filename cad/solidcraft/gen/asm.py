@@ -15,8 +15,7 @@ NY = (0, -1, 0)
 
 BUILD_ORDER: List[Tuple[str, Tuple[float, float, float], float, str]] = [
     ("pcb_parts", (0, 0, 1), 50, "The PCB is the floor: switch, button, LEDs and cell clips come soldered on"),
-    ("aux_drive", (0, 0, 1), 60, "PTO motor drops into its cradle; the cradle pegs into the PCB"),
-    ("pto", (1, 0, 0), 40, "PTO gear slides onto the motor shaft (glued)"),
+    ("aux_drive", (0, 0, 1), 60, "PTO motor, with its gear already glued on, drops into its cradle; the gear passes through the PCB slot and the cradle pegs into the PCB"),
     ("drive_left", (0, 0, 1), 60, "Left drive motor and clip peg into the PCB"),
     ("drive_right", (0, 0, 1), 60, "Right drive motor and clip"),
     ("axle_blocks_left", (0, 0, 1), 50, "Front axle blocks peg in"),

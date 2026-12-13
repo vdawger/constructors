@@ -513,7 +513,7 @@ def emit_drivetrain(s: Script, tracked: bool = False, awd: bool = False) -> None
     s.box(b, cx0 - 0.1, AUX_Y - 6.05, PTO_Z - 5.05, cx1 + 0.1, AUX_Y + 6.05, PTO_Z + 5.1, op="cut")
     pegs(s, b, mine(cx0, AUX_Y - 9.0, cx1, AUX_Y + 9.0))
 
-    g = "pto"
+    g = "aux_drive"   # glued on the shaft before the motor goes in: it drops through the PCB slot with the motor
     gt = P.V05_GEAR_T
     b = f"pto_gear{P.V05_PTO_TEETH}"
     gear_yz(s, b, P.V05_PTO_TEETH, AUX_Y, PTO_Z, PTO_X - gt / 2, PTO_X + gt / 2, 0.0, PRINTED, g)
