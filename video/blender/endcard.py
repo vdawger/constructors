@@ -5,7 +5,6 @@ from PIL import Image, ImageDraw, ImageFont
 FONT = "/System/Library/Fonts/SFNSRounded.ttf"
 PAPER = (251, 248, 242, 255)
 INK = (35, 38, 43, 255)
-INK_SOFT = (91, 97, 112, 255)
 YELLOW = (242, 183, 5, 255)
 SS = 4
 
@@ -31,42 +30,25 @@ def mark(px):
     return img
 
 
-def spaced(d, xy, text, f, fill, track):
-    x, y = xy
-    for ch in text:
-        d.text((x, y), ch, font=f, fill=fill)
-        x += d.textlength(ch, font=f) + track
-
-
-def spaced_width(d, text, f, track):
-    return sum(d.textlength(ch, font=f) for ch in text) + track * (len(text) - 1)
-
-
 def card(tagline, out, w, h):
     W, H = w * SS, h * SS
     img = Image.new("RGBA", (W, H), PAPER)
     d = ImageDraw.Draw(img)
-    word = font(108, 900)
-    track = 0.06 * 108 * SS
     m = mark(260)
-    tw = spaced_width(d, "ROCKING RIGS", word, track)
-    y = H * (0.30 if tagline else 0.33)
+    y = H * (0.32 if tagline else 0.36)
     img.paste(m, (round((W - m.width) / 2), round(y)), m)
-    y += m.height + 90 * SS
-    bb = d.textbbox((0, 0), "R", font=word)
-    spaced(d, ((W - tw) / 2, y - bb[1]), "ROCKING RIGS", word, INK, track)
-    y += bb[3] - bb[1] + 80 * SS
+    y += m.height + 110 * SS
     if tagline:
-        tf = font(60, 600)
+        tf = font(70, 800)
         tl = d.textlength(tagline, font=tf)
         tb = d.textbbox((0, 0), tagline, font=tf)
-        d.text(((W - tl) / 2, y - tb[1]), tagline, font=tf, fill=INK_SOFT)
+        d.text(((W - tl) / 2, y - tb[1]), tagline, font=tf, fill=INK)
         y += tb[3] - tb[1] + 110 * SS
-    uf = font(50, 800)
-    url = "rockingrigs.com"
+    uf = font(60, 800)
+    url = "RockingRigs.com"
     ul = d.textlength(url, font=uf)
     ub = d.textbbox((0, 0), url, font=uf)
-    pad_x, pad_y = 38 * SS, 20 * SS
+    pad_x, pad_y = 44 * SS, 24 * SS
     y -= ub[1]
     d.rounded_rectangle([(W - ul) / 2 - pad_x, y + ub[1] - pad_y, (W + ul) / 2 + pad_x, y + ub[3] + pad_y], radius=(ub[3] - ub[1]) / 2 + pad_y, fill=YELLOW)
     d.text(((W - ul) / 2, y), url, font=uf, fill=INK)
