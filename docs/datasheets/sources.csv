@@ -65,8 +65,10 @@ remote/switches,SK12D07VG5,C431548,,
 remote/switches,SS-12D00-G3,C22355741,,
 remote/switches,SS-12D01-G3-C698216,C698216,,
 remote/switches,SS-12D01-G3,C2998803,,
-contacts,C2826549_BWCD-L5.0W2.0H2.5,C2826549,BAT WIRELESS,
-contacts,C2826550_BWCD-L5.5W2.0H3.0,C2826550,BAT WIRELESS,
-contacts,C5157433_YZR0135-17055-01,C5157433,,
-contacts,C54565407_YZ00615050R-01,C54565407,,
-contacts,YIYUAN_YTC1P-series_C5221281_C5221284_C5221292,C5221281,YIYUAN,
+contacts,C2826549_BWCD-L5.0W2.0H2.5,C2826549,BAT WIRELESS,https://datasheet.lcsc.com/datasheet/pdf/b8cb1657c17f21468bb689617ac9e710.pdf?productCode=C2826549
+contacts,C2826550_BWCD-L5.5W2.0H3.0,C2826550,BAT WIRELESS,https://datasheet.lcsc.com/datasheet/pdf/eb66d5fe98ae7c1a438f5d8d3ac547d4.pdf?productCode=C2826550
+contacts,C5157433_YZR0135-17055-01,C5157433,,https://datasheet.lcsc.com/datasheet/pdf/7da42b3f65207f1bd6b808efc3fc45a8.pdf?productCode=C5157433
+contacts,C54565407_YZ00615050R-01,C54565407,,https://datasheet.lcsc.com/datasheet/pdf/874e8a64e3a16f29a4b4f8766bdb0e5e.pdf?productCode=C54565407
+contacts,YIYUAN_YTC1P-series_C5221281_C5221284_C5221292,C5221281,YIYUAN,https://datasheet.lcsc.com/datasheet/pdf/463d33d6e2f9c02c90bffbcde6f8fb06.pdf?productCode=C5221281
+contacts,YTC1P-8535-01_C5221289,C5221289,YIYUAN,https://datasheet.lcsc.com/datasheet/pdf/463d33d6e2f9c02c90bffbcde6f8fb06.pdf?productCode=C5221289
+contacts,YZ02615125R-01_C54799669,C54799669,Xinyangze,https://datasheet.lcsc.com/datasheet/pdf/2f11e4266595723d4ddb06b35b6f73af.pdf?productCode=C54799669

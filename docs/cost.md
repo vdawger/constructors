@@ -59,7 +59,7 @@ Economic PCBA, top side only, 2 boards. The vehicle board must be regenerated fo
 - **Vehicle parts per board, $18:** NORA-B226 $8, 2× DRV8833 $3, six AAA cell clips $2.40, side-push button and side slide switch $1.50, four side-view LEDs $0.60, LDO, FETs and passives $2.50.
 - **Remote parts per board, $14.50:** Raytac AN54LQ-P05 $7, Keystone 2462 holder $3.50, eight PTS645 tall buttons $2, slide switch $0.50, inductor, LEDs, FET and passives $1.50.
 - **Both boards in one order:** one shipment and one duty line, about $232 for 2 vehicle and 2 remote boards, instead of $248 ordered apart.
-- **The motors are not on the JLCPCB order.** The three bare-lug N20s clip down onto SMD pogo contacts (BWCD-L5.0W2.0H2.5, LCSC C2826549, 2 per motor, 10 per 4WD board, about $0.04 each at 3,000, one more extended part type) that JLCPCB places, so the builder solders nothing on the motors (decision 2026-12-13).
+- **The motors are not on the JLCPCB order.** The three bare-lug N20s clip down onto SMD pogo contacts (BWCD-L5.0W2.0H2.5, LCSC C2826549, 2 per motor, 10 per 4WD board: 8 × C2826549 at about $0.04 and 2 × tall YTC1P-8535-01, C5221289, at about $0.10 for the aux motor; two extended part types) that JLCPCB places, so the builder solders nothing on the motors (decision 2026-12-13).
 
 ## One-time purchases at MOQ 1
 

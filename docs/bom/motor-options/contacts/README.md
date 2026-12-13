@@ -34,7 +34,25 @@ Cheapest, by far the deepest stock (59k covers 4WD at 500 robots with margin), g
 - Basic vs Extended status not confirmed on the JLC site; assumed Extended.
 
 ## Current design (2026-12-13)
-Chosen: **C2826549, 2 per motor**. Superseded by the compact skateboard on main: body 118 x 60.5, PCB 111.6 x 54.1, motor faces at |y| 26.75 with the gearbox through the wall, M1/M2 end caps 5.5 mm apart (pogo pads 0.9 mm apart), 7 mm wheels, 14 mm tracks, 3xAAA. Pad centres come from pcb/gen.py pogo_layout(). Open: the aux (PTO) motor rides 5.75 mm above a 5 mm pogo tip and needs a taller contact (or one soldered motor).
+Chosen: **C2826549, 2 per motor**. Superseded by the compact skateboard on main: body 118 x 60.5, PCB 111.6 x 54.1, motor faces at |y| 26.75 with the gearbox through the wall, M1/M2 end caps 5.5 mm apart (pogo pads 0.9 mm apart), 7 mm wheels, 14 mm tracks, 3xAAA. Pad centres come from pcb/gen.py pogo_layout(). The aux (PTO) motor rides 5.75 mm above a 5 mm pogo tip, so it uses the tall **YIYUAN YTC1P-8535-01 (C5221289)** instead: see "Aux motor contact" below.
+
+## Aux motor contact (2026-12-13): tall pogo
+Aux lugs bottom at PCB top + 10.75 mm (PTO_Z 21.7 - 0.75 - 10.2). Need about 12 mm free height for 1 to 1.5 mm of compression, gold, at least 1 A, JLC SMT, about 1,000 pcs (500 robots x 2).
+
+| Rank | Part | LCSC | Free / working / plunger travel | Force | Current | Stock | Price at 1k | At the lug |
+|---|---|---|---|---|---|---|---|---|
+| **Pick** | YIYUAN YTC1P-8535-01 SMD pogo, same family as the YTC1P-4020 above | [C5221289](https://www.lcsc.com/product-detail/C5221289.html) | 12.0 / 11.0 / 3.5 | 100 g +-20 at 1.0 mm | 1.5 A (LCSC lists 2.5 A) | 2,160 | $0.104 (JLC $0.103) | 1.25 mm compressed (about 125 g per pin), 2.25 mm left |
+| 2 | YIYUAN YTC1P-8530-01 | [C5221283](https://www.lcsc.com/product-detail/C5221283.html) | 11.5 / 10.5 / 3.0 | 100 g +-20 at 1.0 mm | 1.5 A | 1,760 | $0.106 | 0.75 mm (about 75 g); works, less margin if the motor sits low |
+| 3 | Xinyangze YZ02615125R-01 | [C54799669](https://www.lcsc.com/product-detail/C54799669.html) | 12.5 / 11.0 / n.a. | not read from the drawing | 1 A | 330 | $0.465 | 1.75 mm; stock too thin and 4.5x the price |
+| 4 | kinghelm KH-PG2011005-DZ | [C2842935](https://www.lcsc.com/product-detail/C2842935.html) | 11 mm class, no working height or force published | n.a. | 1 A | 995 | about $0.17 at 2k | Not enough data to design with |
+
+Other tall pins are through-hole (Xinyangze YZP0462-15110-01, 11 mm, working 7.3; YZP0354-20100-01, 10 mm, working 6.3: both too short when working) or out of stock (YTC1P-8540-01, 11.5 working; YTC1P-8525, 8020 and 8025 are shorter).
+
+Pick: same vendor and flange as the YTC1P-4020 (D2.0 SMD flange, 2.3 mm round pad per the EasyEDA footprint), the most stock of any pin that reaches 10.75 mm with margin; 2,160 in stock covers 1,000 pcs twice. Motor height tolerance of +-0.5 mm keeps compression between 0.75 and 1.75 mm of 3.5 mm.
+
+Files: datasheet listed in docs/datasheets/sources.csv (category contacts; one sheet covers the whole YTC1P series). STEP step/C5221289_YTC1P-8535-01_datasheet-model.step is built from the datasheet drawing (flange D2.0 x 0.5, barrel D1.5 to 8.5, plunger D0.9 to 12.0), because the vendor 3D model is behind a bot check. Footprint pcb/lib/rokenbox.pretty/Pogo_YTC1P-8535-01.kicad_mod.
+
+Risks: a 12 mm pin on a 2 mm SMD flange takes the 125 g push per pin and any sideways lug drag at the solder joint (about 11 mm lever), so pull-test the first boards. JLC lists it as Extended; check the PCBA quote for tall parts. Lugs are edge contacts, as with the short pogos.
 
 ## Widened base, first study (V05_WIDEN = 2.5 mm per side; superseded, numbers below are from that study)
 - Body footprint: 118 x 68 mm -> **118 x 73 mm**. PCB: 111.6 x 61.6 mm -> **111.6 x 66.6 mm**.
