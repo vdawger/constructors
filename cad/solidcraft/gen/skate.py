@@ -9,7 +9,7 @@ from sc import PRINTED, Script, frame_xy, frame_xz, frame_yz
 T = P.PLY_T
 C = P.SLOT_CLR
 TAB = P.TAB_LEN
-HW = P.BODY_HALF_W
+HW = P.V05_BODY_HALF_W
 WY = P.V05_WALL_Y0
 EX0, EX1 = P.END_X0, P.END_X1
 AX = P.AXLE_Z
@@ -268,8 +268,8 @@ def axle_y(s: Script, body: str, side: int, pos: str, x: float, group: str, end_
             s.cyl_y(body, x, AX, d, y0, y1, op="join")
     if lego_end:
         h0, h1 = hexes.pop()
-        hexes.append((h0, P.WHEEL_Y0))
-        y0, y1 = ys(side, P.WHEEL_Y0 - 0.01, h1)
+        hexes.append((h0, P.V05_WHEEL_Y0))
+        y0, y1 = ys(side, P.V05_WHEEL_Y0 - 0.01, h1)
         for a, b, c, d in g2.lego_cross_rects(4.75, 1.75):
             s.join_prism(body, {"origin": [0, y1, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, [g2.rect_pts(x + a, AX + b, x + c, AX + d)], t=y1 - y0)
     for h0, h1 in hexes:
@@ -350,7 +350,7 @@ def track_band(s: Script, body: str, loops: List[List[Pt2]], at: Path2, frame: F
 
 def band_frame(side: int) -> Frame2:
     def frame(a: float, b: float) -> Tuple[dict, float]:
-        y0, y1 = ys(side, P.WHEEL_Y0 + a, P.WHEEL_Y0 + b)
+        y0, y1 = ys(side, P.V05_WHEEL_Y0 + a, P.V05_WHEEL_Y0 + b)
         return {"origin": [0, y1, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, y1 - y0
     return frame
 
@@ -369,15 +369,15 @@ def track_sprocket(s: Script, body: str, side: int, x: float, group: str) -> Non
     r, h = P.V05_TRACK_PITCH_R, P.V05_TRACK_BAND_T / 2
     lb, lt, lh = P.V05_TRACK_LUG
     c = P.V05_TRACK_POCKET_CLR
-    w0, w1 = P.WHEEL_Y0, P.WHEEL_Y0 + P.WHEEL_W
-    hy1 = P.WHEEL_HUB_Y[1]
+    w0, w1 = P.V05_WHEEL_Y0, P.V05_WHEEL_Y0 + P.WHEEL_W
+    hy1 = P.V05_WHEEL_HUB_Y1
     s.cyl_y(body, x, AX, 2 * (r - h - P.V05_TRACK_RIM_CLR), side * w0, side * w1, color=PRINTED, group=group)
-    s.cyl_y(body, x, AX, P.V05_SPROCKET_HUB_D, side * P.PUL_HUB[0], side * (w0 + 0.01), op="join")
+    s.cyl_y(body, x, AX, P.V05_SPROCKET_HUB_D, side * P.V05_PUL_HUB[0], side * (w0 + 0.01), op="join")
     s.cyl_y(body, x, AX, P.V05_RIM_HUB_D, side * (w1 - 0.01), side * hy1, op="join")
     pockets = [track_feature(ring_at(x, AX, r), k * P.V05_TRACK_PITCH, -h + 1.0, -h - lh - c, lb + 2 * c, lt + 2 * c) for k in range(P.V05_TRACK_SPROCKET_T)]
     fr, t = band_frame(side)((P.WHEEL_W - P.V05_TRACK_LUG_W) / 2 - c, (P.WHEEL_W + P.V05_TRACK_LUG_W) / 2 + c)
     s.cut_prism(body, fr, pockets, t=t)
-    y0, y1 = ys(side, P.PUL_HUB[0] - 0.1, hy1 + 0.1)
+    y0, y1 = ys(side, P.V05_PUL_HUB[0] - 0.1, hy1 + 0.1)
     hex_y(s, body, x, AX, P.V05_HEX_BORE, y0, y1)
 
 
@@ -388,10 +388,10 @@ def emit_drive_hub(s: Script, side: int, end_y: float, body: str = "", x: float 
     j1 = P.V05_RIM_HUB_Y0 - 0.3
     y0, y1 = ys(side, f + 0.3, j1)
     s.cyl_y(b, x, AX, P.V05_DRIVE_HUB_D, y0, y1, color=PRINTED, group="hubs_" + tag)
-    y0, y1 = ys(side, j1 - 0.01, P.WHEEL_Y0 if lego_end else end_y)
+    y0, y1 = ys(side, j1 - 0.01, P.V05_WHEEL_Y0 if lego_end else end_y)
     hex_y(s, b, x, AX, P.V05_AXLE_AF, y0, y1, op="join")
     if lego_end:
-        y0, y1 = ys(side, P.WHEEL_Y0 - 0.01, end_y)
+        y0, y1 = ys(side, P.V05_WHEEL_Y0 - 0.01, end_y)
         for a, c, e, g in g2.lego_cross_rects(4.75, 1.75):
             s.join_prism(b, {"origin": [0, y1, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, [g2.rect_pts(x + a, AX + c, x + e, AX + g)], t=y1 - y0)
     else:

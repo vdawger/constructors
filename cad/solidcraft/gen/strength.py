@@ -147,7 +147,7 @@ def run(mass_g: float) -> Dict:
     rim_len = P.V05_WHEEL_AXLE_Y1 - P.V05_RIM_HUB_Y0
     wall_y = P.V05_WALL_Y0 + P.PLY_T / 2
     overhang = (P.V05_WHEEL_Y[0] + P.V05_WHEEL_Y[1]) / 2 - wall_y
-    track_overhang = P.WHEEL_Y0 + P.WHEEL_W / 2 - wall_y
+    track_overhang = P.V05_WHEEL_Y0 + P.WHEEL_W / 2 - wall_y
     for case, ta in loads.items():
         for m in PRINTED:
             req = m is PLA
@@ -178,7 +178,7 @@ def run(mass_g: float) -> Dict:
     band_a = P.WHEEL_W * P.V05_TRACK_BAND_T
     lb, lt, lh = P.V05_TRACK_LUG
     lw = P.V05_TRACK_LUG_W
-    spr_len = P.WHEEL_HUB_Y[1] - P.PUL_HUB[0]
+    spr_len = P.V05_WHEEL_HUB_Y1 - P.V05_PUL_HUB[0]
     root_r = r_t - P.V05_TRACK_BAND_T / 2 - lh - P.V05_TRACK_POCKET_CLR
     root_w = 2 * math.pi * root_r / P.V05_TRACK_SPROCKET_T - (lt + 2 * P.V05_TRACK_POCKET_CLR)
     track_loads = {"stall": ta_stall * 1000 / r_t, "run": traction_side_n(mass_g)}
