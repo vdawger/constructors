@@ -24,15 +24,18 @@ import params as P
 import skate
 from sc import PRINTED
 
+import clearance as CL
+
 OUT_MP4 = os.path.join(ROOT, "docs", "bom", "motor-options", "wired-options-assembly.mp4")
 OUT_KEY = os.path.join(ROOT, "docs", "bom", "motor-options", "wired-options-keyframes")
 FFMPEG = "/opt/homebrew/bin/ffmpeg"
 W, H, FPS = 1920, 1080, 30
-TOTAL = 51.0
+TOTAL = 64.2
 
-OUTBOARD = 2.0
+OUTBOARD = CL.RECOMMENDED.shift_each
+BLOB_R = 0.6
 TAB_PITCH = 6.8
-TAB_W, TAB_T, TAB_STUB = 1.0, 0.3, 1.2
+TAB_W, TAB_T, TAB_STUB = 1.0, 0.3, CL.LUG
 PZ0, PZ1 = P.V05_PCB_Z0, P.V05_PCB_Z1
 LEN = P.N20_GB + P.N20_CAN
 XR = P.V05_X_REAR
@@ -67,7 +70,7 @@ DRIVER = {
     ("M3", 1): "U3 DRV8833 AOUT1 (pin 2) / MOT_AUX_A",
     ("M3", 2): "U3 DRV8833 AOUT2 (pin 4) / MOT_AUX_B",
 }
-FOOT1 = "Illustrative: board, clips and motor positions from cad/solidcraft (skateboard v0.5); drive motors drawn 2 mm outboard (CAD tail gap is 0.5 mm)"
+FOOT1 = "Illustrative: board, clips and motor positions from cad/solidcraft (skateboard v0.5); drive motors drawn 2.0 mm outboard (lead-exit fix; CAD cap gap 0.5 mm)"
 FOOT2 = "Illustrative: lead length, through-hole, header and component positions are estimates, not a PCB layout"
 HOLES = {("M1", 1): (-36.0, 3.0), ("M1", 2): (-36.0, 5.54), ("M2", 1): (-36.0, -5.54), ("M2", 2): (-36.0, -3.0),
          ("M3", 1): (35.0, 1.27), ("M3", 2): (35.0, -1.27)}
@@ -86,7 +89,10 @@ T2_IN = (30.5, 32.3)
 T2_MOT = {"M1": (33.0, 34.0, 34.0, 34.5), "M2": (34.5, 35.5, 35.5, 36.0), "M3": (36.4, 37.3, 36.0, 36.4)}
 T2_ROUTE = {"M1": (37.6, 38.8, 38.8, 39.3), "M2": (39.3, 40.3, 40.3, 40.8), "M3": (40.6, 41.6, 41.6, 42.1)}
 T2_ZERO = 42.4
-T_END = 45.2
+T_CLR = 45.2
+T_CLR_B, T_CLR_C0, T_CLR_C1 = 49.6, 53.0, 54.4
+T_END = 58.2
+X0 = 700.0
 
 
 def rot_z(deg: float) -> np.ndarray:
@@ -143,7 +149,7 @@ def motor_local() -> dict[str, tuple[pv.PolyData, str]]:
     tabs = []
     for w in (TAB_PITCH / 2, -TAB_PITCH / 2):
         tabs.append(cuboid(w - TAB_W / 2, -TAB_STUB, 5 - TAB_T / 2, w + TAB_W / 2, 0.3, 5 + TAB_T / 2))
-        tabs.append(pv.Sphere(radius=0.62, center=(w, -TAB_STUB + 0.15, 5.0), theta_resolution=16, phi_resolution=16))
+        tabs.append(pv.Sphere(radius=BLOB_R, center=(w, -(CL.SIDEWAYS - BLOB_R), 5.0), theta_resolution=16, phi_resolution=16))
     return {"can": (body, CAN), "cap": (cap, CAP), "plates": (plates, BRASS), "gears": (pv.merge([gears, shaft]), GEARS),
             "bush": (bush, BRASS), "tabs": (pv.merge(tabs), TIN)}
 
@@ -155,7 +161,7 @@ class Motor:
 
     def tip(self, pin: int) -> np.ndarray:
         w = TAB_PITCH / 2 if pin == 1 else -TAB_PITCH / 2
-        return apply(self.place, (w, -TAB_STUB + 0.15, 5.0))
+        return apply(self.place, (w, -(CL.SIDEWAYS - BLOB_R), 5.0))
 
     def box(self) -> tuple[np.ndarray, np.ndarray]:
         c = np.array([apply(self.place, p) for p in ((-6, 0, 0), (6, LEN, 10))])
@@ -423,13 +429,14 @@ def main() -> None:
     pl = pv.Plotter(off_screen=True, window_size=(W, H), lighting="three lights")
     pl.set_background("#eef1f5", top="#c9d3df")
     pl.enable_anti_aliasing("msaa", multi_samples=8)
+    pl.enable_depth_peeling(6)
     acts: list[Act] = []
     still: Callable[[float], np.ndarray] = lambda t: np.eye(4)
     pmid = (PZ0 + PZ1) / 2
 
     def add(mesh: pv.PolyData, color: str, anim: Callable[[float], np.ndarray] = still, alpha: Callable[[float], float] = lambda t: 1.0,
-            spec: float = 0.3) -> Act:
-        a = pl.add_mesh(mesh, color=color, smooth_shading=False, specular=spec, specular_power=20)
+            spec: float = 0.3, opacity: float = 1.0) -> Act:
+        a = pl.add_mesh(mesh, color=color, smooth_shading=False, specular=spec, specular_power=20, opacity=opacity)
         act = Act(a, anim, alpha)
         acts.append(act)
         return act
@@ -559,6 +566,43 @@ def main() -> None:
         i1 = T2_ROUTE[ref][3]
         add(ring, HILITE, s2, both(sec2, lambda t, a=i1: 1.0 if a <= t < a + 0.6 else 0.0), spec=0.0)
 
+    clr_win = window(T_CLR, T_END)
+
+    def spread(t: float) -> float:
+        return OUTBOARD * phase(t, T_CLR_C0, T_CLR_C1)
+
+    clr_place = {1: trans(X0, CL.CAP_Y, PZ1), -1: trans(X0, -CL.CAP_Y, PZ1) @ rot_z(180)}
+    strip = extrude(box(X0 - 24, -34, X0 + 24, 34), PZ0, PZ1)
+    add(strip, MASK, still, clr_win, spec=0.15)
+    phase_a = window(T_CLR, T_CLR_B)
+    phase_bc = window(T_CLR_B, T_END)
+    green_win = window(T_CLR_C1, T_END)
+    for sgn, place in clr_place.items():
+        def mv(t: float, sgn: int = sgn) -> np.ndarray:
+            return trans(0, sgn * spread(t), 0)
+        for key, (mesh, color) in mparts.items():
+            add(mesh.transform(place, inplace=False), color, mv, clr_win, opacity=1.0 if key == "tabs" else 0.28)
+        for w, color in ((TAB_PITCH / 2, RED), (-TAB_PITCH / 2, BLACK)):
+            u0 = -(CL.SIDEWAYS - BLOB_R)
+            ue = -(CL.STRAIGHT - WIRE_R)
+            us = -(CL.SIDEWAYS - WIRE_R)
+            away = 1.0 if w > 0 else -1.0
+            straight = [(w, u0, 5.0), (w, u0 - 0.6, 5.0), (w, ue + 0.15, 5.4), (w, ue, 6.2), (w, ue, 8.5), (w + away * 1.5, ue, 11.5), (w + away * 4.0, ue, 13.0)]
+            side = [(w, u0, 5.0), (w, us, 5.9), (w, us, 8.5), (w + away * 1.5, us, 11.5), (w + away * 4.0, us, 13.0)]
+            for pts, win in ((straight, phase_a), (side, phase_bc)):
+                wp = np.array([apply(place, q) for q in pts])
+                add(tube(resample(crom(wp)), WIRE_R), color, mv, both(clr_win, win), spec=0.4)
+        for env, win, col in ((CL.STRAIGHT, phase_a, "#e63946"), (CL.SIDEWAYS, window(T_CLR_B, T_CLR_C0), "#e63946"), (CL.SIDEWAYS, green_win, "#7cfc9a")):
+            lo = apply(place, (-TAB_PITCH / 2 - 1.0, 0.0, 3.6))
+            hi = apply(place, (TAB_PITCH / 2 + 1.0, -env, 6.4))
+            add(cuboid(lo[0], lo[1], lo[2], hi[0], hi[1], hi[2]), col, mv, both(clr_win, win), spec=0.0, opacity=0.33)
+    for env, win in ((CL.STRAIGHT, phase_a), (CL.SIDEWAYS, window(T_CLR_B, T_CLR_C0))):
+        ov = env - CL.CAP_Y
+        add(cuboid(X0 - TAB_PITCH / 2 - 1.1, -ov, 3.5, X0 + TAB_PITCH / 2 + 1.1, ov, 6.5), "#ff1f1f", still, both(clr_win, win), spec=0.0, opacity=0.75)
+    gap_after = CL.RECOMMENDED.clearance_after / 2
+    add(cuboid(X0 - TAB_PITCH / 2 - 1.1, -gap_after, 3.5, X0 + TAB_PITCH / 2 + 1.1, gap_after, 6.5), "#d4ff3b", still, both(clr_win, green_win),
+        spec=0.0, opacity=0.8)
+
     cams: list[tuple[float, Cam]] = [
         (0.0, Cam((418, -128, 72), (400, -10, 0), (0, 0, 1))),
         (4.49, Cam((382, -128, 72), (400, -10, 0), (0, 0, 1))),
@@ -585,8 +629,14 @@ def main() -> None:
         (39.3, Cam((-12, -64, 54), (-35, 3, 14), (0, 0, 1))),
         (40.3, Cam((55, -120, 100), (5, 0, 12), (0, 0, 1))),
         (42.3, Cam((60, -140, 115), (0, 0, 12), (0, 0, 1))),
-        (45.2, Cam((70, -150, 125), (-6, 0, 22), (0, 0, 1))),
-        (51.0, Cam((-60, -155, 120), (-6, 0, 22), (0, 0, 1))),
+        (45.19, Cam((60, -140, 115), (0, 0, 12), (0, 0, 1))),
+        (45.2, Cam((X0 + 70, 0, 95), (X0, 0, 12), (0, 0, 1))),
+        (47.0, Cam((X0 + 30, 0, 52), (X0, 0, 20), (0, 0, 1))),
+        (52.8, Cam((X0 + 30, 0, 52), (X0, 0, 20), (0, 0, 1))),
+        (54.6, Cam((X0 + 33, 0, 56), (X0, 0, 20), (0, 0, 1))),
+        (58.19, Cam((X0 + 33, 0, 56), (X0, 0, 20), (0, 0, 1))),
+        (58.2, Cam((70, -150, 125), (-6, 0, 22), (0, 0, 1))),
+        (64.2, Cam((-60, -155, 120), (-6, 0, 22), (0, 0, 1))),
     ]
 
     def cam_at(t: float) -> Cam:
@@ -609,7 +659,10 @@ def main() -> None:
             (T2_MOT["M1"][0], "Option 2: factory JST PH2.0 plug", "Board arrives with 3 SMD PH2.0 headers placed by JLC, LCSC C52016421 (positions illustrative)"),
             (T2_ROUTE["M1"][0], "Drop each motor into its printed clip", "Leads end in a 2-pin JST PH2.0 housing (like DFRobot 3176)"),
             (T2_ZERO, "Plug each lead into its header", "Click: polarized, no tools, no heat"),
-            (T_END, "0 solder joints", "Motors plug straight into the JLC-placed headers"),
+            (T_CLR, "0 solder joints", "Motors plug straight into the JLC-placed headers"),
+            (T_CLR_B, "Lead exit clearance check: M1 / M2 end caps", "Real exit: 1.6 mm lug (Pololu drawing) + solder blob + bend; CAD end caps are 0.5 mm apart"),
+            (T_CLR_C0, "Lead exit clearance check: M1 / M2 end caps", "Turning the leads sideways at the cap is not enough on its own"),
+            (T_END, "Smallest fix: leads sideways at the cap + M1 / M2 each 2.0 mm outboard", "Applies to both options (and to M4 / M5 in 4WD)"),
         ]
         for until, head, sub in rows:
             if t < until:
@@ -664,10 +717,10 @@ def main() -> None:
                                                  "-pix_fmt", "yuv420p", "-movflags", "+faststart", OUT_MP4], stdin=subprocess.PIPE)
     keys = {2.4: "1-title-two-motor-variants", 11.4: "2-opt1-motors-in-clips", 15.2: "3-opt1-leads-through-holes",
             20.2: "4-opt1-solder-callout", 32.3: "5-opt2-board-with-headers", 39.6: "6-opt2-plug-clicked", 44.0: "7-opt2-zero-joints",
-            48.5: "8-end-card-comparison"}
+            47.6: "8-clearance-interference", 56.5: "9-clearance-fix", 61.6: "10-end-card-comparison"}
     key_frames = {round(k * FPS): v for k, v in keys.items()}
     frames = [round(x * FPS) for x in preview] if preview else list(range(int(TOTAL * FPS)))
-    texts = ["callout", "callout2", "click", "cmp1", "cmp2", "cmp3", "lab1", "lab2"] + [f"num{i}" for i in range(6)]
+    texts = ["callout", "callout2", "click", "cmp1", "cmp2", "cmp3", "cmp4", "lab1", "lab2", "clr1", "clr2", "clr3", "clr4", "labM1", "labM2", "dim"] + [f"num{i}" for i in range(6)]
     for f in frames:
         t = f / FPS
         for a in acts:
@@ -701,7 +754,7 @@ def main() -> None:
         for n in texts:
             pl.remove_actor(n)
         head, sub = captions(t)
-        big = t >= T_END or T2_ZERO <= t < T_END or t < T_TITLE
+        big = t >= T_END or T2_ZERO <= t < T_CLR or t < T_TITLE
         text("head", head, (60, H - 110), 34 if big else 26)
         text("sub", f" {sub} ", (62, H - 160), 15, "#ffffff")
         if t >= T_TITLE:
@@ -736,6 +789,33 @@ def main() -> None:
             text("cmp1", " Option 1 - factory lead wires:  6 solder joints in-house, no connector cost ", (62, H - 250), 19, "#ffffff")
             text("cmp2", " Option 2 - factory PH2.0 plug:  0 solder joints, plug adder TBD ", (62, H - 310), 19, HILITE)
             text("cmp3", " Aslong quote pending; each USD 0.10/motor adder ~ USD 0.33/robot ", (62, H - 362), 15, "#ffffff")
+            text("cmp4", f" Lead exit: the CAD's {CL.GAP:.1f} mm M1 / M2 cap gap fits no lead -> move each {OUTBOARD:.1f} mm outboard, leads sideways at the cap ",
+                 (62, H - 414), 15, "#b8f0c4")
+        if T_CLR <= t < T_END:
+            straight, side = CL.ROWS[1], CL.RECOMMENDED
+            inline = CL.ROWS[4]
+            text("clr1", f" CAD: end caps {CL.GAP:.1f} mm apart (face Y {CL.FACE:.2f}, motor {CL.LEN:.0f} mm long) ", (62, H - 230), 15, "#ffffff")
+            if t < T_CLR_B:
+                text("clr2", f" Leads straight out the back: {straight.per_motor:.1f} mm per motor -> need {straight.needed:.1f} mm -> short {straight.short:.1f} mm ",
+                     (62, H - 278), 17, "#ffb3b3")
+                text("clr3", f" Plug in line behind the cap: {inline.per_motor:.0f} mm per motor -> need {inline.needed:.1f} mm (no room) ", (62, H - 322), 15, "#ffb3b3")
+            elif t < T_CLR_C0:
+                text("clr2", f" Leads sideways at the cap: {side.per_motor:.1f} mm per motor (lug {CL.LUG:.1f} + solder) -> need {side.needed:.1f} mm -> short {side.short:.1f} mm ",
+                     (62, H - 278), 17, "#ffb3b3")
+            else:
+                text("clr2", f" Fix: M1 / M2 each {side.shift_each:.1f} mm outboard -> gap {CL.GAP + 2 * side.shift_each:.1f} mm -> {side.clearance_after:.1f} mm clear ",
+                     (62, H - 278), 17, "#b8f0c4")
+                text("clr3", f" Motor face Y {CL.FACE:.2f} -> {side.face_after:.2f} ({side.wall_gap_after:.2f} mm to wall); board outline unchanged ", (62, H - 322), 15, "#ffffff")
+                text("clr4", f" M3: {CL.facts()['m3_to_end_wall']:.0f} mm free behind its cap ({CL.facts()['m3_to_m4']:.1f} mm to M4 in 4WD), no change ", (62, H - 362), 15, "#ffffff")
+            for sgn, name in ((1, "labM1"), (-1, "labM2")):
+                sx, sy = screen((X0, sgn * (CL.CAP_Y + spread(t) + 14.0), 11.0))
+                text(name, " M1 " if sgn > 0 else " M2 ", (sx - 20, sy), 16, "#ffffff")
+            gx, gy = screen((X0 + TAB_PITCH / 2 + 1.2, 0.0, 7.0))
+            if t < T_CLR_C0:
+                env = CL.STRAIGHT if t < T_CLR_B else CL.SIDEWAYS
+                text("dim", f" overlap {2 * env - CL.GAP:.1f} mm ", (gx + 10, gy + 30), 16, "#ff6b6b")
+            elif t >= T_CLR_C1:
+                text("dim", f" {CL.RECOMMENDED.clearance_after:.1f} mm clear ", (gx + 10, gy + 30), 16, "#7be495")
         if leader_pts is None:
             leader.SetVisibility(False)
         else:
@@ -770,7 +850,7 @@ def check(lead_pts1: Callable[[Lead, float], np.ndarray], lead_pts2: Callable[[L
     hdr = [(np.array([hx - HDR_D / 2, hy - 4.0, PZ1]), np.array([hx + HDR_D / 2 + 1.3, hy + 4.0, PZ1 + HDR_H])) for hx, hy in HEADERS.values()]
     bad: dict[str, int] = {}
     for sec, leads, fn, tim, rt in ((1, leads1, lead_pts1, T1_MOT, T1_ROUTE), (2, leads2, lead_pts2, T2_MOT, T2_ROUTE)):
-        t_last = T1_FLIP[0] if sec == 1 else T_END
+        t_last = T1_FLIP[0] if sec == 1 else T_CLR
         for f in range(int(TOTAL * FPS)):
             t = f / FPS
             if t > t_last or t < min(v[0] for v in tim.values()):
