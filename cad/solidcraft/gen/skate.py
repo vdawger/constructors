@@ -506,6 +506,7 @@ def emit_drivetrain(s: Script, tracked: bool = False, awd: bool = False) -> None
     s.box(b, mx0, AUX_Y - 6.0, PTO_Z - 5.0, mx1, AUX_Y + 6.0, PTO_Z + 5.0, color=MOTOR, group=g)
     sx0, sx1 = sorted((fx + dx * 0.01, P.V05_AUX_SHAFT_TIP_X))
     s.join_prism(b, {"origin": [sx0, 0, 0], "x_dir": [0, 1, 0], "y_dir": [0, 0, 1]}, [g2.d_shape(AUX_Y, PTO_Z, 1.45, 0.98)], t=sx1 - sx0)
+    emit_aux_pogos(s, mx0, mx1)
     b = "aux_motor_cradle"
     cx0, cx1 = P.V05_AUX_CRADLE_X
     lw = P.V05_CLIP_LEG
@@ -521,6 +522,27 @@ def emit_drivetrain(s: Script, tracked: bool = False, awd: bool = False) -> None
     s.cyl_x(b, AUX_Y, PTO_Z, P.V05_PTO_HUB_D, hx0, hx1, op="join")
     bx0, bx1 = sorted((fx - dx * 0.2, P.V05_PTO_HUB_END_X - dx * 0.1))
     s.cut_prism(b, {"origin": [bx0, 0, 0], "x_dir": [0, 1, 0], "y_dir": [0, 0, 1]}, [g2.d_shape(AUX_Y, PTO_Z, *P.V05_N20_D_BORE)], t=bx1 - bx0)
+
+
+GOLD = "#d4af37"
+
+
+def emit_aux_pogos(s: Script, mx0: float, mx1: float) -> None:
+    """Two lugs on the aux motor's rear cap and the two tall pogo contacts they rest on (pogos are soldered to the PCB, so group pcb_parts)."""
+    dx = P.V05_AUX_DIR
+    cap = mx1 if dx > 0 else mx0
+    lt, lh, ll, pitch = P.V05_LUG
+    pg = P.V05_AUX_POGO
+    lug_bottom = PTO_Z - lh / 2
+    x = cap + dx * P.V05_POGO_BACK
+    for i, sy in enumerate((1, -1)):
+        y = AUX_Y + sy * pitch / 2
+        a, b = sorted((cap - dx * 0.01, cap + dx * ll))
+        s.box("n20_aux", a, y - lt / 2, PTO_Z - lh / 2, b, y + lt / 2, PTO_Z + lh / 2, op="join")
+        name = "pogo_aux_" + "ab"[i]
+        s.cyl_z(name, x, y, pg["flange_d"], PZ1, PZ1 + pg["flange_t"], color=GOLD, group="pcb_parts")
+        s.cyl_z(name, x, y, pg["barrel_d"], PZ1 + pg["flange_t"] - 0.01, PZ1 + pg["barrel_top"], op="join")
+        s.cyl_z(name, x, y, pg["plunger_d"], PZ1 + pg["barrel_top"] - 0.01, lug_bottom - 0.02, op="join")
 
 
 def pto_pcb_cut() -> Rect:

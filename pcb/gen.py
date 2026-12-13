@@ -14,7 +14,7 @@ FP = dict(R0603="Resistor_SMD:R_0603_1608Metric", R1206="Resistor_SMD:R_1206_321
           TC2030="Connector:Tag-Connect_TC2030-IDC-NL_2x03_P1.27mm_Vertical", TP="TestPoint:TestPoint_Pad_D1.0mm",
           NORA="rokenbox:NORA-B226", RAYTAC="rokenbox:AN54LQ-P05", L0603="Inductor_SMD:L_0603_1608Metric",
           BT2462="rokenbox:BatteryHolder_Keystone_2462_2xAA", AAA_CLIP="rokenbox:BatteryClip_MYOUNG_MY-AAA_SMT",
-          POGO="rokenbox:Pogo_BWCD-L5.0W2.0H2.5")
+          POGO="rokenbox:Pogo_BWCD-L5.0W2.0H2.5", POGO_TALL="rokenbox:Pogo_YTC1P-8535-01")
 CAT = {
     "1k": ("C21190", "0603WAF1001T5E", True), "10k": ("C25804", "0603WAF1002T5E", True), "100k": ("C25803", "0603WAF1003T5E", True),
     "1M": ("C22935", "0603WAF1004T5E", True), "330k": ("C23137", "0603WAF3303T5E", True), "0R47": ("C327076", "RL1206FR-070R47L", True),
@@ -33,6 +33,7 @@ CAT = {
     "MSS12C02LS": ("C3008585", "MSS12C02LS-BB2.0", True),
     "MY-AAA-19-J": ("C6937104", "MY-AAA-19-J", True), "MY-AAA-20-J": ("C6937107", "MY-AAA-20-J", True),
     "N20": ("", "N20 gearmotor 50:1 with bare lugs (no wires), clipped down onto the pogo contacts", True),
+    "YTC1P8535": ("C5221289", "YIYUAN YTC1P-8535-01 SMD pogo contact, 12 mm free (aux motor, 2 per board)", True),
     "BWCD": ("C2826549", "BAT WIRELESS BWCD-L5.0W2.0H2.5 SMD pogo contact (2 per motor)", True),
     "TC2030": ("", "Tag-Connect TC2030-IDC-NL footprint (no part)", True), "TP": ("", "test pad (no part)", True),
     "BT2462": ("C3029547", "Keystone 2462 (123 at LCSC: DigiKey 36-2462-ND, hand-solder)", True)}
@@ -46,7 +47,7 @@ LIB = {"R": "Device:R", "C": "Device:C", "CP": "Device:C_Polarized", "D": "Devic
        "Q": "Transistor_FET:AO3401A", "LDO": "Regulator_Linear:XC6206PxxxMR", "DRV": "Driver_Motor:DRV8833PWP",
        "U": "rokenbox:NORA-B226", "UR": "rokenbox:AN54LQ-P05", "HALL": "Sensor_Magnetic:DRV5033FAxDBZ", "L": "Device:L",
        "SW": "Switch:SW_Push", "SPDT": "Switch:SW_SPDT", "SPDTS": "rokenbox:SW_SPDT_Shield", "TC": "Connector:Conn_ARM_SWD_TagConnect_TC2030", "TP": "Connector:TestPoint",
-       "MH": "Mechanical:MountingHole", "BT": "Device:Battery", "CLIP": "Connector_Generic:Conn_01x01", "M": "Motor:Motor_DC", "POGO": "Connector_Generic:Conn_01x01"}
+       "MH": "Mechanical:MountingHole", "BT": "Device:Battery", "CLIP": "Connector_Generic:Conn_01x01", "M": "Motor:Motor_DC", "POGO": "Connector_Generic:Conn_01x01", "POGOT": "Connector_Generic:Conn_01x01"}
 LED_FP = {"LTST-S270KGKT": FP["LED_SIDE"], "LTST-S270KSKT": FP["LED_SIDE"]}
 LED_COLOUR = {"LTST-S270KGKT": "green", "LTST-S270KSKT": "amber", "LED_G": "green", "LED_Y": "amber"}
 SWITCH_FP = {"TACT7": FP["PTS645"], "EVQP7C01P": FP["EVQP7C"], "MSK12C02": FP["MSK12C02"], "MSS12C02LS": FP["SLIDE_SMD"]}
@@ -58,7 +59,7 @@ def mk(ref, kind, value, pins, pos=None, rot=0, side="F", sch_rot=None, cat=None
           "D": FP["SOD123"], "LED": LED_FP.get(key, FP["LED"]), "Q": FP["SOT23"], "LDO": FP["SOT23"], "DRV": FP["HTSSOP"], "U": FP["NORA"],
           "UR": FP["RAYTAC"], "HALL": FP["SOT23"], "L": FP["L0603"], "SW": SWITCH_FP.get(key, ""), "SPDT": SWITCH_FP.get(key, ""), "SPDTS": SWITCH_FP.get(key, ""),
           "TC": FP["TC2030"], "TP": FP["TP"], "MH": "MountingHole:MountingHole_3.2mm_M3", "BT": FP["BT2462"], "CLIP": FP["AAA_CLIP"],
-          "M": "", "POGO": FP["POGO"]}[kind]
+          "M": "", "POGO": FP["POGO"], "POGOT": FP["POGO_TALL"]}[kind]
     p = Part(ref, LIB[kind], LED_COLOUR[key] if kind == "LED" else value, fp, pins, lcsc=lc, mpn=mpn,
              note="" if ok else "VERIFY LCSC/MPN", rot=sch_rot if sch_rot is not None else (90 if kind in ("R", "C", "CP") else 0),
              pos=pos, side=side, fp_rot=rot, dnp=dnp)
@@ -105,7 +106,8 @@ def pogo_layout():
 def pogos(motor, net, dnp, group):
     n = {"M1": 1, "M2": 2, "M3": 3, "M4": 4, "M5": 5}[motor]
     lay = pogo_layout()[motor]
-    return [mk(f"PG{2 * n - 1 + i}", "POGO", "BWCD-L5.0W2.0H2.5", {"1": f"{net}_{'AB'[i]}"}, pos=lay[i], cat="BWCD", dnp=dnp, group=group) for i in (0, 1)]
+    kind, val, cat = ("POGOT", "YTC1P-8535-01", "YTC1P8535") if motor == "M3" else ("POGO", "BWCD-L5.0W2.0H2.5", "BWCD")
+    return [mk(f"PG{2 * n - 1 + i}", kind, val, {"1": f"{net}_{'AB'[i]}"}, pos=lay[i], cat=cat, dnp=dnp, group=group) for i in (0, 1)]
 def check_vehicle_outline():
     """Placement-level check: pogo pads inside the board, off the walls and each other; outline matches the CAD PCB."""
     lay = pogo_layout()
@@ -206,7 +208,7 @@ def vehicle():
              "Aux end of travel: ISEN2A (0-0.2 V) is filtered by R5/C17 into AIN5 (P1.12). Sample during PWM on-time; treat it as a trend.",
              "U3 bridge B is unused: inputs grounded, outputs open, and its sense pin shares R4 (no current flows while its outputs are off).",
              "Motors: bare N20 lugs clip down onto two SMD pogo contacts each (BWCD-L5.0W2.0H2.5, LCSC C2826549, PG1-PG10; no motor solder joints); C18-C20, C23 and C24 sit across each motor's pogo pair to keep brush noise off the radio.",
-             "Pogo pad positions are from the CAD (pogo_layout()); the pad size is a 2.4 mm placeholder until the EasyEDA footprint is imported. Polarity is fixed by pad position. M3 (aux) sits at PTO height and needs a taller contact: open, see docs/bom/motor-options/contacts/README.md.",
+             "Pogo pad positions are from the CAD (pogo_layout()); the pad size is a 2.4 mm placeholder until the EasyEDA footprint is imported. Polarity is fixed by pad position. M3 (aux) sits at PTO height, so PG5/PG6 are the tall YTC1P-8535-01 (C5221289, 12 mm free, 11 mm working, 1.25 mm compressed at the lug).",
              "Battery: VBAT x 0.248 into AIN4 (P1.11). Hall: DRV5032FA omnipolar push-pull on P0.04 tells the firmware an add-on is fitted.",
              "Antenna: NORA-B2 SIM 3.2.4 - module centred on a board edge, no copper 8.2 x 2.4 mm at the antenna, 10 mm ground around, nothing tall within 10 mm."]
     return dict(name="vehicle", title="Constructors skateboard controller v0.5 (NORA-B226, 3xAAA, N20 2WD/4WD + PTO, pogo motor contacts)", parts=P, flags=["GND", "VBAT", "VIN_LDO", "VINT1", "VINT2"],

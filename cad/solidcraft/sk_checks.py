@@ -4,6 +4,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "gen
 import build, scx
 from build import *  # noqa
 t0 = time.time()
+PZ1_ = P.V05_PCB_Z1
 fresh(SCRIPTS, DESIGNS, BUILD, REPORTS)
 for name, s in (("skateboard", make.skateboard_script(True)), ("skateboard_tracked", make.skateboard_script(False, True)), ("skateboard_4wd", make.skateboard_script(False, False, True))):
     if name == "skateboard":
@@ -33,9 +34,15 @@ near = {
  "gearbox faces vs side walls": (sk, ["n20_left"], ["side_wall_left"]),
  "drive hub vs gearbox face": (sk, ["drive_hub_left"], ["n20_left"]),
  "cells vs side walls": (sk, ["cell_0", "cell_1", "cell_2"], ["side_wall_left", "side_wall_right"]),
+ "aux pogo tips vs lugs, cradle, deck": (sk, ["pogo_aux_a", "pogo_aux_b"], ["n20_aux", "aux_motor_cradle", "deck", "pcb_radio"]),
+ "aux pogos vs 4WD front motor and clip": (sk4, ["pogo_aux_a", "pogo_aux_b"], ["n20_front_left", "n20_front_right", "motor_clip_front_left", "motor_clip_front_right"]),
  "track lugs vs sprocket pockets": (skt, ["track_band_left"], ["track_sprocket_rear_left", "track_sprocket_front_left"]),
  "track vs side wall and end walls": (skt, ["track_band_left", "track_sprocket_rear_left", "track_sprocket_front_left"], ["side_wall_left", "end_wall_rear", "end_wall_front", "deck"]),
 }
+_pg = P.V05_AUX_POGO
+_comp = PZ1_ + _pg["free"] - (P.V05_PTO_Z - P.V05_LUG[1] / 2)
+log(t0, f"aux pogo compression {_comp:.2f} mm of {_pg['free'] - _pg['barrel_top']:.1f} mm plunger travel; about {100 * _comp / _pg['working_drop']:.0f} g per pin at 100 g per {_pg['working_drop']} mm")
+assert 0.5 <= _comp <= 2.0, "aux pogo compression out of range"
 for label, (d, bodies, against) in near.items():
     try:
         r = scx.exec_cmd(d, "inspect.clearance", {"bodies": bodies, "against": against, "nearest": 1})

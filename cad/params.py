@@ -432,6 +432,10 @@ V05_AUX_DECK_GAP = 0.3
 V05_PTO_Z = V05_DECK_Z0 - N20_H / 2 - V05_AUX_DECK_GAP
 V05_AUX_DIR = 1
 V05_AUX_FACE_X = V05_PTO_X + V05_AUX_DIR * (V05_GEAR_T / 2 + 0.5)
+# Aux motor lugs sit at PTO height, so its pogos are tall: YIYUAN YTC1P-8535-01 (LCSC C5221289), free 12.0, working 11.0, stroke 3.5, 100 g at 1.0 mm
+V05_POGO_BACK = 1.1                  # pogo centre behind the motor end cap
+V05_LUG = (0.3, 1.5, 1.7, 6.9)       # N20 lug thickness, height, length behind the cap, pitch (Pololu drawing)
+V05_AUX_POGO = dict(lcsc="C5221289", free=12.0, flange_d=2.0, flange_t=0.5, barrel_d=1.5, barrel_top=8.5, plunger_d=0.9, working_drop=1.0)
 V05_AUX_SHAFT_TIP_X = V05_AUX_FACE_X - V05_AUX_DIR * N20_SHAFT
 V05_PTO_HUB_D = 8.0
 V05_PTO_HUB_END_X = V05_AUX_SHAFT_TIP_X + V05_AUX_DIR * 0.3

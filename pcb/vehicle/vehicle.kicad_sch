@@ -12856,7 +12856,7 @@
 				)
 			)
 		)
-		(property "Value" "BWCD-L5.0W2.0H2.5"
+		(property "Value" "YTC1P-8535-01"
 			(at 577.85 118.92 0)
 			(effects
 				(font
@@ -12864,7 +12864,7 @@
 				)
 			)
 		)
-		(property "Footprint" "rokenbox:Pogo_BWCD-L5.0W2.0H2.5"
+		(property "Footprint" "rokenbox:Pogo_YTC1P-8535-01"
 			(at 577.85 121.92 0)
 			(effects
 				(font
@@ -12882,7 +12882,7 @@
 				(hide yes)
 			)
 		)
-		(property "LCSC" "C2826549"
+		(property "LCSC" "C5221289"
 			(at 577.85 121.92 0)
 			(effects
 				(font
@@ -12891,7 +12891,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "BAT WIRELESS BWCD-L5.0W2.0H2.5 SMD pogo contact (2 per motor)"
+		(property "MPN" "YIYUAN YTC1P-8535-01 SMD pogo contact, 12 mm free (aux motor, 2 per board)"
 			(at 577.85 121.92 0)
 			(effects
 				(font
@@ -12951,7 +12951,7 @@
 				)
 			)
 		)
-		(property "Value" "BWCD-L5.0W2.0H2.5"
+		(property "Value" "YTC1P-8535-01"
 			(at 609.6 118.92 0)
 			(effects
 				(font
@@ -12959,7 +12959,7 @@
 				)
 			)
 		)
-		(property "Footprint" "rokenbox:Pogo_BWCD-L5.0W2.0H2.5"
+		(property "Footprint" "rokenbox:Pogo_YTC1P-8535-01"
 			(at 609.6 121.92 0)
 			(effects
 				(font
@@ -12977,7 +12977,7 @@
 				(hide yes)
 			)
 		)
-		(property "LCSC" "C2826549"
+		(property "LCSC" "C5221289"
 			(at 609.6 121.92 0)
 			(effects
 				(font
@@ -12986,7 +12986,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "BAT WIRELESS BWCD-L5.0W2.0H2.5 SMD pogo contact (2 per motor)"
+		(property "MPN" "YIYUAN YTC1P-8535-01 SMD pogo contact, 12 mm free (aux motor, 2 per board)"
 			(at 609.6 121.92 0)
 			(effects
 				(font
@@ -14990,7 +14990,7 @@
 		)
 		(uuid "d093ca93-7aa2-5a69-a96b-f3b38385bdac")
 	)
-	(text "Pogo pad positions are from the CAD (pogo_layout()); the pad size is a 2.4 mm placeholder until the EasyEDA footprint is imported. Polarity is fixed by pad position. M3 (aux) sits at PTO height and needs a taller contact: open, see docs/bom/motor-options/contacts/README.md."
+	(text "Pogo pad positions are from the CAD (pogo_layout()); the pad size is a 2.4 mm placeholder until the EasyEDA footprint is imported. Polarity is fixed by pad position. M3 (aux) sits at PTO height, so PG5/PG6 are the tall YTC1P-8535-01 (C5221289, 12 mm free, 11 mm working, 1.25 mm compressed at the lug)."
 		(exclude_from_sim no)
 		(at 15 412.75 0)
 		(effects
