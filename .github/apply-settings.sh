@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+export GH_PAGER=cat
 
 REPO=${REPO:-$(gh repo view --json nameWithOwner -q .nameWithOwner)}
 RULESET_NAME="Protect main"
