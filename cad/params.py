@@ -436,6 +436,7 @@ V05_AUX_FACE_X = V05_PTO_X + V05_AUX_DIR * (V05_GEAR_T / 2 + 0.5)
 V05_POGO_BACK = 1.1                  # pogo centre behind the motor end cap
 V05_LUG = (0.3, 1.5, 1.7, 6.9)       # N20 lug thickness, height, length behind the cap, pitch (Pololu drawing)
 V05_AUX_POGO = dict(lcsc="C5221289", free=12.0, flange_d=2.0, flange_t=0.5, barrel_d=1.5, barrel_top=8.5, plunger_d=0.9, working_drop=1.0)
+V05_DRIVE_POGO = dict(lcsc="C2826549", free=5.0, flange_d=2.0, flange_t=0.5, barrel_d=1.5, barrel_top=3.5, plunger_d=0.9, travel=1.5, force_g=75.0, force_at=0.75)
 V05_AUX_SHAFT_TIP_X = V05_AUX_FACE_X - V05_AUX_DIR * N20_SHAFT
 V05_PTO_HUB_D = 8.0
 V05_PTO_HUB_END_X = V05_AUX_SHAFT_TIP_X + V05_AUX_DIR * 0.3

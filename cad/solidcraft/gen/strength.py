@@ -206,6 +206,25 @@ def run(mass_g: float) -> Dict:
         defl = P.V05_DECK_PRESS_N * span ** 3 / (48 * m.e * b * t ** 3 / 12)
         add("deck plate", "bending, pressed in the middle", "abuse", m.name, sig, m.xy, m is not ABS,
             f"{P.V05_DECK_PRESS_N:g} N over a {span:.0f} mm span; deflection {defl:.2f} mm")
+    # Pogo solder joints: spring push up is carried by the pad in compression; the risk is peel from sideways lug drag
+    # when the motor is pushed into its clip. Drag = 0.5 x spring force, lever = lug bottom above the PCB.
+    lug_bottom_drive = P.V05_MOTOR_AXIS_Z - P.V05_PCB_Z1 - P.V05_LUG[1] / 2
+    lug_bottom_aux = P.V05_PTO_Z - P.V05_PCB_Z1 - P.V05_LUG[1] / 2
+    dp = P.V05_DRIVE_POGO
+    ap = P.V05_AUX_POGO
+    for part, free, travel_force, lb, pad_d in (
+            ("drive pogo C2826549 solder joint", dp["free"], dp["force_g"] / dp["force_at"], lug_bottom_drive, 2.4),
+            ("aux pogo C5221289 solder joint", ap["free"], 100.0 / ap["working_drop"], lug_bottom_aux, 2.3)):
+        comp = free - (lb - 0.5)                      # motor 0.5 mm low: most compression
+        f_spring = travel_force * comp * KGCM / 10  # N (grams-force to N)
+        drag = 0.5 * f_spring
+        lever = lb - 0.5
+        moment = drag * lever
+        r = pad_d / 2
+        peel = 4 * moment / (math.pi * r ** 3)
+        shear = drag / (math.pi * r * r)
+        add(part, "peel from sideways lug drag", "abuse", "SAC305 solder / pad", peel, 20.0, True,
+            f"motor 0.5 mm low: {comp:.2f} mm compression, {f_spring:.2f} N spring, {drag:.2f} N drag at {lever:.2f} mm; shear {shear:.2f} MPa; 20 MPa assumed solder strength, pull-test first boards")
     failed = [c for c in checks if c.required and not c.ok]
     return {
         "inputs": {"vehicle_mass_g": round(mass_g, 1), "drive_stall_axle_nm": round(ta_stall, 4),

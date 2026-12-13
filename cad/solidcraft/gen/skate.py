@@ -484,6 +484,7 @@ def emit_drivetrain(s: Script, tracked: bool = False, awd: bool = False) -> None
             s.box(b, xm - 6.05, cy0 - 0.1, PZ1 - 0.1, xm + 6.05, cy1 + 0.1, MZ + 5.05, op="cut")
             pegs(s, b, mine(xm - 9.0, cy0, xm + 9.0, cy1))
             emit_drive_hub(s, side, end_y, f"drive_hub_{pre}{tag}", xm)
+            emit_drive_pogos(s, side, xm, pre, tag)
 
         if not awd:
             b = f"axle_block_front_{tag}"
@@ -540,6 +541,25 @@ def emit_aux_pogos(s: Script, mx0: float, mx1: float) -> None:
         a, b = sorted((cap - dx * 0.01, cap + dx * ll))
         s.box("n20_aux", a, y - lt / 2, PTO_Z - lh / 2, b, y + lt / 2, PTO_Z + lh / 2, op="join")
         name = "pogo_aux_" + "ab"[i]
+        s.cyl_z(name, x, y, pg["flange_d"], PZ1, PZ1 + pg["flange_t"], color=GOLD, group="pcb_parts")
+        s.cyl_z(name, x, y, pg["barrel_d"], PZ1 + pg["flange_t"] - 0.01, PZ1 + pg["barrel_top"], op="join")
+        s.cyl_z(name, x, y, pg["plunger_d"], PZ1 + pg["barrel_top"] - 0.01, lug_bottom - 0.02, op="join")
+
+
+def emit_drive_pogos(s: Script, side: int, xm: float, pre: str, tag: str) -> None:
+    """Two lugs on a drive motor's rear cap (toward the centreline) and the two C2826549 pogo contacts under them.
+    Pogo centres match pcb/gen.py pogo_layout(); pogos are soldered to the PCB, so group pcb_parts."""
+    lt, lh, ll, pitch = P.V05_LUG
+    pg = P.V05_DRIVE_POGO
+    cap = side * (P.V05_DRIVE_MOTOR_FACE_Y - P.N20_GB - P.N20_CAN)
+    y = cap - side * P.V05_POGO_BACK
+    lug_bottom = MZ - lh / 2
+    motor = f"n20_{pre}{tag}"
+    ya, yb = sorted((cap + side * 0.01, cap - side * ll))
+    for i, sx in enumerate((1, -1)):
+        x = xm + sx * pitch / 2
+        s.box(motor, x - lt / 2, ya, MZ - lh / 2, x + lt / 2, yb, MZ + lh / 2, op="join")
+        name = f"pogo_{pre}{tag}_" + "ab"[i]
         s.cyl_z(name, x, y, pg["flange_d"], PZ1, PZ1 + pg["flange_t"], color=GOLD, group="pcb_parts")
         s.cyl_z(name, x, y, pg["barrel_d"], PZ1 + pg["flange_t"] - 0.01, PZ1 + pg["barrel_top"], op="join")
         s.cyl_z(name, x, y, pg["plunger_d"], PZ1 + pg["barrel_top"] - 0.01, lug_bottom - 0.02, op="join")
