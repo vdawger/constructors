@@ -339,7 +339,7 @@ def track_band(s: Script, body: str, loops: List[List[Pt2]], at: Path2, frame: F
     p, h = P.V05_TRACK_PITCH, P.V05_TRACK_BAND_T / 2
     gb, gt = P.V05_TRACK_GROUSER
     lb, lt, lh = P.V05_TRACK_LUG
-    w, lw = P.WHEEL_W, P.V05_TRACK_LUG_W
+    w, lw = P.V05_TRACK_W, P.V05_TRACK_LUG_W
     n = P.V05_TRACK_LINKS
     fr, t = frame(0.0, w)
     s.prism(body, fr, loops, t=t, color=TPU, group=group)
@@ -369,13 +369,13 @@ def track_sprocket(s: Script, body: str, side: int, x: float, group: str) -> Non
     r, h = P.V05_TRACK_PITCH_R, P.V05_TRACK_BAND_T / 2
     lb, lt, lh = P.V05_TRACK_LUG
     c = P.V05_TRACK_POCKET_CLR
-    w0, w1 = P.V05_WHEEL_Y0, P.V05_WHEEL_Y0 + P.WHEEL_W
+    w0, w1 = P.V05_WHEEL_Y0, P.V05_WHEEL_Y0 + P.V05_TRACK_W
     hy1 = P.V05_WHEEL_HUB_Y1
     s.cyl_y(body, x, AX, 2 * (r - h - P.V05_TRACK_RIM_CLR), side * w0, side * w1, color=PRINTED, group=group)
     s.cyl_y(body, x, AX, P.V05_SPROCKET_HUB_D, side * P.V05_PUL_HUB[0], side * (w0 + 0.01), op="join")
     s.cyl_y(body, x, AX, P.V05_RIM_HUB_D, side * (w1 - 0.01), side * hy1, op="join")
     pockets = [track_feature(ring_at(x, AX, r), k * P.V05_TRACK_PITCH, -h + 1.0, -h - lh - c, lb + 2 * c, lt + 2 * c) for k in range(P.V05_TRACK_SPROCKET_T)]
-    fr, t = band_frame(side)((P.WHEEL_W - P.V05_TRACK_LUG_W) / 2 - c, (P.WHEEL_W + P.V05_TRACK_LUG_W) / 2 + c)
+    fr, t = band_frame(side)((P.V05_TRACK_W - P.V05_TRACK_LUG_W) / 2 - c, (P.V05_TRACK_W + P.V05_TRACK_LUG_W) / 2 + c)
     s.cut_prism(body, fr, pockets, t=t)
     y0, y1 = ys(side, P.V05_PUL_HUB[0] - 0.1, hy1 + 0.1)
     hex_y(s, body, x, AX, P.V05_HEX_BORE, y0, y1)
@@ -450,7 +450,7 @@ def emit_track(s: Script, side: int, awd: bool) -> None:
     tag = tag_of(side)
     g = "track_" + tag
     if not awd:
-        axle_y(s, f"axle_front_{tag}", side, "front", X_FRONT, g, P.V05_AXLE_Y[1])
+        axle_y(s, f"axle_front_{tag}", side, "front", X_FRONT, g, P.V05_WHEEL_HUB_Y1)
     for x, pos in ((X_REAR, "rear"), (X_FRONT, "front")):
         track_sprocket(s, f"track_sprocket_{pos}_{tag}", side, x, g)
     r, h = P.V05_TRACK_PITCH_R, P.V05_TRACK_BAND_T / 2
@@ -469,7 +469,7 @@ def emit_drivetrain(s: Script, tracked: bool = False, awd: bool = False) -> None
         tag = tag_of(side)
         g = "drive_" + tag
         f = P.V05_DRIVE_MOTOR_FACE_Y
-        end_y = P.V05_AXLE_Y[1] if tracked else P.V05_WHEEL_AXLE_Y1
+        end_y = P.V05_WHEEL_HUB_Y1 if tracked else P.V05_WHEEL_AXLE_Y1
         for xm, pre in ((X_REAR, ""), (X_FRONT, "front_"))[:2 if awd else 1]:
             b = f"n20_{pre}{tag}"
             y0, y1 = ys(side, f - P.N20_GB - P.N20_CAN, f)
