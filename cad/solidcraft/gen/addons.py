@@ -92,7 +92,7 @@ LD_BEACON = (-12.0, 0.0)
 
 def ld_body_floor() -> Flat:
     f = Flat("loader_body_floor", "LD-FLOOR", kit="loader")
-    hy = P.BODY_HALF_W
+    hy = P.V05_BODY_HALF_W
     f.add_rects.append((-63.0, -hy, 4.0, hy))
     f.cut_rects.append((-11.4, -11.8, 4.0 + OUT, 11.8))
     f.cut_rects += LD_HOOD.base_slots() + LD_CAB.base_slots()

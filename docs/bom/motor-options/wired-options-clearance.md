@@ -2,6 +2,19 @@
 
 Numbers come from `wired-options-video/clearance.py`, which reads `cad/params.py`. Rerun it after any CAD change.
 
+## Update: base widened (`V05_WIDEN` = 2.5 mm per side)
+Will asked to widen the base. `V05_WIDEN` moves M1, M2, M4, M5, the walls, the board edge, the deck, the wheels and the front axles outboard by 2.5 mm each side. The new end-cap gap is 5.5 mm. Face-to-wall gap (6.75 mm) and drive-hub length (9.75 mm) stay as before.
+- 2.5 mm is the larger of two requirements, rounded up to 0.25 mm:
+  - Leads turned sideways at the cap need 2.0 mm per motor.
+  - Pogo lug contacts with 2.4 mm pads 1.1 mm behind the cap, keeping 0.5 mm copper to copper, need 2.3 mm per motor. See `contacts/render/render.py`.
+- Rerun at 5.5 mm:
+  - Leads sideways at the cap have +1.5 mm clearance.
+  - Bare lugs have +2.3 mm.
+  - Pogo pads are 0.9 mm apart.
+  - Leads straight out the back are still 1.0 mm short.
+  - Plug-in-line and DFRobot-style sockets are still far short.
+- The tables below are the original analysis at the 0.5 mm CAD gap.
+
 ## Finding
 In the v0.5 skateboard CAD the M1 and M2 drive motors sit tail to tail, and their end caps are **0.5 mm apart**. Each motor's face is at Y = ±24.25 and each motor is 9 + 15 = 24 mm long, so the caps sit at Y = ±0.25. The lugs of M1 and M2 are at the same X and Z, so they point straight at each other.
 

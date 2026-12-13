@@ -19,6 +19,9 @@ PLUG_L = 6.0
 CRIMP_LEAD = 2.0
 DFROBOT_SOCKET = 5.9
 CLEAR = 0.5
+POGO_BACK = 1.1
+POGO_PAD = 2.4
+POGO_FLANGE_R = 1.0
 SHIFT_STEP = 0.25
 
 SIDEWAYS = LUG + BLOB_OVER
@@ -112,7 +115,8 @@ def facts() -> dict[str, float]:
             "deck_z0": P.V05_DECK_Z0, "headroom_over_clip": P.V05_DECK_Z0 - CLIP_TOP, "hub_cyl": HUB_CYL,
             "hub_cyl_after": HUB_CYL - RECOMMENDED.shift_each, "m3_cap_x": M3_CAP_X, "m3_to_end_wall": END_WALL_IN - M3_CAP_X,
             "m3_to_m4": M4_X0 - M3_CAP_X, "m3_lead_z0": M3_LEAD_Z[0], "m4_top": M4_TOP, "x_stagger": X_STAGGER,
-            "max_shift_each": WALL_IN - CLEAR - FACE}
+            "max_shift_each": WALL_IN - CLEAR - FACE, "pogo_pad_gap": 2 * (CAP_Y - POGO_BACK) - POGO_PAD,
+            "pogo_flange_to_cap": POGO_BACK - POGO_FLANGE_R, "pogo_min_cap_y": POGO_BACK + POGO_PAD / 2 + CLEAR / 2}
 
 
 if __name__ == "__main__":
