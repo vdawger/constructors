@@ -153,7 +153,7 @@ def vehicle():
     groups = [("power", "Power: 3×AAA, soft power switch, isolated radio rail", 150), ("radio", "Radio: u-blox NORA-B226 (nRF54L05)", 120),
               ("drive", "Drive motors: U2 DRV8833, left and right N20 (rear; front pads for 4WD)", 150), ("aux", "Aux (PTO) motor: U3 DRV8833 bridge A, current sense", 150),
               ("sense", "Battery voltage and add-on Hall sensor", 120), ("ui", "Rear-edge controls and lights (side-facing parts)", 140)]
-    notes = ["Vehicle v0.5 schematic, first pass. Layout is not started: the board is 111.6 x 61.6 mm and is the skateboard floor (docs/v0.5.md B1).",
+    notes = ["Vehicle v0.5 schematic, first pass. Layout is not started: the board is 111.6 x 54.1 mm and is the skateboard floor (docs/v0.5.md B1).",
              "Parts and the reasons for them: docs/bom-options.md (sourcing research, 2026-12-10). Open decisions are listed in pcb/README.md.",
              "Power: Q1/Q2 back-to-back P-FETs block a reversed pack; SW1 grounds PGATE to switch on. D1 + C5/C6 hold the radio rail through motor-start dips.",
              "Current limit: DRV8833 trips at 160-240 mV over Rsense, so 0R47 gives about 0.43 A per bridge (about 1.3 A for three stalled motors).",

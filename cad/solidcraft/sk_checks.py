@@ -1,0 +1,55 @@
+"""Skateboard-only checks (2WD, tracked, 4WD): build, static interference, LED view, near-clearances, ground, wheels. Usage: python sk_checks.py"""
+import json, os, sys, time
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "gen"))
+import build, scx
+from build import *  # noqa
+t0 = time.time()
+fresh(SCRIPTS, DESIGNS, BUILD, REPORTS)
+for name, s in (("skateboard", make.skateboard_script(True)), ("skateboard_tracked", make.skateboard_script(False, True)), ("skateboard_4wd", make.skateboard_script(False, False, True))):
+    if name == "skateboard":
+        asm.build_study(s)
+    path = os.path.join(SCRIPTS, name + ".json"); s.dump(path)
+    scx.run_script(path, save=os.path.join(DESIGNS, name + ".sc"), results=False)
+    log(t0, f"built {name}: {len(s.cmds)} commands, {len(s.bodies)} bodies")
+res = {"static": {}, "led_view": {}, "near": {}, "ground": {}}
+sk, skt, sk4 = (os.path.join(DESIGNS, n + ".sc") for n in ("skateboard", "skateboard_tracked", "skateboard_4wd"))
+for label, d in (("skateboard", sk), ("tracked skateboard", skt), ("4WD skateboard", sk4)):
+    r = interf(d)
+    res["static"][label] = {"count": r["count"], "hits": [(i["a"], i["b"], i.get("volume_mm3")) for i in r["interferences"]][:12], "unchecked": len(r.get("unchecked", []))}
+    m = measure(d)
+    lows = sorted((b["bbox"]["min"][2], b["name"]) for b in m["bodies"] if not b["name"].startswith(("wheel_", "track_band_")))
+    ys = [b["bbox"]["max"][1] for b in m["bodies"]]; xs = [(b["bbox"]["min"][0], b["bbox"]["max"][0]) for b in m["bodies"]]; zs = [b["bbox"]["max"][2] for b in m["bodies"]]
+    res["ground"][label] = {"min_z": lows[0][0], "body": lows[0][1], "max_y": round(max(ys), 2), "x": [round(min(a for a, _ in xs), 2), round(max(b for _, b in xs), 2)], "max_z": round(max(zs), 2)}
+    log(t0, f"static {label}: {r['count']} overlaps; {res['ground'][label]}")
+for label, d in (("skateboard", sk), ("tracked skateboard", skt)):
+    res["led_view"][label] = led_view(d, label.replace(" ", "_")); log(t0, f"led view {label}: {len(res['led_view'][label]['blocked'])} blocked")
+near = {
+ "drive hub and front axle vs block, wall and PCB": (sk, ["drive_hub_left", "axle_front_left"], ["axle_block_front_left", "side_wall_left", "pcb", "motor_clip_left"]),
+ "wheel hubs vs side wall": (sk, ["wheel_rear_left", "wheel_front_left"], ["side_wall_left"]),
+ "drivetrain vs deck underside": (sk, ["deck"], ["drive_hub_left", "drive_hub_right", "aux_motor_cradle", "pto_gear%d" % P.V05_PTO_TEETH, "n20_left", "n20_aux", "cell_0", "motor_clip_left"]),
+ "drive motors side by side, aux motor": (sk, ["n20_left", "n20_right"], ["n20_right", "n20_aux", "aux_motor_cradle", "pto_gear%d" % P.V05_PTO_TEETH]),
+ "drive motors vs rear wall and controls": (sk, ["n20_left", "n20_right", "motor_clip_left", "motor_clip_right"], ["end_wall_rear", "ch_button", "power_switch", "led_1"]),
+ "drive shaft tips vs side walls": (sk, ["n20_left", "n20_right"], ["side_wall_left", "side_wall_right"]),
+ "gearbox faces vs side walls": (sk, ["n20_left"], ["side_wall_left"]),
+ "drive hub vs gearbox face": (sk, ["drive_hub_left"], ["n20_left"]),
+ "cells vs side walls": (sk, ["cell_0", "cell_1", "cell_2"], ["side_wall_left", "side_wall_right"]),
+ "track lugs vs sprocket pockets": (skt, ["track_band_left"], ["track_sprocket_rear_left", "track_sprocket_front_left"]),
+ "track vs side wall and end walls": (skt, ["track_band_left", "track_sprocket_rear_left", "track_sprocket_front_left"], ["side_wall_left", "end_wall_rear", "end_wall_front", "deck"]),
+}
+for label, (d, bodies, against) in near.items():
+    try:
+        r = scx.exec_cmd(d, "inspect.clearance", {"bodies": bodies, "against": against, "nearest": 1})
+        best = sorted((round(e["distance_mm"], 3), b, e["body"]) for b, lst in r.get("nearest", {}).items() for e in lst)
+        res["near"][label] = {"overlaps": len(r.get("overlaps", [])), "nearest": best[:4]}
+    except Exception as e:
+        res["near"][label] = {"error": str(e)[:200]}
+    log(t0, f"near {label}: {res['near'][label]}")
+try:
+    r = scx.exec_cmd(sk, "motion.interference", {"study": "Build skateboard", "budget_s": 240}, timeout=600)
+    res["assembly_motion"] = {k: r.get(k) for k in ("clear", "pairs", "samples", "truncated", "stopped_at")}
+    res["assembly_motion"]["collisions"] = r.get("collisions", [])[:8]
+except Exception as e:
+    res["assembly_motion"] = {"error": str(e)[:300]}
+log(t0, f"assembly motion: {res['assembly_motion']}")
+json.dump(res, open(os.path.join(REPORTS, "sk_checks.json"), "w"), indent=1, default=float)
+log(t0, "done")
