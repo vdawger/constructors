@@ -1,5 +1,8 @@
 # Constructors v3 pricing for 500 robots: radio and motors (2026-12-12)
 
+> **Decision 2026-12-13 (Will): spring/pogo motor contacts.** Bare-lug N20s clip down onto BAT WIRELESS BWCD-L5.0W2.0H2.5 SMD pogo contacts (LCSC C2826549, 2 per motor) placed by JLCPCB. This replaces options A, B and C below for the vehicle; the options are kept as the research record. 3×AAA, 7 mm wheels and 14 mm tracks are also decided. Details: [contacts/README.md](../motor-options/contacts/README.md). Open: the aux (PTO) motor sits 5.75 mm above a 5 mm pogo tip and needs a taller contact.
+
+
 Status: recommendation for Will. Schematics and `pcb/gen.py` are unchanged on this branch. Prices are from pages fetched 2026-12-12; estimates are marked. Nothing has been ordered.
 
 ## Summary

@@ -45,7 +45,7 @@ Economic PCBA, top side only, 2 boards. The vehicle board must be regenerated fo
 
 | Line | Vehicle | Remote |
 | --- | ---: | ---: |
-| 5 bare PCBs, 2 layers, 1.6 mm | $12 (111.6 × 61.6 mm, over the 100 × 100 price tier) | $8 (100 × 56 mm, yellow mask, 8 routed slots) |
+| 5 bare PCBs, 2 layers, 1.6 mm | $12 (111.6 × 54.1 mm, over the 100 × 100 price tier) | $8 (100 × 56 mm, yellow mask, 8 routed slots) |
 | Setup + stencil | $9.50 | $9.50 |
 | Extended-part feeder fees, $3 per part type | $30 (10 types) | $15 (5 types) |
 | Hand soldering (through-hole parts) | $3.50 (cell clips) | $3.50 (2×AA holder) |
@@ -59,7 +59,7 @@ Economic PCBA, top side only, 2 boards. The vehicle board must be regenerated fo
 - **Vehicle parts per board, $18:** NORA-B226 $8, 2× DRV8833 $3, six AAA cell clips $2.40, side-push button and side slide switch $1.50, four side-view LEDs $0.60, LDO, FETs and passives $2.50.
 - **Remote parts per board, $14.50:** Raytac AN54LQ-P05 $7, Keystone 2462 holder $3.50, eight PTS645 tall buttons $2, slide switch $0.50, inductor, LEDs, FET and passives $1.50.
 - **Both boards in one order:** one shipment and one duty line, about $232 for 2 vehicle and 2 remote boards, instead of $248 ordered apart.
-- **The motors are not on the JLCPCB order.** The three N20s clip onto the board and are soldered by the builder.
+- **The motors are not on the JLCPCB order.** The three bare-lug N20s clip down onto SMD pogo contacts (BWCD-L5.0W2.0H2.5, LCSC C2826549, 2 per motor, 10 per 4WD board, about $0.04 each at 3,000, one more extended part type) that JLCPCB places, so the builder solders nothing on the motors (decision 2026-12-13).
 
 ## One-time purchases at MOQ 1
 
@@ -82,7 +82,7 @@ Will to price these, then replace the estimates above.
 **JLCPCB (instant quote and PCBA quote):**
 
 1. Bare PCB, 2 layers, 1.6 mm FR-4, HASL lead-free, qty 5:
-   - 111.6 × 61.6 mm, green;
+   - 111.6 × 54.1 mm, green;
    - 100 × 56 mm, yellow mask with black silkscreen, with 8 internal routed slots.
 2. Economic PCBA, qty 2, top side: setup fee, stencil fee, and the feeder fee per extended part type.
 3. Basic or extended, and unit price, for:

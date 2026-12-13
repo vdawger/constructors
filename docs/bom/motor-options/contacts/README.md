@@ -33,7 +33,10 @@ Cheapest, by far the deepest stock (59k covers 4WD at 500 robots with margin), g
 - Lug thickness (0.3 mm) and vertical position are from the Pololu drawing; Aslong parts are not drawn. Measure a sample.
 - Basic vs Extended status not confirmed on the JLC site; assumed Extended.
 
-## Widened base (V05_WIDEN = 2.5 mm per side)
+## Current design (2026-12-13)
+Chosen: **C2826549, 2 per motor**. Superseded by the compact skateboard on main: body 118 x 60.5, PCB 111.6 x 54.1, motor faces at |y| 26.75 with the gearbox through the wall, M1/M2 end caps 5.5 mm apart (pogo pads 0.9 mm apart), 7 mm wheels, 14 mm tracks, 3xAAA. Pad centres come from pcb/gen.py pogo_layout(). Open: the aux (PTO) motor rides 5.75 mm above a 5 mm pogo tip and needs a taller contact (or one soldered motor).
+
+## Widened base, first study (V05_WIDEN = 2.5 mm per side; superseded, numbers below are from that study)
 - Body footprint: 118 x 68 mm -> **118 x 73 mm**. PCB: 111.6 x 61.6 mm -> **111.6 x 66.6 mm**.
 - M1/M2 (and M4/M5) end-cap gap: 0.5 mm -> **5.5 mm**. Motor face Y 24.25 -> 26.75. Walls, wheels, clips, axles and the radio box move out with the motors, so face-to-wall gap (6.75 mm) and drive-hub length (9.75 mm) are unchanged.
 - 2.5 mm is the larger of: leads turned sideways at the cap (2.0 mm per motor) and pogo lug contacts with 2.4 mm pads (2.3 mm per motor), rounded up to 0.25 mm.

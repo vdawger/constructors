@@ -47,6 +47,8 @@ Rough per-board cost of these lines, NORA excluded and Hall included: about $3.6
 
 ## 2. Motor connection (three N20s in printed clips)
 
+> **Decided 2026-12-13: spring/pogo contacts** (BWCD-L5.0W2.0H2.5, LCSC C2826549, 2 per motor, JLC-placed) instead of any option below; see [bom/motor-options/contacts/README.md](bom/motor-options/contacts/README.md). The table is kept as the research record.
+
 | Option | Parts | Notes |
 | --- | --- | --- |
 | **A (rec.): short wires to plated through-holes** | 2 PTH pads per motor (1.0 mm drill, 2.54 mm apart), 3–6 mm behind the motor's rear tabs. 100 nF X7R 0603 across each motor's pads: CC0603KRX7R9BB104, **C14663 Basic**, 37 M stock | Cheapest and most forgiving. Tolerates clip position error and keeps clip loads off the solder joints. The builder already solders the motors (\`docs/cost.md\`). Many N20 listings come with leads already attached. The 100 nF caps cut brush noise near the 2.4 GHz antenna |
