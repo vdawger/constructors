@@ -63,3 +63,9 @@ pcb/renders/
 
 # Vendor datasheets: listed in docs/datasheets/sources.csv, downloaded by docs/datasheets/fetch.py
 docs/datasheets/**/*.pdf
+
+# BOM research media: renders come from the scripts beside them; vendor PDFs and photos are not ours to publish
+docs/bom/**/*.pdf
+docs/bom/**/*.png
+docs/bom/**/*.jpg
+docs/bom/**/*.jpeg
