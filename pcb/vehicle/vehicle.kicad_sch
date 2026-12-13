@@ -5,7 +5,7 @@
 	(uuid "95f511f7-083e-545b-8af1-178ff82d33c3")
 	(paper "A1")
 	(title_block
-		(title "Constructors skateboard controller v0.5 (NORA-B226, 3xAAA, N20 2WD/4WD + PTO)")
+		(title "Constructors skateboard controller v0.5 (NORA-B226, 3xAAA, N20 2WD/4WD + PTO, pogo motor contacts)")
 		(date "2026-12-11")
 		(rev "v0.5 first pass")
 		(company "Constructors")
@@ -8363,7 +8363,7 @@
 	)
 	(rectangle
 		(start 303.53 25.4)
-		(end 467.36 213.36)
+		(end 467.36 295.91)
 		(stroke
 			(width 0.3)
 			(type dash)
@@ -9723,7 +9723,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"
+		(property "Footprint" ""
 			(at 355.6 133.35 0)
 			(effects
 				(font
@@ -9750,7 +9750,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "N20 gearmotor, leads soldered to the pads by the builder"
+		(property "MPN" "N20 gearmotor 50:1 with bare lugs (no wires), clipped down onto the pogo contacts"
 			(at 355.6 133.35 0)
 			(effects
 				(font
@@ -9939,32 +9939,32 @@
 		(uuid "d8a6d8a4-59d1-539c-8b94-eb873b2ef92a")
 	)
 	(symbol
-		(lib_id "Motor:Motor_DC")
-		(at 425.45 133.35 0)
+		(lib_id "Connector_Generic:Conn_01x01")
+		(at 439.42 121.92 0)
 		(unit 1)
 		(exclude_from_sim no)
-		(in_bom no)
+		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "7c458835-7695-5456-991b-5a0063318cce")
-		(property "Reference" "M2"
-			(at 429.45 132.05 0)
+		(uuid "bd553cb9-5a93-5c22-8b18-5e1fa6712577")
+		(property "Reference" "PG1"
+			(at 439.42 116.92 0)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
 			)
 		)
-		(property "Value" "N20 right rear 50:1"
-			(at 429.45 134.65 0)
+		(property "Value" "BWCD-L5.0W2.0H2.5"
+			(at 439.42 118.92 0)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
 			)
 		)
-		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"
-			(at 425.45 133.35 0)
+		(property "Footprint" "rokenbox:Pogo_BWCD-L5.0W2.0H2.5"
+			(at 439.42 121.92 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -9973,7 +9973,197 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 425.45 133.35 0)
+			(at 439.42 121.92 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "LCSC" "C2826549"
+			(at 439.42 121.92 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "MPN" "BAT WIRELESS BWCD-L5.0W2.0H2.5 SMD pogo contact (2 per motor)"
+			(at 439.42 121.92 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "0c6acbf9-ee19-5e83-a51e-77de6b3167a8")
+		)
+		(instances
+			(project "vehicle"
+				(path "/95f511f7-083e-545b-8af1-178ff82d33c3"
+					(reference "PG1")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 434.34 121.92)
+			(xy 431.8 121.92)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "16e57049-be72-54f7-8337-6693107490c7")
+	)
+	(label "MOT_L_A"
+		(at 431.8 121.92 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "99fe69db-3c2e-5c86-b252-e88412b021bb")
+	)
+	(symbol
+		(lib_id "Connector_Generic:Conn_01x01")
+		(at 326.39 162.56 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "64f2a10d-e81d-5caa-a182-8e77a14235e1")
+		(property "Reference" "PG2"
+			(at 326.39 157.56 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "BWCD-L5.0W2.0H2.5"
+			(at 326.39 159.56 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "rokenbox:Pogo_BWCD-L5.0W2.0H2.5"
+			(at 326.39 162.56 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 326.39 162.56 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "LCSC" "C2826549"
+			(at 326.39 162.56 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "MPN" "BAT WIRELESS BWCD-L5.0W2.0H2.5 SMD pogo contact (2 per motor)"
+			(at 326.39 162.56 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "3fb966b9-4364-52b4-81f9-d400c3dc5366")
+		)
+		(instances
+			(project "vehicle"
+				(path "/95f511f7-083e-545b-8af1-178ff82d33c3"
+					(reference "PG2")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 321.31 162.56)
+			(xy 318.77 162.56)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "203bfd24-1207-51dc-a569-9828102b31e8")
+	)
+	(label "MOT_L_B"
+		(at 318.77 162.56 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "ecc7e285-b9d6-5d67-abe9-c0ffb3f30b06")
+	)
+	(symbol
+		(lib_id "Motor:Motor_DC")
+		(at 345.44 173.99 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(dnp no)
+		(uuid "7c458835-7695-5456-991b-5a0063318cce")
+		(property "Reference" "M2"
+			(at 349.44 172.69 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "N20 right rear 50:1"
+			(at 349.44 175.29 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 345.44 173.99 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 345.44 173.99 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -9982,7 +10172,7 @@
 			)
 		)
 		(property "LCSC" ""
-			(at 425.45 133.35 0)
+			(at 345.44 173.99 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -9990,8 +10180,8 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "N20 gearmotor, leads soldered to the pads by the builder"
-			(at 425.45 133.35 0)
+		(property "MPN" "N20 gearmotor 50:1 with bare lugs (no wires), clipped down onto the pogo contacts"
+			(at 345.44 173.99 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -10016,8 +10206,8 @@
 	)
 	(wire
 		(pts
-			(xy 425.45 128.27)
-			(xy 425.45 125.73)
+			(xy 345.44 168.91)
+			(xy 345.44 166.37)
 		)
 		(stroke
 			(width 0)
@@ -10026,7 +10216,7 @@
 		(uuid "fe55029f-5865-56cd-9c86-ef3c8a218a53")
 	)
 	(label "MOT_R_A"
-		(at 425.45 125.73 270)
+		(at 345.44 166.37 270)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -10038,8 +10228,8 @@
 	)
 	(wire
 		(pts
-			(xy 425.45 140.97)
-			(xy 425.45 143.51)
+			(xy 345.44 181.61)
+			(xy 345.44 184.15)
 		)
 		(stroke
 			(width 0)
@@ -10048,7 +10238,7 @@
 		(uuid "645e42e6-c199-577e-98c2-10a62885d4f6")
 	)
 	(label "MOT_R_B"
-		(at 425.45 143.51 90)
+		(at 345.44 184.15 90)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -10060,7 +10250,7 @@
 	)
 	(symbol
 		(lib_id "Device:C")
-		(at 325.12 162.56 90)
+		(at 389.89 162.56 90)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -10068,7 +10258,7 @@
 		(dnp no)
 		(uuid "62eea74d-5002-5ab6-b4ba-63b5a42b3ffa")
 		(property "Reference" "C19"
-			(at 325.12 160.16 0)
+			(at 389.89 160.16 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -10076,7 +10266,7 @@
 			)
 		)
 		(property "Value" "100n"
-			(at 325.12 164.96 0)
+			(at 389.89 164.96 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -10084,7 +10274,7 @@
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
-			(at 325.12 162.56 0)
+			(at 389.89 162.56 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -10093,7 +10283,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 325.12 162.56 0)
+			(at 389.89 162.56 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -10102,7 +10292,7 @@
 			)
 		)
 		(property "LCSC" "C14663"
-			(at 325.12 162.56 0)
+			(at 389.89 162.56 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -10111,7 +10301,7 @@
 			)
 		)
 		(property "MPN" "CC0603KRX7R9BB104"
-			(at 325.12 162.56 0)
+			(at 389.89 162.56 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -10136,8 +10326,8 @@
 	)
 	(wire
 		(pts
-			(xy 321.31 162.56)
-			(xy 318.77 162.56)
+			(xy 386.08 162.56)
+			(xy 383.54 162.56)
 		)
 		(stroke
 			(width 0)
@@ -10146,7 +10336,7 @@
 		(uuid "6786347f-e5b3-54bd-98f8-2b5216b28eb6")
 	)
 	(label "MOT_R_A"
-		(at 318.77 162.56 180)
+		(at 383.54 162.56 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -10158,8 +10348,8 @@
 	)
 	(wire
 		(pts
-			(xy 328.93 162.56)
-			(xy 331.47 162.56)
+			(xy 393.7 162.56)
+			(xy 396.24 162.56)
 		)
 		(stroke
 			(width 0)
@@ -10168,7 +10358,7 @@
 		(uuid "23a1b467-e3ae-5d4f-8e8d-8e183500cb6f")
 	)
 	(label "MOT_R_B"
-		(at 331.47 162.56 0)
+		(at 396.24 162.56 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -10179,32 +10369,32 @@
 		(uuid "2a25e965-75f7-515d-8426-f6adc64a478f")
 	)
 	(symbol
-		(lib_id "Motor:Motor_DC")
-		(at 351.79 173.99 0)
+		(lib_id "Connector_Generic:Conn_01x01")
+		(at 427.99 162.56 0)
 		(unit 1)
 		(exclude_from_sim no)
-		(in_bom no)
+		(in_bom yes)
 		(on_board yes)
-		(dnp yes)
-		(uuid "fdc4a377-bfd2-5d65-a81d-79bbb253907a")
-		(property "Reference" "M4"
-			(at 355.79 172.69 0)
+		(dnp no)
+		(uuid "cc61f992-5273-54f1-ad4f-f98777325cfd")
+		(property "Reference" "PG3"
+			(at 427.99 157.56 0)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
 			)
 		)
-		(property "Value" "N20 left front 50:1 (4WD)"
-			(at 355.79 175.29 0)
+		(property "Value" "BWCD-L5.0W2.0H2.5"
+			(at 427.99 159.56 0)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
 			)
 		)
-		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"
-			(at 351.79 173.99 0)
+		(property "Footprint" "rokenbox:Pogo_BWCD-L5.0W2.0H2.5"
+			(at 427.99 162.56 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -10213,7 +10403,197 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 351.79 173.99 0)
+			(at 427.99 162.56 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "LCSC" "C2826549"
+			(at 427.99 162.56 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "MPN" "BAT WIRELESS BWCD-L5.0W2.0H2.5 SMD pogo contact (2 per motor)"
+			(at 427.99 162.56 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "e792dea3-c39f-584d-871e-a89fbfe0cdcd")
+		)
+		(instances
+			(project "vehicle"
+				(path "/95f511f7-083e-545b-8af1-178ff82d33c3"
+					(reference "PG3")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 422.91 162.56)
+			(xy 420.37 162.56)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "a8c9fa6e-ea06-5f07-8d84-1d5644309678")
+	)
+	(label "MOT_R_A"
+		(at 420.37 162.56 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "91eb37cf-27a9-5134-925f-aa3b46958555")
+	)
+	(symbol
+		(lib_id "Connector_Generic:Conn_01x01")
+		(at 326.39 203.2 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "e9fbe001-90dc-5419-8324-d4ae2cddfe8d")
+		(property "Reference" "PG4"
+			(at 326.39 198.2 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "BWCD-L5.0W2.0H2.5"
+			(at 326.39 200.2 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "rokenbox:Pogo_BWCD-L5.0W2.0H2.5"
+			(at 326.39 203.2 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 326.39 203.2 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "LCSC" "C2826549"
+			(at 326.39 203.2 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "MPN" "BAT WIRELESS BWCD-L5.0W2.0H2.5 SMD pogo contact (2 per motor)"
+			(at 326.39 203.2 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "6d175721-a379-527b-9e68-6c7712c74309")
+		)
+		(instances
+			(project "vehicle"
+				(path "/95f511f7-083e-545b-8af1-178ff82d33c3"
+					(reference "PG4")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 321.31 203.2)
+			(xy 318.77 203.2)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "56289fbe-a965-5e9f-8759-fbe69dee55ae")
+	)
+	(label "MOT_R_B"
+		(at 318.77 203.2 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "b07730a6-122f-5c2c-a400-09c60dd1ed08")
+	)
+	(symbol
+		(lib_id "Motor:Motor_DC")
+		(at 345.44 214.63 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(dnp yes)
+		(uuid "fdc4a377-bfd2-5d65-a81d-79bbb253907a")
+		(property "Reference" "M4"
+			(at 349.44 213.33 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "N20 left front 50:1 (4WD)"
+			(at 349.44 215.93 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 345.44 214.63 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 345.44 214.63 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -10222,7 +10602,7 @@
 			)
 		)
 		(property "LCSC" ""
-			(at 351.79 173.99 0)
+			(at 345.44 214.63 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -10230,8 +10610,8 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "N20 gearmotor, leads soldered to the pads by the builder"
-			(at 351.79 173.99 0)
+		(property "MPN" "N20 gearmotor 50:1 with bare lugs (no wires), clipped down onto the pogo contacts"
+			(at 345.44 214.63 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -10256,8 +10636,8 @@
 	)
 	(wire
 		(pts
-			(xy 351.79 168.91)
-			(xy 351.79 166.37)
+			(xy 345.44 209.55)
+			(xy 345.44 207.01)
 		)
 		(stroke
 			(width 0)
@@ -10266,7 +10646,7 @@
 		(uuid "e190ac8a-20f8-5be0-a655-cfb64cd3d2b7")
 	)
 	(label "MOT_L_A"
-		(at 351.79 166.37 270)
+		(at 345.44 207.01 270)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -10278,8 +10658,8 @@
 	)
 	(wire
 		(pts
-			(xy 351.79 181.61)
-			(xy 351.79 184.15)
+			(xy 345.44 222.25)
+			(xy 345.44 224.79)
 		)
 		(stroke
 			(width 0)
@@ -10288,7 +10668,7 @@
 		(uuid "d9b90ef4-6fd8-5c55-9078-4c3f69bd4e5c")
 	)
 	(label "MOT_L_B"
-		(at 351.79 184.15 90)
+		(at 345.44 224.79 90)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -10300,7 +10680,7 @@
 	)
 	(symbol
 		(lib_id "Device:C")
-		(at 394.97 162.56 90)
+		(at 389.89 203.2 90)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -10308,7 +10688,7 @@
 		(dnp no)
 		(uuid "ad8afb2d-5412-5bb3-a755-e9132d99d1e0")
 		(property "Reference" "C23"
-			(at 394.97 160.16 0)
+			(at 389.89 200.8 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -10316,7 +10696,7 @@
 			)
 		)
 		(property "Value" "100n"
-			(at 394.97 164.96 0)
+			(at 389.89 205.6 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -10324,7 +10704,7 @@
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
-			(at 394.97 162.56 0)
+			(at 389.89 203.2 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -10333,7 +10713,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 394.97 162.56 0)
+			(at 389.89 203.2 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -10342,7 +10722,7 @@
 			)
 		)
 		(property "LCSC" "C14663"
-			(at 394.97 162.56 0)
+			(at 389.89 203.2 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -10351,7 +10731,7 @@
 			)
 		)
 		(property "MPN" "CC0603KRX7R9BB104"
-			(at 394.97 162.56 0)
+			(at 389.89 203.2 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -10376,8 +10756,8 @@
 	)
 	(wire
 		(pts
-			(xy 391.16 162.56)
-			(xy 388.62 162.56)
+			(xy 386.08 203.2)
+			(xy 383.54 203.2)
 		)
 		(stroke
 			(width 0)
@@ -10386,7 +10766,7 @@
 		(uuid "3d590406-0e92-50ab-a00f-47051b383121")
 	)
 	(label "MOT_L_A"
-		(at 388.62 162.56 180)
+		(at 383.54 203.2 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -10398,8 +10778,8 @@
 	)
 	(wire
 		(pts
-			(xy 398.78 162.56)
-			(xy 401.32 162.56)
+			(xy 393.7 203.2)
+			(xy 396.24 203.2)
 		)
 		(stroke
 			(width 0)
@@ -10408,7 +10788,7 @@
 		(uuid "213774cf-f972-5e4b-a581-05b666d0377c")
 	)
 	(label "MOT_L_B"
-		(at 401.32 162.56 0)
+		(at 396.24 203.2 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -10419,32 +10799,32 @@
 		(uuid "334052d4-c610-50d1-8802-db87b36fbd22")
 	)
 	(symbol
-		(lib_id "Motor:Motor_DC")
-		(at 421.64 173.99 0)
+		(lib_id "Connector_Generic:Conn_01x01")
+		(at 427.99 203.2 0)
 		(unit 1)
 		(exclude_from_sim no)
-		(in_bom no)
+		(in_bom yes)
 		(on_board yes)
 		(dnp yes)
-		(uuid "8d079a9b-9701-5026-9fbe-f50b70df5f36")
-		(property "Reference" "M5"
-			(at 425.64 172.69 0)
+		(uuid "b8f55f01-3dfc-5c64-977d-d838e2dfde88")
+		(property "Reference" "PG7"
+			(at 427.99 198.2 0)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
 			)
 		)
-		(property "Value" "N20 right front 50:1 (4WD)"
-			(at 425.64 175.29 0)
+		(property "Value" "BWCD-L5.0W2.0H2.5"
+			(at 427.99 200.2 0)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
 			)
 		)
-		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"
-			(at 421.64 173.99 0)
+		(property "Footprint" "rokenbox:Pogo_BWCD-L5.0W2.0H2.5"
+			(at 427.99 203.2 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -10453,7 +10833,197 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 421.64 173.99 0)
+			(at 427.99 203.2 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "LCSC" "C2826549"
+			(at 427.99 203.2 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "MPN" "BAT WIRELESS BWCD-L5.0W2.0H2.5 SMD pogo contact (2 per motor)"
+			(at 427.99 203.2 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "95ba28e4-404b-51e5-a3e6-f13e052e9271")
+		)
+		(instances
+			(project "vehicle"
+				(path "/95f511f7-083e-545b-8af1-178ff82d33c3"
+					(reference "PG7")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 422.91 203.2)
+			(xy 420.37 203.2)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b98b2eb1-9561-503d-92be-bf5f9d0e7d8e")
+	)
+	(label "MOT_L_A"
+		(at 420.37 203.2 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "ffaf9067-734b-51c2-aae5-a3550034a25b")
+	)
+	(symbol
+		(lib_id "Connector_Generic:Conn_01x01")
+		(at 326.39 245.11 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp yes)
+		(uuid "aafb0d68-beea-586b-86a0-dc66258ea842")
+		(property "Reference" "PG8"
+			(at 326.39 240.11 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "BWCD-L5.0W2.0H2.5"
+			(at 326.39 242.11 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "rokenbox:Pogo_BWCD-L5.0W2.0H2.5"
+			(at 326.39 245.11 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 326.39 245.11 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "LCSC" "C2826549"
+			(at 326.39 245.11 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "MPN" "BAT WIRELESS BWCD-L5.0W2.0H2.5 SMD pogo contact (2 per motor)"
+			(at 326.39 245.11 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "7c42b855-715e-5403-9ab9-58a6aad18873")
+		)
+		(instances
+			(project "vehicle"
+				(path "/95f511f7-083e-545b-8af1-178ff82d33c3"
+					(reference "PG8")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 321.31 245.11)
+			(xy 318.77 245.11)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "6d91340e-0eb2-5c9b-a286-dc74cf90a3b3")
+	)
+	(label "MOT_L_B"
+		(at 318.77 245.11 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "4cf8492b-d8d6-5c8e-9827-870dec10f42e")
+	)
+	(symbol
+		(lib_id "Motor:Motor_DC")
+		(at 345.44 255.27 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(dnp yes)
+		(uuid "8d079a9b-9701-5026-9fbe-f50b70df5f36")
+		(property "Reference" "M5"
+			(at 349.44 253.97 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "N20 right front 50:1 (4WD)"
+			(at 349.44 256.57 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 345.44 255.27 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 345.44 255.27 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -10462,7 +11032,7 @@
 			)
 		)
 		(property "LCSC" ""
-			(at 421.64 173.99 0)
+			(at 345.44 255.27 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -10470,8 +11040,8 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "N20 gearmotor, leads soldered to the pads by the builder"
-			(at 421.64 173.99 0)
+		(property "MPN" "N20 gearmotor 50:1 with bare lugs (no wires), clipped down onto the pogo contacts"
+			(at 345.44 255.27 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -10496,8 +11066,8 @@
 	)
 	(wire
 		(pts
-			(xy 421.64 168.91)
-			(xy 421.64 166.37)
+			(xy 345.44 250.19)
+			(xy 345.44 247.65)
 		)
 		(stroke
 			(width 0)
@@ -10506,7 +11076,7 @@
 		(uuid "8c29c97b-5ccc-5e48-a0f8-2351984c83e6")
 	)
 	(label "MOT_R_A"
-		(at 421.64 166.37 270)
+		(at 345.44 247.65 270)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -10518,8 +11088,8 @@
 	)
 	(wire
 		(pts
-			(xy 421.64 181.61)
-			(xy 421.64 184.15)
+			(xy 345.44 262.89)
+			(xy 345.44 265.43)
 		)
 		(stroke
 			(width 0)
@@ -10528,7 +11098,7 @@
 		(uuid "f4f53d22-efc3-5d40-b647-12586b088834")
 	)
 	(label "MOT_R_B"
-		(at 421.64 184.15 90)
+		(at 345.44 265.43 90)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -10540,7 +11110,7 @@
 	)
 	(symbol
 		(lib_id "Device:C")
-		(at 325.12 203.2 90)
+		(at 389.89 245.11 90)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -10548,7 +11118,7 @@
 		(dnp no)
 		(uuid "c0bcd93a-1958-571b-abdb-79b9ad345815")
 		(property "Reference" "C24"
-			(at 325.12 200.8 0)
+			(at 389.89 242.71 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -10556,7 +11126,7 @@
 			)
 		)
 		(property "Value" "100n"
-			(at 325.12 205.6 0)
+			(at 389.89 247.51 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -10564,7 +11134,7 @@
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
-			(at 325.12 203.2 0)
+			(at 389.89 245.11 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -10573,7 +11143,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 325.12 203.2 0)
+			(at 389.89 245.11 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -10582,7 +11152,7 @@
 			)
 		)
 		(property "LCSC" "C14663"
-			(at 325.12 203.2 0)
+			(at 389.89 245.11 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -10591,7 +11161,7 @@
 			)
 		)
 		(property "MPN" "CC0603KRX7R9BB104"
-			(at 325.12 203.2 0)
+			(at 389.89 245.11 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -10616,8 +11186,8 @@
 	)
 	(wire
 		(pts
-			(xy 321.31 203.2)
-			(xy 318.77 203.2)
+			(xy 386.08 245.11)
+			(xy 383.54 245.11)
 		)
 		(stroke
 			(width 0)
@@ -10626,7 +11196,7 @@
 		(uuid "ead19ff6-5ca1-5dfe-8901-4cc52e84bc45")
 	)
 	(label "MOT_R_A"
-		(at 318.77 203.2 180)
+		(at 383.54 245.11 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -10638,8 +11208,8 @@
 	)
 	(wire
 		(pts
-			(xy 328.93 203.2)
-			(xy 331.47 203.2)
+			(xy 393.7 245.11)
+			(xy 396.24 245.11)
 		)
 		(stroke
 			(width 0)
@@ -10648,7 +11218,7 @@
 		(uuid "cdf34c46-544e-5bdd-981f-27f86d5939f6")
 	)
 	(label "MOT_R_B"
-		(at 331.47 203.2 0)
+		(at 396.24 245.11 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -10658,9 +11228,199 @@
 		)
 		(uuid "76f47263-1f61-5011-bc78-7fc57322bb0d")
 	)
+	(symbol
+		(lib_id "Connector_Generic:Conn_01x01")
+		(at 427.99 245.11 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp yes)
+		(uuid "4704ad81-2333-5756-808f-53ede1c4dbc7")
+		(property "Reference" "PG9"
+			(at 427.99 240.11 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "BWCD-L5.0W2.0H2.5"
+			(at 427.99 242.11 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "rokenbox:Pogo_BWCD-L5.0W2.0H2.5"
+			(at 427.99 245.11 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 427.99 245.11 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "LCSC" "C2826549"
+			(at 427.99 245.11 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "MPN" "BAT WIRELESS BWCD-L5.0W2.0H2.5 SMD pogo contact (2 per motor)"
+			(at 427.99 245.11 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "810c70a9-1674-5dfd-9e83-3c1212c7f942")
+		)
+		(instances
+			(project "vehicle"
+				(path "/95f511f7-083e-545b-8af1-178ff82d33c3"
+					(reference "PG9")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 422.91 245.11)
+			(xy 420.37 245.11)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "dd5e4f70-95a0-531a-a5e4-caea42d418b4")
+	)
+	(label "MOT_R_A"
+		(at 420.37 245.11 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "f9d392e9-f0c2-5b54-9468-b43778e213f6")
+	)
+	(symbol
+		(lib_id "Connector_Generic:Conn_01x01")
+		(at 326.39 285.75 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp yes)
+		(uuid "33f6bcbb-5115-5e59-963e-e5b8ac47ddd7")
+		(property "Reference" "PG10"
+			(at 326.39 280.75 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "BWCD-L5.0W2.0H2.5"
+			(at 326.39 282.75 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "rokenbox:Pogo_BWCD-L5.0W2.0H2.5"
+			(at 326.39 285.75 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 326.39 285.75 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "LCSC" "C2826549"
+			(at 326.39 285.75 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "MPN" "BAT WIRELESS BWCD-L5.0W2.0H2.5 SMD pogo contact (2 per motor)"
+			(at 326.39 285.75 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "04ac7c48-4935-5023-8378-3c4f25fa3632")
+		)
+		(instances
+			(project "vehicle"
+				(path "/95f511f7-083e-545b-8af1-178ff82d33c3"
+					(reference "PG10")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 321.31 285.75)
+			(xy 318.77 285.75)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "ffcae608-5b1b-52a8-aeea-5ff142955f43")
+	)
+	(label "MOT_R_B"
+		(at 318.77 285.75 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "5ebcdc0a-5a98-582c-982c-f77cf391c7d8")
+	)
 	(rectangle
 		(start 476.25 25.4)
-		(end 627.38 161.29)
+		(end 627.38 177.8)
 		(stroke
 			(width 0.3)
 			(type dash)
@@ -11984,7 +12744,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"
+		(property "Footprint" ""
 			(at 530.86 135.89 0)
 			(effects
 				(font
@@ -12011,7 +12771,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "N20 gearmotor, leads soldered to the pads by the builder"
+		(property "MPN" "N20 gearmotor 50:1 with bare lugs (no wires), clipped down onto the pogo contacts"
 			(at 530.86 135.89 0)
 			(effects
 				(font
@@ -12080,32 +12840,32 @@
 		(uuid "9d72800f-57b2-5c40-9ff3-208a0c26d2ef")
 	)
 	(symbol
-		(lib_id "Device:C")
-		(at 576.58 121.92 90)
+		(lib_id "Connector_Generic:Conn_01x01")
+		(at 577.85 121.92 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "3a530189-66c6-5521-a1ea-39fd84327150")
-		(property "Reference" "C20"
-			(at 576.58 119.52 0)
+		(uuid "f101a603-227d-53dd-8596-916714fb7edc")
+		(property "Reference" "PG5"
+			(at 577.85 116.92 0)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
 			)
 		)
-		(property "Value" "100n"
-			(at 576.58 124.32 0)
+		(property "Value" "BWCD-L5.0W2.0H2.5"
+			(at 577.85 118.92 0)
 			(effects
 				(font
 					(size 1.27 1.27)
 				)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
-			(at 576.58 121.92 0)
+		(property "Footprint" "rokenbox:Pogo_BWCD-L5.0W2.0H2.5"
+			(at 577.85 121.92 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -12114,7 +12874,197 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 576.58 121.92 0)
+			(at 577.85 121.92 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "LCSC" "C2826549"
+			(at 577.85 121.92 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "MPN" "BAT WIRELESS BWCD-L5.0W2.0H2.5 SMD pogo contact (2 per motor)"
+			(at 577.85 121.92 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "77d8885d-0d8d-5b5c-b92f-7ce94b43bc9e")
+		)
+		(instances
+			(project "vehicle"
+				(path "/95f511f7-083e-545b-8af1-178ff82d33c3"
+					(reference "PG5")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 572.77 121.92)
+			(xy 570.23 121.92)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "7bbe389f-904f-5106-b8c1-5a49c122d6d5")
+	)
+	(label "MOT_AUX_A"
+		(at 570.23 121.92 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "2865886f-4b50-5592-a31b-fa5ce5858986")
+	)
+	(symbol
+		(lib_id "Connector_Generic:Conn_01x01")
+		(at 609.6 121.92 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "0852c191-4d2a-5d74-81a8-ed45f14c0287")
+		(property "Reference" "PG6"
+			(at 609.6 116.92 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "BWCD-L5.0W2.0H2.5"
+			(at 609.6 118.92 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "rokenbox:Pogo_BWCD-L5.0W2.0H2.5"
+			(at 609.6 121.92 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 609.6 121.92 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "LCSC" "C2826549"
+			(at 609.6 121.92 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "MPN" "BAT WIRELESS BWCD-L5.0W2.0H2.5 SMD pogo contact (2 per motor)"
+			(at 609.6 121.92 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "ca9af98b-6bce-5286-b490-968dc1dd4efd")
+		)
+		(instances
+			(project "vehicle"
+				(path "/95f511f7-083e-545b-8af1-178ff82d33c3"
+					(reference "PG6")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 604.52 121.92)
+			(xy 601.98 121.92)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f54522fd-187a-5e71-8681-b86a7e93b30b")
+	)
+	(label "MOT_AUX_B"
+		(at 601.98 121.92 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "d25a8ceb-8c39-5be6-94a6-360dfda85b5e")
+	)
+	(symbol
+		(lib_id "Device:C")
+		(at 500.38 167.64 90)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "3a530189-66c6-5521-a1ea-39fd84327150")
+		(property "Reference" "C20"
+			(at 500.38 165.24 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "100n"
+			(at 500.38 170.04 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
+			(at 500.38 167.64 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 500.38 167.64 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -12123,7 +13073,7 @@
 			)
 		)
 		(property "LCSC" "C14663"
-			(at 576.58 121.92 0)
+			(at 500.38 167.64 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -12132,7 +13082,7 @@
 			)
 		)
 		(property "MPN" "CC0603KRX7R9BB104"
-			(at 576.58 121.92 0)
+			(at 500.38 167.64 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -12157,8 +13107,8 @@
 	)
 	(wire
 		(pts
-			(xy 572.77 121.92)
-			(xy 570.23 121.92)
+			(xy 496.57 167.64)
+			(xy 494.03 167.64)
 		)
 		(stroke
 			(width 0)
@@ -12167,7 +13117,7 @@
 		(uuid "564e7402-78e3-50c0-862c-03e3e2f2a72a")
 	)
 	(label "MOT_AUX_A"
-		(at 570.23 121.92 180)
+		(at 494.03 167.64 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -12179,8 +13129,8 @@
 	)
 	(wire
 		(pts
-			(xy 580.39 121.92)
-			(xy 582.93 121.92)
+			(xy 504.19 167.64)
+			(xy 506.73 167.64)
 		)
 		(stroke
 			(width 0)
@@ -12189,7 +13139,7 @@
 		(uuid "8cf6bc24-829c-56bd-a847-2a17ecd36aa9")
 	)
 	(label "MOT_AUX_B"
-		(at 582.93 121.92 0)
+		(at 506.73 167.64 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -12849,8 +13799,8 @@
 		(uuid "0f0274e1-c225-5e96-b64b-7cd2621b6ceb")
 	)
 	(rectangle
-		(start 15.24 222.25)
-		(end 146.05 281.94)
+		(start 15.24 303.53)
+		(end 146.05 363.22)
 		(stroke
 			(width 0.3)
 			(type dash)
@@ -12862,7 +13812,7 @@
 	)
 	(text "Rear-edge controls and lights (side-facing parts)"
 		(exclude_from_sim no)
-		(at 19.05 228.6 0)
+		(at 19.05 309.88 0)
 		(effects
 			(font
 				(size 2.5 2.5)
@@ -12874,7 +13824,7 @@
 	)
 	(symbol
 		(lib_id "Switch:SW_Push")
-		(at 36.83 240.03 0)
+		(at 36.83 321.31 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -12882,7 +13832,7 @@
 		(dnp no)
 		(uuid "e7708654-c86a-5e5d-938c-3262c399e1d0")
 		(property "Reference" "SW2"
-			(at 36.83 235.03 0)
+			(at 36.83 316.31 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -12890,7 +13840,7 @@
 			)
 		)
 		(property "Value" "CH"
-			(at 36.83 237.03 0)
+			(at 36.83 318.31 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -12898,7 +13848,7 @@
 			)
 		)
 		(property "Footprint" "rokenbox:SW_SPST_EVQP7C"
-			(at 36.83 240.03 0)
+			(at 36.83 321.31 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -12907,7 +13857,7 @@
 			)
 		)
 		(property "Datasheet" "${KIPRJMOD}/../../docs/datasheets/switches/EVQP7C01P.pdf"
-			(at 36.83 240.03 0)
+			(at 36.83 321.31 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -12916,7 +13866,7 @@
 			)
 		)
 		(property "LCSC" "C388883"
-			(at 36.83 240.03 0)
+			(at 36.83 321.31 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -12925,7 +13875,7 @@
 			)
 		)
 		(property "MPN" "EVQP7C01P"
-			(at 36.83 240.03 0)
+			(at 36.83 321.31 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -12950,8 +13900,8 @@
 	)
 	(wire
 		(pts
-			(xy 31.75 240.03)
-			(xy 29.21 240.03)
+			(xy 31.75 321.31)
+			(xy 29.21 321.31)
 		)
 		(stroke
 			(width 0)
@@ -12960,7 +13910,7 @@
 		(uuid "70f99faf-eed9-58be-9f21-07e7310ebd3b")
 	)
 	(label "BTN_CH"
-		(at 29.21 240.03 180)
+		(at 29.21 321.31 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -12972,8 +13922,8 @@
 	)
 	(wire
 		(pts
-			(xy 41.91 240.03)
-			(xy 44.45 240.03)
+			(xy 41.91 321.31)
+			(xy 44.45 321.31)
 		)
 		(stroke
 			(width 0)
@@ -12982,7 +13932,7 @@
 		(uuid "af4c7933-37b2-50bf-9f6f-e55447a26685")
 	)
 	(label "GND"
-		(at 44.45 240.03 0)
+		(at 44.45 321.31 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -12994,7 +13944,7 @@
 	)
 	(symbol
 		(lib_id "Device:LED")
-		(at 77.47 240.03 0)
+		(at 77.47 321.31 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -13002,7 +13952,7 @@
 		(dnp no)
 		(uuid "b6061f1b-d4d7-5dbd-8a27-fcf94c6be8d4")
 		(property "Reference" "D2"
-			(at 77.47 235.03 0)
+			(at 77.47 316.31 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13010,7 +13960,7 @@
 			)
 		)
 		(property "Value" "green"
-			(at 77.47 237.03 0)
+			(at 77.47 318.31 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13018,7 +13968,7 @@
 			)
 		)
 		(property "Footprint" "rokenbox:LED_LiteOn_LTST-S270"
-			(at 77.47 240.03 0)
+			(at 77.47 321.31 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13027,7 +13977,7 @@
 			)
 		)
 		(property "Datasheet" "${KIPRJMOD}/../../docs/datasheets/leds/LTST-S270KGKT.pdf"
-			(at 77.47 240.03 0)
+			(at 77.47 321.31 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13036,7 +13986,7 @@
 			)
 		)
 		(property "LCSC" "C125113"
-			(at 77.47 240.03 0)
+			(at 77.47 321.31 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13045,7 +13995,7 @@
 			)
 		)
 		(property "MPN" "LTST-S270KGKT"
-			(at 77.47 240.03 0)
+			(at 77.47 321.31 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13070,8 +14020,8 @@
 	)
 	(wire
 		(pts
-			(xy 73.66 240.03)
-			(xy 71.12 240.03)
+			(xy 73.66 321.31)
+			(xy 71.12 321.31)
 		)
 		(stroke
 			(width 0)
@@ -13080,7 +14030,7 @@
 		(uuid "c5805f6e-a6eb-52e2-ae4a-0510806e4dc5")
 	)
 	(label "GND"
-		(at 71.12 240.03 180)
+		(at 71.12 321.31 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -13092,8 +14042,8 @@
 	)
 	(wire
 		(pts
-			(xy 81.28 240.03)
-			(xy 83.82 240.03)
+			(xy 81.28 321.31)
+			(xy 83.82 321.31)
 		)
 		(stroke
 			(width 0)
@@ -13102,7 +14052,7 @@
 		(uuid "159a8422-7063-5e05-a4ed-31f82ddeeb5e")
 	)
 	(label "LED_PWR_A"
-		(at 83.82 240.03 0)
+		(at 83.82 321.31 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -13114,7 +14064,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 119.38 240.03 90)
+		(at 119.38 321.31 90)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -13122,7 +14072,7 @@
 		(dnp no)
 		(uuid "f174864b-9868-5b5e-aff5-3f161a740373")
 		(property "Reference" "R9"
-			(at 119.38 237.63 0)
+			(at 119.38 318.91 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13130,7 +14080,7 @@
 			)
 		)
 		(property "Value" "1k"
-			(at 119.38 242.43 0)
+			(at 119.38 323.71 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13138,7 +14088,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 119.38 240.03 0)
+			(at 119.38 321.31 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13147,7 +14097,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 119.38 240.03 0)
+			(at 119.38 321.31 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13156,7 +14106,7 @@
 			)
 		)
 		(property "LCSC" "C21190"
-			(at 119.38 240.03 0)
+			(at 119.38 321.31 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13165,7 +14115,7 @@
 			)
 		)
 		(property "MPN" "0603WAF1001T5E"
-			(at 119.38 240.03 0)
+			(at 119.38 321.31 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13190,8 +14140,8 @@
 	)
 	(wire
 		(pts
-			(xy 115.57 240.03)
-			(xy 113.03 240.03)
+			(xy 115.57 321.31)
+			(xy 113.03 321.31)
 		)
 		(stroke
 			(width 0)
@@ -13200,7 +14150,7 @@
 		(uuid "82efabe3-7bdf-5972-b117-789dd2fa9dea")
 	)
 	(label "+3V3"
-		(at 113.03 240.03 180)
+		(at 113.03 321.31 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -13212,8 +14162,8 @@
 	)
 	(wire
 		(pts
-			(xy 123.19 240.03)
-			(xy 125.73 240.03)
+			(xy 123.19 321.31)
+			(xy 125.73 321.31)
 		)
 		(stroke
 			(width 0)
@@ -13222,7 +14172,7 @@
 		(uuid "c183f1c5-b50b-549e-aa22-baa025bdf8d9")
 	)
 	(label "LED_PWR_A"
-		(at 125.73 240.03 0)
+		(at 125.73 321.31 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -13234,7 +14184,7 @@
 	)
 	(symbol
 		(lib_id "Device:LED")
-		(at 35.56 255.27 0)
+		(at 35.56 337.82 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -13242,7 +14192,7 @@
 		(dnp no)
 		(uuid "97422be6-cf1e-58c0-89e1-f89da1a3df9a")
 		(property "Reference" "D3"
-			(at 35.56 250.27 0)
+			(at 35.56 332.82 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13250,7 +14200,7 @@
 			)
 		)
 		(property "Value" "amber"
-			(at 35.56 252.27 0)
+			(at 35.56 334.82 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13258,7 +14208,7 @@
 			)
 		)
 		(property "Footprint" "rokenbox:LED_LiteOn_LTST-S270"
-			(at 35.56 255.27 0)
+			(at 35.56 337.82 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13267,7 +14217,7 @@
 			)
 		)
 		(property "Datasheet" "${KIPRJMOD}/../../docs/datasheets/leds/LTST-S270KSKT.pdf"
-			(at 35.56 255.27 0)
+			(at 35.56 337.82 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13276,7 +14226,7 @@
 			)
 		)
 		(property "LCSC" "C133119"
-			(at 35.56 255.27 0)
+			(at 35.56 337.82 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13285,7 +14235,7 @@
 			)
 		)
 		(property "MPN" "LTST-S270KSKT"
-			(at 35.56 255.27 0)
+			(at 35.56 337.82 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13310,8 +14260,8 @@
 	)
 	(wire
 		(pts
-			(xy 31.75 255.27)
-			(xy 29.21 255.27)
+			(xy 31.75 337.82)
+			(xy 29.21 337.82)
 		)
 		(stroke
 			(width 0)
@@ -13320,7 +14270,7 @@
 		(uuid "56bc0d00-59d2-5e5a-aa09-bb405858f310")
 	)
 	(label "GND"
-		(at 29.21 255.27 180)
+		(at 29.21 337.82 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -13332,8 +14282,8 @@
 	)
 	(wire
 		(pts
-			(xy 39.37 255.27)
-			(xy 41.91 255.27)
+			(xy 39.37 337.82)
+			(xy 41.91 337.82)
 		)
 		(stroke
 			(width 0)
@@ -13342,7 +14292,7 @@
 		(uuid "a23a036f-2742-5532-9390-32795a62ab9e")
 	)
 	(label "LED0_A"
-		(at 41.91 255.27 0)
+		(at 41.91 337.82 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -13354,7 +14304,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 72.39 255.27 90)
+		(at 72.39 337.82 90)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -13362,7 +14312,7 @@
 		(dnp no)
 		(uuid "b5951f84-b366-5f2f-8341-ba3fd7ebe586")
 		(property "Reference" "R10"
-			(at 72.39 252.87 0)
+			(at 72.39 335.42 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13370,7 +14320,7 @@
 			)
 		)
 		(property "Value" "1k"
-			(at 72.39 257.67 0)
+			(at 72.39 340.22 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13378,7 +14328,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 72.39 255.27 0)
+			(at 72.39 337.82 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13387,7 +14337,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 72.39 255.27 0)
+			(at 72.39 337.82 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13396,7 +14346,7 @@
 			)
 		)
 		(property "LCSC" "C21190"
-			(at 72.39 255.27 0)
+			(at 72.39 337.82 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13405,7 +14355,7 @@
 			)
 		)
 		(property "MPN" "0603WAF1001T5E"
-			(at 72.39 255.27 0)
+			(at 72.39 337.82 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13430,8 +14380,8 @@
 	)
 	(wire
 		(pts
-			(xy 68.58 255.27)
-			(xy 66.04 255.27)
+			(xy 68.58 337.82)
+			(xy 66.04 337.82)
 		)
 		(stroke
 			(width 0)
@@ -13440,7 +14390,7 @@
 		(uuid "5517b275-872f-5dd6-a7d1-4965ce535be2")
 	)
 	(label "LED_CH0"
-		(at 66.04 255.27 180)
+		(at 66.04 337.82 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -13452,8 +14402,8 @@
 	)
 	(wire
 		(pts
-			(xy 76.2 255.27)
-			(xy 78.74 255.27)
+			(xy 76.2 337.82)
+			(xy 78.74 337.82)
 		)
 		(stroke
 			(width 0)
@@ -13462,7 +14412,7 @@
 		(uuid "b803113e-16b4-5bfd-aa4a-c9c91d93b4b1")
 	)
 	(label "LED0_A"
-		(at 78.74 255.27 0)
+		(at 78.74 337.82 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -13474,7 +14424,7 @@
 	)
 	(symbol
 		(lib_id "Device:LED")
-		(at 109.22 255.27 0)
+		(at 109.22 337.82 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -13482,7 +14432,7 @@
 		(dnp no)
 		(uuid "8c8f9bec-fed9-5deb-b66d-d8ff9ea0772d")
 		(property "Reference" "D4"
-			(at 109.22 250.27 0)
+			(at 109.22 332.82 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13490,7 +14440,7 @@
 			)
 		)
 		(property "Value" "amber"
-			(at 109.22 252.27 0)
+			(at 109.22 334.82 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13498,7 +14448,7 @@
 			)
 		)
 		(property "Footprint" "rokenbox:LED_LiteOn_LTST-S270"
-			(at 109.22 255.27 0)
+			(at 109.22 337.82 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13507,7 +14457,7 @@
 			)
 		)
 		(property "Datasheet" "${KIPRJMOD}/../../docs/datasheets/leds/LTST-S270KSKT.pdf"
-			(at 109.22 255.27 0)
+			(at 109.22 337.82 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13516,7 +14466,7 @@
 			)
 		)
 		(property "LCSC" "C133119"
-			(at 109.22 255.27 0)
+			(at 109.22 337.82 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13525,7 +14475,7 @@
 			)
 		)
 		(property "MPN" "LTST-S270KSKT"
-			(at 109.22 255.27 0)
+			(at 109.22 337.82 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13550,8 +14500,8 @@
 	)
 	(wire
 		(pts
-			(xy 105.41 255.27)
-			(xy 102.87 255.27)
+			(xy 105.41 337.82)
+			(xy 102.87 337.82)
 		)
 		(stroke
 			(width 0)
@@ -13560,7 +14510,7 @@
 		(uuid "0a3815c3-ff08-5cb4-98f9-b34bb09df55e")
 	)
 	(label "GND"
-		(at 102.87 255.27 180)
+		(at 102.87 337.82 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -13572,8 +14522,8 @@
 	)
 	(wire
 		(pts
-			(xy 113.03 255.27)
-			(xy 115.57 255.27)
+			(xy 113.03 337.82)
+			(xy 115.57 337.82)
 		)
 		(stroke
 			(width 0)
@@ -13582,7 +14532,7 @@
 		(uuid "6ff94b43-c69a-5ae2-b8a3-60576c7e9422")
 	)
 	(label "LED1_A"
-		(at 115.57 255.27 0)
+		(at 115.57 337.82 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -13594,7 +14544,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 36.83 271.78 90)
+		(at 36.83 353.06 90)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -13602,7 +14552,7 @@
 		(dnp no)
 		(uuid "fea45917-b804-5378-aaad-f055c6735737")
 		(property "Reference" "R11"
-			(at 36.83 269.38 0)
+			(at 36.83 350.66 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13610,7 +14560,7 @@
 			)
 		)
 		(property "Value" "1k"
-			(at 36.83 274.18 0)
+			(at 36.83 355.46 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13618,7 +14568,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 36.83 271.78 0)
+			(at 36.83 353.06 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13627,7 +14577,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 36.83 271.78 0)
+			(at 36.83 353.06 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13636,7 +14586,7 @@
 			)
 		)
 		(property "LCSC" "C21190"
-			(at 36.83 271.78 0)
+			(at 36.83 353.06 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13645,7 +14595,7 @@
 			)
 		)
 		(property "MPN" "0603WAF1001T5E"
-			(at 36.83 271.78 0)
+			(at 36.83 353.06 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13670,8 +14620,8 @@
 	)
 	(wire
 		(pts
-			(xy 33.02 271.78)
-			(xy 30.48 271.78)
+			(xy 33.02 353.06)
+			(xy 30.48 353.06)
 		)
 		(stroke
 			(width 0)
@@ -13680,7 +14630,7 @@
 		(uuid "5b053887-789b-5413-8ec3-7e015c415d0c")
 	)
 	(label "LED_CH1"
-		(at 30.48 271.78 180)
+		(at 30.48 353.06 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -13692,8 +14642,8 @@
 	)
 	(wire
 		(pts
-			(xy 40.64 271.78)
-			(xy 43.18 271.78)
+			(xy 40.64 353.06)
+			(xy 43.18 353.06)
 		)
 		(stroke
 			(width 0)
@@ -13702,7 +14652,7 @@
 		(uuid "63a9bc87-8a3b-517a-87dc-7477b6bc8c7e")
 	)
 	(label "LED1_A"
-		(at 43.18 271.78 0)
+		(at 43.18 353.06 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -13714,7 +14664,7 @@
 	)
 	(symbol
 		(lib_id "Device:LED")
-		(at 73.66 271.78 0)
+		(at 73.66 353.06 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -13722,7 +14672,7 @@
 		(dnp no)
 		(uuid "f73860eb-2ddd-5b16-9001-1603f07dc93e")
 		(property "Reference" "D5"
-			(at 73.66 266.78 0)
+			(at 73.66 348.06 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13730,7 +14680,7 @@
 			)
 		)
 		(property "Value" "amber"
-			(at 73.66 268.78 0)
+			(at 73.66 350.06 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13738,7 +14688,7 @@
 			)
 		)
 		(property "Footprint" "rokenbox:LED_LiteOn_LTST-S270"
-			(at 73.66 271.78 0)
+			(at 73.66 353.06 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13747,7 +14697,7 @@
 			)
 		)
 		(property "Datasheet" "${KIPRJMOD}/../../docs/datasheets/leds/LTST-S270KSKT.pdf"
-			(at 73.66 271.78 0)
+			(at 73.66 353.06 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13756,7 +14706,7 @@
 			)
 		)
 		(property "LCSC" "C133119"
-			(at 73.66 271.78 0)
+			(at 73.66 353.06 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13765,7 +14715,7 @@
 			)
 		)
 		(property "MPN" "LTST-S270KSKT"
-			(at 73.66 271.78 0)
+			(at 73.66 353.06 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13790,8 +14740,8 @@
 	)
 	(wire
 		(pts
-			(xy 69.85 271.78)
-			(xy 67.31 271.78)
+			(xy 69.85 353.06)
+			(xy 67.31 353.06)
 		)
 		(stroke
 			(width 0)
@@ -13800,7 +14750,7 @@
 		(uuid "57c5ed6c-28aa-5511-a802-f14a33a13d83")
 	)
 	(label "GND"
-		(at 67.31 271.78 180)
+		(at 67.31 353.06 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -13812,8 +14762,8 @@
 	)
 	(wire
 		(pts
-			(xy 77.47 271.78)
-			(xy 80.01 271.78)
+			(xy 77.47 353.06)
+			(xy 80.01 353.06)
 		)
 		(stroke
 			(width 0)
@@ -13822,7 +14772,7 @@
 		(uuid "bd69a34f-017a-5eb2-9a90-ebc976117eec")
 	)
 	(label "LED2_A"
-		(at 80.01 271.78 0)
+		(at 80.01 353.06 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -13834,7 +14784,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 110.49 271.78 90)
+		(at 110.49 353.06 90)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -13842,7 +14792,7 @@
 		(dnp no)
 		(uuid "f554cfd0-b3ff-5941-a432-8f4e9feccdf2")
 		(property "Reference" "R12"
-			(at 110.49 269.38 0)
+			(at 110.49 350.66 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13850,7 +14800,7 @@
 			)
 		)
 		(property "Value" "1k"
-			(at 110.49 274.18 0)
+			(at 110.49 355.46 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13858,7 +14808,7 @@
 			)
 		)
 		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 110.49 271.78 0)
+			(at 110.49 353.06 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13867,7 +14817,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 110.49 271.78 0)
+			(at 110.49 353.06 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13876,7 +14826,7 @@
 			)
 		)
 		(property "LCSC" "C21190"
-			(at 110.49 271.78 0)
+			(at 110.49 353.06 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13885,7 +14835,7 @@
 			)
 		)
 		(property "MPN" "0603WAF1001T5E"
-			(at 110.49 271.78 0)
+			(at 110.49 353.06 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13910,8 +14860,8 @@
 	)
 	(wire
 		(pts
-			(xy 106.68 271.78)
-			(xy 104.14 271.78)
+			(xy 106.68 353.06)
+			(xy 104.14 353.06)
 		)
 		(stroke
 			(width 0)
@@ -13920,7 +14870,7 @@
 		(uuid "7754a173-2a4f-581a-8207-1d0431f0421d")
 	)
 	(label "LED_CH2"
-		(at 104.14 271.78 180)
+		(at 104.14 353.06 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -13932,8 +14882,8 @@
 	)
 	(wire
 		(pts
-			(xy 114.3 271.78)
-			(xy 116.84 271.78)
+			(xy 114.3 353.06)
+			(xy 116.84 353.06)
 		)
 		(stroke
 			(width 0)
@@ -13942,7 +14892,7 @@
 		(uuid "4b0653a8-86c6-5ab0-884c-6403d6977b03")
 	)
 	(label "LED2_A"
-		(at 116.84 271.78 0)
+		(at 116.84 353.06 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -13952,9 +14902,9 @@
 		)
 		(uuid "fa354fd8-2af1-5073-9cdb-dd1557aeca9c")
 	)
-	(text "Vehicle v0.5 schematic, first pass. Layout is not started: the board is 111.6 x 61.6 mm and is the skateboard floor (docs/v0.5.md B1)."
+	(text "Vehicle v0.5 schematic, first pass. Layout is not started: the board is 111.6 x 54.1 mm and is the skateboard floor (docs/v0.5.md B1)."
 		(exclude_from_sim no)
-		(at 15 295.91 0)
+		(at 15 377.19 0)
 		(effects
 			(font
 				(size 1.8 1.8)
@@ -13965,7 +14915,7 @@
 	)
 	(text "Parts and the reasons for them: docs/bom-options.md (sourcing research, 2026-12-10). Open decisions are listed in pcb/README.md."
 		(exclude_from_sim no)
-		(at 15 299.72 0)
+		(at 15 382.27 0)
 		(effects
 			(font
 				(size 1.8 1.8)
@@ -13976,7 +14926,7 @@
 	)
 	(text "Power: Q1/Q2 back-to-back P-FETs block a reversed pack; SW1 grounds PGATE to switch on. D1 + C5/C6 hold the radio rail through motor-start dips."
 		(exclude_from_sim no)
-		(at 15 304.8 0)
+		(at 15 386.08 0)
 		(effects
 			(font
 				(size 1.8 1.8)
@@ -13987,7 +14937,7 @@
 	)
 	(text "Current limit: DRV8833 trips at 160-240 mV over Rsense, so 0R47 gives about 0.43 A per bridge (about 1.3 A for three stalled motors)."
 		(exclude_from_sim no)
-		(at 15 309.88 0)
+		(at 15 391.16 0)
 		(effects
 			(font
 				(size 1.8 1.8)
@@ -13998,7 +14948,7 @@
 	)
 	(text "2WD or 4WD: M4/M5 pads sit in parallel with M1/M2 on the same bridge. 2WD leaves them empty; 4WD solders front motors there and fits R2/R3 0R22 (about 0.9 A per bridge)."
 		(exclude_from_sim no)
-		(at 15 313.69 0)
+		(at 15 394.97 0)
 		(effects
 			(font
 				(size 1.8 1.8)
@@ -14009,7 +14959,7 @@
 	)
 	(text "Aux end of travel: ISEN2A (0-0.2 V) is filtered by R5/C17 into AIN5 (P1.12). Sample during PWM on-time; treat it as a trend."
 		(exclude_from_sim no)
-		(at 15 318.77 0)
+		(at 15 400.05 0)
 		(effects
 			(font
 				(size 1.8 1.8)
@@ -14020,7 +14970,7 @@
 	)
 	(text "U3 bridge B is unused: inputs grounded, outputs open, and its sense pin shares R4 (no current flows while its outputs are off)."
 		(exclude_from_sim no)
-		(at 15 322.58 0)
+		(at 15 403.86 0)
 		(effects
 			(font
 				(size 1.8 1.8)
@@ -14029,9 +14979,9 @@
 		)
 		(uuid "8225ac2b-35ea-5d65-9c31-956af1c33300")
 	)
-	(text "Motors: N20 leads solder to 2.54 mm pads; C18-C20, C23 and C24 sit across each motor's pads to keep brush noise off the radio."
+	(text "Motors: bare N20 lugs clip down onto two SMD pogo contacts each (BWCD-L5.0W2.0H2.5, LCSC C2826549, PG1-PG10; no motor solder joints); C18-C20, C23 and C24 sit across each motor's pogo pair to keep brush noise off the radio."
 		(exclude_from_sim no)
-		(at 15 327.66 0)
+		(at 15 408.94 0)
 		(effects
 			(font
 				(size 1.8 1.8)
@@ -14040,9 +14990,9 @@
 		)
 		(uuid "d093ca93-7aa2-5a69-a96b-f3b38385bdac")
 	)
-	(text "Battery: VBAT x 0.248 into AIN4 (P1.11). Hall: DRV5032FA omnipolar push-pull on P0.04 tells the firmware an add-on is fitted."
+	(text "Pogo pad positions are from the CAD (pogo_layout()); the pad size is a 2.4 mm placeholder until the EasyEDA footprint is imported. Polarity is fixed by pad position. M3 (aux) sits at PTO height and needs a taller contact: open, see docs/bom/motor-options/contacts/README.md."
 		(exclude_from_sim no)
-		(at 15 331.47 0)
+		(at 15 412.75 0)
 		(effects
 			(font
 				(size 1.8 1.8)
@@ -14051,9 +15001,9 @@
 		)
 		(uuid "b1c69cb7-1887-5b79-b912-6445fa31374b")
 	)
-	(text "Antenna: NORA-B2 SIM 3.2.4 - module centred on a board edge, no copper 8.2 x 2.4 mm at the antenna, 10 mm ground around, nothing tall within 10 mm."
+	(text "Battery: VBAT x 0.248 into AIN4 (P1.11). Hall: DRV5032FA omnipolar push-pull on P0.04 tells the firmware an add-on is fitted."
 		(exclude_from_sim no)
-		(at 15 336.55 0)
+		(at 15 417.83 0)
 		(effects
 			(font
 				(size 1.8 1.8)
@@ -14061,6 +15011,17 @@
 			(justify left bottom)
 		)
 		(uuid "2f16e389-9627-5a6f-9b79-bf22e17c2376")
+	)
+	(text "Antenna: NORA-B2 SIM 3.2.4 - module centred on a board edge, no copper 8.2 x 2.4 mm at the antenna, 10 mm ground around, nothing tall within 10 mm."
+		(exclude_from_sim no)
+		(at 15 422.91 0)
+		(effects
+			(font
+				(size 1.8 1.8)
+			)
+			(justify left bottom)
+		)
+		(uuid "4014620a-db73-5a32-9b7a-fa0cd26a111e")
 	)
 	(sheet_instances
 		(path "/"

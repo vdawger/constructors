@@ -14,7 +14,7 @@ FP = dict(R0603="Resistor_SMD:R_0603_1608Metric", R1206="Resistor_SMD:R_1206_321
           TC2030="Connector:Tag-Connect_TC2030-IDC-NL_2x03_P1.27mm_Vertical", TP="TestPoint:TestPoint_Pad_D1.0mm",
           NORA="rokenbox:NORA-B226", RAYTAC="rokenbox:AN54LQ-P05", L0603="Inductor_SMD:L_0603_1608Metric",
           BT2462="rokenbox:BatteryHolder_Keystone_2462_2xAA", AAA_CLIP="rokenbox:BatteryClip_MYOUNG_MY-AAA_SMT",
-          MOTOR_PADS="Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical")
+          POGO="rokenbox:Pogo_BWCD-L5.0W2.0H2.5")
 CAT = {
     "1k": ("C21190", "0603WAF1001T5E", True), "10k": ("C25804", "0603WAF1002T5E", True), "100k": ("C25803", "0603WAF1003T5E", True),
     "1M": ("C22935", "0603WAF1004T5E", True), "330k": ("C23137", "0603WAF3303T5E", True), "0R47": ("C327076", "RL1206FR-070R47L", True),
@@ -32,7 +32,8 @@ CAT = {
     "TACT7": ("C2837533", "KH-6X6X7H-STM", True),
     "MSS12C02LS": ("C3008585", "MSS12C02LS-BB2.0", True),
     "MY-AAA-19-J": ("C6937104", "MY-AAA-19-J", True), "MY-AAA-20-J": ("C6937107", "MY-AAA-20-J", True),
-    "N20": ("", "N20 gearmotor, leads soldered to the pads by the builder", True),
+    "N20": ("", "N20 gearmotor 50:1 with bare lugs (no wires), clipped down onto the pogo contacts", True),
+    "BWCD": ("C2826549", "BAT WIRELESS BWCD-L5.0W2.0H2.5 SMD pogo contact (2 per motor)", True),
     "TC2030": ("", "Tag-Connect TC2030-IDC-NL footprint (no part)", True), "TP": ("", "test pad (no part)", True),
     "BT2462": ("C3029547", "Keystone 2462 (123 at LCSC: DigiKey 36-2462-ND, hand-solder)", True)}
 DATASHEETS = {"MY-AAA-19-J": "battery/MY-AAA-19-J.pdf", "MY-AAA-20-J": "battery/MY-AAA-20-J.pdf", "NORA-B226-00B": "modules/NORA-B2_DataSheet.pdf",
@@ -45,7 +46,7 @@ LIB = {"R": "Device:R", "C": "Device:C", "CP": "Device:C_Polarized", "D": "Devic
        "Q": "Transistor_FET:AO3401A", "LDO": "Regulator_Linear:XC6206PxxxMR", "DRV": "Driver_Motor:DRV8833PWP",
        "U": "rokenbox:NORA-B226", "UR": "rokenbox:AN54LQ-P05", "HALL": "Sensor_Magnetic:DRV5033FAxDBZ", "L": "Device:L",
        "SW": "Switch:SW_Push", "SPDT": "Switch:SW_SPDT", "SPDTS": "rokenbox:SW_SPDT_Shield", "TC": "Connector:Conn_ARM_SWD_TagConnect_TC2030", "TP": "Connector:TestPoint",
-       "MH": "Mechanical:MountingHole", "BT": "Device:Battery", "CLIP": "Connector_Generic:Conn_01x01", "M": "Motor:Motor_DC"}
+       "MH": "Mechanical:MountingHole", "BT": "Device:Battery", "CLIP": "Connector_Generic:Conn_01x01", "M": "Motor:Motor_DC", "POGO": "Connector_Generic:Conn_01x01"}
 LED_FP = {"LTST-S270KGKT": FP["LED_SIDE"], "LTST-S270KSKT": FP["LED_SIDE"]}
 LED_COLOUR = {"LTST-S270KGKT": "green", "LTST-S270KSKT": "amber", "LED_G": "green", "LED_Y": "amber"}
 SWITCH_FP = {"TACT7": FP["PTS645"], "EVQP7C01P": FP["EVQP7C"], "MSK12C02": FP["MSK12C02"], "MSS12C02LS": FP["SLIDE_SMD"]}
@@ -57,7 +58,7 @@ def mk(ref, kind, value, pins, pos=None, rot=0, side="F", sch_rot=None, cat=None
           "D": FP["SOD123"], "LED": LED_FP.get(key, FP["LED"]), "Q": FP["SOT23"], "LDO": FP["SOT23"], "DRV": FP["HTSSOP"], "U": FP["NORA"],
           "UR": FP["RAYTAC"], "HALL": FP["SOT23"], "L": FP["L0603"], "SW": SWITCH_FP.get(key, ""), "SPDT": SWITCH_FP.get(key, ""), "SPDTS": SWITCH_FP.get(key, ""),
           "TC": FP["TC2030"], "TP": FP["TP"], "MH": "MountingHole:MountingHole_3.2mm_M3", "BT": FP["BT2462"], "CLIP": FP["AAA_CLIP"],
-          "M": FP["MOTOR_PADS"]}[kind]
+          "M": "", "POGO": FP["POGO"]}[kind]
     p = Part(ref, LIB[kind], LED_COLOUR[key] if kind == "LED" else value, fp, pins, lcsc=lc, mpn=mpn,
              note="" if ok else "VERIFY LCSC/MPN", rot=sch_rot if sch_rot is not None else (90 if kind in ("R", "C", "CP") else 0),
              pos=pos, side=side, fp_rot=rot, dnp=dnp)
@@ -82,6 +83,48 @@ def module_pins(assign):
     for pad, sig in nora_lib.SIG.items(): pins[pad] = assign.get(sig.split("/")[0], assign.get(sig))
     return pins
 # ---------------------------------------------------------------- vehicle
+# ---------------------------------------------------------------- vehicle board outline and motor pogo contacts (placement level; from cad/params.py)
+sys.path.insert(0, os.path.join(HERE, "..", "cad"))
+import params as CADP
+VEH_W = round(2 * (CADP.END_X0 - CADP.V05_PCB_CLR), 3)                       # 111.6 along x
+VEH_H = round(2 * (CADP.V05_BODY_HALF_W - CADP.PLY_T - CADP.V05_PCB_CLR), 3)   # 54.1 across y (wall inner face minus clearance)
+POGO_BACK, POGO_PAD, LUG_PITCH = 1.1, 2.4, 6.9   # pogo centre behind the motor cap, estimated pad diameter, N20 lug pitch (Pololu drawing)
+def pogo_layout():
+    """Pad centres (x, y) in board coordinates (origin = body centre) for every N20: ref -> [(pad A xy), (pad B xy)]."""
+    mlen = CADP.N20_GB + CADP.N20_CAN
+    f = CADP.V05_DRIVE_MOTOR_FACE_Y
+    cap = f - mlen                                    # |y| of the rear end cap of a side motor
+    out = {}
+    for ref, x, side in (("M1", CADP.V05_X_REAR, 1), ("M2", CADP.V05_X_REAR, -1), ("M4", CADP.V05_X_FRONT, 1), ("M5", CADP.V05_X_FRONT, -1)):
+        y = side * (cap - POGO_BACK)
+        out[ref] = [(x + side * LUG_PITCH / 2, y), (x - side * LUG_PITCH / 2, y)]
+    ax0 = CADP.V05_AUX_FACE_X + CADP.V05_AUX_DIR * mlen                          # aux motor rear cap (along +x)
+    xa = ax0 + CADP.V05_AUX_DIR * POGO_BACK
+    out["M3"] = [(xa, CADP.V05_AUX_Y + LUG_PITCH / 2), (xa, CADP.V05_AUX_Y - LUG_PITCH / 2)]
+    return out
+def pogos(motor, net, dnp, group):
+    n = {"M1": 1, "M2": 2, "M3": 3, "M4": 4, "M5": 5}[motor]
+    lay = pogo_layout()[motor]
+    return [mk(f"PG{2 * n - 1 + i}", "POGO", "BWCD-L5.0W2.0H2.5", {"1": f"{net}_{'AB'[i]}"}, pos=lay[i], cat="BWCD", dnp=dnp, group=group) for i in (0, 1)]
+def check_vehicle_outline():
+    """Placement-level check: pogo pads inside the board, off the walls and each other; outline matches the CAD PCB."""
+    lay = pogo_layout()
+    wy, ex = VEH_H / 2, VEH_W / 2
+    pads = [(r, i, xy) for r, v in lay.items() for i, xy in enumerate(v)]
+    bad = []
+    for r, i, (x, y) in pads:
+        if abs(x) + POGO_PAD / 2 > ex or abs(y) + POGO_PAD / 2 > wy:
+            bad.append(f"{r} pad {i} outside the {VEH_W} x {VEH_H} outline")
+    for a in range(len(pads)):
+        for b in range(a + 1, len(pads)):
+            (ra, _, (xa, ya)), (rb, _, (xb, yb)) = pads[a], pads[b]
+            gap = math.hypot(xa - xb, ya - yb) - POGO_PAD
+            if gap < 0.5:
+                bad.append(f"{ra}/{rb} pogo pads {gap:.2f} mm apart (< 0.5)")
+    gaps = sorted(math.hypot(pads[a][2][0] - pads[b][2][0], pads[a][2][1] - pads[b][2][1]) - POGO_PAD for a in range(len(pads)) for b in range(a + 1, len(pads)))
+    print(f"vehicle outline {VEH_W} x {VEH_H} mm; pogo pads {len(pads)}, smallest copper gap {gaps[0]:.2f} mm" + ("; PROBLEMS: " + "; ".join(bad) if bad else "; ok"))
+    if bad:
+        raise SystemExit("vehicle pogo placement check failed")
 def vehicle():
     P = []
     g = "power"
@@ -130,12 +173,14 @@ def vehicle():
                                      ("M4", "C23", "MOT_L", "N20 left front 50:1 (4WD)", True), ("M5", "C24", "MOT_R", "N20 right front 50:1 (4WD)", True)):
         P.append(mk(m, "M", label, {"1": f"{net}_A", "2": f"{net}_B"}, cat="N20", dnp=fourwd, group=g))
         P.append(C(c, "100n", f"{net}_A", f"{net}_B", group=g))
+        P += pogos(m, net, fourwd, g)
     g = "aux"
     P += drv("U3", 2, ("AUX_IN1", "AUX_IN2", "GND", "GND"), ("MOT_AUX_A", "MOT_AUX_B", None, None), ("ISEN2A", "ISEN2A"), ("C14", "C15", "C16", "C26"), g)
     P.append(R("R4", "0R47", "ISEN2A", "GND", group=g))
     P.append(R("R5", "10k", "ISEN2A", "AUX_ISENSE", group=g))
     P.append(C("C17", "100n", "AUX_ISENSE", "GND", group=g))
     P.append(mk("M3", "M", "N20 aux (PTO) 50:1", {"1": "MOT_AUX_A", "2": "MOT_AUX_B"}, cat="N20", group=g))
+    P += pogos("M3", "MOT_AUX", False, g)
     P.append(C("C20", "100n", "MOT_AUX_A", "MOT_AUX_B", group=g))
     g = "sense"
     P.append(R("R7", "1M", "VBAT", "VBAT_SENSE", group=g))
@@ -160,11 +205,12 @@ def vehicle():
              "2WD or 4WD: M4/M5 pads sit in parallel with M1/M2 on the same bridge. 2WD leaves them empty; 4WD solders front motors there and fits R2/R3 0R22 (about 0.9 A per bridge).",
              "Aux end of travel: ISEN2A (0-0.2 V) is filtered by R5/C17 into AIN5 (P1.12). Sample during PWM on-time; treat it as a trend.",
              "U3 bridge B is unused: inputs grounded, outputs open, and its sense pin shares R4 (no current flows while its outputs are off).",
-             "Motors: N20 leads solder to 2.54 mm pads; C18-C20, C23 and C24 sit across each motor's pads to keep brush noise off the radio.",
+             "Motors: bare N20 lugs clip down onto two SMD pogo contacts each (BWCD-L5.0W2.0H2.5, LCSC C2826549, PG1-PG10; no motor solder joints); C18-C20, C23 and C24 sit across each motor's pogo pair to keep brush noise off the radio.",
+             "Pogo pad positions are from the CAD (pogo_layout()); the pad size is a 2.4 mm placeholder until the EasyEDA footprint is imported. Polarity is fixed by pad position. M3 (aux) sits at PTO height and needs a taller contact: open, see docs/bom/motor-options/contacts/README.md.",
              "Battery: VBAT x 0.248 into AIN4 (P1.11). Hall: DRV5032FA omnipolar push-pull on P0.04 tells the firmware an add-on is fitted.",
              "Antenna: NORA-B2 SIM 3.2.4 - module centred on a board edge, no copper 8.2 x 2.4 mm at the antenna, 10 mm ground around, nothing tall within 10 mm."]
-    return dict(name="vehicle", title="Constructors skateboard controller v0.5 (NORA-B226, 3xAAA, N20 2WD/4WD + PTO)", parts=P, flags=["GND", "VBAT", "VIN_LDO", "VINT1", "VINT2"],
-                notes=notes, groups=groups, holes=[], rev="v0.5 first pass")
+    return dict(name="vehicle", title="Constructors skateboard controller v0.5 (NORA-B226, 3xAAA, N20 2WD/4WD + PTO, pogo motor contacts)", parts=P, flags=["GND", "VBAT", "VIN_LDO", "VINT1", "VINT2"],
+                notes=notes, groups=groups, holes=[], rev="v0.5 first pass", size=(VEH_W, VEH_H))
 # ---------------------------------------------------------------- remote
 def remote():
     P = []
@@ -335,6 +381,8 @@ def main(argv):
     with_pcb = "--pcb" in argv
     which = [a for a in argv if not a.startswith("--")] or ["vehicle", "remote"]
     nora_lib.write_libs()
+    if "vehicle" in which:
+        check_vehicle_outline()
     for d in [{"vehicle": vehicle, "remote": remote}[w]() for w in which]:
         outdir = os.path.join(HERE, d["name"]); os.makedirs(outdir, exist_ok=True)
         if with_pcb or not os.path.exists(os.path.join(outdir, d["name"] + ".kicad_pro")):
