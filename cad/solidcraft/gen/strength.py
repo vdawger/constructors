@@ -66,7 +66,8 @@ def drive_stall_nm() -> float:
 
 
 def aux_stall_nm() -> float:
-    return motor_out_nm(P.V05_AUX_RATIO, P.AUX_GB_EFF, P.V05_PACK_V)
+    """Aux motor shaft at stall: the same N20 50:1 and the same model as drive_stall_nm()."""
+    return motor_out_nm(P.V05_AUX_RATIO, P.V05_MOTOR_GB_EFF, P.V05_PACK_V)
 
 
 def body_mass_g(name: str, volume_mm3: float, group: Optional[str] = None) -> float:
@@ -229,6 +230,7 @@ def run(mass_g: float) -> Dict:
     return {
         "inputs": {"vehicle_mass_g": round(mass_g, 1), "drive_stall_axle_nm": round(ta_stall, 4),
                    "drive_run_axle_nm": round(ta_run, 4), "aux_stall_nm": round(aux_stall_nm(), 4),
+                   "motor_model": f"one N20 {P.V05_MOTOR_RATIO:.0f}:1 everywhere, gearbox efficiency {P.V05_MOTOR_GB_EFF}; drive and aux motor-shaft stall are equal; the add-on screw sees this through the {P.V05_PTO_TEETH}T:{P.V05_ADDON_GEAR_T}T chain ({P.V05_GEAR_CHAIN:.3f}) at {P.V05_GEAR_EFF} mesh efficiency (load05)",
                    "track_stall_tension_n": round(ta_stall * 1000 / P.V05_TRACK_PITCH_R, 2), "track_run_tension_n": round(traction_side_n(mass_g), 2),
                    "pack_v": P.V05_PACK_V, "mu": P.V05_RUN_MU, "sf_stall": P.V05_SF_STALL, "sf_run": P.V05_SF_RUN},
         "materials": {m.name: asdict(m) for m in (PLA, ABS, TPU, BIRCH)},

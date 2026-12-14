@@ -30,7 +30,7 @@ def skateboard_hardware() -> List[Row]:
 
 def actuator_hardware(rod_mm: float) -> List[Row]:
     return [
-        ("N20 gearmotor 6 V 10:1, 3 mm D-shaft", "generic N20 ~1200 rpm class (no single maker part number)", 1, "aux motor on U3 via JST-PH MOT_A/MOT_B"),
+        ("N20 gearmotor 6 V 50:1, 3 mm D-shaft", "generic N20, same motor as the drive motors (one motor everywhere)", 1, "aux motor on U3 via JST-PH MOT_A/MOT_B"),
         ("M1.6 x 3 screw", "ISO 7045 M1.6x3", 2, "N20 face to drive block"),
         (f"M3 threaded rod, cut to {rod_mm:.0f} mm", "DIN 976-1 M3 A2 stainless", 1, "leadscrew, 0.5 mm lead (self-locking)"),
         ("623ZZ bearing 3 x 10 x 4", "623ZZ", 1, "screw thrust bearing in the drive block"),

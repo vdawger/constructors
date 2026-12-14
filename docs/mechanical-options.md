@@ -1,5 +1,7 @@
 # Mechanical parts: what can't be printed or cut, and where to buy it
 
+> **Motor update 2026-12-13:** Will confirmed one motor everywhere, the N20 50:1 (drive, aux and optional front motors). The 150:1 drive and 10:1 aux sourcing below is kept as the record of the 2026-12-11 research and is superseded for the ratio; the aux 10:1 rows and the Pololu #1099 pick no longer apply. The 50:1 baseline is Aslong N20 50:1, 6 V, 300 rpm (docs/bom/radio-motors-v3.md).
+
 Status 2026-12-11: research only. Nothing is ordered. Prices and stock are what each shop's page showed on 2026-12-11, about 02:15–02:55 PT. Anything a page did not show says "not shown". No price here is invented or converted: EUR stays EUR.
 Datasheets and drawings are in [datasheets/mechanical/](datasheets/mechanical/), one folder per category, and [datasheets/mechanical/sources.csv](datasheets/mechanical/sources.csv) lists each file's source URL.
 Format follows [bom-options.md](bom-options.md) and [remote-options.md](remote-options.md). Sourcing rule for this project: China-sourced and bulk parts are fine; quality at the lowest price with the highest stock, simple and robust.
@@ -10,8 +12,7 @@ Format follows [bom-options.md](bom-options.md) and [remote-options.md](remote-o
 
 | Part | Qty | Where in the repo |
 | --- | --- | --- |
-| N20 gearmotor 6 V, 150:1, 3 mm D shaft (drive) | 2 per skateboard | v0.5.md B2; params.py N20_* (12 × 10 mm gearbox, 15 mm can, 10 mm shaft); N20_RPM_100 = 120, N20_STALL_KGCM_100 = 1.75, N20_STALL_A = 0.55 |
-| N20 gearmotor 6 V, 10:1 (aux, drives the PTO) | 1 per skateboard | v0.5.md B3 (about 1200 rpm class) |
+| N20 gearmotor 6 V, 50:1, 3 mm D shaft (drive, aux and optional front motors; one motor everywhere) | 3 per skateboard (5 for 4WD) | v0.5.md B2; params.py N20_* (12 × 10 mm gearbox, 15 mm can, 10 mm shaft); N20_RPM_100 = 120, N20_STALL_KGCM_100 = 1.75, N20_STALL_A = 0.55 |
 | GT2 closed-loop belt, 220 mm, 110 teeth, 6 mm wide | 2 per wheeled skateboard, 0 tracked | v0.5.md B2 and B8 |
 | Tracks (printed TPU band, 42 × 7.5 mm pitch, 20 mm wide, 315 mm loop) | 2 per tracked skateboard | v0.5.md B9 |
 | M3 pan-head screws, 6–25 mm | about 10 per loader, 2–4 per other add-on, 4 per remote | v0.5.md B13, gen/hw.py (lengths 6, 8, 10, 12, 14, 16, 18, 20, 25, 30, 35, 40, 45, 50) |
@@ -34,7 +35,6 @@ Unit prices are USD each, from the cited listing. "@100" and "@1000" are the lis
 | --- | --- | --- | ---: | ---: | --- |
 | Drive motor, 6 V 150:1 N20 (prototype) | Pololu 150:1 Micro Metal Gearmotor LP 6V, #1097 (90 rpm, 1.1 kg·cm, 0.36 A stall) | pololu.com/product/1097 | 18.65 | not shown | InStock (count not shown) |
 | Drive motor (volume) | Generic GA12-N20 6 V from a Chinese maker, ratio picked to hit 80–100 rpm. Listing: Leison Motor on Made-in-China | see section 1 | 3.98 | 3.28 | not shown; spec must be confirmed with a sample |
-| Aux motor, 6 V 10:1 N20 | Pololu 10:1 LP 6V, #1099 (1300 rpm) | pololu.com/product/1099 | 18.65 | not shown | InStock |
 | GT2 belt 220-6 | Harfington 10-pack of 220-2GT-6 (US$10.11 per 10) | harfington.com/products/p-2234942 | 1.01 | not shown | "In stock, ready to ship" |
 | Tracks | Print the TPU 95A band as designed (Polymaker PolyFlex TPU95, US$29.99/kg) | shop.polymaker.com | about 2.1 per skateboard of tracks | — | InStock (some colours sold out) |
 | M3 pan-head screw, A2 stainless | American Fastener Corp PPMMX03-0xx, box of 100 | americanfasteners.com | 0.028–0.049 | not shown | 300–5,800 per length |
@@ -53,7 +53,7 @@ Computed from the prices above at the 100-piece tier. Fasteners use the box-of-1
 | --- | ---: | ---: |
 | Wheeled skateboard: 3 motors, 2 belts ($1.01 each), 2 tensioner screws and lock nuts | **$14.13** | $58.14 |
 | Tracked skateboard: 3 motors, no belts, no tensioner | **$11.94** (plus the TPU, below) | $55.95 |
-| Prototype at quantity 1: 2 × DFRobot 1:150 ($3.40) + 1 × Pololu 10:1 ($23.95) + belts | $32.94 | — |
+| Prototype at quantity 1: 3 × DFRobot 1:150 ($3.40) + belts | $12.22 | — |
 | Loader (10 screws, 8 lock nuts, leadscrew, 623, nuts) | $1.39 | |
 | Dump truck (3 rod lengths, 623, 2 screws, 8 lock nuts) | $1.87 | |
 | Garbage truck (2 rod lengths, 623, 2 screws, 4 lock nuts) | $1.20 | |
@@ -70,7 +70,7 @@ One-time purchase minimums for a first build: AFC sells screws and hex nuts in b
 
 ## 1. Gearmotors, N20 6 V (three per skateboard)
 
-**Design assumption.** 12 × 10 mm gearbox, 15 mm can, 3 mm D shaft 10 mm long, 6 V rated, solder tabs on the board. params.py models a generic 6 V N20 at 100:1 as 120 rpm, 1.75 kg·cm stall and 0.55 A stall, so 150:1 is about 80 rpm and 2.6 kg·cm at 6 V (v0.5.md: about 69 wheel rpm and 18 cm/s; 0.193 N·m at the pinion at 4.5 V). The aux motor is 10:1, about 1200 rpm.
+**Design assumption.** 12 × 10 mm gearbox, 15 mm can, 3 mm D shaft 10 mm long, 6 V rated, solder tabs on the board. params.py models a generic 6 V N20 at 100:1 as 120 rpm, 1.75 kg·cm stall and 0.55 A stall, so 150:1 is about 80 rpm and 2.6 kg·cm at 6 V (v0.5.md: about 69 wheel rpm and 18 cm/s; 0.193 N·m at the pinion at 4.5 V). The aux motor is the same N20 50:1 as the drive motors.
 
 **Finding: no listed 150:1 part has the modelled torque.** Every catalogue figure I could find for a 6 V N20 at 150:1 is lower in torque than the model, and most are faster:
 
@@ -97,17 +97,13 @@ What that means for the design, to check before ordering (my arithmetic, rough):
 | D (EU) | HESTORE [N20-06-150](https://www.hestore.eu/en/prod_10042723.html) | €3.762 at 1, €3.165 at 5, €3.054 at 10, €2.973 at 20, €2.877 at 50, excl. VAT | 150 rpm, 6 V, metal gears, D shaft 3 mm, 26 × 10 × 12 mm | Hungary-based; shipping to the US not shown |
 | E (more torque, more current) | Pololu HPCB 6V 150:1 [#3066](https://www.pololu.com/product/3066) | $26.45 @1, $20.60 @100 | 220 rpm, 2.0 kg·cm, 1.5 A stall | 1.5 A stall is far above the 0.55 A the design assumes (check the driver current limit); 220 rpm is too fast at this ratio |
 
-### Aux motor, 10:1 (1 per skateboard)
+### Aux motor
 
-| Option | Source / URL | Price | No-load rpm | Notes |
-| --- | --- | --- | ---: | --- |
-| **A** | Pololu 10:1 LP 6V [#1099](https://www.pololu.com/product/1099) | $23.95 @1, $18.65 @100 | 1300 | Best match to the design's 1200 rpm; 0.36 A stall. InStock |
-| B | HESTORE [N20-06-1000](https://www.hestore.eu/en/prod_10042831.html) | €4.723 (1+), €3.960 (10+), €3.744 (50+), excl. VAT | 1000 | Hungary; "Raktáron >5" in stock |
-| C | Pololu 10:1 MP 6V [#2363](https://www.pololu.com/product/2363) | $23.95 @1, $18.65 @100 | 2200 | Faster than designed, 0.67 A stall. InStock |
+The aux motor is the same N20 50:1 as the drive motors (one motor everywhere, confirmed 2026-12-13), so it is sourced with the drive motor above. The earlier 10:1 aux options (Pololu #1099 and #2363, HESTORE N20-06-1000) no longer apply.
 
 **Not sourced:** AliExpress (the pages need JavaScript and could not be read), LCSC and JLCPCB (JLCPCB's parts library returned no N20 motor, no 623ZZ, no GT2 belt and no M3 nut when searched; LCSC's search API refused the request, so I did not retry it), Amazon (the price does not show for the delivery location).
 
-**Recommendation:** order the Pololu LP #1097 pair and #1099 for the first prototype (known spec, in stock, $23.95 each at 1). In parallel, order samples of the generic bulk part at the ratio that gives 80–100 rpm (about 250:1 on a 20,000 rpm motor) and measure stall torque. Switch to the bulk part only if the measured torque is at least that of the Pololu LP.
+**Recommendation:** order the Pololu LP #1097 pair plus one more #1097 for the aux for the first prototype (at the 150:1 ratio this study priced; the design now uses 50:1) (known spec, in stock, $23.95 each at 1). In parallel, order samples of the generic bulk part at the ratio that gives 80–100 rpm (about 250:1 on a 20,000 rpm motor) and measure stall torque. Switch to the bulk part only if the measured torque is at least that of the Pololu LP.
 
 ---
 
@@ -224,7 +220,7 @@ A 3 × 1 mm disc may be too weak for a 10 mm-plus air gap (my estimate; not test
 
 1. **Motor spec.** Real 6 V 150:1 N20s run 90–220 rpm with 1.0–2.0 kg·cm, against the design's 80 rpm and about 2.6 kg·cm. Pick: Pololu LP (90 rpm, 1.1 kg·cm, $18.65 at 100) for the prototype, or a generic bulk N20 ($3.28–$3.98) after sampling. Or change the ratio (210:1 or 250:1 for a 20,000 rpm motor) and update the speed numbers in v0.5.md.
 2. **Motor shape.** DFRobot's part has a PH2.0 cable and is listed at 17.5 mm high; the board assumes a bare 12 × 10 mm N20 with solder tabs. Buy bare N20s.
-3. **Aux motor source.** The only in-stock US 10:1 at about the design speed I verified is Pololu LP #1099 ($23.95 at 1). HESTORE's N20-06-1000 is cheaper but EU-based.
+3. **Aux motor source.** Resolved 2026-12-13: the aux motor is the same N20 50:1 as the drive motors, so there is no separate aux sourcing.
 4. **Tracks.** Stay with the printed TPU band (recommended), or re-spec the sprocket for an 8M belt.
 5. **M3 × 14.** AFC has no 14 mm. Move those pivots to 12 or 16 mm, or find another supplier.
 6. **Lock nut finish.** Zinc steel $0.046, or stainless $0.195.

@@ -37,8 +37,9 @@ def to_world(pose: dict, p0: Tuple[float, float, float], pose0: dict) -> Tuple[f
 
 
 def motor():
+    """Add-on screw drive at stall: aux motor shaft (same N20 50:1 model as the drive motors) through the 30T:13T chain."""
     base = P.N20_STALL_KGCM_100 * KGCM / (P.DRIVE_RATIO * P.DRIVE_GB_EFF)
-    stall = base * P.V05_AUX_RATIO * P.AUX_GB_EFF * P.V05_GEAR_CHAIN * P.V05_GEAR_EFF
+    stall = base * P.V05_AUX_RATIO * P.V05_MOTOR_GB_EFF * P.V05_GEAR_CHAIN * P.V05_GEAR_EFF
     rpm = P.N20_RPM_100 * P.DRIVE_RATIO / P.V05_AUX_RATIO / P.V05_GEAR_CHAIN
     return stall, rpm, stall / (P.N20_STALL_A - P.N20_NOLOAD_A)
 

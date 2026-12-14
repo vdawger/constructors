@@ -62,7 +62,7 @@ def base_motor_nm() -> float:
 
 
 def aux_motor() -> Motor:
-    return Motor(base_motor_nm() * P.AUX_RATIO * P.AUX_GB_EFF, P.N20_RPM_100 * P.DRIVE_RATIO / P.AUX_RATIO, P.N20_STALL_A, P.N20_NOLOAD_A)
+    return Motor(base_motor_nm() * P.V05_MOTOR_RATIO * P.V05_MOTOR_GB_EFF, P.N20_RPM_100 * P.DRIVE_RATIO / P.V05_MOTOR_RATIO, P.N20_STALL_A, P.N20_NOLOAD_A)
 
 
 def screw_eff() -> Dict[str, float]:

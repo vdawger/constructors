@@ -71,7 +71,7 @@ Most hardware is sold in packs, so a first build pays for more than it uses. The
 | M3 threaded rod, 1 m | $5 | All leadscrews and hinge rods |
 | 623ZZ bearings, 10 | $8 | 10 add-ons |
 | GT2 6 mm 220 mm closed belts, 5 | $10 | 2 skateboards |
-| N20 gearmotors: 2× 150:1, 1× 10:1 | $21 | 1 skateboard (counted in the table above) |
+| N20 gearmotors: 3× 50:1 (one motor everywhere) | $21 | 1 skateboard (counted in the table above) |
 | 3 mm birch plywood, 20 sheets | $36 | A full set uses about 10 |
 | PLA 1 kg, TPU 1 kg | $25 + $35 | A full set uses about 165 g PLA and 18 g TPU |
 
@@ -105,4 +105,4 @@ Will to price these, then replace the estimates above.
 1. NORA-B226-00B, qty 1 and 2.
 2. Raytac AN54LQ-P05 (marketplace 3271-AN54LQ-P05-ND), qty 1 and 2.
 3. Keystone 2462, Keystone 92, LTST-S270KGKT, LTST-S270KSKT, EVQ-P7J01P, PCM12SMTR and PTS645SL70SMTR92 LFS, qty 2 each, as a check on the LCSC prices.
-4. A 6 V N20 gearmotor at 150:1 and at 10:1, qty 1, generic and Pololu, to bound the motor line.
+4. A 6 V N20 gearmotor at 50:1, qty 1, generic and Pololu, to bound the motor line.

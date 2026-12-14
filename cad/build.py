@@ -241,7 +241,7 @@ def calcs_report(curves, idt, weights, counts) -> str:
              "## Assumptions", "",
              f"- Drive N20 100:1 datasheet class: {P.N20_STALL_KGCM_100} kg·cm stall, {P.N20_RPM_100:.0f} rpm, {P.N20_STALL_A} A stall at {P.N20_V_NOM:.0f} V (repo v0.3 numbers). "
              f"Gearbox efficiency {P.DRIVE_GB_EFF:.2f} gives a bare-motor stall torque of {A.base_motor_nm() * 1000:.2f} mN·m and {P.N20_RPM_100 * P.DRIVE_RATIO:.0f} rpm no-load.",
-             f"- Aux motor: same N20 can with a {P.AUX_RATIO:.0f}:1 gearbox (efficiency {P.AUX_GB_EFF:.2f}): stall {m6.stall_nm * 1000:.1f} mN·m ({m6.stall_nm / A.KGCM:.3f} kg·cm), "
+             f"- Aux motor: same N20 can with a {P.V05_MOTOR_RATIO:.0f}:1 gearbox (efficiency {P.V05_MOTOR_GB_EFF:.2f}): stall {m6.stall_nm * 1000:.1f} mN·m ({m6.stall_nm / A.KGCM:.3f} kg·cm), "
              f"{m6.noload_rpm:.0f} rpm no-load at 6 V; at a sagged {P.PACK_V_SAG} V pack: {m48.stall_nm * 1000:.1f} mN·m, {m48.noload_rpm:.0f} rpm. "
              f"No-load current {P.N20_NOLOAD_A} A (assumed), torque constant at the output {m6.kt * 1000:.1f} mN·m/A.",
              f"- Leadscrew: M3 x {P.ACT_LEAD} threaded rod, mean diameter {P.ACT_SCREW_MEAN_D} mm, lead angle {e['lead_angle_deg']:.2f}°, thread friction μ = {P.THREAD_MU} "
