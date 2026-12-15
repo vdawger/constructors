@@ -56,18 +56,18 @@ LD_TRAVEL = math.degrees(kin.TRAVEL)
 DB_TRAVEL = P.DUMP_BETA_UP_DEG
 FORK_SEE_THROUGH = ("fork_mast_left", "fork_mast_right", "fork_act_cover", "fork_carriage_block", "fork_back", "fork_gearbox")
 ADDONS = ("loader", "dump", "combo", "forklift", "grabber")
-TRACKS = ["track_left:1", "track_right:1"]
+TRACKS = ["track_left:1", "track_right:1", "wheels_left:1", "wheels_right:1"]
 
 
 def designed_pairs(tracked: bool, awd: bool = False):
     out = []
     for side in ("left", "right"):
         for pos, ax in (("rear", f"drive_hub_{side}"), ("front", f"drive_hub_front_{side}" if awd else f"axle_front_{side}")):
-            out.append([ax, f"track_sprocket_{pos}_{side}" if tracked else f"wheel_{pos}_{side}"])
+            out.append([ax, f"wheel_{pos}_{side}"])
     return out
 
 
-DESIGNED_NOTE = "drive hub or front axle seated in its wheel or sprocket hex bore (drawn line-to-line)"
+DESIGNED_NOTE = "drive hub or front axle seated in its wheel hex bore (drawn line-to-line)"
 
 
 def log(t0, msg):
@@ -323,7 +323,7 @@ def checks(t0):
                                                                                           "combo_bed_link_left", "combo_bed_link_right", "combo_floor"]),
         "loader body vs wheels, arms and links": (ld, ["loader_body_floor", "loader_cab_front", "loader_cab_roof"],
                                                  ["wheel_rear_left", "wheel_front_left", "loader_arm_left", "loader_level_link_left", "loader_act_link_left"]),
-        "loader body vs tracks (tracked build)": (ldt, ["loader_body_floor"], ["track_band_left", "track_sprocket_front_left", "track_sprocket_rear_left"]),
+        "loader body vs tracks (tracked build)": (ldt, ["loader_body_floor"], ["track_band_left", "wheel_front_left", "wheel_rear_left"]),
         "dump cab and deck vs bed and wheels (stowed)": (db, ["dump_cab_rear", "dump_cab_roof", "dump_deck"],
                                                        ["dump_front_wall", "dump_side_left", "dump_floor", "wheel_front_left", "wheel_rear_left"]),
         "garbage truck cab vs scoop, arms, carriage and bed (stowed)": (cb, ["combo_cab_front", "combo_cab_side_left", "combo_cab_roof", "combo_beacon"],
@@ -342,8 +342,8 @@ def checks(t0):
         "drive motors side by side, aux motor": (sk, ["n20_left", "n20_right"], ["n20_right", "n20_aux", "aux_motor_cradle", pto]),
         "drive motors vs rear wall and controls": (sk, ["n20_left", "n20_right", "motor_clip_left", "motor_clip_right"], ["end_wall_rear", "ch_button", "power_switch", "led_1"]),
         "drive shaft tips vs side walls": (sk, ["n20_left", "n20_right"], ["side_wall_left", "side_wall_right"]),
-        "track lugs vs sprocket pockets": (skt, ["track_band_left"], ["track_sprocket_rear_left", "track_sprocket_front_left"]),
-        "track vs side wall and end walls": (skt, ["track_band_left", "track_sprocket_rear_left", "track_sprocket_front_left"],
+        "wheel lugs vs band windows": (skt, ["track_band_left"], ["wheel_rear_left", "wheel_front_left"]),
+        "track vs side wall and end walls": (skt, ["track_band_left", "wheel_rear_left", "wheel_front_left"],
                                              ["side_wall_left", "end_wall_rear", "end_wall_front", "deck"]),
     }
     for label, (d, bodies, against) in near_specs.items():
@@ -360,9 +360,8 @@ def checks(t0):
     res["wheels"] = {"wheelbase": P.V05_X_FRONT - P.V05_X_REAR,
                      "rear_overhang": -(P.V05_X_REAR - r_w) - P.END_X1, "front_overhang": P.V05_X_FRONT + r_w - P.END_X1}
     band = next(b for b in measure(skt)["bodies"] if b["name"] == "track_band_left")
-    res["track"] = {"pitch": P.V05_TRACK_PITCH, "links": P.V05_TRACK_LINKS, "pitch_r": round(P.V05_TRACK_PITCH_R, 3),
-                    "grouser_h": round(skate.grouser_h(), 3), "band_len": round(P.V05_TRACK_LINKS * P.V05_TRACK_PITCH, 2),
-                    "band_min_z": round(band["bbox"]["min"][2], 3), "speed_vs_wheels": round(P.V05_TRACK_PITCH_R / r_w, 3)}
+    res["track"] = {"pitch": round(P.V05_TRACK_PITCH, 4), "windows": P.V05_TRACK_LINKS, "pitch_r": round(P.V05_TRACK_PITCH_R, 3),
+                    "band_len": round(P.V05_TRACK_LINKS * P.V05_TRACK_PITCH, 2), "band_min_z": round(band["bbox"]["min"][2], 3)}
     with open(os.path.join(REPORTS, "checks.json"), "w") as fh:
         json.dump(res, fh, indent=1, default=float)
     bad = [k for k, v in res["static"].items() if v["count"] or v["unchecked"]]
@@ -432,7 +431,6 @@ LOADER_PRINTED = ["loader_hub_left", "loader_horn_left", "loader_o2_spacer_left"
 DUMP_PRINTED = ["dump_tailgate_clip_left", "dump_act_gear_block", "dump_act_tail_block", "dump_act_cover", "dump_exhaust"]
 FORK_PRINTED = ["fork_pinion16", "fork_crown", "fork_gearbox", "fork_top_bushing", "fork_carriage_block", "fork_act_cover", "fork_peg_0"]
 COMBO_PRINTED = ["combo_front_carriage", "combo_act_tail_block_front", "combo_act_cover"]
-TRACKED_PRINTED = ["track_sprocket_rear_left"]
 REMOTE_PRINTED = ["remote_standoff_0"]
 
 
@@ -442,7 +440,7 @@ def stls(t0):
     os.makedirs(os.path.join(STL, "assemblies"))
     jobs = [(os.path.join(DESIGNS, "skateboard.sc"), PRINTED_UNIQUE), (os.path.join(DESIGNS, "vehicle_loader.sc"), LOADER_PRINTED),
             (os.path.join(DESIGNS, "vehicle_dump.sc"), DUMP_PRINTED), (os.path.join(DESIGNS, "vehicle_combo.sc"), COMBO_PRINTED), (os.path.join(DESIGNS, "vehicle_forklift.sc"), FORK_PRINTED),
-            (os.path.join(DESIGNS, "skateboard_tracked.sc"), TRACKED_PRINTED), (os.path.join(DESIGNS, "remote.sc"), REMOTE_PRINTED)]
+            (os.path.join(DESIGNS, "remote.sc"), REMOTE_PRINTED)]
     written = []
     for design, bodies in jobs:
         cmds = []
@@ -553,7 +551,7 @@ def renders(t0):
         ("forklift_side_raised.png", os.path.join(BUILD, "vehicle_forklift_up.sc"), cam([25, 0, 70], 180, 0, 520, 0.0), []),
         ("tracked_skateboard_iso.png", skt, cam([0, 0, 18], 35, 28, 380), []),
         ("tracked_skateboard_side.png", skt, cam([0, 0, 15], 180, 0, 320, 0.0), []),
-        ("tracked_sprocket_closeup.png", skt, cam([-46, 55, 15], 150, 20, 110), ["--body", "track_band_left:opacity=0.35"]),
+        ("tracked_wheel_closeup.png", skt, cam([-46, 45, 15], 150, 20, 110), ["--body", "track_band_left:opacity=0.35"]),
         ("tracked_loader.png", os.path.join(DESIGNS, "vehicle_loader_tracked.sc"), cam([30, 0, 40], 140, 22, 520), []),
         ("tracked_dump.png", os.path.join(DESIGNS, "vehicle_dump_tracked.sc"), cam([-10, 0, 40], 215, 22, 520), []),
         ("tracked_combo.png", os.path.join(DESIGNS, "vehicle_combo_tracked.sc"), cam([10, 0, 40], 140, 22, 560), []),

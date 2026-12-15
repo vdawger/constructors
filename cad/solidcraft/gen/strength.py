@@ -148,7 +148,7 @@ def run(mass_g: float) -> Dict:
     rim_len = P.V05_WHEEL_AXLE_Y1 - P.V05_RIM_HUB_Y0
     wall_y = P.V05_WALL_Y0 + P.PLY_T / 2
     overhang = (P.V05_WHEEL_Y[0] + P.V05_WHEEL_Y[1]) / 2 - wall_y
-    track_overhang = P.V05_WHEEL_Y0 + P.V05_TRACK_W / 2 - wall_y
+    track_overhang = sum(P.V05_TRACK_BAND_Y) / 2 - wall_y
     for case, ta in loads.items():
         for m in PRINTED:
             req = m is PLA
@@ -176,12 +176,9 @@ def run(mass_g: float) -> Dict:
     add(f"PTO gear {P.V05_PTO_TEETH}T", "epoxy bond on N20 shaft", "stall", "epoxy",
         aux_stall_nm() * 1000 / N20_SHAFT_R / (math.pi * 2 * N20_SHAFT_R * pto_len), EPOXY_BOND_SHEAR, True)
     r_t = P.V05_TRACK_PITCH_R
-    band_a = P.V05_TRACK_W * P.V05_TRACK_BAND_T
-    lb, lt, lh = P.V05_TRACK_LUG
-    lw = P.V05_TRACK_LUG_W
-    spr_len = P.V05_WHEEL_HUB_Y1 - P.V05_PUL_HUB[0]
-    root_r = r_t - P.V05_TRACK_BAND_T / 2 - lh - P.V05_TRACK_POCKET_CLR
-    root_w = 2 * math.pi * root_r / P.V05_TRACK_SPROCKET_T - (lt + 2 * P.V05_TRACK_POCKET_CLR)
+    window_w = P.V05_TREAD_LUG_W + 2 * P.V05_TRACK_WINDOW_CLR
+    band_a = (P.V05_TRACK_BAND_Y[1] - P.V05_TRACK_BAND_Y[0] - window_w) * P.V05_TRACK_BAND_T
+    lug_base = P.V05_TREAD_LUG_FRAC[0] * 2 * math.pi / P.V05_TREAD_LUGS * (P.V05_WHEEL_D / 2 - P.V05_TREAD_H)
     track_loads = {"stall": ta_stall * 1000 / r_t, "run": traction_side_n(mass_g)}
     for case, tension in track_loads.items():
         ta = tension * r_t / 1000
@@ -191,15 +188,11 @@ def run(mass_g: float) -> Dict:
                             round(strain * 100, 2), TRACK_SKIP_STRAIN * 100, round(TRACK_SKIP_STRAIN / strain, 2), 1.0, strain <= TRACK_SKIP_STRAIN,
                             case == "run", "stress column is strain in %; at a jam the lugs may skip, which slips like a clutch"))
         f_lug = tension / TRACK_LUGS_SHARING
-        add("track drive lug, TPU", "root shear", case, TPU.name, f_lug / (lb * lw), SHEAR * TPU.xy, True)
-        for m in PRINTED:
-            req = m is PLA
-            add(f"track sprocket {P.V05_TRACK_SPROCKET_T}T", "pocket wall bearing", case, m.name, f_lug / (lh * lw), m.comp, req)
-            add(f"track sprocket {P.V05_TRACK_SPROCKET_T}T", "tooth root shear", case, m.name, f_lug / (root_w * (lw + 2 * P.V05_TRACK_POCKET_CLR)), SHEAR * m.xy, req)
-            add(f"track sprocket {P.V05_TRACK_SPROCKET_T}T", "hex bore bearing", case, m.name, hex_bearing(ta, af, spr_len), m.comp, req)
+        add("wheel tread lug driving the band, TPU", "root shear", case, TPU.name, f_lug / (lug_base * P.V05_TREAD_LUG_W), SHEAR * TPU.xy, True)
+        add("track band window edge, TPU", "bearing", case, TPU.name, f_lug / (P.V05_TRACK_BAND_T * window_w), TPU.comp, True)
     for m in PRINTED:
         add("drive hub, 7 mm journal at the wall", "bending, track tension at a jam", "stall", m.name, round_bending(track_loads["stall"] * track_overhang, jd), m.xy, m is PLA,
-            f"{track_loads['stall']:.1f} N band pull on the rear sprocket, {track_overhang:.1f} mm overhang")
+            f"{track_loads['stall']:.1f} N band pull on the rear wheel, {track_overhang:.1f} mm overhang")
     span = 2 * P.V05_WALL_Y0
     b, t = 60.0, P.PLY_T
     for m in (PLA, ABS, BIRCH):

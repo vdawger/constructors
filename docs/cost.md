@@ -23,7 +23,7 @@ Status 2026-12-10: desk estimates in USD, not quotes. Nothing has been ordered. 
 | Block | MOQ 1 | Per board, 2 built | What drives it |
 | --- | ---: | ---: | --- |
 | Skateboard, wheeled, with assembled PCB | **$174** | $103 | JLCPCB order $142 (2 boards), three N20s $21, two belts $5 |
-| Skateboard, tracked | **$171** | $100 | No belts, rims, tyres, tensioners or idlers. Four 18T sprockets and two TPU tracks instead (+$4.80 of filament) |
+| Track set | about $0.60 | | Two printed TPU bands. They slip over the standard wheels, so any skateboard becomes tracked with no other parts |
 | Remote, with assembled PCB | **$110** | $57 | JLCPCB order $106 (2 boards) |
 | Loader | **$11** | | 2 sheets $6, 10 screws, 8 lock nuts, leadscrew, 623 bearing |
 | Dump truck | **$9** | | 1 sheet, 3 rod lengths (hinge, tailgate, leadscrew), bearing |

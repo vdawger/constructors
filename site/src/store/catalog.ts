@@ -157,7 +157,7 @@ export const CATALOG_ITEMS: readonly CatalogItem[] = [
     name: "Track set",
     priceCents: 1500,
     currency: "usd",
-    description: "Printed sprockets + TPU tracks",
+    description: "TPU tracks that slip over the standard wheels",
     imagePath: "/models/skateboard.webp",
     modelPath: "/models/tracks.glb",
     preorder: PREORDER,

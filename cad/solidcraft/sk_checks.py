@@ -42,8 +42,8 @@ near = {
  "drive pogos left vs right pair": (sk, ["pogo_left_a", "pogo_left_b", "n20_left"], ["pogo_right_a", "pogo_right_b", "n20_right"]),
  "drive pogos vs cells": (sk, DRIVE_POGOS_REAR, ["cell_0", "cell_1", "cell_2"]),
  "4WD front drive pogo tips vs lugs, clips": (sk4, DRIVE_POGOS_FRONT, ["n20_front_left", "n20_front_right", "motor_clip_front_left", "motor_clip_front_right", "deck", "pogo_aux_a", "pogo_aux_b", "n20_aux"]),
- "track lugs vs sprocket pockets": (skt, ["track_band_left"], ["track_sprocket_rear_left", "track_sprocket_front_left"]),
- "track vs side wall and end walls": (skt, ["track_band_left", "track_sprocket_rear_left", "track_sprocket_front_left"], ["side_wall_left", "end_wall_rear", "end_wall_front", "deck"]),
+ "wheel lugs vs band windows": (skt, ["track_band_left"], ["wheel_rear_left", "wheel_front_left"]),
+ "track vs side wall and end walls": (skt, ["track_band_left", "wheel_rear_left", "wheel_front_left"], ["side_wall_left", "end_wall_rear", "end_wall_front", "deck"]),
 }
 _pg = P.V05_AUX_POGO
 _comp = PZ1_ + _pg["free"] - (P.V05_PTO_Z - P.V05_LUG[1] / 2)

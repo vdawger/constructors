@@ -295,18 +295,6 @@ def pegs(s: Script, body: str, pts) -> None:
         s.cyl_z(body, x, y, PEG_D, PZ0 + 0.2, PZ1 + 0.01, op="join")
 
 
-def grouser_h() -> float:
-    return AX + P.V05_LIFT - P.V05_TRACK_PITCH_R - P.V05_TRACK_BAND_T / 2
-
-
-def track_layout() -> None:
-    n = (X_FRONT - X_REAR) / P.V05_TRACK_PITCH
-    if abs(n - round(n)) > 1e-9:
-        raise ValueError(f"wheelbase {X_FRONT - X_REAR} mm is not a whole number of {P.V05_TRACK_PITCH} mm track pitches")
-    if grouser_h() < 1.0:
-        raise ValueError(f"track grouser {grouser_h():.2f} mm is under 1 mm: the pitch radius is too large for the axle height")
-
-
 def arc_at(cx: float, cz: float, r: float, th: float) -> Tuple[Pt2, Pt2, Pt2]:
     c, sn = math.cos(th), math.sin(th)
     return (cx + r * c, cz + r * sn), (sn, -c), (c, sn)
@@ -335,17 +323,23 @@ def track_feature(at: Path2, s: float, d0: float, d1: float, w0: float, w1: floa
     return [(px + nx * d + tx * w, pz + nz * d + tz * w) for d, w in ((d0, -w0 / 2), (d0, w0 / 2), (d1, w1 / 2), (d1, -w1 / 2))]
 
 
+def lug_widths() -> Tuple[float, float]:
+    pitch = 2 * math.pi / P.V05_TREAD_LUGS
+    r1 = P.V05_WHEEL_D / 2
+    hb, ht = (f * pitch for f in P.V05_TREAD_LUG_FRAC)
+    return hb * (r1 - P.V05_TREAD_H), ht * r1
+
+
 def track_band(s: Script, body: str, loops: List[List[Pt2]], at: Path2, frame: Frame2, group: Optional[str]) -> None:
     p, h = P.V05_TRACK_PITCH, P.V05_TRACK_BAND_T / 2
-    gb, gt = P.V05_TRACK_GROUSER
-    lb, lt, lh = P.V05_TRACK_LUG
-    w, lw = P.V05_TRACK_W, P.V05_TRACK_LUG_W
-    n = P.V05_TRACK_LINKS
-    fr, t = frame(0.0, w)
+    c = P.V05_TRACK_WINDOW_CLR
+    wb, wt = lug_widths()
+    y0, y1 = (y - P.V05_WHEEL_Y0 for y in P.V05_TRACK_BAND_Y)
+    fr, t = frame(y0, y1)
     s.prism(body, fr, loops, t=t, color=TPU, group=group)
-    s.join_prism(body, fr, [track_feature(at, (k + 0.5) * p, h - 0.05, h + grouser_h(), gb, gt) for k in range(n)], t=t)
-    fr, t = frame((w - lw) / 2, (w + lw) / 2)
-    s.join_prism(body, fr, [track_feature(at, k * p, -h + 0.05, -h - lh, lb, lt) for k in range(n)], t=t)
+    wm, lw = P.V05_WHEEL_W / 2, P.V05_TREAD_LUG_W / 2 + c
+    fr, t = frame(wm - lw, wm + lw)
+    s.cut_prism(body, fr, [track_feature(at, k * p, -h - 0.5, h + 0.5, wb + 2 * c, wt + 2 * c) for k in range(P.V05_TRACK_LINKS)], t=t)
 
 
 def band_frame(side: int) -> Frame2:
@@ -363,22 +357,6 @@ def track_print_band(s: Script, body: str) -> None:
     r = P.V05_TRACK_LINKS * P.V05_TRACK_PITCH / (2 * math.pi)
     h = P.V05_TRACK_BAND_T / 2
     track_band(s, body, [g2.circle_pts(0.0, 0.0, r + h, 1.0), g2.circle_pts(0.0, 0.0, r - h, 1.0)], ring_at(0.0, 0.0, r), print_frame, None)
-
-
-def track_sprocket(s: Script, body: str, side: int, x: float, group: str) -> None:
-    r, h = P.V05_TRACK_PITCH_R, P.V05_TRACK_BAND_T / 2
-    lb, lt, lh = P.V05_TRACK_LUG
-    c = P.V05_TRACK_POCKET_CLR
-    w0, w1 = P.V05_WHEEL_Y0, P.V05_WHEEL_Y0 + P.V05_TRACK_W
-    hy1 = P.V05_WHEEL_HUB_Y1
-    s.cyl_y(body, x, AX, 2 * (r - h - P.V05_TRACK_RIM_CLR), side * w0, side * w1, color=PRINTED, group=group)
-    s.cyl_y(body, x, AX, P.V05_SPROCKET_HUB_D, side * P.V05_PUL_HUB[0], side * (w0 + 0.01), op="join")
-    s.cyl_y(body, x, AX, P.V05_RIM_HUB_D, side * (w1 - 0.01), side * hy1, op="join")
-    pockets = [track_feature(ring_at(x, AX, r), k * P.V05_TRACK_PITCH, -h + 1.0, -h - lh - c, lb + 2 * c, lt + 2 * c) for k in range(P.V05_TRACK_SPROCKET_T)]
-    fr, t = band_frame(side)((P.V05_TRACK_W - P.V05_TRACK_LUG_W) / 2 - c, (P.V05_TRACK_W + P.V05_TRACK_LUG_W) / 2 + c)
-    s.cut_prism(body, fr, pockets, t=t)
-    y0, y1 = ys(side, P.V05_PUL_HUB[0] - 0.1, hy1 + 0.1)
-    hex_y(s, body, x, AX, P.V05_HEX_BORE, y0, y1)
 
 
 def emit_drive_hub(s: Script, side: int, end_y: float, body: str = "", x: float = X_REAR, lego_end: bool = False) -> None:
@@ -408,18 +386,12 @@ def emit_wheels(s: Script, side: int, awd: bool) -> None:
     w0, w1 = P.V05_WHEEL_Y
     hy0, hy1 = P.V05_RIM_HUB_Y0, P.V05_WHEEL_AXLE_Y1
     wm = 0.5 * (w0 + w1)
-    pitch = 2 * math.pi / P.V05_TREAD_LUGS
     inner = P.V05_WHEEL_D - 2 * (P.V05_TREAD_H + P.V05_TREAD_RING_T)
     for x, pos in ((X_REAR, "rear"), (X_FRONT, "front")):
         b = f"wheel_{pos}_{tag}"
-        for k, (a, c) in enumerate(((w0, wm), (wm, w1))):
-            y0, y1 = ys(side, a, c)
-            fr = {"origin": [0, y1, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}
-            loop = [tread_outline(x, AX, -math.pi / 2 + k * pitch / 2)]
-            if k == 0:
-                s.prism(b, fr, loop, t=y1 - y0, color=TPU, group=g)
-            else:
-                s.join_prism(b, fr, loop, t=y1 - y0)
+        s.cyl_y(b, x, AX, P.V05_WHEEL_D - 2 * (P.V05_TREAD_H + P.V05_TREAD_ROOT_CLR), side * w0, side * w1, color=TPU, group=g)
+        y0, y1 = ys(side, wm - P.V05_TREAD_LUG_W / 2, wm + P.V05_TREAD_LUG_W / 2)
+        s.join_prism(b, {"origin": [0, y1, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, [tread_outline(x, AX, -math.pi / 2)], t=y1 - y0)
         s.cyl_y(b, x, AX, inner, side * (w0 - 0.1), side * P.V05_RIM_WEB[0], op="cut")
         s.cyl_y(b, x, AX, inner, side * P.V05_RIM_WEB[1], side * (w1 + 0.1), op="cut")
         s.cyl_y(b, x, AX, P.V05_RIM_HUB_D, side * hy0, side * hy1, op="join")
@@ -433,7 +405,7 @@ def emit_wheels(s: Script, side: int, awd: bool) -> None:
 def tread_outline(cx: float, cz: float, phase: float) -> List[Tuple[float, float]]:
     n = P.V05_TREAD_LUGS
     r1 = P.V05_WHEEL_D / 2
-    r0 = r1 - P.V05_TREAD_H
+    r0 = r1 - P.V05_TREAD_H - P.V05_TREAD_ROOT_CLR
     pitch = 2 * math.pi / n
     hb, ht = (f * pitch / 2 for f in P.V05_TREAD_LUG_FRAC)
     pts: List[Tuple[float, float]] = []
@@ -446,13 +418,9 @@ def tread_outline(cx: float, cz: float, phase: float) -> List[Tuple[float, float
 
 
 def emit_track(s: Script, side: int, awd: bool) -> None:
-    track_layout()
     tag = tag_of(side)
     g = "track_" + tag
-    if not awd:
-        axle_y(s, f"axle_front_{tag}", side, "front", X_FRONT, g, P.V05_WHEEL_HUB_Y1)
-    for x, pos in ((X_REAR, "rear"), (X_FRONT, "front")):
-        track_sprocket(s, f"track_sprocket_{pos}_{tag}", side, x, g)
+    emit_wheels(s, side, awd)
     r, h = P.V05_TRACK_PITCH_R, P.V05_TRACK_BAND_T / 2
     loops = [g2.hull_shape([(X_REAR, AX, r + h), (X_FRONT, AX, r + h)]), g2.hull_shape([(X_REAR, AX, r - h), (X_FRONT, AX, r - h)])]
     track_band(s, f"track_band_{tag}", loops, stadium_at, band_frame(side), g)
@@ -469,7 +437,7 @@ def emit_drivetrain(s: Script, tracked: bool = False, awd: bool = False) -> None
         tag = tag_of(side)
         g = "drive_" + tag
         f = P.V05_DRIVE_MOTOR_FACE_Y
-        end_y = P.V05_WHEEL_HUB_Y1 if tracked else P.V05_WHEEL_AXLE_Y1
+        end_y = P.V05_WHEEL_AXLE_Y1
         for xm, pre in ((X_REAR, ""), (X_FRONT, "front_"))[:2 if awd else 1]:
             b = f"n20_{pre}{tag}"
             y0, y1 = ys(side, f - P.N20_GB - P.N20_CAN, f)
