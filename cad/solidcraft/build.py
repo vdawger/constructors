@@ -342,6 +342,7 @@ def checks(t0):
         "drive motors side by side, aux motor": (sk, ["n20_left", "n20_right"], ["n20_right", "n20_aux", "aux_motor_cradle", pto]),
         "drive motors vs rear wall and controls": (sk, ["n20_left", "n20_right", "motor_clip_left", "motor_clip_right"], ["end_wall_rear", "ch_button", "power_switch", "led_1"]),
         "drive shaft tips vs side walls": (sk, ["n20_left", "n20_right"], ["side_wall_left", "side_wall_right"]),
+        "motor clip latches vs PCB slots": (sk, ["motor_clip_left", "motor_clip_right"], ["pcb"]),
         "wheel lugs vs band windows": (skt, ["track_band_left"], ["wheel_rear_left", "wheel_front_left"]),
         "track vs side wall and end walls": (skt, ["track_band_left", "wheel_rear_left", "wheel_front_left"],
                                              ["side_wall_left", "end_wall_rear", "end_wall_front", "deck"]),

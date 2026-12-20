@@ -418,6 +418,31 @@ V05_AXLE_Y = (21.0 + V05_WIDEN, 21.0 + V05_WIDEN - V05_WHEEL_TUCK + 48.0)
 V05_MOTOR_CLIP_Y = {1: (10.0 + V05_MOTOR_SHIFT, 15.0 + V05_MOTOR_SHIFT), -1: (-15.0 - V05_MOTOR_SHIFT, -10.0 - V05_MOTOR_SHIFT)}
 V05_CLIP_LEG = 1.8
 V05_CLIP_TOP = 1.2
+V05_LATCH_DX = 6.05 + V05_CLIP_LEG / 2
+V05_LATCH_TINE = 1.4
+V05_LATCH_BARB = 0.4
+V05_LATCH_SLOT_CLR = 0.1
+V05_LATCH_PLAY = 0.1
+V05_LATCH_FLAT = 0.2
+V05_LATCH_LEAD = 0.8
+V05_LATCH_CHAMFER = 0.3
+V05_LATCH_ROUTER_R = 0.5
+V05_LATCH_ROOT_Z = V05_MOTOR_AXIS_Z + N20_H / 2 - 0.6
+
+
+def v05_latch_slots():
+    hx = V05_CLIP_LEG / 2 + V05_LATCH_SLOT_CLR
+    c = V05_LATCH_SLOT_CLR
+    return [(xm + sx * V05_LATCH_DX - hx, y0 - c, xm + sx * V05_LATCH_DX + hx, y1 + c)
+            for xm in (V05_X_REAR, V05_X_FRONT) for y0, y1 in V05_MOTOR_CLIP_Y.values() for sx in (-1, 1)]
+
+
+def v05_latch_numbers():
+    span = V05_LATCH_ROOT_Z - (V05_PCB_Z0 - V05_LATCH_PLAY)
+    deflect = V05_LATCH_BARB - V05_LATCH_SLOT_CLR
+    return dict(span=span, deflect=deflect, overlap=deflect, strain=1.5 * V05_LATCH_TINE * deflect / span ** 2,
+                barb_h=V05_LATCH_FLAT + V05_LATCH_LEAD)
+
 
 V05_PTO_X = 4.5
 V05_PTO_TEETH = 30

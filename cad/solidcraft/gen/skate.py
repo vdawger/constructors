@@ -64,10 +64,6 @@ def block_pegs() -> List[Tuple[float, float]]:
     for side in (1, -1):
         yc = side * 0.5 * sum(P.V05_AXLE_BLOCK_Y["front"])
         out += [(X_FRONT - hx + 1.5, yc), (X_FRONT + hx - 1.5, yc)]
-    for side in (1, -1):
-        yc = 0.5 * sum(P.V05_MOTOR_CLIP_Y[side])
-        for xm in MOTOR_XS:
-            out += [(xm - 6.05 - P.V05_CLIP_LEG / 2, yc), (xm + 6.05 + P.V05_CLIP_LEG / 2, yc)]
     cx0, cx1 = P.V05_AUX_CRADLE_X
     out += [(x, AUX_Y + sy * (6.05 + P.V05_CLIP_LEG / 2)) for x in (cx0 + 2.0, cx1 - 2.0) for sy in (1, -1)]
     return out
@@ -126,6 +122,7 @@ def pcb() -> Flat:
         f.add_rects += [(a, y - TAB / 2, b, y + TAB / 2) for y in yl]
     f.cut_rects.append(pto_pcb_cut())
     f.holes += [(x, y, PEG_HOLE) for x, y in block_pegs()]
+    f.cut_rects += P.v05_latch_slots()
     return f
 
 
@@ -295,6 +292,48 @@ def pegs(s: Script, body: str, pts) -> None:
         s.cyl_z(body, x, y, PEG_D, PZ0 + 0.2, PZ1 + 0.01, op="join")
 
 
+def latch_legs(s: Script, body: str, xm: float, y0: float, y1: float) -> None:
+    hx = P.V05_CLIP_LEG / 2
+    c = P.V05_LATCH_CHAMFER
+    h = P.V05_LATCH_BARB
+    shoulder = PZ0 - P.V05_LATCH_PLAY
+    tip = shoulder - P.V05_LATCH_FLAT - P.V05_LATCH_LEAD
+    gap = y1 - y0 - 2 * P.V05_LATCH_TINE
+    ym = (y0 + y1) / 2
+    for sx in (-1, 1):
+        x = xm + sx * P.V05_LATCH_DX
+        outline = [(x - hx, y0 + c), (x - hx + c, y0), (x + hx - c, y0), (x + hx, y0 + c),
+                   (x + hx, y1 - c), (x + hx - c, y1), (x - hx + c, y1), (x - hx, y1 - c)]
+        s.join_prism(body, frame_xy(tip), [outline], t=PZ1 + 0.3 - tip)
+        for face, out in ((y0, -1), (y1, 1)):
+            barb = [(face - out * 0.01, tip), (face, tip), (face + out * h, shoulder - P.V05_LATCH_FLAT),
+                    (face + out * h, shoulder), (face - out * 0.01, shoulder)]
+            s.join_prism(body, frame_yz(x - hx), [barb if out > 0 else barb[::-1]], t=2 * hx)
+        s.box(body, x - hx - 0.1, ym - gap / 2, tip - 0.1, x + hx + 0.1, ym + gap / 2, P.V05_LATCH_ROOT_Z, op="cut")
+
+
+def check_latch() -> None:
+    n = P.v05_latch_numbers()
+    w = P.V05_MOTOR_CLIP_Y[1][1] - P.V05_MOTOR_CLIP_Y[1][0]
+    if w - 2 * P.V05_LATCH_TINE < 2 * n["deflect"] + 0.4:
+        raise SystemExit("motor-clip latch tines would touch before the barbs clear the PCB slot: thin V05_LATCH_TINE")
+    if n["overlap"] < 0.2:
+        raise SystemExit("motor-clip latch barbs catch under 0.2 mm of PCB: raise V05_LATCH_BARB")
+    if P.V05_LATCH_ROOT_Z > MZ + 5.0 - 0.3:
+        raise SystemExit("motor-clip latch split must stop 0.3 mm under the clip bridge: lower V05_LATCH_ROOT_Z")
+    if P.V05_LATCH_PLAY <= 0.05:
+        raise SystemExit("motor-clip latch barbs must pass the PCB underside with the bridge on the motor: raise V05_LATCH_PLAY above 0.05")
+    hx, hy = P.V05_CLIP_LEG / 2, w / 2
+    r, c, k = P.V05_LATCH_ROUTER_R, P.V05_LATCH_CHAMFER, P.V05_LATCH_SLOT_CLR
+    cx, cy = hx + k - r, hy + k - r
+    if math.hypot(hx - cx, hy - c - cy) > r or math.hypot(hx - c - cx, hy - cy) > r:
+        raise SystemExit(f"motor-clip latch legs hit the {r} mm router radius in the PCB slot corners: raise V05_LATCH_CHAMFER")
+    for x0, y0, x1, y1 in P.v05_latch_slots():
+        for x, y in block_pegs():
+            if x0 - PEG_HOLE / 2 - 1.0 < x < x1 + PEG_HOLE / 2 + 1.0 and y0 - PEG_HOLE / 2 - 1.0 < y < y1 + PEG_HOLE / 2 + 1.0:
+                raise SystemExit("a motor-clip latch slot is within 1 mm of a peg hole: move one")
+
+
 def arc_at(cx: float, cz: float, r: float, th: float) -> Tuple[Pt2, Pt2, Pt2]:
     c, sn = math.cos(th), math.sin(th)
     return (cx + r * c, cz + r * sn), (sn, -c), (c, sn)
@@ -450,7 +489,7 @@ def emit_drivetrain(s: Script, tracked: bool = False, awd: bool = False) -> None
             top = MZ + 5.0 + P.V05_CLIP_TOP
             s.box(b, xm - 6.05 - lw, cy0, PZ1, xm + 6.05 + lw, cy1, top, color=PRINTED, group=g)
             s.box(b, xm - 6.05, cy0 - 0.1, PZ1 - 0.1, xm + 6.05, cy1 + 0.1, MZ + 5.05, op="cut")
-            pegs(s, b, mine(xm - 9.0, cy0, xm + 9.0, cy1))
+            latch_legs(s, b, xm, cy0, cy1)
             emit_drive_hub(s, side, end_y, f"drive_hub_{pre}{tag}", xm)
             emit_drive_pogos(s, side, xm, pre, tag)
 

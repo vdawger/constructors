@@ -219,6 +219,17 @@ def run(mass_g: float) -> Dict:
         shear = drag / (math.pi * r * r)
         add(part, "peel from sideways lug drag", "abuse", "SAC305 solder / pad", peel, 20.0, True,
             f"motor 0.5 mm low: {comp:.2f} mm compression, {f_spring:.2f} N spring, {drag:.2f} N drag at {lever:.2f} mm; shear {shear:.2f} MPa; 20 MPa assumed solder strength, pull-test first boards")
+    ln = P.v05_latch_numbers()
+    pogo_n = 2 * dp["force_g"] * KGCM / 100
+    leg_n = ta_stall * 1000 / P.N20_W + pogo_n
+    for m in PRINTED:
+        req = m is PLA
+        add("motor clip latch tine", "bending across layers, pushed through the PCB slot", "assembly", m.name, m.e * ln["strain"], m.z, req,
+            f"printed upright; each tine bends {ln['deflect']:.2f} mm over {ln['span']:.1f} mm to pass the slot")
+        add("motor clip latch tines", "tension across layers", "stall", m.name, leg_n / (2 * P.V05_LATCH_TINE * P.V05_CLIP_LEG), m.z, req,
+            f"{leg_n:.1f} N on one leg: stall reaction over the {P.N20_W:g} mm motor width plus {pogo_n:.2f} N from both pogos")
+        add("motor clip latch barb", "root shear", "stall", m.name, leg_n / 2 / (ln["barb_h"] * P.V05_CLIP_LEG), SHEAR * m.z, req,
+            f"square shoulder catching {ln['overlap']:.2f} mm of PCB")
     failed = [c for c in checks if c.required and not c.ok]
     return {
         "inputs": {"vehicle_mass_g": round(mass_g, 1), "drive_stall_axle_nm": round(ta_stall, 4),

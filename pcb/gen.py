@@ -123,6 +123,13 @@ def check_vehicle_outline():
             gap = math.hypot(xa - xb, ya - yb) - POGO_PAD
             if gap < 0.5:
                 bad.append(f"{ra}/{rb} pogo pads {gap:.2f} mm apart (< 0.5)")
+    for x0, y0, x1, y1 in CADP.v05_latch_slots():
+        if max(abs(x0), abs(x1)) > ex - 1.0 or max(abs(y0), abs(y1)) > wy - 1.0:
+            bad.append(f"latch slot at x {x0:.2f}..{x1:.2f}, y {y0:.2f}..{y1:.2f} within 1 mm of the board edge")
+        for r, i, (x, y) in pads:
+            d = math.hypot(max(x0 - x, 0, x - x1), max(y0 - y, 0, y - y1)) - POGO_PAD / 2
+            if d < 1.0:
+                bad.append(f"{r} pad {i} {d:.2f} mm from a latch slot (< 1.0)")
     gaps = sorted(math.hypot(pads[a][2][0] - pads[b][2][0], pads[a][2][1] - pads[b][2][1]) - POGO_PAD for a in range(len(pads)) for b in range(a + 1, len(pads)))
     print(f"vehicle outline {VEH_W} x {VEH_H} mm; pogo pads {len(pads)}, smallest copper gap {gaps[0]:.2f} mm" + ("; PROBLEMS: " + "; ".join(bad) if bad else "; ok"))
     if bad:
@@ -208,11 +215,12 @@ def vehicle():
              "Aux end of travel: ISEN2A (0-0.2 V) is filtered by R5/C17 into AIN5 (P1.12). Sample during PWM on-time; treat it as a trend.",
              "U3 bridge B is unused: inputs grounded, outputs open, and its sense pin shares R4 (no current flows while its outputs are off).",
              "Motors: bare N20 lugs clip down onto two SMD pogo contacts each (BWCD-L5.0W2.0H2.5, LCSC C2826549, PG1-PG10; no motor solder joints); C18-C20, C23 and C24 sit across each motor's pogo pair to keep brush noise off the radio.",
+             f"Motor clips: each drive-motor clip leg is a split snap hook through a routed slot ({len(CADP.v05_latch_slots())} slots from the CAD v05_latch_slots(), rear and front bays on every board, router radius up to {CADP.V05_LATCH_ROUTER_R} mm); keep copper 0.5 mm off the slot edges.",
              "Pogo pad positions are from the CAD (pogo_layout()); the pad size is a 2.4 mm placeholder until the EasyEDA footprint is imported. Polarity is fixed by pad position. M3 (aux) sits at PTO height, so PG5/PG6 are the tall YTC1P-8535-01 (C5221289, 12 mm free, 11 mm working, 1.25 mm compressed at the lug).",
              "Battery: VBAT x 0.248 into AIN4 (P1.11). Hall: DRV5032FA omnipolar push-pull on P0.04 tells the firmware an add-on is fitted.",
              "Antenna: NORA-B2 SIM 3.2.4 - module centred on a board edge, no copper 8.2 x 2.4 mm at the antenna, 10 mm ground around, nothing tall within 10 mm."]
     return dict(name="vehicle", title="Constructors skateboard controller v0.5 (NORA-B226, 3xAAA, N20 2WD/4WD + PTO, pogo motor contacts)", parts=P, flags=["GND", "VBAT", "VIN_LDO", "VINT1", "VINT2"],
-                notes=notes, groups=groups, holes=[], rev="v0.5 first pass", size=(VEH_W, VEH_H))
+                notes=notes, groups=groups, holes=[], slots=CADP.v05_latch_slots(), rev="v0.5 first pass", size=(VEH_W, VEH_H))
 # ---------------------------------------------------------------- remote
 def remote():
     P = []

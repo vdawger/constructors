@@ -14990,7 +14990,7 @@
 		)
 		(uuid "d093ca93-7aa2-5a69-a96b-f3b38385bdac")
 	)
-	(text "Pogo pad positions are from the CAD (pogo_layout()); the pad size is a 2.4 mm placeholder until the EasyEDA footprint is imported. Polarity is fixed by pad position. M3 (aux) sits at PTO height, so PG5/PG6 are the tall YTC1P-8535-01 (C5221289, 12 mm free, 11 mm working, 1.25 mm compressed at the lug)."
+	(text "Motor clips: each drive-motor clip leg is a split snap hook through a routed slot (8 slots from the CAD v05_latch_slots(), rear and front bays on every board, router radius up to 0.5 mm); keep copper 0.5 mm off the slot edges."
 		(exclude_from_sim no)
 		(at 15 412.75 0)
 		(effects
@@ -15001,7 +15001,7 @@
 		)
 		(uuid "b1c69cb7-1887-5b79-b912-6445fa31374b")
 	)
-	(text "Battery: VBAT x 0.248 into AIN4 (P1.11). Hall: DRV5032FA omnipolar push-pull on P0.04 tells the firmware an add-on is fitted."
+	(text "Pogo pad positions are from the CAD (pogo_layout()); the pad size is a 2.4 mm placeholder until the EasyEDA footprint is imported. Polarity is fixed by pad position. M3 (aux) sits at PTO height, so PG5/PG6 are the tall YTC1P-8535-01 (C5221289, 12 mm free, 11 mm working, 1.25 mm compressed at the lug)."
 		(exclude_from_sim no)
 		(at 15 417.83 0)
 		(effects
@@ -15012,7 +15012,7 @@
 		)
 		(uuid "2f16e389-9627-5a6f-9b79-bf22e17c2376")
 	)
-	(text "Antenna: NORA-B2 SIM 3.2.4 - module centred on a board edge, no copper 8.2 x 2.4 mm at the antenna, 10 mm ground around, nothing tall within 10 mm."
+	(text "Battery: VBAT x 0.248 into AIN4 (P1.11). Hall: DRV5032FA omnipolar push-pull on P0.04 tells the firmware an add-on is fitted."
 		(exclude_from_sim no)
 		(at 15 422.91 0)
 		(effects
@@ -15022,6 +15022,17 @@
 			(justify left bottom)
 		)
 		(uuid "4014620a-db73-5a32-9b7a-fa0cd26a111e")
+	)
+	(text "Antenna: NORA-B2 SIM 3.2.4 - module centred on a board edge, no copper 8.2 x 2.4 mm at the antenna, 10 mm ground around, nothing tall within 10 mm."
+		(exclude_from_sim no)
+		(at 15 426.72 0)
+		(effects
+			(font
+				(size 1.8 1.8)
+			)
+			(justify left bottom)
+		)
+		(uuid "48c408a7-445b-504d-a391-f611a5ab5640")
 	)
 	(sheet_instances
 		(path "/"
