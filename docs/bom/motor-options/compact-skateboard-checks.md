@@ -1,6 +1,6 @@
 # Compact skateboard (branch cad/narrow-motor-overhang)
 
-Skateboard only (2WD, tracked, 4WD). Add-ons (loader, dump, combo, forklift, grabber) are not regenerated or checked. Their Y parameters that follow V05_WIDEN (combo scoop sides, arms and rails) now sit inside the narrower body and need redoing.
+Skateboard (2WD, tracked, 4WD). The add-ons were refitted to this body on 2026-12-19: see the width rule in docs/v0.5.md B3.
 
 | | f06cbb7 original | aebd43e widened | this branch |
 |---|---|---|---|

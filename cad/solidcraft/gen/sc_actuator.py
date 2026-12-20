@@ -1,3 +1,5 @@
+from typing import Tuple
+
 import g2
 import kin
 import params as P
@@ -13,7 +15,9 @@ TAIL_HALF_W = 6.0
 
 
 class Drive:
-    def __init__(self, direction: int, x_lo: float, x_hi: float, prefix: str, zp: float = ZP, cover_top: float = P.V05_COVER_TOP_Z):
+    def __init__(self, direction: int, x_lo: float, x_hi: float, prefix: str, zp: float = ZP, cover_top: float = P.V05_COVER_TOP_Z,
+                 link_y: Tuple[float, float] = P.V05_LINK_Y):
+        self.link_y = link_y
         self.g = P.V05_PTO_X
         self.zp = zp
         self.cover_top = cover_top
@@ -126,17 +130,18 @@ class Drive:
     def emit_carriage(self, s: Script, xc: float, group: str) -> None:
         hl, hw, hh = P.ACT_CAR_HALF_L, P.ACT_CAR_HALF_W, P.ACT_CAR_HALF_H
         b = f"{self.p}_carriage"
+        y1 = self.link_y[0] - 0.2
         s.box(b, xc - hl, -hw, Z - hh, xc + hl, hw, Z + hh, color=ACCENT, group=group)
         for sg in (-1, 1):
-            s.cyl_y(b, xc, self.zp, P.ACT_BOSS_D, sg * (hw - 0.1), sg * P.V05_BOSS_Y1, op="join")
+            s.cyl_y(b, xc, self.zp, P.ACT_BOSS_D, sg * (hw - 0.1), sg * y1, op="join")
             if self.zp > ZP:
                 r = P.ACT_BOSS_D / 2
-                s.box(b, xc - r, sg * (hw - 0.1), Z, xc + r, sg * P.V05_BOSS_Y1, self.zp, op="join")
+                s.box(b, xc - r, sg * (hw - 0.1), Z, xc + r, sg * y1, self.zp, op="join")
         kw = P.ACT_KEY_W / 2
         s.box(b, xc - hl + 1.5, -kw, P.V05_SADDLE_Z0 + 0.4, xc + hl - 1.5, kw, Z - hh + 0.01, op="join")
         s.cyl_x(b, 0, Z, 3.4, xc - hl - 0.1, xc + hl + 0.1, op="cut")
         s.cut_prism(b, {"origin": [xc - 1.3, 0, 0], "x_dir": [0, 1, 0], "y_dir": [0, 0, 1]}, [g2.hexagon(0, Z, P.NUT_M3_AF + 0.15)], t=2.6)
-        s.cyl_y(b, xc, self.zp, 2.5, -P.V05_BOSS_Y1 - 0.1, P.V05_BOSS_Y1 + 0.1, op="cut")
+        s.cyl_y(b, xc, self.zp, 2.5, -y1 - 0.1, y1 + 0.1, op="cut")
 
     def gear_gap(self) -> float:
         half = P.V05_GEAR_T / 2

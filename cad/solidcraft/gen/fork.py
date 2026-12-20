@@ -159,7 +159,7 @@ def _tab_slots() -> List[Tuple[float, float, float, float]]:
 
 def fk_saddle() -> Flat:
     f = Flat("fork_saddle", "FK-SADDLE", kit="forklift")
-    hy = P.LOADER_SADDLE_HALF_Y
+    hy = P.V05_LOADER_SADDLE_HALF_Y
     f.add_rects.append((-P.END_X1, -hy, MX1, hy))
     f.cut_rects += [(P.END_X1 - C / 2, y - (P.TAB_LEN + C) / 2, P.END_X1 + T + C / 2, y + (P.TAB_LEN + C) / 2) for y in A.MOUNT_TABS_Y]
     f.cut_rects += _tab_slots()

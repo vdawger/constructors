@@ -101,7 +101,7 @@ class ComboDrive(Drive):
         s.cut_prism(b, {"origin": [xc - 1.3, 0, 0], "x_dir": [0, 1, 0], "y_dir": [0, 0, 1]}, [g2.hexagon(0, Z, P.NUT_M3_AF + 0.15)], t=2.6)
 
 
-DRIVE = ComboDrive(-1, REAR0, REAR1, "combo_act")
+DRIVE = ComboDrive(-1, REAR0, REAR1, "combo_act", link_y=P.V05_COMBO_BED_LINK_Y)
 
 
 @dataclass
@@ -172,11 +172,9 @@ def _pair(y0: float, y1: float):
 
 def cb_saddle() -> Flat:
     f = Flat("combo_saddle", "CB-SADDLE", kit="combo")
-    hy = P.V05_COMBO_SADDLE_HALF_Y
-    wx0, wx1 = P.V05_COMBO_WING_X
-    f.add_rects += [(-P.END_X1, -hy, P.V05_COMBO_SADDLE_FRONT_X, hy),
-                    (P.DUMP_STRIP_X[0], -A.STRIP_TAB_HALF_Y, -P.END_X1 + 1, A.STRIP_TAB_HALF_Y),
-                    (wx0, hy - 1, wx1, RAIL_Y1), (wx0, -RAIL_Y1, wx1, -hy + 1)]
+    hy, ny, nx = P.V05_COMBO_SADDLE_HALF_Y, P.V05_COMBO_NOSE_HALF_Y, P.V05_COMBO_NOSE_X0
+    f.add_rects += [(-P.END_X1, -hy, nx, hy), (nx - 1, -ny, P.V05_COMBO_SADDLE_FRONT_X, ny),
+                    (P.DUMP_STRIP_X[0], -A.STRIP_TAB_HALF_Y, -P.END_X1 + 1, A.STRIP_TAB_HALF_Y)]
     for s in (1, -1):
         a, b = sorted((s * P.V05_COMBO_RAIL_Y[0], s * P.V05_COMBO_RAIL_Y[1]))
         f.cut_rects += [_slot(x - P.TAB_LEN / 2, a, x + P.TAB_LEN / 2, b) for x in P.V05_COMBO_RAIL_TABS_X]
@@ -201,16 +199,16 @@ def cb_rail() -> Flat:
 
 
 def cb_rear_plate() -> Flat:
-    rp = P.DUMP_REAR_PLATE
+    hy = P.V05_DUMP_REAR_PLATE_HALF_Y
     z0, z1 = REAR_PLATE_Z
     f = Flat("combo_rear_plate", "CB-REAR", kit="combo")
-    f.add_rects.append((-rp["half_y"], z0, rp["half_y"], z1))
+    f.add_rects.append((-hy, z0, hy, z1))
     for s in (1, -1):
         a, b = sorted((s * P.DUMP_EAR_Y[0], s * P.DUMP_EAR_Y[1]))
         f.cut_rects.append((a - C / 2, A.EAR_TAB_Z[0] - C / 2, b + C / 2, z1 + OUT))
     f.cut_rects.append(_slot(-A.STRIP_TAB_HALF_Y, SZ0, A.STRIP_TAB_HALF_Y, SZ1))
     f.cut_rects += [skate.hitch_plate_notch(z0), skate.finger_plate_notch(z0)]
-    f.etch.append(E.stripes(-30.0, 15.8, 30.0, 23.8, 3.0))
+    f.etch.append(E.stripes(2.0 - hy, 15.8, hy - 2.0, 23.8, 3.0))
     f.etch_faces = ("near",)
     return f
 
@@ -230,7 +228,7 @@ def cb_floor() -> Flat:
     for s in (1, -1):
         a, b = sorted((s * BY0, s * BY1))
         f.cut_rects += [_slot(x - 5.0, a, x + 5.0, b) for x in SIDE_TABS_X]
-        a, b = sorted((s * P.DUMP_HINGE_LUG_Y[0], s * P.DUMP_HINGE_LUG_Y[1]))
+        a, b = sorted((s * P.V05_COMBO_LUG_Y[0], s * P.V05_COMBO_LUG_Y[1]))
         f.cut_rects.append(_slot(H[0] + 2.0, a, H[0] + 8.0, b))
         a, b = sorted((s * P.V05_COMBO_LUG_Y[0], s * P.V05_COMBO_LUG_Y[1]))
         f.cut_rects.append(_slot(LUG[0] - 4.0, a, LUG[0] + 4.0, b))
@@ -309,7 +307,9 @@ def cb_scoop_back() -> Flat:
 
 def cb_arm() -> Flat:
     f = Flat("combo_arm", "CB-ARM", qty=2, kit="combo")
-    f.add_hulls.append(([(O[0], O[1], 6.5), (PIN0[0], PIN0[1], 4.5), (CX + 2.0, CZ + HB - 4.0, 3.0), (CX + 24.0, CZ + 2.0, 3.0)], ()))
+    ex, ez = P.V05_COMBO_ARM_ELBOW
+    f.add_hulls += [([(O[0], O[1], 6.5), (PIN0[0], PIN0[1], 4.5), (ex, ez, 4.5)], ()),
+                    ([(ex, ez, 4.5), (CX + 2.0, CZ + HB - 4.0, 3.0), (CX + 24.0, CZ + 2.0, 3.0)], ())]
     f.holes += [(O[0], O[1], P.HOLE_M3), (PIN0[0], PIN0[1], P.HOLE_M3)]
     return f
 
@@ -326,14 +326,16 @@ def cb_ear_cam() -> Flat:
 
 CAB_X1 = P.V05_COMBO_SADDLE_FRONT_X
 CAB_X0 = CAB_X1 - 13.5
-CB_CAB = B.Shell("combo_cab", "CB-CAB", "combo", CAB_X0, CAB_X1, 30.0, SZ1, 70.0, side_z0=51.3, rear=False, roof_x=(CAB_X0, CAB_X1),
-                 end_tab_y=20.0, tab=4.0, windows={"side": [(CAB_X0 + 2.5, 53.0, CAB_X0 + 9.0, 64.0)], "front": [(-23.0, 57.5, 23.0, 64.5), (-11.8, SZ0 - 1.0, 11.8, 55.2)]})
+CB_HY = P.V05_COMBO_CAB_HALF_Y
+CB_CAB = B.Shell("combo_cab", "CB-CAB", "combo", CAB_X0, CAB_X1, CB_HY, SZ1, 70.0, side_z0=51.3, rear=False, roof_x=(CAB_X0, CAB_X1),
+                 end_tab_y=CB_HY - 8.7, tab=4.0, windows={"side": [(CAB_X0 + 2.5, 53.0, CAB_X0 + 9.0, 64.0)],
+                                                         "front": [(7.7 - CB_HY, 57.5, CB_HY - 7.7, 64.5), (-11.8, SZ0 - 1.0, 11.8, 55.2)]})
 CB_BEACON = (CAB_X0 + 6.5, 0.0)
 
 
 def cb_body() -> Dict[str, Flat]:
     cab = CB_CAB.flats()
-    cab["front"].etch += [E.bolts([(-20.5, 45.0), (20.5, 45.0)], 5.0), E.stripes(-26.0, 34.5, 26.0, 38.5, 2.0)]
+    cab["front"].etch += [E.bolts([(5.7 - CB_HY, 45.0), (CB_HY - 5.7, 45.0)], 5.0), E.stripes(2.7 - CB_HY, 34.5, CB_HY - 2.7, 38.5, 2.0)]
     cab["roof"].holes.append((CB_BEACON[0], CB_BEACON[1], P.V05_BODY_PEG_HOLE))
     return cab
 
@@ -383,7 +385,7 @@ def emit(s: Script) -> Dict[str, List[str]]:
     for side, fr in _pair(BY0, BY1):
         emit_flat(s, sd, fr, f"combo_side_{_tag(side)}", T, WD, g, copy=0 if side > 0 else 1)
     emit_flat(s, cb_front_wall(), frame_yz(FRONT_X0), "combo_front_wall", T, WD, g)
-    for fl, yr in ((cb_hinge_lug(), P.DUMP_HINGE_LUG_Y), (cb_lift_lug(), P.V05_COMBO_LUG_Y)):
+    for fl, yr in ((cb_hinge_lug(), P.V05_COMBO_LUG_Y), (cb_lift_lug(), P.V05_COMBO_LUG_Y)):
         for side, fr in _pair(*yr):
             emit_flat(s, fl, fr, f"{fl.name}_{_tag(side)}", T, WD, g, copy=0 if side > 0 else 1)
     g = "combo_bed_links"
@@ -396,7 +398,7 @@ def emit(s: Script) -> Dict[str, List[str]]:
     for side, fr in _pair(*P.V05_COMBO_EAR_Y):
         emit_flat(s, ce, fr, f"combo_cam_ear_{_tag(side)}", T, W, g, copy=0 if side > 0 else 1)
     DRIVE.emit_carriage(s, REAR0, "combo_rear_carriage")
-    A.link_bolt(s, "combo_link_root", LINK_C0, "combo_bed_links", "combo_rear_carriage")
+    A.link_bolt(s, "combo_link_root", LINK_C0, "combo_bed_links", "combo_rear_carriage", DRIVE.link_y)
     return s.groups
 
 
