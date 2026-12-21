@@ -1,5 +1,5 @@
 import math
-from typing import Dict, List, Tuple
+from typing import Dict, List, NamedTuple, Tuple
 
 import addons as A
 import combo as K
@@ -36,6 +36,155 @@ BUILD_ORDER: List[Tuple[str, Tuple[float, float, float], float, str]] = [
 STEPS_PER_PART = 8
 GROUND = "pcb"
 ADDON_PREFIXES = ("loader_", "dump_", "combo_", "fork_", "grab_")
+
+Vec3 = Tuple[float, float, float]
+UP = (0.0, 0.0, 1.0)
+LEFT = (0.0, 1.0, 0.0)
+RIGHT = (0.0, -1.0, 0.0)
+FRONT = (1.0, 0.0, 0.0)
+REAR = (-1.0, 0.0, 0.0)
+CLUTCH_IN = (-float(P.V05_AUX_DIR), 0.0, 0.0)
+SHAFT_IN = (float(P.V05_AUX_DIR), 0.0, 0.0)
+
+
+class GuideStep(NamedTuple):
+    parts: Tuple[str, ...]
+    approach: Vec3
+    dist: float
+    caption: str
+    carry: Tuple[str, ...] = ()
+
+
+class Guide(NamedTuple):
+    title: str
+    kind: str
+    design: str
+    steps: List[GuideStep]
+    base: Tuple[str, ...] = ()
+    complete: bool = True
+
+
+def _from_build_order(order) -> List[GuideStep]:
+    return [GuideStep((comp,), tuple(float(v) for v in d), float(dist), text) for comp, d, dist, text in order]
+
+
+SKATE_BASE = (GROUND,) + tuple(comp for comp, _, _, _ in BUILD_ORDER)
+
+PCB_STEPS = [
+    GuideStep(("pcb", "pcb_parts/pcb_ic_", "pcb_parts/pcb_radio"), UP, 0.0, "The board is the floor: the MCU and radio come placed on it"),
+    GuideStep(("pcb_parts/pogo_",), UP, 25.0, "Pogo contacts, two per motor, come placed: the motor lugs rest on them, so no motor solder"),
+    GuideStep(("pcb_parts/power_switch", "pcb_parts/ch_button", "pcb_parts/led_"), UP, 25.0, "Rear edge: power switch, CH button, power and channel LEDs"),
+    GuideStep(("pcb_parts/cell_clip_",), UP, 25.0, "Cell clips for three AAA cells"),
+    GuideStep(("drive_left",), UP, 50.0, "Left drive motor: lugs on the pogos, the clip snaps through the PCB slots"),
+    GuideStep(("drive_right",), UP, 50.0, "Right drive motor and clip snap in the same way"),
+    GuideStep(("aux_drive/aux_motor_cradle",), UP, 50.0, "Aux motor cradle pegs into the PCB"),
+    GuideStep(("aux_drive/pto_clutch_hub",), CLUTCH_IN, 25.0, "Clutch hub: three spring arms with a bump each"),
+    GuideStep(("aux_drive/pto_gear30",), CLUTCH_IN, 25.0, "30T gear ring drops over the hub, grooves toward the arms"),
+    GuideStep(("aux_drive/pto_clutch_cap",), CLUTCH_IN, 20.0, "Cap pushes onto the hub's thin end; glue it, keep glue off the ring"),
+    GuideStep(("aux_drive/n20_aux",), SHAFT_IN, 30.0, "Glue the hub onto the aux motor's D shaft"),
+    GuideStep((), UP, 60.0, "Motor and gear drop into the cradle together; the gear passes down through the PCB slot",
+              ("aux_drive/n20_aux", "aux_drive/pto_clutch_hub", "aux_drive/pto_gear30", "aux_drive/pto_clutch_cap")),
+]
+
+TRACK_STEPS = [
+    GuideStep(("track_left",), LEFT, 60.0, "TPU band slips over the left wheels: the tread lugs are the sprocket teeth"),
+    GuideStep(("track_right",), RIGHT, 60.0, "TPU band slips over the right wheels"),
+]
+
+
+def _tracked_order() -> List[GuideStep]:
+    steps = _from_build_order(BUILD_ORDER)
+    i = next(k for k, st in enumerate(steps) if st.parts == ("wheels_right",)) + 1
+    return steps[:i] + TRACK_STEPS + steps[i:]
+
+
+def _actuator(group: str, pre: str, extra: Tuple[str, ...] = ()) -> GuideStep:
+    sel = tuple(f"{group}/{pre}act_{p}" for p in ("gear", "bearing", "screw", "tail")) + extra
+    return GuideStep(sel, UP, 45.0, "Actuator: the 13T gear meshes the PTO gear and turns the M3 lead screw in its 623 bearing")
+
+
+def _cover(group: str, pre: str) -> GuideStep:
+    return GuideStep((f"{group}/{pre}act_cover",), UP, 35.0, "Actuator cover clips over the screw")
+
+
+LOADER_STEPS = [
+    GuideStep(("loader_frame/loader_saddle", "loader_frame/loader_mount_plate", "loader_frame/loader_peg_"), UP, 60.0,
+              "Saddle drops onto the deck; the pegs locate it"),
+    GuideStep(("loader_frame/loader_tower_", "loader_frame/loader_brace", "loader_frame/loader_o2_spacer_"), UP, 50.0, "Towers and brace"),
+    _actuator("loader_frame", "loader_"),
+    GuideStep(("loader_carriage",), UP, 40.0, "Carriage threads onto the lead screw"),
+    _cover("loader_frame", "loader_"),
+    GuideStep(("loader_rotor",), UP, 60.0, "Arms on the cross axle between the towers"),
+    GuideStep(("loader_frame/loader_o2_left_", "loader_frame/loader_o2_right_", "loader_level_links"), UP, 50.0,
+              "Level links: M3 screw, bushings and lock nut at each pivot"),
+    GuideStep(("loader_act_links",), UP, 50.0, "Actuator links join the carriage to the arm horns"),
+    GuideStep(("loader_bucket",), FRONT, 60.0, "Bucket pins to the arms and level links"),
+    GuideStep(("loader_frame/loader_body_", "loader_frame/loader_hood_", "loader_frame/loader_cab_", "loader_frame/loader_exhaust",
+               "loader_frame/loader_beacon"), UP, 60.0, "Body, hood and cab tab together on top"),
+]
+
+DUMP_STEPS = [
+    GuideStep(("dump_frame/dump_strip", "dump_frame/dump_rail_", "dump_frame/dump_front_plate", "dump_frame/dump_rear_plate",
+               "dump_frame/dump_peg_"), UP, 60.0, "Frame drops onto the deck; the pegs locate it"),
+    _actuator("dump_frame", "dump_"),
+    GuideStep(("dump_carriage",), UP, 40.0, "Carriage threads onto the lead screw"),
+    _cover("dump_frame", "dump_"),
+    GuideStep(("dump_frame/dump_deck", "dump_frame/dump_cab_", "dump_frame/dump_beacon", "dump_frame/dump_exhaust"), UP, 60.0, "Cab tabs on at the front"),
+    GuideStep(("dump_bed", "dump_frame/dump_hinge_"), UP, 60.0, "Bed hinges on the rod at the back, a lock nut on each end"),
+    GuideStep(("dump_act_links",), UP, 50.0, "Lift links join the carriage to the bed lugs"),
+    GuideStep(("dump_tailgate",), REAR, 50.0, "Tailgate rod clips into the bed"),
+]
+
+COMBO_STEPS = [
+    GuideStep(("combo_frame/combo_saddle", "combo_frame/combo_rail_", "combo_frame/combo_rear_plate", "combo_frame/combo_peg_"), UP, 60.0,
+              "Frame drops onto the deck; the pegs locate it"),
+    _actuator("combo_frame", "combo_"),
+    GuideStep(("combo_front_carriage", "combo_rear_carriage"), UP, 40.0, "Front and rear carriages thread onto the one screw"),
+    _cover("combo_frame", "combo_"),
+    GuideStep(("combo_frame/combo_cab_", "combo_frame/combo_beacon"), UP, 60.0, "Cab tabs on"),
+    GuideStep(("combo_scoop", "combo_frame/combo_scoop_pivot_"), FRONT, 60.0, "Scoop pivots on M3 screws; its drive pins sit in the front carriage cams"),
+    GuideStep(("combo_bed", "combo_frame/combo_hinge_"), UP, 60.0, "Bed hinges on the rod at the back"),
+    GuideStep(("combo_bed_links",), UP, 50.0, "Bed links join the rear carriage to the bed"),
+]
+
+FORK_FRAME_STEPS = [
+    GuideStep(("fork_frame/fork_saddle", "fork_frame/fork_mount_plate", "fork_frame/fork_peg_"), UP, 60.0, "Saddle drops onto the deck; the pegs locate it"),
+    GuideStep(("fork_frame/fork_act_gear", "fork_frame/fork_act_bearing", "fork_frame/fork_act_screw", "fork_frame/fork_pinion",
+               "fork_frame/fork_gearbox"), UP, 45.0, "Gearbox: the 13T gear meshes the PTO and turns the 16T pinion"),
+    GuideStep(("fork_frame/fork_crown", "fork_frame/fork_screw_m3", "fork_frame/fork_top_bushing", "fork_frame/fork_mast_"), UP, 60.0,
+              "Crown gear on the upright M3 screw, between the masts"),
+]
+
+FORK_BODY_STEPS = [
+    GuideStep(("fork_frame/fork_act_cover",), UP, 35.0, "Gearbox cover clips on"),
+    GuideStep(("fork_frame/loader_body_", "fork_frame/loader_hood_", "fork_frame/loader_cab_", "fork_frame/loader_exhaust",
+               "fork_frame/loader_beacon"), UP, 60.0, "Body, hood and cab tab together on top"),
+]
+
+FORKLIFT_STEPS = FORK_FRAME_STEPS + [
+    GuideStep(("fork_carriage",), FRONT, 50.0, "Carriage nut threads onto the screw; the forks bolt to its back plate"),
+] + FORK_BODY_STEPS
+
+GRABBER_STEPS = FORK_FRAME_STEPS + [
+    GuideStep(("grab_carriage/fork_", "grab_carriage/grab_back", "grab_carriage/grab_top", "grab_carriage/grab_guide"), FRONT, 50.0,
+              "Claw head: the carriage nut threads onto the screw"),
+    GuideStep(("grab_rod",), UP, 40.0, "Wedge rod drops into the guide"),
+    GuideStep(("grab_claw_left", "grab_carriage/grab_pivot_left_", "grab_carriage/grab_spacer_left", "grab_carriage/grab_anchor_left"), LEFT, 40.0,
+              "Left claw pivots on an M3 screw; a band to the anchor pulls it shut"),
+    GuideStep(("grab_claw_right", "grab_carriage/grab_pivot_right_", "grab_carriage/grab_spacer_right", "grab_carriage/grab_anchor_right"), RIGHT, 40.0,
+              "Right claw the same way"),
+] + FORK_BODY_STEPS
+
+GUIDES: Dict[str, Guide] = {
+    "pcb": Guide("PCB and motors", "board", "skateboard", PCB_STEPS, complete=False),
+    "skateboard": Guide("Skateboard", "chassis", "skateboard", _from_build_order(BUILD_ORDER), (GROUND,)),
+    "tracked": Guide("Tracked skateboard", "chassis", "skateboard_tracked", _tracked_order(), (GROUND,)),
+    "loader": Guide("Front loader", "addon", "loader", LOADER_STEPS, SKATE_BASE),
+    "dump": Guide("Dump truck", "addon", "dump", DUMP_STEPS, SKATE_BASE),
+    "combo": Guide("Garbage truck", "addon", "combo", COMBO_STEPS, SKATE_BASE),
+    "forklift": Guide("Forklift", "addon", "forklift", FORKLIFT_STEPS, SKATE_BASE),
+    "grabber": Guide("Grabber", "addon", "grabber", GRABBER_STEPS, SKATE_BASE),
+}
 
 
 def make_components(s: Script, groups: Dict[str, List[str]]) -> None:
