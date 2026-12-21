@@ -343,6 +343,8 @@ def checks(t0):
         "drive motors vs rear wall and controls": (sk, ["n20_left", "n20_right", "motor_clip_left", "motor_clip_right"], ["end_wall_rear", "ch_button", "power_switch", "led_1"]),
         "drive shaft tips vs side walls": (sk, ["n20_left", "n20_right"], ["side_wall_left", "side_wall_right"]),
         "motor clip latches vs PCB slots": (sk, ["motor_clip_left", "motor_clip_right"], ["pcb"]),
+        "PTO clutch hub vs gear ring and cap": (sk, ["pto_clutch_hub"], [pto, "pto_clutch_cap"]),
+        "PTO clutch arms flexed vs aux motor face": (sk, ["pto_clutch_hub"], ["n20_aux", "aux_motor_cradle", "pcb", "deck"]),
         "wheel lugs vs band windows": (skt, ["track_band_left"], ["wheel_rear_left", "wheel_front_left"]),
         "track vs side wall and end walls": (skt, ["track_band_left", "wheel_rear_left", "wheel_front_left"],
                                              ["side_wall_left", "end_wall_rear", "end_wall_front", "deck"]),
@@ -426,7 +428,7 @@ def lasers(t0):
 
 
 PRINTED_UNIQUE = ["motor_clip_left", "aux_motor_cradle", "axle_block_front_left", "wheel_rear_left",
-                  "drive_hub_left", "axle_front_left", f"pto_gear{P.V05_PTO_TEETH}"]
+                  "drive_hub_left", "axle_front_left", f"pto_gear{P.V05_PTO_TEETH}", "pto_clutch_hub", "pto_clutch_cap"]
 LOADER_PRINTED = ["loader_hub_left", "loader_horn_left", "loader_o2_spacer_left", "loader_act_gear_block", f"loader_act_gear{P.V05_ADDON_GEAR_T}",
                   "loader_act_tail_block", "loader_act_carriage", "loader_peg_0", "loader_act_cover", "loader_beacon", "loader_exhaust"]
 DUMP_PRINTED = ["dump_tailgate_clip_left", "dump_act_gear_block", "dump_act_tail_block", "dump_act_cover", "dump_exhaust"]
@@ -743,9 +745,25 @@ def loads(t0):
         for scale in (1.0, 2.0):
             out[which][f"payload x{scale:g}"] = load05.curve(design, "Travel", s.groups, MOVING[which], study_comp, payload_comp, pt, g * scale, BUILD)
         log(t0, f"load {which}: {out[which]['payload x1']['imax_a']:.3f} A, {out[which]['payload x1']['moving_mass_g']:.1f} g moving")
+    out["clutch"] = clutch_band(out, t0)
     with open(os.path.join(REPORTS, "loads.json"), "w") as fh:
         json.dump(out, fh, indent=1)
+    if not out["clutch"]["ok"]:
+        raise SystemExit(f"PTO clutch slip band {out['clutch']['slip_pla_nm']} misses {out['clutch']['need_nm']}..{out['clutch']['max_nm']} N m: change V05_CLUTCH_ARM_T or V05_CLUTCH_FLANK")
     return out
+
+
+def clutch_band(curves, t0):
+    import strength
+    to_pto = 1 / (P.V05_GEAR_CHAIN * P.V05_GEAR_EFF)
+    worst = max(curves, key=lambda w: curves[w]["payload x1"]["tmax_mnm"])
+    need = curves[worst]["payload x1"]["tmax_mnm"] / 1000 * to_pto * P.V05_CLUTCH_LIFT_MARGIN
+    top = P.V05_CLUTCH_MAX_FRAC * strength.aux_stall_nm()
+    pla = strength.clutch_numbers(strength.PLA)
+    double = {w: round(curves[w]["payload x2"]["tmax_mnm"] / 1000 * to_pto, 4) for w in curves}
+    log(t0, f"clutch: slips at {pla['lo_nm']:.4f}..{pla['hi_nm']:.4f} N m, needs >= {need:.4f} ({worst}) and <= {top:.4f}")
+    return {"slip_pla_nm": [round(pla["lo_nm"], 4), round(pla["hi_nm"], 4)], "need_nm": round(need, 4), "need_from": worst, "max_nm": round(top, 4),
+            "double_payload_pto_nm": double, "by_mu": pla["slip_nm_by_mu"], "ok": pla["lo_nm"] >= need and pla["hi_nm"] <= top}
 
 
 def strength_stage(t0):

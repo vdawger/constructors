@@ -29,8 +29,8 @@ DRIVE_POGOS_FRONT = [f"pogo_front_{t}_{k}" for t in ("left", "right") for k in "
 near = {
  "drive hub and front axle vs block, wall and PCB": (sk, ["drive_hub_left", "axle_front_left"], ["axle_block_front_left", "side_wall_left", "pcb", "motor_clip_left"]),
  "wheel hubs vs side wall": (sk, ["wheel_rear_left", "wheel_front_left"], ["side_wall_left"]),
- "drivetrain vs deck underside": (sk, ["deck"], ["drive_hub_left", "drive_hub_right", "aux_motor_cradle", "pto_gear%d" % P.V05_PTO_TEETH, "n20_left", "n20_aux", "cell_0", "motor_clip_left"]),
- "drive motors side by side, aux motor": (sk, ["n20_left", "n20_right"], ["n20_right", "n20_aux", "aux_motor_cradle", "pto_gear%d" % P.V05_PTO_TEETH]),
+ "drivetrain vs deck underside": (sk, ["deck"], ["drive_hub_left", "drive_hub_right", "aux_motor_cradle", "pto_gear%d" % P.V05_PTO_TEETH, "pto_clutch_hub", "pto_clutch_cap", "n20_left", "n20_aux", "cell_0", "motor_clip_left"]),
+ "drive motors side by side, aux motor": (sk, ["n20_left", "n20_right"], ["n20_right", "n20_aux", "aux_motor_cradle", "pto_gear%d" % P.V05_PTO_TEETH, "pto_clutch_hub"]),
  "drive motors vs rear wall and controls": (sk, ["n20_left", "n20_right", "motor_clip_left", "motor_clip_right"], ["end_wall_rear", "ch_button", "power_switch", "led_1"]),
  "drive shaft tips vs side walls": (sk, ["n20_left", "n20_right"], ["side_wall_left", "side_wall_right"]),
  "gearbox faces vs side walls": (sk, ["n20_left"], ["side_wall_left"]),

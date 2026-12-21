@@ -1,7 +1,7 @@
 import math
 import re
 from dataclasses import asdict, dataclass
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 import load05
 import params as P
@@ -130,11 +130,44 @@ def round_bending(m_nmm: float, d: float) -> float:
     return 32 * m_nmm / (math.pi * d ** 3)
 
 
+def clutch_arm(m: Material, mu: float, sense: int, n: int = 400) -> Tuple[float, float]:
+    r = P.V05_CLUTCH_R
+    w, b = P.V05_CLUTCH_ARM_W, P.V05_CLUTCH_ARM_T
+    e, g = m.e, m.e / 2.6
+    i_b = w * b ** 3 / 12
+    k_t = (1 - 0.63 * b / w) / 3
+    j = k_t * w * b ** 3
+    th = math.radians(P.V05_CLUTCH_ARC)
+    ps = [th * (k + 0.5) / n for k in range(n)]
+    dp = th / n
+    cpp = sum((r * math.sin(p)) ** 2 / (e * i_b) + (r * (1 - math.cos(p))) ** 2 / (g * j) for p in ps) * r * dp
+    cpm = sum(r * math.sin(p) * math.cos(p) / (e * i_b) + r * (1 - math.cos(p)) * math.sin(p) / (g * j) for p in ps) * r * dp
+    tau = math.tan(math.radians(P.V05_CLUTCH_FLANK) + math.atan(mu))
+    h = b / 2 + P.V05_CLUTCH_GAP + P.V05_CLUTCH_DEPTH / 2
+    push = P.V05_CLUTCH_DEPTH / (cpp + sense * h * tau * cpm)
+    m0 = sense * h * tau * push
+    stress = 0.0
+    for p in ps:
+        mb = push * r * math.sin(p) + m0 * math.cos(p)
+        tq = push * r * (1 - math.cos(p)) - m0 * math.sin(p)
+        stress = max(stress, math.hypot(6 * abs(mb) / (w * b * b), 2 * abs(tq) / (k_t * w * b * b)))
+    rc = (P.V05_PTO_HUB_D / 2 + P.V05_CLUTCH_BORE_CLR + P.V05_CLUTCH_CAP_R) / 2
+    return P.V05_CLUTCH_ARMS * push * (tau * r + mu * rc) / 1000, stress
+
+
+def clutch_numbers(m: Material) -> Dict:
+    rows = {mu: [clutch_arm(m, mu, s) for s in (1, -1)] for mu in P.V05_CLUTCH_MU}
+    lo, hi = P.V05_CLUTCH_MU[0], P.V05_CLUTCH_MU[-1]
+    return {"material": m.name, "slip_nm_by_mu": {f"{mu:g}": [round(t, 4) for t, _ in v] for mu, v in rows.items()},
+            "lo_nm": min(t for t, _ in rows[lo]), "hi_nm": max(t for t, _ in rows[hi]),
+            "stress_mpa": max(sv for v in rows.values() for _, sv in v)}
+
+
 def run(mass_g: float) -> Dict:
     checks: List[Check] = []
 
     def add(part, mode, case, mat_name, stress, allow, required=True, note=""):
-        need = P.V05_SF_RUN if case == "run" else P.V05_SF_STALL
+        need = {"run": P.V05_SF_RUN, "slip": P.V05_SF_SLIP}.get(case, P.V05_SF_STALL)
         sf = allow / stress if stress > 0 else float("inf")
         checks.append(Check(part, mode, case, mat_name, round(stress, 3), round(allow, 2), round(sf, 2), need, sf >= need, required, note))
 
@@ -144,7 +177,7 @@ def run(mass_g: float) -> Dict:
     d_len = P.V05_RIM_HUB_Y0 - 0.3 - (P.V05_DRIVE_MOTOR_FACE_Y + 0.3)
     af = P.V05_AXLE_AF
     jd = P.V05_DRIVE_HUB_D
-    pto_len = abs(P.V05_PTO_HUB_END_X - (P.V05_AUX_FACE_X - P.V05_AUX_DIR * 0.2))
+    pto_len = abs(P.V05_PTO_HUB_END_X - (P.V05_PTO_X + P.V05_AUX_DIR * P.V05_CLUTCH_U_ARM1))
     rim_len = P.V05_WHEEL_AXLE_Y1 - P.V05_RIM_HUB_Y0
     wall_y = P.V05_WALL_Y0 + P.PLY_T / 2
     overhang = (P.V05_WHEEL_Y[0] + P.V05_WHEEL_Y[1]) / 2 - wall_y
@@ -171,9 +204,9 @@ def run(mass_g: float) -> Dict:
         fa = tooth_force(t_aux, P.V05_PTO_TEETH)
         add(f"PTO gear {P.V05_PTO_TEETH}T", "tooth bending (Lewis)", "stall", m.name, lewis(fa, P.V05_PTO_TEETH, P.V05_GEAR_T), m.xy, req)
         add(f"add-on gear {P.V05_ADDON_GEAR_T}T", "tooth bending (Lewis)", "stall", m.name, lewis(fa, P.V05_ADDON_GEAR_T, P.V05_GEAR_T), m.xy, req)
-        add(f"PTO gear {P.V05_PTO_TEETH}T", "D-shaft flat bearing, pressed only", "stall", m.name, d_flat_bearing(t_aux, pto_len), m.comp, False,
+        add("PTO clutch hub", "D-shaft flat bearing, pressed only", "stall", m.name, d_flat_bearing(t_aux, pto_len), m.comp, False,
             "glued on like the drive hubs, see the epoxy bond row")
-    add(f"PTO gear {P.V05_PTO_TEETH}T", "epoxy bond on N20 shaft", "stall", "epoxy",
+    add("PTO clutch hub", "epoxy bond on N20 shaft", "stall", "epoxy",
         aux_stall_nm() * 1000 / N20_SHAFT_R / (math.pi * 2 * N20_SHAFT_R * pto_len), EPOXY_BOND_SHEAR, True)
     r_t = P.V05_TRACK_PITCH_R
     window_w = P.V05_TREAD_LUG_W + 2 * P.V05_TRACK_WINDOW_CLR
@@ -230,6 +263,10 @@ def run(mass_g: float) -> Dict:
             f"{leg_n:.1f} N on one leg: stall reaction over the {P.N20_W:g} mm motor width plus {pogo_n:.2f} N from both pogos")
         add("motor clip latch barb", "root shear", "stall", m.name, leg_n / 2 / (ln["barb_h"] * P.V05_CLIP_LEG), SHEAR * m.z, req,
             f"square shoulder catching {ln['overlap']:.2f} mm of PCB")
+    for m in PRINTED:
+        c = clutch_numbers(m)
+        add("PTO clutch spring arm", "bending and torsion at the slip point", "slip", m.name, c["stress_mpa"], m.xy, m is PLA,
+            f"slips at {c['lo_nm'] * 1000:.0f}-{c['hi_nm'] * 1000:.0f} mN m" + ("" if m is PLA else "; too soft to carry the add-ons, print the hub in PLA"))
     failed = [c for c in checks if c.required and not c.ok]
     return {
         "inputs": {"vehicle_mass_g": round(mass_g, 1), "drive_stall_axle_nm": round(ta_stall, 4),

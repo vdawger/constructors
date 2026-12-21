@@ -93,6 +93,12 @@ def tall_parts() -> List[Tuple[Rect, float]]:
     out.append(((hx0, AUX_Y - r, hx1, AUX_Y + r), PTO_Z + r))
     rg = P.V05_PTO_TIP_R
     out.append(((PTO_X - 2.0, AUX_Y - rg, PTO_X + 2.0, AUX_Y + rg), PTO_Z + rg))
+    ra = P.V05_CLUTCH_R + P.V05_CLUTCH_ARM_W / 2
+    ax0, ax1 = sorted((pto_u(P.V05_CLUTCH_U_ARM0), pto_u(P.V05_CLUTCH_U_ARM1 + P.V05_CLUTCH_DEPTH)))
+    out.append(((ax0, AUX_Y - ra, ax1, AUX_Y + ra), PTO_Z + ra))
+    rc = P.V05_CLUTCH_CAP_R
+    cx0, cx1 = sorted((pto_u(P.V05_CLUTCH_U_CAP - P.V05_CLUTCH_CAP_T), pto_u(P.V05_CLUTCH_U_CAP)))
+    out.append(((cx0, AUX_Y - rc, cx1, AUX_Y + rc), PTO_Z + rc))
     r = P.V05_CELL_D / 2
     for cx in cell_x():
         out.append(((cx - r, -P.V05_CELL_L / 2, cx + r, P.V05_CELL_L / 2), P.V05_CELL_Z + r))
@@ -522,14 +528,121 @@ def emit_drivetrain(s: Script, tracked: bool = False, awd: bool = False) -> None
     s.box(b, cx0 - 0.1, AUX_Y - 6.05, PTO_Z - 5.05, cx1 + 0.1, AUX_Y + 6.05, PTO_Z + 5.1, op="cut")
     pegs(s, b, mine(cx0, AUX_Y - 9.0, cx1, AUX_Y + 9.0))
 
-    g = "aux_drive"   # glued on the shaft before the motor goes in: it drops through the PCB slot with the motor
+    emit_pto_clutch(s, "aux_drive")
+
+
+def pto_u(u: float) -> float:
+    return PTO_X + P.V05_AUX_DIR * u
+
+
+def x_prism(s: Script, body: str, loop: List[Tuple[float, float]], u0: float, u1: float, op: str, color: str = PRINTED, group: Optional[str] = None) -> None:
+    x0, x1 = sorted((pto_u(u0), pto_u(u1)))
+    fr = {"origin": [x0, 0, 0], "x_dir": [0, 1, 0], "y_dir": [0, 0, 1]}
+    if op == "new":
+        s.prism(body, fr, [loop], t=x1 - x0, color=color, group=group)
+    elif op == "join":
+        s.join_prism(body, fr, [loop], t=x1 - x0)
+    else:
+        s.cut_prism(body, fr, [loop], t=x1 - x0)
+
+
+def polar(r: float, a_deg: float) -> Tuple[float, float]:
+    a = math.radians(a_deg)
+    return AUX_Y + r * math.cos(a), PTO_Z + r * math.sin(a)
+
+
+def radial_ridge(s: Script, body: str, a_deg: float, r0: float, r1: float, prof: List[Tuple[float, float]], op: str) -> None:
+    a = math.radians(a_deg)
+    y, z = polar(r0, a_deg)
+    fr = {"origin": [0, y, z], "x_dir": [0, -math.sin(a), math.cos(a)], "y_dir": [1, 0, 0]}
+    loop = [(t, pto_u(u)) for t, u in prof]
+    if op == "join":
+        s.join_prism(body, fr, [loop], t=r1 - r0)
+    else:
+        s.cut_prism(body, fr, [loop], t=r1 - r0)
+
+
+def clutch_flank_half(height: float, top: float) -> float:
+    return top / 2 + height / math.tan(math.radians(P.V05_CLUTCH_FLANK))
+
+
+def emit_pto_clutch(s: Script, g: str) -> None:
     gt = P.V05_GEAR_T
+    hub_r = P.V05_PTO_HUB_D / 2
+    end_u = (P.V05_PTO_HUB_END_X - PTO_X) * P.V05_AUX_DIR
+    face_u = (P.V05_AUX_FACE_X - PTO_X) * P.V05_AUX_DIR
+    web, a0, a1 = P.V05_CLUTCH_U_WEB, P.V05_CLUTCH_U_ARM0, P.V05_CLUTCH_U_ARM1
+    tip_u = P.v05_clutch_u_tip()
+    clr = P.V05_CLUTCH_CLR
+    r_in, r_out = P.V05_CLUTCH_R - P.V05_CLUTCH_ARM_W / 2, P.V05_CLUTCH_R + P.V05_CLUTCH_ARM_W / 2
+
     b = f"pto_gear{P.V05_PTO_TEETH}"
     gear_yz(s, b, P.V05_PTO_TEETH, AUX_Y, PTO_Z, PTO_X - gt / 2, PTO_X + gt / 2, 0.0, PRINTED, g)
-    hx0, hx1 = sorted((PTO_X - dx * (gt / 2 - 0.01), P.V05_PTO_HUB_END_X))
-    s.cyl_x(b, AUX_Y, PTO_Z, P.V05_PTO_HUB_D, hx0, hx1, op="join")
-    bx0, bx1 = sorted((fx - dx * 0.2, P.V05_PTO_HUB_END_X - dx * 0.1))
-    s.cut_prism(b, {"origin": [bx0, 0, 0], "x_dir": [0, 1, 0], "y_dir": [0, 0, 1]}, [g2.d_shape(AUX_Y, PTO_Z, *P.V05_N20_D_BORE)], t=bx1 - bx0)
+    s.cyl_x(b, AUX_Y, PTO_Z, 2 * P.V05_CLUTCH_RING_IN_R, pto_u(web), pto_u(gt / 2 + 0.1), op="cut")
+    s.cyl_x(b, AUX_Y, PTO_Z, 2 * (hub_r + P.V05_CLUTCH_BORE_CLR), pto_u(-gt / 2 - 0.1), pto_u(gt / 2 + 0.1), op="cut")
+    top = P.V05_CLUTCH_TIP + 2 * clr
+    bottom = tip_u - clr
+    over = web + 0.05
+    hw = clutch_flank_half(over - bottom, top)
+    groove = [(-hw, over), (hw, over), (top / 2, bottom), (-top / 2, bottom)]
+    for k in range(P.V05_CLUTCH_GROOVES):
+        a = P.v05_clutch_angles()[0]["nub"] + k * 360.0 / P.V05_CLUTCH_GROOVES
+        radial_ridge(s, b, a, r_in - 0.15, r_out + 0.15, groove, "cut")
+
+    b = "pto_clutch_hub"
+    s.cyl_x(b, AUX_Y, PTO_Z, 2 * hub_r, pto_u(P.V05_CLUTCH_U_CAP), pto_u(a1), color=PRINTED, group=g)
+    s.cyl_x(b, AUX_Y, PTO_Z, 2 * P.V05_CLUTCH_STEP_R, pto_u(end_u), pto_u(P.V05_CLUTCH_U_CAP + 0.01), op="join")
+    half_w = P.V05_CLUTCH_SPOKE_W / 2
+    for arm in P.v05_clutch_angles():
+        a = math.radians(arm["spoke"])
+        ca, sa = math.cos(a), math.sin(a)
+        spoke = [(AUX_Y + r * ca - t * sa, PTO_Z + r * sa + t * ca) for r, t in ((hub_r - 0.3, -half_w), (r_in + 0.3, -half_w), (r_in + 0.3, half_w), (hub_r - 0.3, half_w))]
+        x_prism(s, b, spoke, a0, a1, "join")
+        n = 40
+        a_lo = arm["spoke"] - math.degrees(math.asin(half_w / P.V05_CLUTCH_R))
+        angs = [a_lo + (arm["end"] - a_lo) * i / n for i in range(n + 1)]
+        sector = [polar(r_out, t) for t in angs] + [polar(r_in, t) for t in reversed(angs)]
+        x_prism(s, b, sector, a0, a1, "join")
+        nh = clutch_flank_half(a0 - tip_u + 0.01, P.V05_CLUTCH_TIP)
+        nub = [(-nh, a0 - 0.01), (nh, a0 - 0.01), (P.V05_CLUTCH_TIP / 2, tip_u), (-P.V05_CLUTCH_TIP / 2, tip_u)]
+        radial_ridge(s, b, arm["nub"], r_in, r_out, nub, "join")
+    x0, x1 = sorted((pto_u(min(face_u - 0.2, a1 + 0.1)), pto_u(end_u - 0.1)))
+    s.cut_prism(b, {"origin": [x0, 0, 0], "x_dir": [0, 1, 0], "y_dir": [0, 0, 1]}, [g2.d_shape(AUX_Y, PTO_Z, *P.V05_N20_D_BORE)], t=x1 - x0)
+
+    b = "pto_clutch_cap"
+    s.cyl_x(b, AUX_Y, PTO_Z, 2 * P.V05_CLUTCH_CAP_R, pto_u(P.V05_CLUTCH_U_CAP - P.V05_CLUTCH_CAP_T), pto_u(P.V05_CLUTCH_U_CAP), color=PRINTED, group=g)
+    s.cyl_x(b, AUX_Y, PTO_Z, 2 * (P.V05_CLUTCH_STEP_R + 0.05), pto_u(P.V05_CLUTCH_U_CAP - P.V05_CLUTCH_CAP_T - 0.1), pto_u(P.V05_CLUTCH_U_CAP + 0.1), op="cut")
+
+
+def check_clutch() -> None:
+    gt = P.V05_GEAR_T
+    face_u = (P.V05_AUX_FACE_X - PTO_X) * P.V05_AUX_DIR
+    r_out = P.V05_CLUTCH_R + P.V05_CLUTCH_ARM_W / 2
+    if P.V05_CLUTCH_U_ARM1 + P.V05_CLUTCH_DEPTH > face_u - 0.1:
+        raise SystemExit("PTO clutch arms hit the aux motor face when they flex: thin V05_CLUTCH_ARM_T or move V05_CLUTCH_U_WEB")
+    if P.V05_CLUTCH_U_ARM1 > gt / 2:
+        raise SystemExit("PTO clutch arms stick out of the gear ring: move V05_CLUTCH_U_WEB")
+    if P.V05_CLUTCH_RING_IN_R - r_out < 0.2:
+        raise SystemExit("PTO clutch arms rub the gear ring: shrink V05_CLUTCH_R or V05_CLUTCH_ARM_W")
+    root = P.G_MOD * (P.V05_PTO_TEETH / 2 - 1.25)
+    if root - P.V05_CLUTCH_RING_IN_R < 1.8:
+        raise SystemExit(f"PTO gear ring is {root - P.V05_CLUTCH_RING_IN_R:.2f} mm thick under its teeth (needs 1.8)")
+    if P.V05_CLUTCH_U_WEB - (-gt / 2) - P.V05_CLUTCH_DEPTH - 2 * P.V05_CLUTCH_CLR < 1.5:
+        raise SystemExit("PTO gear web is under 1.5 mm thick under the clutch grooves: move V05_CLUTCH_U_WEB")
+    width = 2 * clutch_flank_half(P.V05_CLUTCH_DEPTH + 2 * P.V05_CLUTCH_CLR, P.V05_CLUTCH_TIP + 2 * P.V05_CLUTCH_CLR)
+    if width < 0.9:
+        raise SystemExit(f"PTO clutch grooves are {width:.2f} mm wide, too fine to print: flatten V05_CLUTCH_FLANK or deepen V05_CLUTCH_DEPTH")
+    pitch = 360.0 / P.V05_CLUTCH_GROOVES
+    angs = P.v05_clutch_angles()
+    if any(abs(((a["nub"] - angs[0]["nub"]) / pitch) - round((a["nub"] - angs[0]["nub"]) / pitch)) > 1e-6 for a in angs):
+        raise SystemExit("PTO clutch arms do not all land in grooves together: V05_CLUTCH_GROOVES must be a multiple of V05_CLUTCH_ARMS")
+    gap = 360.0 / P.V05_CLUTCH_ARMS - (angs[0]["end"] - angs[0]["spoke"] + math.degrees(math.asin(P.V05_CLUTCH_SPOKE_W / 2 / P.V05_CLUTCH_R)))
+    if math.radians(gap) * (P.V05_CLUTCH_R - P.V05_CLUTCH_ARM_W / 2) < 0.6:
+        raise SystemExit("PTO clutch arms crowd the next spoke: shorten V05_CLUTCH_ARC")
+    if P.V05_CLUTCH_CAP_R < P.V05_PTO_HUB_D / 2 + P.V05_CLUTCH_BORE_CLR + 1.0:
+        raise SystemExit("PTO clutch cap overlaps the gear web by under 1 mm: widen V05_CLUTCH_CAP_R")
+    if PTO_Z - r_out - PZ1 < 0.2:
+        raise SystemExit("PTO clutch arms reach the PCB: shrink V05_CLUTCH_R")
 
 
 GOLD = "#d4af37"
