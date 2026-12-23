@@ -71,7 +71,7 @@ def _from_build_order(order) -> List[GuideStep]:
 SKATE_BASE = (GROUND,) + tuple(comp for comp, _, _, _ in BUILD_ORDER)
 
 PCB_STEPS = [
-    GuideStep(("pcb", "pcb_parts/pcb_ic_", "pcb_parts/pcb_radio"), UP, 0.0, "The board is the floor: the MCU and radio come placed on it"),
+    GuideStep(("pcb", "pcb_parts/pcb_ic_", "pcb_parts/pcb_radio"), UP, 0.0, "The board is the floor: radio module, motor drivers and capacitors come soldered on"),
     GuideStep(("pcb_parts/pogo_",), UP, 25.0, "Pogo contacts, two per motor, come placed: the motor lugs rest on them, so no motor solder"),
     GuideStep(("pcb_parts/power_switch", "pcb_parts/ch_button", "pcb_parts/led_"), UP, 25.0, "Rear edge: power switch, CH button, power and channel LEDs"),
     GuideStep(("pcb_parts/cell_clip_",), UP, 25.0, "Cell clips for three AAA cells"),

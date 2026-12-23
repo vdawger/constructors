@@ -34,11 +34,13 @@ DESIGNS: Dict[str, Callable[[], Script]] = {
 WOOD = {"#e3c99a", "#cfae78"}
 TPU = {"#2b2b2b"}
 WORDS = {"pto": "PTO", "gear30": "30T gear", "gear13": "13T gear", "pinion16": "16T pinion", "act": "actuator", "o2": "O2", "9l": "9L", "n20": "N20"}
-SIDE = re.compile(r"_(left|right|front|rear|a|b|\d+)$")
+SIDE = {"left", "right", "a", "b"}
+END = {"front", "rear"}
 NAMED: List[Tuple[str, str, str]] = [
-    (r"_nylock_ring$", "", "hardware"),
+    (r"_nylock(_[ab])?_ring$", "", "hardware"),
     (r"_nylock(_[ab])?$", "M3 nylon lock nut", "hardware"),
     (r"bearing623$", "623 bearing", "hardware"),
+    (r"_bushing(_\d+)?$", "Printed bushing", "printed"),
     (r"(_screw|_screw_m3)$", "M3 screw", "hardware"),
     (r"_rod$", "M3 threaded rod", "hardware"),
     (r"_lift_nut$|_pinion_nut$|_crown_nut$", "M3 nut", "hardware"),
@@ -49,7 +51,8 @@ NAMED: List[Tuple[str, str, str]] = [
     (r"^led_", "LED", "electronics"),
     (r"^power_switch$", "Slide switch", "electronics"),
     (r"^ch_button$", "Tact button", "electronics"),
-    (r"^pcb_ic_", "MCU", "electronics"),
+    (r"^pcb_ic_[01]$", "Motor driver", "electronics"),
+    (r"^pcb_ic_[234]$", "Capacitor", "electronics"),
     (r"^pcb_radio$", "Radio module", "electronics"),
     (r"^pcb$", "Vehicle PCB", "electronics"),
 ]
@@ -65,9 +68,10 @@ def label(name: str, color: str, length: float) -> Tuple[str, str]:
     for p in asm.ADDON_PREFIXES:
         if base.startswith(p):
             base = base[len(p):]
-    while SIDE.search(base):
-        base = SIDE.sub("", base)
-    words = [WORDS.get(w, w) for w in base.split("_") if w]
+    words = [w for w in base.split("_") if w and w not in SIDE and not w.isdigit()]
+    while len(words) > 1 and words[-1] in END:
+        words.pop()
+    words = [WORDS.get(w, w) for w in words]
     text = " ".join(words) or name
     text = text[0].upper() + text[1:]
     cat = "wood" if color in WOOD else "tpu" if color in TPU else "printed"
