@@ -1,31 +1,63 @@
 # PCBs
 
-KiCad projects for the vehicle (skateboard) and remote boards. `gen.py` is the source: its pin maps own the netlist, and `drawings.py` only draws it. `ci.sh` regenerates both schematics, runs KiCad ERC, checks that the wires KiCad reads match the pin maps, and fails if the committed files differ from the generator output. The generator also stops if text or symbols overlap. Change the generator, not the `.kicad_sch` files.
+KiCad projects for the vehicle (skateboard) and remote boards. `gen.py` is the source: its pin maps own the netlist, `drawings.py` draws it, and `placement.py` says where each skateboard part sits, using the CAD's own dimensions. Change those files, not the KiCad files.
 
 ```bash
 bash pcb/ci.sh
 ```
 
-`python3 pcb/gen.py` writes the schematics only. `python3 pcb/gen.py --pcb remote` also places a new board (it needs KiCad's `pcbnew` Python), and `run.sh` does that plus routing and exports.
+`ci.sh` regenerates both schematics and runs KiCad's electrical check. It then checks that the wires match the pin maps, that each routed board passes every design rule with nothing unconnected, and that parts still sit where the generator puts them. It fails if the committed files differ from the generator output.
+
+## Changing a board
+
+The routed `.kicad_pcb` files are committed, because the router gives a different result every time. After a change to parts, pins or placement, place and route again. This needs KiCad's own Python and [Freerouting 1.9.0](https://github.com/freerouting/freerouting/releases/tag/v1.9.0), and opens a router window for about a minute:
+
+```bash
+KPY=/Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3
+$KPY pcb/gen.py --pcb vehicle
+FR_JAR=~/code/freerouting-1.9.0.jar $KPY pcb/route.py pcb/vehicle/vehicle.kicad_pcb
+```
+
+`gen.py --pcb` stops if a part sits where a motor, cell, clip or gear needs the room. `route.py` retries until every connection closes.
+
+## Ordering from JLCPCB
+
+```bash
+python3 pcb/jlcpcb.py
+```
+
+It refuses to write anything unless the board passes the checks above. The files land in `pcb/jlcpcb/` (not committed): one Gerber zip, one BOM and one placement file per board.
+
+Order settings: 2 layers, 1.6 mm (the skateboard board is a structural part, so not thinner), ENIG finish (flat pads for the radio module and the motor contacts), assembly on the top side. Ask for a yellow remote board if the order page offers white print on it.
+
+Before paying, check in JLCPCB's placement preview:
+
+- **Every polarised or one-way part faces the right way:** LEDs, D1, the three 220 µF capacitors, Q1, Q2, U1, U2, U3, the radio module, both rear-edge switches, and the battery clips (tall back plate toward the board's long edges). KiCad and JLCPCB draw some parts turned differently. The usual corrections for SOT-23, HTSSOP and the round capacitors are applied, but they come from general practice and have not been tried on an order.
+- **The radio modules.** JLCPCB does not stock either one. Buy them and send them in, or leave them off and fit them later by hot air.
+- **Rear-edge parts.** The four LEDs hang 0.2 mm over the edge and the two switches sit on it, so JLCPCB may ask to add a rail there. That is fine if it snaps off cleanly.
+
+Not on the order: the motors (they clip in without solder), the remote's 2×AA holder (hand-soldered, listed below), and the four front motor contacts, which a 4WD board needs.
 
 ## Status (2026-12-22)
 
-- **Skateboard v0.5 schematic:** drawn, ERC 0 errors / 0 warnings. 3×AAA in SMT clips, soft power switch, Schottky-isolated radio rail, XC6206P332MR-G, NORA-B226, two DRV8833 (drive on U2, PTO aux on U3 bridge A with its sense into an ADC pin), N20s on pogo contacts, current sensing on every motor channel, and the rear-edge switch, button and side-view LEDs. Part picks follow [`../docs/bom-options.md`](../docs/bom-options.md). No layout yet: `vehicle/vehicle.kicad_pcb` is still the v0.3 40 × 56 mm board and is obsolete.
-- **Remote v0.5 schematic:** regenerated from `gen.py` with the in-stock parts from the sourcing research and [`../docs/remote-options.md`](../docs/remote-options.md). Placement and footprints are unchanged, so the shell CAD is unchanged. `remote/remote.kicad_pcb` is still the routed v0.3 board and needs `run.sh remote` before ordering.
-- New footprints in `lib/rokenbox.pretty/`: the MYOUNG MY-AAA SMT clip (one 9 × 5 mm pad) and the Lite-On LTST-S270 side-view LED, both from the data sheets in `docs/datasheets/`.
+- **Skateboard v0.5:** placed and routed, all checks pass. Not ordered, built or powered.
+- **Remote v0.5:** placed and routed, all checks pass. Not ordered, built or powered.
+- **Found while placing the skateboard:**
+  - The battery clip footprint held the clips 2.3 mm too far apart, so a cell would have sat loose against its spring. They now follow the data sheet.
+  - The slide switch's side tabs would have hung over the board edge.
+  - Two of the rear LEDs sit beside a motor-clip slot, so the last one is spaced further along.
+- **Not checked:** no signal or antenna measurements. The footprints come from data sheets and KiCad's library, not from JLCPCB's own part models.
 
 ## Defaults taken in the skateboard schematic (Will to confirm)
 
-These follow the research recommendations; each is a one-line change in `gen.py`.
+These follow the research recommendations; each is a one-line change in `gen.py`, followed by a new route.
 
 1. LED colours: green power LED, amber channel LEDs (AlInGaP, about 2 V, so they stay lit as the pack sags).
 2. Rsense 0R47 on every bridge (about 0.43 A each, about 1.3 A worst case for three stalled motors).
 3. No Hall sensor (Will, 2026-12-22): there is no add-on detection.
 4. NORA-B226 stays; LCSC has none, so it is consigned from DigiKey or swapped for NORA-B206/B216 on a first run.
 5. U3 bridge B is unused (inputs grounded, outputs open).
-6. 2WD now, 4WD later on the same board (2026-12-11): front motor pads M4/M5 sit in parallel with M1/M2, not fitted on a 2WD build. A 4WD build solders the front motors there and changes R2/R3 to 0R22. Why: [`../docs/v0.5.md`](../docs/v0.5.md) B2.
-
-Placement inputs from the CAD ([`../cad/params.py`](../cad/params.py)): cell positions `V05_CELL_X` (all three behind the PTO at a 12 mm pitch for the 11 mm clips), the PTO gear slot at `V05_PTO_X`, the radio module `V05_RADIO_BOX` on the right-hand long edge with its antenna outward, the axle-block and aux-cradle peg holes from `skate.block_pegs()`, and the drive-motor clip latch slots from `v05_latch_slots()` (already in `gen.py`'s vehicle board as routed slots). `skate.check_antenna` stops the CAD build if a tall part comes within 10 mm of the antenna. Still to place: the motor pads beside each motor's tail.
+6. 2WD now, 4WD later on the same board (2026-12-11): the front motor contacts are wired in parallel with the rear ones and are not fitted on a 2WD build. A 4WD build fits them (PG7–PG10) and changes R2/R3 to 0R22. Why: [`../docs/v0.5.md`](../docs/v0.5.md) B2.
 
 ## Remote: parts from the research, and what is still open
 
@@ -48,7 +80,7 @@ The v0.3 boards were completed on the frozen bot box and recovered here as KiCad
 
 Details: `../docs/v0.4.1-wood.md`.
 
-Remote changes (2026-12-09), in `gen.py` but not yet in the routed board files under `remote/`. Re-place, re-route and regenerate gerbers, BOM and CPL with `run.sh remote` before ordering.
+Remote changes from v0.3 (2026-12-09):
 - The board is the remote's top face, 100 × 56 mm (still in the cheapest ≤ 100 × 100 price tier), corner radius 8, M3 holes at (±42, ±20).
 - Buttons are C&K PTS645-class 6 × 6 mm SMD tactile switches with a tall round actuator, pressed directly by a finger. They are SMD so that no pins come through under the battery holder.
 - J1 (JST-PH battery jack) is replaced by BT1, a Keystone 2462 2×AA holder with PC pins on the bottom side (`Battery:BatteryHolder_Keystone_2462_2xAA`).

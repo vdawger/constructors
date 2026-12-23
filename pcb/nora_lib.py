@@ -29,7 +29,7 @@ SIG = {  # pad -> signal name
     "A5": "P0.00", "A6": "P0.01", "C8": "P0.02",  # G7 = same pin (internally connected per Table 6) -> left unconnected
     "J9": "P0.03", "H8": "P0.04",
     "B6": "P1.00/XL1", "C6": "P1.01/XL2", "C5": "P1.02/NFC1", "B5": "P1.03/NFC2",
-    "G8": "P1.04", "G9": "P1.05", "F8": "P1.06", "F9": "P1.07", "E9": "P1.08", "D8": "P1.09", "H9": "P1.10",
+    "G8": "P1.04/AIN0", "G9": "P1.05/AIN1", "F8": "P1.06/AIN2", "F9": "P1.07/AIN3", "E9": "P1.08", "D8": "P1.09", "H9": "P1.10",
     "A3": "P1.11/AIN4", "B4": "P1.12/AIN5", "J8": "P1.13/AIN6",  # G5 = same pin as J8 -> left unconnected
     "E8": "P1.14/AIN7",
     "F2": "P2.00", "F1": "P2.01", "D2": "P2.02", "D1": "P2.03", "E2": "P2.04", "E1": "P2.05",
@@ -62,7 +62,7 @@ def _pin(num, name, etype, x, y, ang, hide=False):
 def symbol_sexpr(libname="rokenbox"):
     """Returns symbol body text (named 'NORA-B226')."""
     left = ["P0.00", "P0.01", "P0.02", "P0.03", "P0.04", None, "P1.00/XL1", "P1.01/XL2", "P1.02/NFC1", "P1.03/NFC2",
-            "P1.04", "P1.05", "P1.06", "P1.07", "P1.08", "P1.09", "P1.10", "P1.11/AIN4", "P1.12/AIN5", "P1.13/AIN6", "P1.14/AIN7"]
+            "P1.04/AIN0", "P1.05/AIN1", "P1.06/AIN2", "P1.07/AIN3", "P1.08", "P1.09", "P1.10", "P1.11/AIN4", "P1.12/AIN5", "P1.13/AIN6", "P1.14/AIN7"]
     right = ["P2.00", "P2.01", "P2.02", "P2.03", "P2.04", "P2.05", "P2.06", "P2.07/SWO", "P2.08/TXD", "P2.09", "P2.10",
              None, "SWDIO", "SWDCLK", "RESET_N"]
     bysig = {}

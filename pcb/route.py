@@ -1,40 +1,148 @@
-"""Autoroute with Freerouting v2.1 (headless, time-boxed): board -> DSN -> freerouting -> SES -> board.
-The placement-only board is kept as <name>_placed.kicad_pcb; the routed + zone-filled board replaces <name>.kicad_pcb.
-usage: python3 route.py <board.kicad_pcb> [timeout_s] [max_passes]"""
-import sys, os, shutil, subprocess, pcbnew
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+"""Route a placed board with Freerouting. The bottom ground pour is offered as a plane, so ground pads only get a short track and a via.
+usage (KiCad's Python): route.py <board.kicad_pcb>    FR_JAR points at freerouting-1.9.0.jar"""
+import math
+import os
+import shutil
+import subprocess
+import sys
+from typing import Any
+
+import pcbnew
+from board import DRILL, VIA
 from netclasses import setup_classes
-JAR = os.environ.get("FR_JAR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tools", "freerouting.jar")
-POUR = "--pour-gnd" in sys.argv; sys.argv = [a for a in sys.argv if a != "--pour-gnd"]   # GND left to pours + stitch.py
-KEEP = "--keep" in sys.argv; sys.argv = [a for a in sys.argv if a != "--keep"]   # --keep: keep existing tracks (repair pass)
-path = sys.argv[1]; tmo = int(sys.argv[2]) if len(sys.argv) > 2 else 600; mp = sys.argv[3] if len(sys.argv) > 3 else "30"
-base = path[:-len(".kicad_pcb")]
-placed = base + "_placed.kicad_pcb"
-shutil.copy(path, placed)
-b = pcbnew.LoadBoard(placed); setup_classes(b)
-if not KEEP:
-    for t in list(b.GetTracks()):
-        b.Delete(t)
-for z in [z for z in b.Zones() if not z.GetIsRuleArea()]:
-    b.Delete(z)
-if POUR:
-    for p in b.GetPads():
-        if p.GetNetname() == "GND":
-            p.SetNetCode(0)
-dsn, ses = base + ".dsn", base + ".ses"
-if os.path.exists(ses): os.remove(ses)
-pcbnew.ExportSpecctraDSN(b, dsn)
-cmd = ["java", "-jar", JAR, "-de", dsn, "-do", ses, "-mp", mp, "-mt", "1"] + ([] if "1.9" in JAR else ["--gui.enabled=false"])
-if "1.9" in JAR: cmd = ["xvfb-run", "-a"] + cmd
-try:
-    r = subprocess.run(cmd, capture_output=True, text=True, timeout=tmo)
-    print(r.stdout[-3000:], r.stderr[-800:])
-except subprocess.TimeoutExpired as e:
-    print("FREEROUTING TIMEOUT after", tmo, "s"); print((e.stdout or b"")[-2000:])
-if not os.path.exists(ses):
-    print("NO SES produced"); sys.exit(2)
-# import in a fresh process (a second LoadBoard in the same process returns a dead SwigPyObject)
-imp = ("import sys, pcbnew; sys.path.insert(0, %r); from netclasses import setup_classes; b = pcbnew.LoadBoard(%r); setup_classes(b); "
-       "print('SES import', pcbnew.ImportSpecctraSES(b, %r)); import cleanup; print('dangling removed', cleanup.remove_dangling(b)); pcbnew.ZONE_FILLER(b).Fill(b.Zones()); pcbnew.SaveBoard(%r, b); print('saved', %r)"
-       % (os.path.dirname(os.path.abspath(__file__)), placed, ses, path, path))
-print(subprocess.run([sys.executable, "-c", imp], capture_output=True, text=True).stdout)
+from sexpr import find, find1, parse
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+JAR = os.environ.get("FR_JAR") or os.path.join(HERE, "..", "tools", "freerouting.jar")
+PASSES = (30, 20, 45, 30, 25, 35)
+
+
+def export(path: str, dsn: str) -> None:
+    b = pcbnew.LoadBoard(path)
+    setup_classes(b, power_clearance=0.15)
+    for z in [z for z in b.Zones() if not z.GetIsRuleArea() and z.GetLayer() == pcbnew.F_Cu]:
+        b.Delete(z)
+    if not pcbnew.ExportSpecctraDSN(b, dsn):
+        raise SystemExit("DSN export failed")
+
+
+def bring_back(path: str, ses: str) -> None:
+    b = pcbnew.LoadBoard(path)
+    setup_classes(b)
+    routes = find1(parse(open(ses).read()), "routes")
+    unit = 1000 // int(find1(routes, "resolution")[2])
+    at = lambda x, y: pcbnew.VECTOR2I(int(float(x)) * unit, -int(float(y)) * unit)
+    have = {(v.GetPosition().x, v.GetPosition().y) for v in b.GetTracks() if v.GetClass() == "PCB_VIA"}
+    for n in find(find1(routes, "network_out"), "net"):
+        net = b.FindNet(str(n[1]))
+        for wire in find(n, "wire"):
+            _, layer, width, *xy = find1(wire, "path")
+            pts = [at(x, y) for x, y in zip(xy[::2], xy[1::2])]
+            for p, q in zip(pts, pts[1:]):
+                t = pcbnew.PCB_TRACK(b)
+                t.SetStart(p)
+                t.SetEnd(q)
+                t.SetWidth(int(float(width)) * unit)
+                t.SetLayer(b.GetLayerID(str(layer)))
+                t.SetNet(net)
+                b.Add(t)
+        for via in find(n, "via"):
+            v = pcbnew.PCB_VIA(b)
+            v.SetPosition(at(via[2], via[3]))
+            v.SetWidth(pcbnew.FromMM(VIA))
+            v.SetDrill(pcbnew.FromMM(DRILL))
+            v.SetNet(net)
+            if all(math.hypot(v.GetPosition().x - x, v.GetPosition().y - y) > pcbnew.FromMM(DRILL) for x, y in have):
+                b.Add(v)
+    setup_classes(b)
+    pcbnew.ZONE_FILLER(b).Fill(b.Zones())
+    added = stitch(b)
+    pcbnew.ZONE_FILLER(b).Fill(b.Zones())
+    pcbnew.SaveBoard(path, b)
+    print("stitching vias", added)
+    print("routed", path, "tracks", len(b.GetTracks()))
+
+
+def stitch(b: Any) -> int:
+    """Tie the two ground pours together: one via in every separate patch of pour, then a coarse grid."""
+    pours = {z.GetLayer(): z.GetFilledPolysList(z.GetLayer()) for z in b.Zones() if not z.GetIsRuleArea()}
+    front, back = pours[pcbnew.F_Cu], pours[pcbnew.B_Cu]
+    bans = [z for z in b.Zones() if z.GetIsRuleArea() and z.GetDoNotAllowVias()]
+    gnd = b.FindNet("GND")
+    placed = [v.GetPosition() for v in b.GetTracks() if v.GetClass() == "PCB_VIA" and v.GetNetname() == "GND"]
+    holes = [p for p in b.GetPads() if p.HasHole()]
+    reach = pcbnew.FromMM(VIA / 2)
+    step = pcbnew.FromMM(0.15)
+
+    def inside(poly: Any, k: int, p: Any) -> bool:
+        ring = [pcbnew.VECTOR2I(int(p.x + reach * math.cos(math.radians(a))), int(p.y + reach * math.sin(math.radians(a)))) for a in range(0, 360, 30)]
+        return all(poly.Contains(q, k) for q in ring + [p])
+
+    def free(p: Any) -> bool:
+        return (all((p - v).EuclideanNorm() > pcbnew.FromMM(0.8) for v in placed) and not any(z.Outline().Contains(p) for z in bans)
+                and all((p - h.GetPosition()).EuclideanNorm() > h.GetDrillSize().x // 2 + pcbnew.FromMM(0.8) for h in holes))
+
+    def add(p: Any) -> None:
+        v = pcbnew.PCB_VIA(b)
+        v.SetPosition(p)
+        v.SetWidth(pcbnew.FromMM(VIA))
+        v.SetDrill(pcbnew.FromMM(DRILL))
+        v.SetNet(gnd)
+        b.Add(v)
+        placed.append(p)
+
+    count = 0
+    for poly, other in ((front, back), (back, front)):
+        for k in range(poly.OutlineCount()):
+            if any(poly.Contains(v, k) for v in placed):
+                continue
+            box = poly.Outline(k).BBox()
+            spots = (pcbnew.VECTOR2I(x, y) for x in range(box.GetLeft(), box.GetRight(), step) for y in range(box.GetTop(), box.GetBottom(), step))
+            hit = next((p for p in spots if poly.Contains(p, k) and inside(poly, k, p) and inside(other, -1, p) and free(p)), None)
+            if hit is not None:
+                add(hit)
+                count += 1
+    box, pitch = b.GetBoardEdgesBoundingBox(), pcbnew.FromMM(6.0)
+    for x in range(box.GetLeft() + pitch // 2, box.GetRight(), pitch):
+        for y in range(box.GetTop() + pitch // 2, box.GetBottom(), pitch):
+            p = pcbnew.VECTOR2I(x, y)
+            if inside(front, -1, p) and inside(back, -1, p) and free(p):
+                add(p)
+                count += 1
+    return count
+
+
+def open_connections(path: str) -> int:
+    b = pcbnew.LoadBoard(path)
+    b.BuildConnectivity()
+    return int(b.GetConnectivity().GetUnconnectedCount(False))
+
+
+def main() -> None:
+    path = sys.argv[1]
+    dsn, ses, placed = (path.replace(".kicad_pcb", ext) for ext in (".dsn", ".ses", "_placed.kicad_pcb"))
+    if "--import" in sys.argv:
+        bring_back(path, ses)
+        return
+    shutil.copy(path, placed)
+    left = -1
+    for passes in PASSES:
+        shutil.copy(placed, path)
+        export(path, dsn)
+        if os.path.exists(ses):
+            os.remove(ses)
+        subprocess.run(["java", "-jar", JAR, "-de", dsn, "-do", ses, "-mp", str(passes), "-mt", "1", "-dct", "0"], check=False, timeout=600, capture_output=True)
+        if not os.path.exists(ses):
+            raise SystemExit("Freerouting wrote no session file")
+        subprocess.run([sys.executable, os.path.abspath(__file__), path, "--import"], check=True)
+        left = open_connections(path)
+        print(passes, "passes:", left, "connections left open")
+        if left == 0:
+            break
+    for f in (dsn, ses, placed):
+        os.remove(f)
+    if left:
+        raise SystemExit(f"{left} connections left open after {len(PASSES)} tries: give the crowded parts more room in placement.py")
+
+
+main()

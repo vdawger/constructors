@@ -143,7 +143,7 @@ def vehicle(parts: List[Part]) -> Drawing:
     d.note([
         "Battery: Q1 and Q2 are back to back, so a reversed pack is blocked both ways. SW1 pulls PGATE low to turn the car on.",
         "Radio rail: D1 with C5 and C6 keeps the radio alive while a motor start pulls VBAT down.",
-        "Battery voltage: VBAT x 0.248 into AIN4.",
+        "Battery voltage: VBAT x 0.248 into AIN1.",
         "Current limit: the DRV8833 chops at 160-240 mV on its sense pin, about 0.43 A per side with 0R47.",
         "4WD build: fit M4, M5 and PG7-PG10, and change R2 and R3 to 0R22 because two motors then share each side.",
         "Current sense: each 10k and 100n averages over the PWM cycle, so the reading is the motor current times the duty cycle.",

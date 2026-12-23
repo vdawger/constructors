@@ -499,6 +499,42 @@ def v05_clutch_angles():
 V05_AUX_CRADLE_X = tuple(sorted(V05_PTO_X + V05_AUX_DIR * a for a in (5.0, 25.0)))
 V05_PTO_TIP_R = G_MOD * (V05_PTO_TEETH / 2 + 1)
 V05_PTO_DECK_SLOT = (3.0, math.sqrt(V05_PTO_TIP_R ** 2 - (V05_DECK_Z0 - V05_PTO_Z) ** 2) + 0.6)
+V05_PEG_HOLE = 1.8
+V05_PCB_RELIEF = (1.2, 0.7)
+
+
+def v05_block_pegs():
+    hx = V05_AXLE_BLOCK_HALF_X["front"] - 1.5
+    yc = 0.5 * sum(V05_AXLE_BLOCK_Y["front"])
+    cx0, cx1 = V05_AUX_CRADLE_X
+    ya = 6.05 + V05_CLIP_LEG / 2
+    return ([(V05_X_FRONT + sx * hx, side * yc) for side in (1, -1) for sx in (-1, 1)]
+            + [(x, V05_AUX_Y + sy * ya) for x in (cx0 + 2.0, cx1 - 2.0) for sy in (1, -1)])
+
+
+def v05_pto_slot():
+    drop = V05_PTO_Z - V05_PCB_Z1
+    hy = math.sqrt(max(V05_PTO_TIP_R ** 2 - drop ** 2, 0.0)) + 1.0
+    hx = V05_GEAR_T / 2 + 1.0
+    return (V05_PTO_X - hx, V05_AUX_Y - hy, V05_PTO_X + hx, V05_AUX_Y + hy)
+
+
+def v05_pcb_rects():
+    ex, ey = END_X0 - V05_PCB_CLR, V05_WALL_Y0 - V05_PCB_CLR
+    adds, cuts = [(-ex, -ey, ex, ey)], [v05_pto_slot()] + v05_latch_slots()
+    w, d = V05_PCB_RELIEF
+    h = TAB_LEN / 2
+    for x in V05_PCB_SIDE_TABS_X:
+        adds.append((x - h, -V05_BODY_HALF_W, x + h, V05_BODY_HALF_W))
+        cuts += [(x + sx * h if sx > 0 else x - h - w, y, x + h + w if sx > 0 else x - h, y + d) for sx in (-1, 1) for y in (-ey, ey - d)]
+    for end, centres in V05_PCB_END_TABS_Y.items():
+        for y in centres:
+            adds.append((min(end * (ex - 1.0), end * END_X1), y - h, max(end * (ex - 1.0), end * END_X1), y + h))
+            x0 = ex - d if end > 0 else -ex
+            cuts += [(x0, y + h, x0 + d, y + h + w), (x0, y - h - w, x0 + d, y - h)]
+    return adds, cuts
+
+
 V05_ADDON_GEAR_T = 13
 V05_FORK_CROWN_T = 16
 V05_ADDON_CD = G_MOD * (V05_PTO_TEETH + V05_ADDON_GEAR_T) / 2
@@ -533,17 +569,17 @@ V05_CELL_L = 44.5
 V05_CELL_X = (-32.75, -20.75, -8.75)
 V05_CELL_Z = V05_PCB_Z1 + 1.2 + V05_CELL_D / 2
 V05_CELL_CLIP_HALF_X = 5.5
-V05_CELL_CLIP_Y1 = 25.1
+V05_CELL_CLIP_Y1 = 23.6
 V05_CELL_CLIP_Z1 = 20.0
 V05_CELL_OPENINGS_X = ((-37.75, -3.0),)
 V05_CELL_OPENING_HALF_Y = 23.5
 
 
-V05_UI_LED_Z = V05_PCB_Z1 + 0.7
-V05_UI_POWER_LED_Y = 6.0
-V05_UI_CH_LED_Y = (9.45, 12.9, 16.35)
-V05_UI_BUTTON_Y = 1.5
-V05_UI_SWITCH_Y = -5.5
+V05_UI_LED_Z = V05_PCB_Z1 + 0.3
+V05_UI_POWER_LED_Y = 5.95
+V05_UI_CH_LED_Y = (9.15, 12.35, 17.0)
+V05_UI_BUTTON_Y = 1.6
+V05_UI_SWITCH_Y = -5.65
 V05_UI_CHANNEL = (-9.5, 19.5, V05_PCB_Z0, 14.5)
 V05_UI_FINGER = (9.5, 22.0)
 V05_UI_MARGIN = 0.5
@@ -558,7 +594,8 @@ V05_LED_VIEW_ELEV_DEG = (10.0, 30.0)
 V05_LED_VIEW_YAW_DEG = (-25.0, 0.0, 25.0)
 V05_LED_VIEW_D = 2.0
 V05_LED_VIEW_LEN = 100.0
-V05_IC_BOXES = ((10.0, 12.5, 28.0, 22.0, 1.2),)
+V05_IC_BOXES = ((12.3, 15.0, 18.7, 20.0, 1.2), (28.8, 8.8, 33.8, 15.2, 1.2),
+                (-0.8, 19.3, 5.8, 25.9, 5.4), (27.3, 19.3, 33.9, 25.9, 5.4), (28.3, -16.4, 34.9, -9.8, 5.4))
 V05_RADIO_BOX = (12.0, -30.8 - V05_WIDEN, 22.4, -16.4 - V05_WIDEN, 1.9)
 V05_ANTENNA_DEPTH = 2.4
 V05_ANTENNA_CLR = 10.0

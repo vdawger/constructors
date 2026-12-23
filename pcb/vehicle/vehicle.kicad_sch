@@ -3382,7 +3382,7 @@
 				(pin bidirectional line
 					(at -20.32 0.0 0)
 					(length 2.54)
-					(name "P1.04"
+					(name "P1.04/AIN0"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -3400,7 +3400,7 @@
 				(pin bidirectional line
 					(at -20.32 -2.54 0)
 					(length 2.54)
-					(name "P1.05"
+					(name "P1.05/AIN1"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -3418,7 +3418,7 @@
 				(pin bidirectional line
 					(at -20.32 -5.08 0)
 					(length 2.54)
-					(name "P1.06"
+					(name "P1.06/AIN2"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -3436,7 +3436,7 @@
 				(pin bidirectional line
 					(at -20.32 -7.62 0)
 					(length 2.54)
-					(name "P1.07"
+					(name "P1.07/AIN3"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -4575,7 +4575,7 @@
 		)
 		(uuid "13915aff-ec63-549a-b558-a4f0686255b8")
 	)
-	(text "Battery voltage: VBAT x 0.248 into AIN4."
+	(text "Battery voltage: VBAT x 0.248 into AIN1."
 		(exclude_from_sim no)
 		(at 223.52 204.216 0)
 		(effects
@@ -6161,8 +6161,8 @@
 	)
 	(wire
 		(pts
-			(xy 43.18 130.81)
-			(xy 40.64 130.81)
+			(xy 43.18 128.27)
+			(xy 40.64 128.27)
 		)
 		(stroke
 			(width 0)
@@ -6172,8 +6172,8 @@
 	)
 	(wire
 		(pts
-			(xy 43.18 133.35)
-			(xy 40.64 133.35)
+			(xy 43.18 130.81)
+			(xy 40.64 130.81)
 		)
 		(stroke
 			(width 0)
@@ -6776,7 +6776,7 @@
 		(uuid "a3365690-dfdb-5f94-b766-b049e2d41bf0")
 	)
 	(no_connect
-		(at 43.18 128.27)
+		(at 43.18 133.35)
 		(uuid "c4705d30-be12-53f0-ac45-4dda3d4666b8")
 	)
 	(no_connect
@@ -7189,7 +7189,7 @@
 		)
 		(uuid "1441becd-f013-5ff6-ad29-e55fdc7af364")
 	)
-	(label "DRV_L_IN2"
+	(label "VBAT_SENSE"
 		(at 40.64 120.65 180)
 		(effects
 			(font
@@ -7219,8 +7219,8 @@
 		)
 		(uuid "cdcf57d6-da05-5fd5-8b6a-f6155c4f2f6b")
 	)
-	(label "AUX_IN1"
-		(at 40.64 130.81 180)
+	(label "AUX_IN2"
+		(at 40.64 128.27 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -7229,8 +7229,8 @@
 		)
 		(uuid "47644231-88e8-57e0-bd25-6b447c0038ba")
 	)
-	(label "AUX_IN2"
-		(at 40.64 133.35 180)
+	(label "AUX_IN1"
+		(at 40.64 130.81 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -7239,7 +7239,7 @@
 		)
 		(uuid "6969fc35-fdd0-5f52-84cf-b842d43b6853")
 	)
-	(label "VBAT_SENSE"
+	(label "DRV_L_IN2"
 		(at 40.64 135.89 180)
 		(effects
 			(font
@@ -15858,7 +15858,7 @@
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom no)
-		(on_board yes)
+		(on_board no)
 		(dnp no)
 		(uuid "21dda7fa-5328-57c3-9c6a-0f0ce397a7aa")
 		(property "Reference" "M1"
@@ -16166,7 +16166,7 @@
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom no)
-		(on_board yes)
+		(on_board no)
 		(dnp yes)
 		(uuid "fdc4a377-bfd2-5d65-a81d-79bbb253907a")
 		(property "Reference" "M4"
@@ -16474,7 +16474,7 @@
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom no)
-		(on_board yes)
+		(on_board no)
 		(dnp no)
 		(uuid "7c458835-7695-5456-991b-5a0063318cce")
 		(property "Reference" "M2"
@@ -16782,7 +16782,7 @@
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom no)
-		(on_board yes)
+		(on_board no)
 		(dnp yes)
 		(uuid "8d079a9b-9701-5026-9fbe-f50b70df5f36")
 		(property "Reference" "M5"
@@ -17757,7 +17757,7 @@
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom no)
-		(on_board yes)
+		(on_board no)
 		(dnp no)
 		(uuid "7624cbf8-1ad2-54fa-95fd-d880fb366b0f")
 		(property "Reference" "M3"

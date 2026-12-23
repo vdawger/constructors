@@ -3,7 +3,7 @@
 	(generator "pcbnew")
 	(generator_version "10.0")
 	(layer "F.Cu")
-	(descr "BAT WIRELESS BWCD-L5.0W2.0H2.5 SMD pogo contact (LCSC C2826549). PLACEHOLDER pad: 2.4 mm round, the estimate in docs/bom/motor-options/contacts/README.md. Replace with the EasyEDA footprint for C2826549 (STEP in docs/bom/motor-options/contacts/step/) before layout.")
+	(descr "BAT WIRELESS BWCD-L5.0W2.0H2.5 SMD pogo contact (LCSC C2826549), 2.0 mm flange. One 2.4 mm round pad: 0.2 mm of solder fillet all round.")
 	(tags "pogo spring contact motor lug")
 	(property "Reference" "REF**"
 		(at 0 -2.2 0)

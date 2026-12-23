@@ -1,11 +1,10 @@
 """Generate vehicle + remote KiCad projects (schematic, placed PCB, BOM). Run with system python3 (needs pcbnew)."""
-import os, sys, csv, math
+import os, sys, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from kigen import Part, write_schematic, write_project, KICAD_SHARE, board_net
+from kigen import Part, write_schematic, write_project
 import drawings
 import nora_lib
 HERE = os.path.dirname(os.path.abspath(__file__))
-FPDIR = os.path.join(KICAD_SHARE, "footprints")
 FP = dict(R0603="Resistor_SMD:R_0603_1608Metric", R1206="Resistor_SMD:R_1206_3216Metric", C0603="Capacitor_SMD:C_0603_1608Metric",
           C0805="Capacitor_SMD:C_0805_2012Metric", CP="Capacitor_SMD:CP_Elec_6.3x5.4", LED="LED_SMD:LED_0603_1608Metric",
           LED_SIDE="rokenbox:LED_LiteOn_LTST-S270", SOT23="Package_TO_SOT_SMD:SOT-23", SOD123="Diode_SMD:D_SOD-123",
@@ -64,6 +63,7 @@ def mk(ref, kind, value, pins, pos=None, rot=0, side="F", cat=None, dnp=False):
              note="" if ok else "VERIFY LCSC/MPN", pos=pos, side=side, fp_rot=rot, dnp=dnp)
     p.kind = kind
     p.in_bom = kind not in NOT_ASSEMBLED
+    p.on_board = bool(fp)
     p.datasheet = "${KIPRJMOD}/../../docs/datasheets/" + DATASHEETS[key] if key in DATASHEETS else ""
     return p
 def R(ref, v, a, b, pos=None, rot=0, **k): return mk(ref, "R", v, {"1": a, "2": b}, pos, rot, **k)
@@ -80,26 +80,24 @@ def module_pins(assign):
     pins = {}
     for pad in nora_lib.VCC: pins[pad] = assign["VCC"]
     for pad in nora_lib.GND: pins[pad] = "GND"
+    for pad in nora_lib.NC: pins[pad] = None
     for pad, sig in nora_lib.SIG.items(): pins[pad] = assign.get(sig.split("/")[0], assign.get(sig))
     return pins
-# ---------------------------------------------------------------- vehicle board outline and motor pogo contacts (placement level; from cad/params.py)
-sys.path.insert(0, os.path.join(HERE, "..", "cad"))
+sys.path[:0] = [os.path.join(HERE, "..", "cad"), os.path.join(HERE, "..", "cad", "solidcraft", "gen")]
+import g2
 import params as CADP
-VEH_W = round(2 * (CADP.END_X0 - CADP.V05_PCB_CLR), 3)                       # 111.6 along x
-VEH_H = round(2 * (CADP.V05_BODY_HALF_W - CADP.PLY_T - CADP.V05_PCB_CLR), 3)   # 54.1 across y (wall inner face minus clearance)
-POGO_BACK, POGO_PAD, LUG_PITCH = 1.1, 2.4, 6.9   # pogo centre behind the motor cap, estimated pad diameter, N20 lug pitch (Pololu drawing)
+import placement
+VEH_W, VEH_H = round(-2 * placement.EDGE_X, 3), round(2 * placement.EDGE_Y, 3)
+POGO_PAD = 2.4
 def pogo_layout():
-    """Pad centres (x, y) in board coordinates (origin = body centre) for every N20: ref -> [(pad A xy), (pad B xy)]."""
-    mlen = CADP.N20_GB + CADP.N20_CAN
-    f = CADP.V05_DRIVE_MOTOR_FACE_Y
-    cap = f - mlen                                    # |y| of the rear end cap of a side motor
+    """Pad centres in the CAD frame for every N20: ref -> [(pad A xy), (pad B xy)]."""
+    mlen, back, pitch = CADP.N20_GB + CADP.N20_CAN, CADP.V05_POGO_BACK, CADP.V05_LUG[3]
+    y = CADP.V05_DRIVE_MOTOR_FACE_Y - mlen - back
     out = {}
     for ref, x, side in (("M1", CADP.V05_X_REAR, 1), ("M2", CADP.V05_X_REAR, -1), ("M4", CADP.V05_X_FRONT, 1), ("M5", CADP.V05_X_FRONT, -1)):
-        y = side * (cap - POGO_BACK)
-        out[ref] = [(x + side * LUG_PITCH / 2, y), (x - side * LUG_PITCH / 2, y)]
-    ax0 = CADP.V05_AUX_FACE_X + CADP.V05_AUX_DIR * mlen                          # aux motor rear cap (along +x)
-    xa = ax0 + CADP.V05_AUX_DIR * POGO_BACK
-    out["M3"] = [(xa, CADP.V05_AUX_Y + LUG_PITCH / 2), (xa, CADP.V05_AUX_Y - LUG_PITCH / 2)]
+        out[ref] = [(x + side * pitch / 2, side * y), (x - side * pitch / 2, side * y)]
+    xa = CADP.V05_AUX_FACE_X + CADP.V05_AUX_DIR * (mlen + back)
+    out["M3"] = [(xa, CADP.V05_AUX_Y + pitch / 2), (xa, CADP.V05_AUX_Y - pitch / 2)]
     return out
 def pogos(motor, net, dnp):
     n = {"M1": 1, "M2": 2, "M3": 3, "M4": 4, "M5": 5}[motor]
@@ -128,6 +126,12 @@ def check_vehicle_outline():
             d = math.hypot(max(x0 - x, 0, x - x1), max(y0 - y, 0, y - y1)) - POGO_PAD / 2
             if d < 1.0:
                 bad.append(f"{r} pad {i} {d:.2f} mm from a latch slot (< 1.0)")
+    for p in vehicle()["parts"]:
+        half, tall = {"CP": (3.3, 5.4), "DRV": (2.2, 1.2)}.get(p.kind, (0.0, 0.0))
+        x, y = p.pos or (0.0, 0.0)
+        if half and not any(x0 <= x - half + 0.01 and x + half - 0.01 <= x1 and y0 <= y - half + 0.01 and y + half - 0.01 <= y1 and h >= tall
+                            for x0, y0, x1, y1, h in CADP.V05_IC_BOXES):
+            bad.append(f"{p.ref} has no box in the CAD: move its V05_IC_BOXES entry in cad/params.py")
     gaps = sorted(math.hypot(pads[a][2][0] - pads[b][2][0], pads[a][2][1] - pads[b][2][1]) - POGO_PAD for a in range(len(pads)) for b in range(a + 1, len(pads)))
     print(f"vehicle outline {VEH_W} x {VEH_H} mm; pogo pads {len(pads)}, smallest copper gap {gaps[0]:.2f} mm" + ("; PROBLEMS: " + "; ".join(bad) if bad else "; ok"))
     if bad:
@@ -154,8 +158,8 @@ def vehicle():
     P.append(C("C8", "100n", "+3V3", "GND"))
     P.append(mk("U4", "U", "NORA-B226-00B", module_pins({
         "VCC": "+3V3", "P0.00": "BTN_CH", "P0.01": "MOT_SLEEP", "P0.03": "MOT_FAULT",
-        "P1.04": "DRV_L_IN1", "P1.05": "DRV_L_IN2", "P1.06": "DRV_R_IN1", "P1.07": "DRV_R_IN2",
-        "P1.09": "AUX_IN1", "P1.10": "AUX_IN2", "P1.11": "VBAT_SENSE", "P1.12": "AUX_ISENSE", "P1.13": "DRV_L_ISENSE", "P1.14": "DRV_R_ISENSE",
+        "P1.04": "DRV_L_IN1", "P1.05": "VBAT_SENSE", "P1.06": "DRV_R_IN1", "P1.07": "DRV_R_IN2",
+        "P1.09": "AUX_IN1", "P1.08": "AUX_IN2", "P1.11": "DRV_L_IN2", "P1.12": "AUX_ISENSE", "P1.13": "DRV_L_ISENSE", "P1.14": "DRV_R_ISENSE",
         "P2.01": "LED_CH0", "P2.03": "LED_CH1", "P2.05": "LED_CH2",
         "P2.08": "UART_TX", "SWDIO": "SWDIO", "SWDCLK": "SWDCLK", "RESET_N": "RESET_N"})))
     P.append(C("C9", "10u", "+3V3", "GND"))
@@ -197,8 +201,21 @@ def vehicle():
     for i in range(3):
         P.append(LED(f"D{i + 3}", "LTST-S270KSKT", f"LED{i}_A", "GND"))
         P.append(R(f"R{10 + i}", "1k", f"LED_CH{i}", f"LED{i}_A"))
-    return dict(name="vehicle", title="Skateboard controller v0.5", parts=P,
-                slots=CADP.v05_latch_slots(), rev="v0.5", size=(VEH_W, VEH_H))
+    for p in P:
+        if p.fp and p.pos is None:
+            x, y, p.fp_rot = placement.VEHICLE[p.ref]
+            p.pos = (x, y)
+    return dict(name="vehicle", title="Skateboard controller v0.5", parts=P, rev="v0.5", y_up=True, size=(VEH_W, VEH_H),
+                loops=g2.rect_loops(*CADP.v05_pcb_rects()), pegs=[(x, y, CADP.V05_PEG_HOLE) for x, y in CADP.v05_block_pegs()],
+                keepouts=placement.keepouts(), blocked=placement.blocked(), silk=vehicle_silk(), back_text=("CONSTRUCTORS SKATEBOARD V0.5", 0, 25, 1.5),
+                ground_vias={"U2": EP_VIAS, "U3": EP_VIAS, "U4": [(sx * 0.6, sy * 2.2) for sx in (-1, 1) for sy in (-1, 1)]})
+EP_VIAS = [(sx * 1.0, y) for sx in (-1, 1) for y in (-1.7, 0.0, 1.7)]
+def vehicle_silk():
+    out = [("text", "FRONT", 52.6, 0, 0.9)]
+    for i, x in enumerate(CADP.V05_CELL_X):
+        plus = -1 if i == 1 else 1
+        out += [("text", "+", x, plus * 11.8, 2.0), ("text", "-", x, -plus * 11.8, 2.0), ("text", "AAA", x, 0, 1.5)]
+    return out
 # ---------------------------------------------------------------- remote
 def remote():
     P = []
@@ -228,7 +245,9 @@ def remote():
     P += [mk(f"H{i + 1}", "MH", "M3", {}, xy) for i, xy in enumerate(holes)]
     return dict(name="remote", title="Remote v0.5", parts=P, rev="v0.5",
                 size=(100, 56), corner=8.0, holes=holes,
-                keepout=[(-15.0, -28.0, 15.0, -24.7)], slots=remote_slots(), silk=remote_silk())
+                y_up=False, loops=[], pegs=[], blocked=[], ground_vias={}, slots=remote_slots(),
+                keepouts=[("ANTENNA", (-15.0, -28.0, 15.0, -24.7), "FB", True, True, True)],
+                silk=remote_silk(), back_text=("CONSTRUCTORS REMOTE V0.5", 0, 25.5, 1.0))
 # ---------------------------------------------------------------- remote face: the board is the remote's top
 DPAD, DPAD_PITCH = (-30.0, 0.0), 9.0
 SHELL = dict(inset=1.0, ply=3.0, clr=0.2, tab=10.0, side_tabs=(-21.0, 21.0), end_tabs=(-7.0, 7.0))
@@ -244,7 +263,7 @@ def remote_silk():
                                      (cx - ux * s * 0.6 + uy * s * 0.9, cy - uy * s * 0.6 - ux * s * 0.9)]
     out = [("ring", dx, dy, 15.0, 0.6)]
     out += [("poly", tri(dx + ux * 3.2, dy + uy * 3.2, ux, uy, 1.6)) for ux, uy in ((0, -1), (0, 1), (-1, 0), (1, 0))]
-    out += [("ring", 33.5, y, 6.8, 0.8) for y in (-8, 8)]
+    out += [("ring", 33.5, y, 6.2, 0.8) for y in (-8, 8)]
     out += [("poly", tri(42.5, -8, 0, -1, 1.8)), ("poly", tri(42.5, 8, 0, 1, 1.8)), ("text", "ARM", 20.0, 0, 2.5)]
     out += [("text", "CH", -16.5, 14, 2.5), ("text", "AUX", 17.5, 14, 2.5), ("text", "POWER", -32, -18.5, 1.8)]
     out += [("rect", -12.0, -9.4, 12.0, -4.4, 0.5), ("text", "CONSTRUCTORS", 3.0, 6.5, 2.6)]
@@ -256,105 +275,6 @@ def remote_silk():
     out += [("ring", hx, hy, 4.4, 0.6) for hx, hy in ((-42, -20), (-42, 20), (42, -20), (42, 20))]
     return out
 # ---------------------------------------------------------------- outputs
-def bom(d, outdir):
-    rows = {}
-    for p in d["parts"]:
-        if not p.in_bom:
-            continue
-        key = (p.value if p.kind in ("R", "C", "CP", "D", "LED", "Q", "LDO", "DRV", "U", "UR", "L") else p.mpn.split(" (")[0], p.fp, p.lcsc, p.mpn)
-        rows.setdefault(key, []).append(p)
-    with open(os.path.join(outdir, f"{d['name']}_BOM_JLC.csv"), "w", newline="") as f:
-        w = csv.writer(f); w.writerow(["Comment", "Designator", "Footprint", "LCSC Part #", "MPN", "Qty", "Assembly", "Note"])
-        for (v, fp, lc, mpn), ps in sorted(rows.items(), key=lambda kv: kv[1][0].ref):
-            tht = ps[0].kind == "BT" or "THT" in fp
-            asm = "hand-solder (THT)" if tht else ("consigned/global sourcing" if ps[0].kind in ("U", "UR") else "JLC SMT")
-            w.writerow([v, ",".join(sorted((p.ref for p in ps), key=lambda r: (r.rstrip("0123456789"), int("0" + r[len(r.rstrip("0123456789")):])))),
-                        fp.split(":")[1], lc, mpn, len(ps), asm, ps[0].note])
-def pcb(d, outdir, sch_root):
-    import pcbnew
-    b = pcbnew.BOARD()
-    W, H = d["size"]; OX, OY = 100.0, 100.0
-    V = lambda x, y: pcbnew.VECTOR2I(pcbnew.FromMM(OX + x), pcbnew.FromMM(OY + y))
-    nets = {}
-    def net(n):
-        if n not in nets:
-            ni = pcbnew.NETINFO_ITEM(b, n); b.Add(ni); nets[n] = ni
-        return nets[n]
-    missing = []
-    for p in d["parts"]:
-        lib, name = p.fp.split(":")
-        lp = os.path.join(HERE, "lib", "rokenbox.pretty") if lib == "rokenbox" else os.path.join(FPDIR, lib + ".pretty")
-        fp = pcbnew.FootprintLoad(lp, name)
-        fp.SetFPID(pcbnew.LIB_ID(lib, name))
-        fp.SetReference(p.ref); fp.SetValue(p.value)
-        fp.SetPath(pcbnew.KIID_PATH("/" + p.uuid))
-        b.Add(fp)
-        fp.SetPosition(V(*p.pos)); fp.SetOrientationDegrees(p.fp_rot)
-        fp.Reference().SetLayer(pcbnew.F_Fab)
-        fp.SetLocalClearance(None)   # library HTSSOP carries a 0.2 mm local clearance the autorouter does not see; board rules (0.127/0.15) apply   # dense board: designators live on the assembly (Fab) layer, not silk
-        if p.side == "B":
-            fp.Flip(fp.GetPosition(), pcbnew.FLIP_DIRECTION_LEFT_RIGHT)
-        for pad in fp.Pads():
-            num = pad.GetNumber()
-            if not num:
-                continue
-            if num in p.pinmap:
-                if p.pinmap[num]:
-                    pad.SetNet(net(board_net(p.pinmap[num])))
-            else:
-                missing.append(f"{p.ref}.{num}")
-    # outline with rounded corners
-    r = d["corner"]; x0, y0, x1, y1 = -W / 2, -H / 2, W / 2, H / 2
-    def seg(a, c):
-        s = pcbnew.PCB_SHAPE(b); s.SetShape(pcbnew.SHAPE_T_SEGMENT); s.SetLayer(pcbnew.Edge_Cuts); s.SetWidth(pcbnew.FromMM(0.1))
-        s.SetStart(V(*a)); s.SetEnd(V(*c)); b.Add(s)
-    def arc(cx, cy, a0):
-        s = pcbnew.PCB_SHAPE(b); s.SetShape(pcbnew.SHAPE_T_ARC); s.SetLayer(pcbnew.Edge_Cuts); s.SetWidth(pcbnew.FromMM(0.1))
-        pts = [(cx + r * math.cos(math.radians(a)), cy + r * math.sin(math.radians(a))) for a in (a0, a0 + 45, a0 + 90)]
-        s.SetArcGeometry(V(*pts[0]), V(*pts[1]), V(*pts[2])); b.Add(s)
-    seg((x0 + r, y0), (x1 - r, y0)); seg((x1, y0 + r), (x1, y1 - r)); seg((x1 - r, y1), (x0 + r, y1)); seg((x0, y1 - r), (x0, y0 + r))
-    arc(x1 - r, y0 + r, 270); arc(x1 - r, y1 - r, 0); arc(x0 + r, y1 - r, 90); arc(x0 + r, y0 + r, 180)
-    for sx0, sy0, sx1, sy1 in d.get("slots", []):
-        seg((sx0, sy0), (sx1, sy0)); seg((sx1, sy0), (sx1, sy1)); seg((sx1, sy1), (sx0, sy1)); seg((sx0, sy1), (sx0, sy0))
-    for item in d.get("silk", []):
-        kind, args = item[0], item[1:]
-        if kind == "text":
-            s, x, y, h = args
-            st = pcbnew.PCB_TEXT(b); st.SetText(s); st.SetLayer(pcbnew.F_SilkS); st.SetPosition(V(x, y))
-            st.SetTextSize(pcbnew.VECTOR2I(pcbnew.FromMM(h), pcbnew.FromMM(h))); st.SetTextThickness(pcbnew.FromMM(h * 0.15)); b.Add(st)
-            continue
-        sh = pcbnew.PCB_SHAPE(b); sh.SetLayer(pcbnew.F_SilkS)
-        if kind == "ring":
-            x, y, rr, w = args
-            sh.SetShape(pcbnew.SHAPE_T_CIRCLE); sh.SetCenter(V(x, y)); sh.SetEnd(V(x + rr, y)); sh.SetWidth(pcbnew.FromMM(w))
-        elif kind == "rect":
-            rx0, ry0, rx1, ry1, w = args
-            sh.SetShape(pcbnew.SHAPE_T_RECT); sh.SetStart(V(rx0, ry0)); sh.SetEnd(V(rx1, ry1)); sh.SetWidth(pcbnew.FromMM(w))
-        else:
-            sh.SetShape(pcbnew.SHAPE_T_POLY); sh.SetFilled(True); sh.SetWidth(0)
-            sh.SetPolyPoints([V(*q) for q in args[0]])
-        b.Add(sh)
-    def poly(zone, pts):
-        o = zone.Outline(); o.NewOutline()
-        for x, y in pts: o.Append(pcbnew.FromMM(OX + x), pcbnew.FromMM(OY + y))
-    # antenna keep-out (all copper, both layers)
-    for (kx0, ky0, kx1, ky1), layer in [(k, l) for k in d["keepout"] for l in (pcbnew.F_Cu, pcbnew.B_Cu)]:
-        z = pcbnew.ZONE(b); z.SetIsRuleArea(True); z.SetLayer(layer)
-        z.SetDoNotAllowTracks(True); z.SetDoNotAllowVias(True); z.SetDoNotAllowCopperPour(True); z.SetDoNotAllowPads(False); z.SetDoNotAllowFootprints(False)
-        z.SetZoneName("ANTENNA_KEEPOUT"); poly(z, [(kx0, ky0), (kx1, ky0), (kx1, ky1), (kx0, ky1)]); b.Add(z)
-    for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
-        z = pcbnew.ZONE(b); z.SetLayer(layer); z.SetNet(net(board_net("GND"))); z.SetZoneName("GND")
-        z.SetMinThickness(pcbnew.FromMM(0.2)); z.SetLocalClearance(pcbnew.FromMM(0.25))
-        z.SetPadConnection(pcbnew.ZONE_CONNECTION_FULL)
-        poly(z, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]); b.Add(z)
-    # silkscreen title
-    t = pcbnew.PCB_TEXT(b); t.SetText(f"ROKENBOX {d['name'].upper()} v0"); t.SetLayer(pcbnew.B_SilkS); t.SetPosition(V(0, y1 - 3 if d['name'] == 'vehicle' else y1 - 2.5))
-    t.SetTextSize(pcbnew.VECTOR2I(pcbnew.FromMM(1.0), pcbnew.FromMM(1.0))); t.SetMirrored(True); b.Add(t)
-    path = os.path.join(outdir, d["name"] + ".kicad_pcb")
-    b.SetFileName(path)
-    pass
-    pcbnew.SaveBoard(path, b)
-    return path, missing
 def main(argv):
     with_pcb = "--pcb" in argv
     which = [a for a in argv if not a.startswith("--")] or ["vehicle", "remote"]
@@ -365,15 +285,16 @@ def main(argv):
         outdir = os.path.join(HERE, d["name"]); os.makedirs(outdir, exist_ok=True)
         if with_pcb or not os.path.exists(os.path.join(outdir, d["name"] + ".kicad_pro")):
             write_project(outdir, d["name"])
-        root = write_schematic(os.path.join(outdir, d["name"] + ".kicad_sch"), d["name"], d["title"], DRAWINGS[d["name"]](d["parts"]), d["rev"], SCH_DATE)
-        bom(d, outdir)
+        write_schematic(os.path.join(outdir, d["name"] + ".kicad_sch"), d["name"], d["title"], DRAWINGS[d["name"]](d["parts"]), d["rev"], SCH_DATE)
         print(d["name"], "parts:", len(d["parts"]), "schematic:", d["name"] + "/" + d["name"] + ".kicad_sch")
         if with_pcb:
-            if any(p.pos is None for p in d["parts"]):
-                raise SystemExit(f"{d['name']}: no board placement yet, so no PCB")
-            path, missing = pcb(d, outdir, root)
-            print(d["name"], "pcb:", path, "unassigned pads:", missing)
+            import board
+            from check_netlist import drawn
+            path = os.path.join(outdir, d["name"] + ".kicad_pcb")
+            board.build(d, path, ORIGIN, drawn(path.replace(".kicad_pcb", ".kicad_sch")))
+            print(d["name"], "placed board:", path)
 SCH_DATE = "2026-12-22"
+ORIGIN = (150.0, 100.0)
 BOARDS = {"vehicle": vehicle, "remote": remote}
 DRAWINGS = {"vehicle": drawings.vehicle, "remote": drawings.remote}
 if __name__ == "__main__":

@@ -1,0 +1,82 @@
+"""Where every skateboard part sits, in the CAD frame (x forward, y left, seen from above). Angles are KiCad's, counter-clockwise."""
+from typing import Dict, List, Tuple
+import params as P
+Place = Tuple[float, float, float]
+Rect = Tuple[float, float, float, float]
+EDGE_X = -(P.END_X0 - P.V05_PCB_CLR)
+EDGE_Y = P.V05_WALL_Y0 - P.V05_PCB_CLR
+LED_X, SWITCH_X, BUTTON_X = EDGE_X + 0.7, EDGE_X + 1.65, EDGE_X + 1.45
+CLIP_Y = 18.6
+RADIO_X = (P.V05_RADIO_BOX[0] + P.V05_RADIO_BOX[2]) / 2
+RADIO_Y = -EDGE_Y + 8.05
+
+
+def _clips() -> Dict[str, Place]:
+    out: Dict[str, Place] = {}
+    for i, x in enumerate(P.V05_CELL_X):
+        plus = -1 if i == 1 else 1
+        out[f"BT{2 * i + 1}"] = (x, -plus * CLIP_Y, -plus * 90 % 360)
+        out[f"BT{2 * i + 2}"] = (x, plus * CLIP_Y, plus * 90 % 360)
+    return out
+
+
+VEHICLE: Dict[str, Place] = {
+    "SW1": (SWITCH_X, P.V05_UI_SWITCH_Y, 270), "SW2": (BUTTON_X, P.V05_UI_BUTTON_Y, 270),
+    "D2": (LED_X, P.V05_UI_POWER_LED_Y, 90), "D3": (LED_X, P.V05_UI_CH_LED_Y[0], 90),
+    "D4": (LED_X, P.V05_UI_CH_LED_Y[1], 90), "D5": (LED_X, P.V05_UI_CH_LED_Y[2], 90),
+    "R9": (-39.4, 0.0, 90), "R10": (-39.4, 3.3, 90), "R11": (-39.4, 6.6, 90), "R12": (-54.2, 20.6, 270),
+    "C18": (P.V05_X_REAR, 1.3, 180), "C19": (P.V05_X_REAR, -1.3, 0), "C23": (P.V05_X_FRONT, 1.3, 180), "C24": (P.V05_X_FRONT, -1.3, 0),
+    "R1": (-1.0, 13.3, 180), "Q1": (-2.6, 10.6, 180), "Q2": (-2.6, 6.6, 180), "C4": (-1.0, 3.0, 0), "C3": (-1.0, 0.6, 0),
+    "C1": (2.5, 22.6, 180),
+    "U2": (15.5, 17.5, 0), "R2": (9.6, 21.4, 90), "R3": (9.6, 13.2, 270), "R13": (10.0, 25.3, 0), "C22": (13.4, 25.3, 0),
+    "R14": (10.0, 9.7, 0), "C27": (13.4, 9.7, 0), "C11": (20.6, 15.2, 0), "C13": (20.6, 17.0, 0), "C12": (20.6, 18.8, 0), "C25": (20.9, 21.0, 0),
+    "C2": (30.6, 22.6, 0), "U3": (31.3, 12.0, 90), "R4": (24.9, 10.2, 0), "R5": (24.9, 12.5, 0), "C17": (21.4, 12.5, 0),
+    "C14": (30.0, 17.7, 180), "C16": (33.2, 17.7, 0), "C15": (26.6, 17.0, 180), "C26": (23.95, 19.0, 0), "R6": (18.0, 11.1, 0),
+    "C20": (P.V05_AUX_FACE_X + P.N20_GB + P.N20_CAN + P.V05_POGO_BACK, 0.0, 90),
+    "U4": (RADIO_X, RADIO_Y, 180), "C9": (21.3, -10.7, 0), "C10": (13.2, -10.7, 0),
+    "J1": (3.0, -20.8, 270), "TP1": (8.6, -14.0, 0),
+    "C5": (31.6, -13.1, 90), "D1": (26.3, -11.4, 90), "U1": (26.5, -20.4, 0), "C6": (31.0, -19.4, 0), "C7": (26.1, -16.0, 0), "C8": (26.5, -23.4, 0),
+    "R7": (31.0, -21.6, 0), "R8": (31.0, -23.4, 0), "C21": (31.0, -25.2, 0),
+    **_clips(),
+}
+
+
+def _both(x0: float, y0: float, x1: float, y1: float) -> List[Rect]:
+    return [(x0, y0, x1, y1), (x0, -y1, x1, -y0)]
+
+
+def blocked() -> List[Tuple[str, Rect, float]]:
+    """Floor areas that other parts of the car use, each with the height left above the board."""
+    out: List[Tuple[str, Rect, float]] = []
+    face = P.V05_DRIVE_MOTOR_FACE_Y
+    inner = face - P.N20_GB - P.N20_CAN
+    for xm in (P.V05_X_REAR, P.V05_X_FRONT):
+        out += [("drive gearbox", r, 0.0) for r in _both(xm - 6.0, face - P.N20_GB, xm + 6.0, face)]
+        out += [("drive motor can", r, 0.0) for r in _both(xm - 4.3, inner, xm + 4.3, face - P.N20_GB)]
+    out += [("latch slot", (x0 - 0.2, y0 - 0.2, x1 + 0.2, y1 + 0.2), 0.0) for x0, y0, x1, y1 in P.v05_latch_slots()]
+    hx = P.V05_AXLE_BLOCK_HALF_X["front"]
+    out += [("front axle block", r, 0.0) for r in _both(P.V05_X_FRONT - hx, P.V05_AXLE_BLOCK_Y["front"][0], P.V05_X_FRONT + hx, P.V05_AXLE_BLOCK_Y["front"][1])]
+    cy = 6.05 + P.V05_CLIP_LEG
+    out.append(("add-on motor cradle", (P.V05_AUX_CRADLE_X[0], -cy, P.V05_AUX_CRADLE_X[1], cy), 0.0))
+    out.append(("PTO slot", P.v05_pto_slot(), 0.0))
+    out.append(("PTO gear", (P.V05_PTO_X - 2.0, -P.V05_PTO_TIP_R, P.V05_PTO_X + 2.0, P.V05_PTO_TIP_R), 3.0))
+    room = P.V05_CELL_Z - P.V05_CELL_D / 2 - P.V05_PCB_Z1
+    out += [("cell", (x - 3.3, -P.V05_CELL_L / 2, x + 3.3, P.V05_CELL_L / 2), room) for x in P.V05_CELL_X]
+    return out
+
+
+def keepouts() -> List[Tuple[str, Rect, str, bool, bool, bool]]:
+    """(name, area, copper layers, no tracks, no vias, no pour)."""
+    out: List[Tuple[str, Rect, str, bool, bool, bool]] = []
+    top = -EDGE_Y + 0.8
+    out.append(("ANTENNA", (RADIO_X - 4.1, top + 0.2, RADIO_X + 4.1, -EDGE_Y + 3.2), "FB", True, True, True))
+    out.append(("ANTENNA", (RADIO_X - 3.0, -EDGE_Y, RADIO_X + 3.0, top + 0.2), "FB", True, True, True))
+    out += [("LATCH_BARB", (x0 - 0.3, y0 - 0.6, x1 + 0.3, y1 + 0.6), "B", True, True, True) for x0, y0, x1, y1 in P.v05_latch_slots()]
+    x0, y0, x1, y1 = P.v05_pto_slot()
+    out.append(("SLOT_EDGE", (x0 - 0.3, y0 - 0.3, x1 + 0.3, y1 + 0.3), "FB", True, True, False))
+    out += [("SLOT_EDGE", (x0 - 0.2, y0 - 0.3, x1 + 0.2, y1 + 0.3), "F", True, True, False) for x0, y0, x1, y1 in P.v05_latch_slots()]
+    face = P.V05_DRIVE_MOTOR_FACE_Y
+    inner = face - P.N20_GB - P.N20_CAN
+    for xm in (P.V05_X_REAR, P.V05_X_FRONT):
+        out += [("MOTOR_METAL", r, "FB", False, True, False) for r in _both(xm - 6.0, inner, xm + 6.0, face)]
+    return out

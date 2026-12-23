@@ -32,7 +32,6 @@ LED_A = "#ffb000"
 OUT = 2.0
 UI_FACE_X = -EX0 + 0.2
 PEG_D = 1.5
-PEG_HOLE = 1.8
 X_REAR, X_FRONT = P.V05_X_REAR, P.V05_X_FRONT
 MOTOR_XS = (X_REAR, X_FRONT)
 Rect = Tuple[float, float, float, float]
@@ -56,17 +55,6 @@ def cell_x() -> Tuple[float, ...]:
 def cell_openings() -> List[Rect]:
     hy = P.V05_CELL_OPENING_HALF_Y
     return [(x0, -hy, x1, hy) for x0, x1 in P.V05_CELL_OPENINGS_X]
-
-
-def block_pegs() -> List[Tuple[float, float]]:
-    out = []
-    hx = P.V05_AXLE_BLOCK_HALF_X["front"]
-    for side in (1, -1):
-        yc = side * 0.5 * sum(P.V05_AXLE_BLOCK_Y["front"])
-        out += [(X_FRONT - hx + 1.5, yc), (X_FRONT + hx - 1.5, yc)]
-    cx0, cx1 = P.V05_AUX_CRADLE_X
-    out += [(x, AUX_Y + sy * (6.05 + P.V05_CLIP_LEG / 2)) for x in (cx0 + 2.0, cx1 - 2.0) for sy in (1, -1)]
-    return out
 
 
 def tall_parts() -> List[Tuple[Rect, float]]:
@@ -103,6 +91,7 @@ def tall_parts() -> List[Tuple[Rect, float]]:
     for cx in cell_x():
         out.append(((cx - r, -P.V05_CELL_L / 2, cx + r, P.V05_CELL_L / 2), P.V05_CELL_Z + r))
         out.append(((cx - P.V05_CELL_CLIP_HALF_X, -P.V05_CELL_CLIP_Y1, cx + P.V05_CELL_CLIP_HALF_X, P.V05_CELL_CLIP_Y1), P.V05_CELL_CLIP_Z1))
+    out += [((x0, y0, x1, y1), PZ1 + h) for x0, y0, x1, y1, h in P.V05_IC_BOXES]
     return out
 
 
@@ -119,16 +108,8 @@ def tall_rects() -> List[Rect]:
 
 def pcb() -> Flat:
     f = Flat("pcb", "PCB", kit="pcb")
-    c = P.V05_PCB_CLR
-    f.add_rects.append((-EX0 + c, -WY + c, EX0 - c, WY - c))
-    for x in P.V05_PCB_SIDE_TABS_X:
-        f.add_rects.append((x - TAB / 2, -HW, x + TAB / 2, HW))
-    for end, yl in P.V05_PCB_END_TABS_Y.items():
-        a, b = sorted((end * (EX0 - 1.0), end * EX1))
-        f.add_rects += [(a, y - TAB / 2, b, y + TAB / 2) for y in yl]
-    f.cut_rects.append(pto_pcb_cut())
-    f.holes += [(x, y, PEG_HOLE) for x, y in block_pegs()]
-    f.cut_rects += P.v05_latch_slots()
+    f.add_rects, f.cut_rects = P.v05_pcb_rects()
+    f.holes += [(x, y, P.V05_PEG_HOLE) for x, y in P.v05_block_pegs()]
     return f
 
 
@@ -335,8 +316,8 @@ def check_latch() -> None:
     if math.hypot(hx - cx, hy - c - cy) > r or math.hypot(hx - c - cx, hy - cy) > r:
         raise SystemExit(f"motor-clip latch legs hit the {r} mm router radius in the PCB slot corners: raise V05_LATCH_CHAMFER")
     for x0, y0, x1, y1 in P.v05_latch_slots():
-        for x, y in block_pegs():
-            if x0 - PEG_HOLE / 2 - 1.0 < x < x1 + PEG_HOLE / 2 + 1.0 and y0 - PEG_HOLE / 2 - 1.0 < y < y1 + PEG_HOLE / 2 + 1.0:
+        for x, y in P.v05_block_pegs():
+            if x0 - P.V05_PEG_HOLE / 2 - 1.0 < x < x1 + P.V05_PEG_HOLE / 2 + 1.0 and y0 - P.V05_PEG_HOLE / 2 - 1.0 < y < y1 + P.V05_PEG_HOLE / 2 + 1.0:
                 raise SystemExit("a motor-clip latch slot is within 1 mm of a peg hole: move one")
 
 
@@ -474,7 +455,7 @@ def emit_track(s: Script, side: int, awd: bool) -> None:
 def emit_drivetrain(s: Script, tracked: bool = False, awd: bool = False) -> None:
     if abs(MZ - AX) > 1e-6:
         raise SystemExit("drive motor shaft must be coaxial with the rear axle (V05_MOTOR_AXIS_Z = AXLE_Z)")
-    pg = {(round(x, 3), round(y, 3)) for x, y in block_pegs()}
+    pg = {(round(x, 3), round(y, 3)) for x, y in P.v05_block_pegs()}
 
     def mine(x0, y0, x1, y1):
         return [(x, y) for x, y in pg if min(x0, x1) <= x <= max(x0, x1) and min(y0, y1) <= y <= max(y0, y1)]
@@ -685,13 +666,6 @@ def emit_drive_pogos(s: Script, side: int, xm: float, pre: str, tag: str) -> Non
         s.cyl_z(name, x, y, pg["plunger_d"], PZ1 + pg["barrel_top"] - 0.01, lug_bottom - 0.02, op="join")
 
 
-def pto_pcb_cut() -> Rect:
-    r = P.V05_PTO_TIP_R
-    hy = math.sqrt(max(r * r - (PTO_Z - PZ1) ** 2, 0.0)) + 1.0
-    return (PTO_X - P.V05_GEAR_T / 2 - 1.0, AUX_Y - hy, PTO_X + P.V05_GEAR_T / 2 + 1.0, AUX_Y + hy)
-
-
-
 def emit_battery(s: Script) -> None:
     hl = P.V05_CELL_L / 2
     for i, cx in enumerate(cell_x()):
@@ -726,7 +700,7 @@ def finger_plate_notch(z0: float) -> Rect:
 
 
 def ui_parts() -> List[Tuple[str, float, float, float, float, str]]:
-    out = [(f"led_{i}", y, 1.6, 0.9, 1.4, LED_G if i == 0 else LED_A) for i, y in enumerate((P.V05_UI_POWER_LED_Y,) + P.V05_UI_CH_LED_Y)]
+    out = [(f"led_{i}", y, 0.85, 0.9, 0.6, LED_G if i == 0 else LED_A) for i, y in enumerate((P.V05_UI_POWER_LED_Y,) + P.V05_UI_CH_LED_Y)]
     out.append(("ch_button", P.V05_UI_BUTTON_Y, 1.75, P.V05_UI_BUTTON_DEPTH, 2.9, "#444444"))
     out.append(("power_switch", P.V05_UI_SWITCH_Y, 3.35, 2.9, 2.0, "#444444"))
     return out

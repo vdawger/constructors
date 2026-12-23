@@ -1,11 +1,12 @@
 """Generate a KiCad 9 schematic (.kicad_sch) + project files from a python netlist description."""
-import os, re, uuid, math, json
+import os, re, uuid, math, json, shutil
 from typing import Dict, List, Optional, Set, Tuple, Union
 from sexpr import parse, dump, find, find1, Sym
 HERE = os.path.dirname(os.path.abspath(__file__))
 KICAD_SHARE = next((d for d in (os.environ.get("KICAD_SHARE", ""), "/usr/share/kicad", "/Applications/KiCad/KiCad.app/Contents/SharedSupport")
                     if d and os.path.isdir(os.path.join(d, "symbols"))), "/usr/share/kicad")
 SYMDIR = os.path.join(KICAD_SHARE, "symbols")
+KICAD_CLI = os.environ.get("KICAD_CLI") or shutil.which("kicad-cli") or "/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli"
 NS = uuid.UUID("6f1c2b0e-6a43-4c1e-9a55-2f3d6c0b9e11")
 _libcache = {}
 def _lib(libname):
@@ -55,7 +56,7 @@ class Part:
     def __init__(self, ref, lib_id, value, fp, pins, lcsc="", mpn="", note="", pos=None, side="F", fp_rot=0, dnp=False):
         self.ref, self.lib_id, self.value, self.fp, self.pinmap = ref, lib_id, value, fp, pins
         self.lcsc, self.mpn, self.note, self.pos, self.side, self.fp_rot, self.dnp = lcsc, mpn, note, pos, side, fp_rot, dnp
-        self.uuid, self.datasheet, self.in_bom = "", "", True
+        self.uuid, self.datasheet, self.in_bom, self.on_board = "", "", True, True
 def _rot(px, py, r):
     c, s = round(math.cos(math.radians(r))), round(math.sin(math.radians(r)))
     return px * c - py * s, px * s + py * c
@@ -301,7 +302,7 @@ def _symbol(pl: Placed, uid, project: str, root: str, power: bool = False):
     p.uuid = uid("symbol", p.ref)
     sym = [Sym("symbol"), [Sym("lib_id"), p.lib_id], [Sym("at"), _mm(pl.x), _mm(pl.y), pl.rot]] + ([[Sym("mirror"), Sym("y")]] if pl.mirror else []) + [
            [Sym("unit"), 1], [Sym("exclude_from_sim"), Sym("no")], [Sym("in_bom"), Sym("yes" if p.in_bom and not power else "no")],
-           [Sym("on_board"), Sym("no" if power else "yes")], [Sym("dnp"), Sym("yes" if p.dnp else "no")], [Sym("uuid"), p.uuid]]
+           [Sym("on_board"), Sym("yes" if p.on_board and not power else "no")], [Sym("dnp"), Sym("yes" if p.dnp else "no")], [Sym("uuid"), p.uuid]]
     flip = pl.mirror != (pl.rot in (90, 180))
     swap = {"left": "right", "right": "left"} if flip else {}
     angle = 90 if pl.rot in (90, 270) else 0
@@ -314,20 +315,11 @@ def _symbol(pl: Placed, uid, project: str, root: str, power: bool = False):
         sym.append([Sym("pin"), num, [Sym("uuid"), uid("pin", p.ref, num)]])
     sym.append([Sym("instances"), [Sym("project"), project, [Sym("path"), "/" + root, [Sym("reference"), p.ref], [Sym("unit"), 1]]]])
     return sym
-POWER_NETS = ["VBAT", "BAT_IN", "PSRC", "VIN_LDO", "CELL1P", "CELL2P", "MOT_L_A", "MOT_L_B", "MOT_R_A", "MOT_R_B", "MOT_AUX_A", "MOT_AUX_B",
-              "ISEN1A", "ISEN1B", "ISEN2A", "BAT_SW"]
+BATTERY_NETS = ["BAT_IN", "PSRC", "CELL1P", "CELL2P", "BAT_SW"]
+POWER_NETS = ["VBAT", "VIN_LDO", "MOT_L_A", "MOT_L_B", "MOT_R_A", "MOT_R_B", "MOT_AUX_A", "MOT_AUX_B", "ISEN1A", "ISEN1B", "ISEN2A", "+3V3", "VDD"]
 def write_project(d, name):
     with open(os.path.join(d, name + ".kicad_pro"), "w") as f:
-        json.dump({"meta": {"filename": name + ".kicad_pro", "version": 1},
-                   "board": {"design_settings": {"rules": {"min_clearance": 0.127, "min_track_width": 0.127, "min_via_diameter": 0.45,
-                                                           "min_through_hole_diameter": 0.3, "min_hole_to_hole": 0.25, "min_copper_edge_clearance": 0.3}}},
-                   "net_settings": {"meta": {"version": 4}, "classes": [
-                       {"name": "Default", "clearance": 0.127, "track_width": 0.15, "via_diameter": 0.6, "via_drill": 0.3,
-                        "diff_pair_gap": 0.25, "diff_pair_width": 0.2, "wire_width": 6, "bus_width": 12, "priority": 2147483647},
-                       {"name": "Power", "clearance": 0.15, "track_width": 0.3, "via_diameter": 0.6, "via_drill": 0.3,
-                        "diff_pair_gap": 0.25, "diff_pair_width": 0.2, "wire_width": 6, "bus_width": 12, "priority": 0}],
-                       "netclass_patterns": [{"netclass": "Power", "pattern": board_net(n)} for n in POWER_NETS]}},
-                  f, indent=2)
+        json.dump({"meta": {"filename": name + ".kicad_pro", "version": 1}}, f, indent=2)
     with open(os.path.join(d, "fp-lib-table"), "w") as f:
         f.write('(fp_lib_table (version 7)\n  (lib (name "rokenbox")(type "KiCad")(uri "${KIPRJMOD}/../lib/rokenbox.pretty")(options "")(descr "project footprints"))\n)\n')
     with open(os.path.join(d, "sym-lib-table"), "w") as f:
