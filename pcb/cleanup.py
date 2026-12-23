@@ -32,7 +32,7 @@ def remove_dangling(b):
         # vias with nothing attached
         for v in vias:
             att = [t for t in tracks if t.GetNetCode() == v.GetNetCode() and ((t.GetStart() - v.GetPosition()).EuclideanNorm() < 1000 or (t.GetEnd() - v.GetPosition()).EuclideanNorm() < 1000)]
-            if len({t.GetLayer() for t in att}) < 2 and v.GetNetname() != "/GND":
+            if len({t.GetLayer() for t in att}) < 2 and v.GetNetname() != "GND":
                 if not any(p.GetNetCode() == v.GetNetCode() and p.HitTest(v.GetPosition()) for p in pads): bad.append(v)
         if not bad: return removed
         for t in bad: b.Delete(t); removed += 1

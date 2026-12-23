@@ -18,8 +18,8 @@ the add-on drops on. The pack is 3×AAA under an opening in the deck that
 the add-on covers, and the controls moved to the rear end wall. This supersedes the add-on
 interface, add-on motor and 4×AA rows below. The PTO gear is a slip
 clutch, so running past an end of travel clicks instead of stalling. The
-firmware stops the aux motor when its current sits at the slip level or
-after 1.5× the longest stroke, and there is no add-on detection: the
+firmware also reads each motor channel's current and stops a jammed one
+([rules](../firmware/README.md)). There is no add-on detection: the
 remote just runs the aux motor either way (decided 2026-12-20). Details:
 [`v0.5.md`](v0.5.md).
 

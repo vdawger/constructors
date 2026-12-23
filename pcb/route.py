@@ -19,7 +19,7 @@ for z in [z for z in b.Zones() if not z.GetIsRuleArea()]:
     b.Delete(z)
 if POUR:
     for p in b.GetPads():
-        if p.GetNetname() == "/GND":
+        if p.GetNetname() == "GND":
             p.SetNetCode(0)
 dsn, ses = base + ".dsn", base + ".ses"
 if os.path.exists(ses): os.remove(ses)

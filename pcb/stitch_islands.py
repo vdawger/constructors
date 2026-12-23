@@ -4,7 +4,7 @@ usage: python3 stitch_islands.py board.kicad_pcb"""
 import sys, math, pcbnew
 path = sys.argv[1]
 b = pcbnew.LoadBoard(path)
-gnd = b.FindNet("/GND"); code = gnd.GetNetCode()
+gnd = b.FindNet("GND"); code = gnd.GetNetCode()
 zones = {z.GetLayer(): z for z in b.Zones() if not z.GetIsRuleArea() and z.GetNetCode() == code}
 F, B = pcbnew.F_Cu, pcbnew.B_Cu
 R = pcbnew.FromMM(0.3 + 0.03)

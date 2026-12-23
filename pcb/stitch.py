@@ -3,11 +3,11 @@ usage: python3 stitch.py board.kicad_pcb drc.rpt   (drc.rpt from kicad-cli pcb d
 import sys, re, math, pcbnew
 path, rpt = sys.argv[1], sys.argv[2]
 b = pcbnew.LoadBoard(path)
-gnd = b.FindNet("/GND")
+gnd = b.FindNet("GND")
 txt = open(rpt).read()
 want = set()
 for blk in txt.split("[unconnected_items]")[1:]:
-    for m in re.finditer(r"Pad (\S+) \[/GND\] of (\S+) on", blk.split("\n[")[0]):
+    for m in re.finditer(r"Pad (\S+) \[GND\] of (\S+) on", blk.split("\n[")[0]):
         want.add((m.group(2), m.group(1)))
 VIA_D, VIA_DR, CLR = pcbnew.FromMM(0.6), pcbnew.FromMM(0.3), pcbnew.FromMM(0.16)
 edge = b.GetBoardEdgesBoundingBox()

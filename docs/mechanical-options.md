@@ -23,7 +23,7 @@ Format follows [bom-options.md](bom-options.md) and [remote-options.md](remote-o
 | M3 × 8 countersunk screws (remote standoffs) and M3 × 20 pan-head (remote board) | 4 + 4 | v0.5.md B12 |
 | Epoxy for the two drive pinions | a drop | v0.5.md B2 and B8 |
 | Rubber bands (grabber claws) | 2 per grabber head | v0.5.md B7 |
-| Magnet for a Hall sensor | optional, only if the Hall sensor is fitted | v0.5.md Still open; bom-options.md section 9 |
+| Magnet for a Hall sensor | not needed: the Hall sensor was dropped 2026-12-22 | bom-options.md section 9 |
 
 Not needed, so not sourced: LEGO wheels, axles and pins (v0.4 only; the deck's pegs are printed, and the hitch hole is only pin-sized for a future trailer), heat-set inserts, JST harnesses, microswitches, 4×AA holders. Tyres, sprockets, gears, axles, pulleys and idlers are printed (TPU 95A for tyres and tracks, see below). The AAA clips and the 2×AA holder are on the electronics BOM.
 
@@ -193,7 +193,7 @@ Open: find a US source at about $3–6 per metre in stock, or buy a multipack fr
 
 ---
 
-## 7. Magnet for the Hall sensor (optional)
+## 7. Magnet for the Hall sensor (not used)
 
 Needed only if the DRV5032FADBZR is fitted (bom-options.md section 9). The sensor is omnipolar and its sensitivity is ±4.8 mT, so polarity does not matter, but the distance from board to add-on is not in the repo.
 

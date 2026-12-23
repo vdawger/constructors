@@ -129,7 +129,9 @@ Capacitors alone can't hold the rail through a stall that lasts until firmware n
 
 Note on ISEN sensing: during PWM slow decay the current recirculates through the low-side FETs and skips Rsense. Sample in the on-time or low-pass the signal, and treat the reading as a trend.
 
-## 9. Add-on detection: Hall sensor (one BOM line if chosen)
+## 9. Add-on detection: Hall sensor (not used)
+
+Dropped 2026-12-22: the remote runs the add-on motor whether or not an add-on is fitted, so nothing needs to know. The research is kept in case that changes.
 
 | Option | MPN | LCSC | Stock | $/100 | $/1000 | Vdd / Iavg / Bop | Notes |
 | --- | --- | --- | ---: | ---: | ---: | --- | --- |

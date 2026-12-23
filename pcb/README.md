@@ -1,6 +1,6 @@
 # PCBs
 
-KiCad projects for the vehicle (skateboard) and remote boards. `gen.py` is the source: it writes both schematics, and `ci.sh` regenerates them, runs KiCad ERC and fails if the committed files differ from the generator output. Change the generator, not the `.kicad_sch` files.
+KiCad projects for the vehicle (skateboard) and remote boards. `gen.py` is the source: its pin maps own the netlist, and `drawings.py` only draws it. `ci.sh` regenerates both schematics, runs KiCad ERC, checks that the wires KiCad reads match the pin maps, and fails if the committed files differ from the generator output. The generator also stops if text or symbols overlap. Change the generator, not the `.kicad_sch` files.
 
 ```bash
 bash pcb/ci.sh
@@ -8,9 +8,9 @@ bash pcb/ci.sh
 
 `python3 pcb/gen.py` writes the schematics only. `python3 pcb/gen.py --pcb remote` also places a new board (it needs KiCad's `pcbnew` Python), and `run.sh` does that plus routing and exports.
 
-## Status (2026-12-11)
+## Status (2026-12-22)
 
-- **Skateboard v0.5 schematic:** drawn, ERC 0 errors / 0 warnings. 3×AAA in SMT clips, soft power switch, Schottky-isolated radio rail, XC6206P332MR-G, NORA-B226, two DRV8833 (drive on U2, PTO aux on U3 bridge A with its sense into an ADC pin), three N20s on solder pads, DRV5032 Hall sensor, and the rear-edge switch, button and side-view LEDs. Part picks follow [`../docs/bom-options.md`](../docs/bom-options.md). No layout yet: `vehicle/vehicle.kicad_pcb` is still the v0.3 40 × 56 mm board and is obsolete.
+- **Skateboard v0.5 schematic:** drawn, ERC 0 errors / 0 warnings. 3×AAA in SMT clips, soft power switch, Schottky-isolated radio rail, XC6206P332MR-G, NORA-B226, two DRV8833 (drive on U2, PTO aux on U3 bridge A with its sense into an ADC pin), N20s on pogo contacts, current sensing on every motor channel, and the rear-edge switch, button and side-view LEDs. Part picks follow [`../docs/bom-options.md`](../docs/bom-options.md). No layout yet: `vehicle/vehicle.kicad_pcb` is still the v0.3 40 × 56 mm board and is obsolete.
 - **Remote v0.5 schematic:** regenerated from `gen.py` with the in-stock parts from the sourcing research and [`../docs/remote-options.md`](../docs/remote-options.md). Placement and footprints are unchanged, so the shell CAD is unchanged. `remote/remote.kicad_pcb` is still the routed v0.3 board and needs `run.sh remote` before ordering.
 - New footprints in `lib/rokenbox.pretty/`: the MYOUNG MY-AAA SMT clip (one 9 × 5 mm pad) and the Lite-On LTST-S270 side-view LED, both from the data sheets in `docs/datasheets/`.
 
@@ -20,7 +20,7 @@ These follow the research recommendations; each is a one-line change in `gen.py`
 
 1. LED colours: green power LED, amber channel LEDs (AlInGaP, about 2 V, so they stay lit as the pack sags).
 2. Rsense 0R47 on every bridge (about 0.43 A each, about 1.3 A worst case for three stalled motors).
-3. One Hall sensor, fitted: add-on present or absent. Telling add-ons apart is left to the remote.
+3. No Hall sensor (Will, 2026-12-22): there is no add-on detection.
 4. NORA-B226 stays; LCSC has none, so it is consigned from DigiKey or swapped for NORA-B206/B216 on a first run.
 5. U3 bridge B is unused (inputs grounded, outputs open).
 6. 2WD now, 4WD later on the same board (2026-12-11): front motor pads M4/M5 sit in parallel with M1/M2, not fitted on a 2WD build. A 4WD build solders the front motors there and changes R2/R3 to 0R22. Why: [`../docs/v0.5.md`](../docs/v0.5.md) B2.

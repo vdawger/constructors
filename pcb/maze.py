@@ -1,5 +1,5 @@
 """Scripted 2-layer grid router (A*, 0.05 mm grid, 45-degree moves, vias) for the connections Freerouting left open.
-Reads unconnected pairs from a kicad-cli DRC report, skips /GND (pours + stitch.py), adds tracks/vias to the board.
+Reads unconnected pairs from a kicad-cli DRC report, skips GND (pours + stitch.py), adds tracks/vias to the board.
 usage: python3 maze.py board.kicad_pcb drc.rpt"""
 import sys, re, os, math, heapq, pcbnew, numpy as np
 from scipy import ndimage
@@ -88,7 +88,7 @@ txt = open(rpt).read()
 pairs = []
 for blk in txt.split("[unconnected_items]")[1:]:
     pts = re.findall(r"@\(([\d.]+) mm, ([\d.]+) mm\): (.*?)\[(/[^\]]+)\]", blk.split("\n[")[0])
-    if len(pts) >= 2 and (pts[0][3] != "/GND" or os.environ.get("MAZE_GND")):
+    if len(pts) >= 2 and (pts[0][3] != "GND" or os.environ.get("MAZE_GND")):
         pairs.append((pts[0][3], (float(pts[0][0]), float(pts[0][1])), (float(pts[1][0]), float(pts[1][1]))))
 print("open connections:", len(pairs))
 SQ2 = math.sqrt(2)
@@ -232,7 +232,7 @@ while work:
         for pt in (pa, pb):
             P0 = pcbnew.VECTOR2I(pcbnew.FromMM(pt[0]), pcbnew.FromMM(pt[1]))
             for t in list(b.GetTracks()):
-                if t.GetNetname() in (net, "/GND"): continue
+                if t.GetNetname() in (net, "GND"): continue
                 d = (t.GetPosition() - P0).EuclideanNorm() if t.GetClass() == "PCB_VIA" else min((t.GetStart() - P0).EuclideanNorm(), (t.GetEnd() - P0).EuclideanNorm())
                 if t.GetClass() != "PCB_VIA":
                     sh = t.GetEffectiveShape(); d = min(d, pcbnew.FromMM(5) if not sh.Collide(pcbnew.SHAPE_CIRCLE(P0, pcbnew.FromMM(0.8)), 0) else 0)
