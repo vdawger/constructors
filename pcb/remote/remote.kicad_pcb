@@ -7560,7 +7560,7 @@
 			)
 		)
 	)
-	(gr_text "CONSTRUCTORS"
+	(gr_text "ROCKING RIGS"
 		(at 153 106.5 0)
 		(layer "F.SilkS")
 		(uuid "b10a3ba1-3db1-4169-8cc5-8d139eb3c234")
@@ -7571,7 +7571,7 @@
 			)
 		)
 	)
-	(gr_text "CONSTRUCTORS REMOTE V0.5"
+	(gr_text "ROCKING RIGS REMOTE V0.5"
 		(at 150 125.5 0)
 		(layer "B.SilkS")
 		(uuid "1a717849-5870-43dd-b485-e14e715731fb")

@@ -33,12 +33,21 @@ Order settings: 2 layers, 1.6 mm (the skateboard board is a structural part, so 
 Before paying, check in JLCPCB's placement preview:
 
 - **Every polarised or one-way part faces the right way:** LEDs, D1, the three 220 µF capacitors, Q1, Q2, U1, U2, U3, the radio module, both rear-edge switches, and the battery clips (tall back plate toward the board's long edges). KiCad and JLCPCB draw some parts turned differently. The usual corrections for SOT-23, HTSSOP and the round capacitors are applied, but they come from general practice and have not been tried on an order.
-- **The radio modules.** JLCPCB does not stock either one. Buy them and send them in, or leave them off and fit them later by hot air.
+- **Both radio modules are on the order**, matched to the ones bought for it (see [Radio modules](#radio-modules)).
 - **Rear-edge parts.** The four LEDs hang 0.2 mm over the edge and the two switches sit on it, so JLCPCB may ask to add a rail there. That is fine if it snaps off cleanly.
+
+### Radio modules
+
+JLCPCB fits both modules (Will, 2026-12-23) but stocks neither, so get them into its warehouse before placing the assembly order:
+
+1. **Skateboard, NORA-B226-00B:** try JLCPCB's [Global Sourcing](https://jlcpcb.com/help/article/how-to-use-jlcpcb-global-sourcing-parts-service) first. JLCPCB buys the part itself, so there is nothing to ship. These orders cannot be cancelled once paid.
+2. **Remote, AN54LQ-P05:** search Global Sourcing too. DigiKey sells it only through its Marketplace, so it may not be listed. If it is not, buy it and [consign it](https://jlcpcb.com/help/article/how-to-consign-parts-to-jlcpcb): JLCPCB reviews the declared price and gives a Hong Kong address and packing rules, and you pay duty, a refundable VAT deposit and a handling fee.
+3. **Buy spares of both.** JLCPCB asks for extra pieces to cover assembly losses but publishes no number for modules, so use the minimum its site shows.
+4. **On the BOM page,** pick the module from your own parts if it is not matched automatically. The remote's module has no JLCPCB part number in our BOM.
 
 Not on the order: the motors (they clip in without solder), the remote's 2×AA holder (hand-soldered, listed below), and the four front motor contacts, which a 4WD board needs.
 
-## Status (2026-12-22)
+## Status (2026-12-23)
 
 - **Skateboard v0.5:** placed and routed, all checks pass. Not ordered, built or powered.
 - **Remote v0.5:** placed and routed, all checks pass. Not ordered, built or powered.
@@ -55,7 +64,7 @@ These follow the research recommendations; each is a one-line change in `gen.py`
 1. LED colours: green power LED, amber channel LEDs (AlInGaP, about 2 V, so they stay lit as the pack sags).
 2. Rsense 0R47 on every bridge (about 0.43 A each, about 1.3 A worst case for three stalled motors).
 3. No Hall sensor (Will, 2026-12-22): there is no add-on detection.
-4. NORA-B226 stays; LCSC has none, so it is consigned from DigiKey or swapped for NORA-B206/B216 on a first run.
+4. NORA-B226 stays; see [Radio modules](#radio-modules) for how to get it.
 5. U3 bridge B is unused (inputs grounded, outputs open).
 6. 2WD now, 4WD later on the same board (2026-12-11): the front motor contacts are wired in parallel with the rear ones and are not fitted on a 2WD build. A 4WD build fits them (PG7–PG10) and changes R2/R3 to 0R22. Why: [`../docs/v0.5.md`](../docs/v0.5.md) B2.
 

@@ -207,7 +207,7 @@ def vehicle():
             p.pos = (x, y)
     return dict(name="vehicle", title="Skateboard controller v0.5", parts=P, rev="v0.5", y_up=True, size=(VEH_W, VEH_H),
                 loops=g2.rect_loops(*CADP.v05_pcb_rects()), pegs=[(x, y, CADP.V05_PEG_HOLE) for x, y in CADP.v05_block_pegs()],
-                keepouts=placement.keepouts(), blocked=placement.blocked(), silk=vehicle_silk(), back_text=("CONSTRUCTORS SKATEBOARD V0.5", 0, 25, 1.5),
+                keepouts=placement.keepouts(), blocked=placement.blocked(), silk=vehicle_silk(), back_text=("ROCKING RIGS SKATEBOARD V0.5", 0, 25, 1.5),
                 ground_vias={"U2": EP_VIAS, "U3": EP_VIAS, "U4": [(sx * 0.6, sy * 2.2) for sx in (-1, 1) for sy in (-1, 1)]})
 EP_VIAS = [(sx * 1.0, y) for sx in (-1, 1) for y in (-1.7, 0.0, 1.7)]
 def vehicle_silk():
@@ -247,7 +247,7 @@ def remote():
                 size=(100, 56), corner=8.0, holes=holes,
                 y_up=False, loops=[], pegs=[], blocked=[], ground_vias={}, slots=remote_slots(),
                 keepouts=[("ANTENNA", (-15.0, -28.0, 15.0, -24.7), "FB", True, True, True)],
-                silk=remote_silk(), back_text=("CONSTRUCTORS REMOTE V0.5", 0, 25.5, 1.0))
+                silk=remote_silk(), back_text=("ROCKING RIGS REMOTE V0.5", 0, 25.5, 1.0))
 # ---------------------------------------------------------------- remote face: the board is the remote's top
 DPAD, DPAD_PITCH = (-30.0, 0.0), 9.0
 SHELL = dict(inset=1.0, ply=3.0, clr=0.2, tab=10.0, side_tabs=(-21.0, 21.0), end_tabs=(-7.0, 7.0))
@@ -266,7 +266,7 @@ def remote_silk():
     out += [("ring", 33.5, y, 6.2, 0.8) for y in (-8, 8)]
     out += [("poly", tri(42.5, -8, 0, -1, 1.8)), ("poly", tri(42.5, 8, 0, 1, 1.8)), ("text", "ARM", 20.0, 0, 2.5)]
     out += [("text", "CH", -16.5, 14, 2.5), ("text", "AUX", 17.5, 14, 2.5), ("text", "POWER", -32, -18.5, 1.8)]
-    out += [("rect", -12.0, -9.4, 12.0, -4.4, 0.5), ("text", "CONSTRUCTORS", 3.0, 6.5, 2.6)]
+    out += [("rect", -12.0, -9.4, 12.0, -4.4, 0.5), ("text", "ROCKING RIGS", 3.0, 6.5, 2.6)]
     x0, x1, y0, y1, w = -34.0, 34.0, 18.5, 22.5, 2.0
     x = x0
     while x + w + (y1 - y0) <= x1:
