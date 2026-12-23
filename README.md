@@ -10,6 +10,7 @@ Constructors is an open-source, modular RC construction-vehicle system inspired 
 | `cad/` | `cad/solidcraft/`: SolidCraft design source (v0.4.1 on, now v0.5), exports, renders, reports; `cad/*.py`: v0.4 CadQuery reference |
 | `pcb/` | KiCad schematics, boards, and fabrication outputs |
 | `firmware/` | Zephyr firmware for the vehicle and remote |
+| `assembly/` | Web app with step-by-step 3D assembly guides, generated from the CAD |
 | `video/` | Assembly-animation scripts and reference STLs |
 | `laser/` | v0.4 CadQuery cut files (reference); current v0.5 cut files are in `cad/solidcraft/laser/` |
 
