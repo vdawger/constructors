@@ -157,7 +157,7 @@ def ld_brace() -> Flat:
     f.add_rects += [(y - 3.0, SZ0, y + 3.0, SZ1 + 1) for y in BRACE_BASE_TABS_Y]
     f.cut_rects.append((-wy, SZ1 - OUT, wy, wz))
     f.etch.append(unary_union([E.stripes(y0, 36.0, y0 + 9.0, 82.0, 2.5) for y0 in (hy0 - 10.1, 1.1 - hy0)]))
-    f.etch_text.append(("CONSTRUCTORS", 0.0, 87.0, 3.5))
+    f.etch_text.append((E.BRAND, 0.0, 87.0, 3.5))
     f.etch_faces = ("far",)
     return f
 
@@ -397,7 +397,7 @@ def db_side() -> Flat:
     f.cut_polys.append(g2.rect_pts(FRONT_X0 - C / 2, H[1] + v0 - C / 2, BED_X1 + OUT, H[1] + v1 + C / 2))
     f.holes.append((pu, pv, P.HOLE_M3))
     f.etch += body_side_etch(H[0] + 6.0, FRONT_X0 - 4.0, FLOOR_Z1 + 2.5, SIDE_TOP - 3.0)
-    f.etch_text.append(("CONSTRUCTORS", -6.0, 0.5 * (FLOOR_Z1 + SIDE_TOP) - 0.5, 7.0))
+    f.etch_text.append((E.BRAND, -6.0, 0.5 * (FLOOR_Z1 + SIDE_TOP) - 0.5, 7.0))
     f.etch_faces = ("near", "far")
     return f
 

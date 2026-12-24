@@ -8,6 +8,7 @@ from shapely.ops import unary_union
 
 Pt = Tuple[float, float]
 MIN_AREA = 0.05
+BRAND = "ROCKING RIGS"
 GLYPH_W, GLYPH_H = 5, 7
 FONT: Dict[str, Tuple[str, ...]] = {
     "A": (".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"),

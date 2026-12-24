@@ -160,7 +160,7 @@ def gr_back() -> Flat:
     f.cut_rects += tab_slots(TABS_TOP, TOP_Z) + tab_slots(TABS_GUIDE, GUIDE_Z)
     f.holes += [(sg * F.BOLT_Y, F.CAR_Z0 + F.BOLT_DZ, P.HOLE_M3) for sg in (1, -1)]
     f.etch.append(E.stripes(-YI + 3.0, BZ1 - 8.0, YI - 3.0, BZ1 - 2.5, 3.0))
-    f.etch_text += [(f"MAX {P.LOADER_PAYLOAD_G:.0f}G", 0.0, F.CAR_Z0 + F.BOLT_DZ - 10.0, 4.0), ("CONSTRUCTORS", 0.0, pre(GUIDE_Z) - 8.0, 3.0),
+    f.etch_text += [(f"MAX {P.LOADER_PAYLOAD_G:.0f}G", 0.0, F.CAR_Z0 + F.BOLT_DZ - 10.0, 4.0), (E.BRAND, 0.0, pre(GUIDE_Z) - 8.0, 3.0),
                     ("G5", 0.0, pre(GUIDE_Z) + 12.0, 5.0)]
     f.etch_faces = ("far",)
     return f

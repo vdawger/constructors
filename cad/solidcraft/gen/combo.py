@@ -243,7 +243,7 @@ def cb_side() -> Flat:
     v0, v1 = FRONT_SIDE_TAB_V
     f.cut_rects.append((FRONT_X0 - C / 2, FLOOR_Z1 + v0 - C / 2, BED_X1 + OUT, FLOOR_Z1 + v1 + C / 2))
     f.etch += A.body_side_etch(H[0] + 6.0, FRONT_X0 - 4.0, FLOOR_Z1 + 2.5, SIDE_TOP - 3.0)
-    f.etch_text.append(("CONSTRUCTORS", -8.0, 0.5 * (FLOOR_Z1 + SIDE_TOP) - 0.5, 6.0))
+    f.etch_text.append((E.BRAND, -8.0, 0.5 * (FLOOR_Z1 + SIDE_TOP) - 0.5, 6.0))
     f.etch_faces = ("near", "far")
     return f
 

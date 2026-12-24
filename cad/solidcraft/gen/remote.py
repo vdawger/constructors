@@ -150,7 +150,7 @@ def flats_by_role() -> Dict[str, Flat]:
     base = plate("remote_base", "RC-BASE")
     base.cut_rects += wall_slots()
     base.holes += [(x, y, SCREW_CLR) for x, y in B.holes]
-    base.etch_text.append(("CONSTRUCTORS", 0.0, 0.0, 6.0))
+    base.etch_text.append((etch.BRAND, 0.0, 0.0, 6.0))
     base.etch_faces = ("near",)
     front = wall("remote_wall_front", "RC-FRONT", WALL_HX, WALL_TABS)
     front.etch.append(etch.chevrons(-WALL_HX + 4.0, ZC - 5.0, WALL_HX - 4.0, ZC + 5.0, 3.0))
