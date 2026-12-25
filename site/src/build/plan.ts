@@ -185,6 +185,7 @@ const ALL_ITEM_ORDER: readonly CartItemId[] = [
   "tracks",
   ...ADDON_COMPONENTS,
   "playground",
+  "playground-plateau",
 ];
 
 const MISSING_ORDER: readonly MissingTargetId[] = [
@@ -445,7 +446,7 @@ export function planScene(inputCart: Cart): ScenePlan {
           kitRemoteEntries.push(line.itemId);
         }
       }
-    } else if (line.itemId === "playground") {
+    } else if (line.itemId === "playground" || line.itemId === "playground-plateau") {
       for (let i = 0; i < line.qty; i++) playgroundSources.push(line.itemId);
     } else if (line.itemId === "base-board") {
       for (let i = 0; i < line.qty; i++) motorizedBoardEntries.push(line.itemId);
@@ -882,7 +883,7 @@ export function planScene(inputCart: Cart): ScenePlan {
   const playgrounds: PlaygroundPlan[] = [];
   for (let i = 0; i < playgroundSources.length; i++) {
     const source = playgroundSources[i];
-    if (!source) continue;
+    if (source !== "playground" && source !== "playground-plateau") continue;
     const position = slotPosition("playground", i, playgroundSources.length);
     const objectId = `playground-${i}`;
     playgrounds.push({ index: i, objectId, cartLineId: source, position });
@@ -890,11 +891,11 @@ export function planScene(inputCart: Cart): ScenePlan {
       id: objectId,
       kind: "playground",
       slotIndex: i,
-      componentIds: ["playground"],
+      componentIds: [source],
       cartLineIds: [source],
       state: "bought",
       optionalGhost: false,
-      label: SCENE_PART_LABELS.playground,
+      label: SCENE_PART_LABELS[source],
       position,
     });
   }

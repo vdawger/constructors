@@ -34,8 +34,8 @@ class MemoryStorage implements StorageLike {
 }
 
 describe("catalog", () => {
-  it("contains exactly 11 sellable items with unique uppercase SKUs and expected prices", () => {
-    assert.equal(CATALOG_ITEMS.length, 11);
+  it("contains exactly 12 sellable items with unique uppercase SKUs and expected prices", () => {
+    assert.equal(CATALOG_ITEMS.length, 12);
     const seenSkus = new Set<string>();
     const seenIds = new Set<string>();
     for (const item of CATALOG_ITEMS) {
@@ -67,7 +67,10 @@ describe("catalog", () => {
     assert.equal(CATALOG_BY_SKU["RR-ADDON-GARBAGE"].priceCents, 2500);
     assert.equal(CATALOG_BY_SKU["RR-ADDON-FORKLIFT"].priceCents, 2500);
     assert.equal(CATALOG_BY_SKU["RR-ADDON-GRABBER"].priceCents, 1500);
+    assert.equal(CATALOG_BY_SKU["RR-PLAYGROUND-STARTER"].name, "Ramp & platform starter kit");
     assert.equal(CATALOG_BY_SKU["RR-PLAYGROUND-STARTER"].priceCents, 2900);
+    assert.equal(CATALOG_BY_SKU["RR-PLAYGROUND-PLATEAU"].name, "Multi-level platform kit");
+    assert.equal(CATALOG_BY_SKU["RR-PLAYGROUND-PLATEAU"].priceCents, 8500);
 
     for (const removedSku of [
       "RR-BASE-MOTORS",

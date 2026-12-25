@@ -3087,6 +3087,77 @@ fieldset label:has(:focus-visible) {
   flex: none;
 }
 
+.byo-machines {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 12px 14px;
+  margin-bottom: 18px;
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+
+.byo-machines-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+}
+
+.byo-machines-text span {
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+
+.byo-machine-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.byo-machine-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1.5px var(--line);
+}
+
+.byo-machine-btn svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.byo-machine-btn:hover {
+  background: var(--yellow-soft);
+}
+
+.byo-machine-btn.is-on {
+  background: var(--ink);
+  color: var(--card);
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+
+.byo-machine-btn:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
 .byo-group-head {
   margin-bottom: 12px;
 }

@@ -794,12 +794,15 @@ export class BuildRoomScene {
       if (!(obj instanceof Mesh) || !(obj.material instanceof MeshStandardMaterial)) return;
       this.registerMesh(obj, {
         objectId: pg.objectId,
-        componentId: "playground",
+        componentId: pg.cartLineId === "playground-plateau" ? "playground-plateau" : "playground",
         cartLineId: pg.cartLineId,
         missingTargetId: null,
         state: "bought",
         optionalGhost: false,
-        label: SCENE_PART_LABELS.playground,
+        label:
+          pg.cartLineId === "playground-plateau"
+            ? SCENE_PART_LABELS["playground-plateau"]
+            : SCENE_PART_LABELS.playground,
       });
     });
     this.itemsRoot.add(group);

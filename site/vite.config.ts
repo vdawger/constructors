@@ -1,7 +1,36 @@
 import { resolve } from "node:path";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
+import { withAssetVersion } from "./src/assetVersion.ts";
+
+const ASSET_URL_ATTR = /\b(src|href|content|poster|srcset)="([^"]*)"/g;
+const ASSET_PATH = /^(?:https?:\/\/[^/]+)?\/(?:media|models)\//;
+
+function assetVersionPlugin(): Plugin {
+  return {
+    name: "rockingrigs-asset-version",
+    transformIndexHtml: {
+      order: "post",
+      handler(html) {
+        return html.replace(ASSET_URL_ATTR, (match, attr: string, value: string) => {
+          if (attr === "srcset") {
+            const next = value
+              .split(",")
+              .map((part) => {
+                const [url, ...rest] = part.trim().split(/\s+/);
+                return [url && ASSET_PATH.test(url) ? withAssetVersion(url) : url, ...rest].join(" ");
+              })
+              .join(", ");
+            return `${attr}="${next}"`;
+          }
+          return ASSET_PATH.test(value) ? `${attr}="${withAssetVersion(value)}"` : match;
+        });
+      },
+    },
+  };
+}
 
 export default defineConfig({
+  plugins: [assetVersionPlugin()],
   build: {
     target: "es2022",
     assetsInlineLimit: 0,

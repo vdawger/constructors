@@ -1,3 +1,4 @@
+import { withAssetVersion } from "../assetVersion.ts";
 import { type AnimationClip, Mesh, MeshStandardMaterial, type Object3D } from "three";
 import { type GLTF, GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
@@ -49,7 +50,7 @@ function prepare(gltf: GLTF): GLTF {
 function fetchModel(name: ModelName): Promise<GLTF> {
   let p = cache.get(name);
   if (!p) {
-    p = loader.loadAsync(`${import.meta.env.BASE_URL}models/${name}.glb`).then(prepare);
+    p = loader.loadAsync(withAssetVersion(`${import.meta.env.BASE_URL}models/${name}.glb`)).then(prepare);
     cache.set(name, p);
   }
   return p;

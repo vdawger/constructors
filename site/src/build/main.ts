@@ -25,6 +25,41 @@ import {
 import { type Cart, planScene, type ScenePlan, sanitizeCart } from "./plan.ts";
 import { BuildRoomScene, type HighlightQuery, type HitTarget } from "./scene.ts";
 
+const MACHINES_STORAGE_KEY = "rockingrigs-machines-v1";
+
+type MachineId = "laser" | "print";
+
+type Machines = Record<MachineId, boolean>;
+
+const MACHINE_OPTIONS: readonly { id: MachineId; label: string; icon: string }[] = [
+  { id: "laser", label: "Laser cutter", icon: "i-laser" },
+  { id: "print", label: "3D printer", icon: "i-printer" },
+];
+
+function readStoredMachines(): Machines {
+  const machines: Machines = { laser: false, print: false };
+  try {
+    const raw = window.localStorage.getItem(MACHINES_STORAGE_KEY);
+    if (raw === null) return machines;
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== "object" || parsed === null) return machines;
+    for (const option of MACHINE_OPTIONS) {
+      machines[option.id] = (parsed as Record<string, unknown>)[option.id] === true;
+    }
+  } catch {
+    return machines;
+  }
+  return machines;
+}
+
+function writeStoredMachines(machines: Machines): void {
+  try {
+    window.localStorage.setItem(MACHINES_STORAGE_KEY, JSON.stringify(machines));
+  } catch {
+    return;
+  }
+}
+
 const PRESETS: Record<string, Cart> = {
   starter: { "kit-starter": 1 },
   boards: { "base-board": 3 },
@@ -94,6 +129,7 @@ function parseCheckoutUrl(body: unknown): string | null {
 
 class BuildPage {
   private cart: Cart = initialCart();
+  private machines: Machines = readStoredMachines();
   private plan: ScenePlan = planScene(this.cart);
   private room: BuildRoomScene | null = null;
   private hoverHighlight: HighlightQuery = { kind: "none" };
@@ -436,10 +472,54 @@ class BuildPage {
     return wrap;
   }
 
+  private diyItemIds(): CartItemId[] {
+    return COMPONENTS.filter((c) => c.group === "diy").map((c) => c.id);
+  }
+
+  private diyVisible(): boolean {
+    if (this.machines.laser || this.machines.print) return true;
+    return this.diyItemIds().some((id) => this.qtyOf(id) > 0);
+  }
+
+  private makeEquipmentBar(): HTMLElement {
+    const bar = el("section", "byo-machines");
+    bar.setAttribute("aria-label", "Your machines");
+    const text = el("div", "byo-machines-text");
+    text.append(
+      el("strong", undefined, "Have your own machines?"),
+      el("span", undefined, "Pick what you have to see cheaper DIY bare-bones options."),
+    );
+    const toggles = el("div", "byo-machine-toggles");
+    toggles.setAttribute("role", "group");
+    toggles.setAttribute("aria-label", "Machines you have");
+    for (const option of MACHINE_OPTIONS) {
+      const on = this.machines[option.id];
+      const btn = el("button", "byo-machine-btn");
+      btn.type = "button";
+      btn.dataset["machine"] = option.id;
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+      btn.classList.toggle("is-on", on);
+      btn.append(svgIcon(option.icon), el("span", undefined, option.label));
+      btn.addEventListener("click", () => {
+        this.machines = { ...this.machines, [option.id]: !this.machines[option.id] };
+        writeStoredMachines(this.machines);
+        this.renderPicker();
+        const again = this.pickerHost.querySelector(`[data-machine="${option.id}"]`);
+        if (again instanceof HTMLElement) again.focus();
+      });
+      toggles.append(btn);
+    }
+    bar.append(text, toggles);
+    return bar;
+  }
+
   private renderPicker(): void {
     const frag = document.createDocumentFragment();
+    frag.append(this.makeEquipmentBar());
+    const showDiy = this.diyVisible();
 
     for (const group of CATALOG_GROUPS) {
+      if (group.id === "diy" && !showDiy) continue;
       const section = el("section", "byo-group");
       section.id = `group-${group.id}`;
 
@@ -557,11 +637,7 @@ class BuildPage {
 
     if (lines.length === 0) {
       this.cartHost.replaceChildren(
-        el(
-          "p",
-          "byo-empty",
-          "Nothing in your cart yet. Add a kit, add-on, or motorized base board to see it assemble in the room.",
-        ),
+        el("p", "byo-empty", "Nothing in your cart yet. Add a kit or add-on to see it assemble in the room."),
       );
       return;
     }

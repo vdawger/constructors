@@ -1,3 +1,4 @@
+import { withAssetVersion } from "../assetVersion.ts";
 import {
   type AddonComponentId,
   type BaseCoreComponentId,
@@ -41,7 +42,7 @@ export {
 
 export type Makeable = "laser" | "print" | null;
 
-export type CatalogGroupId = "kits" | "addons" | "extras";
+export type CatalogGroupId = "kits" | "addons" | "playground" | "diy";
 
 export type SceneBasePartId = "base-board" | "base-wood" | "base-print" | "base-hardware" | "wheels";
 
@@ -173,7 +174,8 @@ export const SCENE_PART_LABELS: Readonly<Record<ScenePartId, string>> = {
   combo: "Garbage truck",
   forklift: "Forklift",
   grabber: "Grabber head",
-  playground: "Playground starter",
+  playground: "Ramp & platform starter kit",
+  "playground-plateau": "Multi-level platform kit",
 };
 
 export const MISSING_TARGET_META: Readonly<Record<MissingTargetId, MissingTargetMeta>> = {
@@ -252,7 +254,7 @@ const COMPONENT_UI_META: readonly ComponentUiMeta[] = [
     group: "addons",
     makeable: null,
     icon: "i-loader",
-    thumb: "/models/loader.webp",
+    thumb: withAssetVersion("/models/loader.webp"),
   },
   {
     id: "dump",
@@ -260,7 +262,7 @@ const COMPONENT_UI_META: readonly ComponentUiMeta[] = [
     group: "addons",
     makeable: null,
     icon: "i-dump",
-    thumb: "/models/dump.webp",
+    thumb: withAssetVersion("/models/dump.webp"),
   },
   {
     id: "combo",
@@ -268,7 +270,7 @@ const COMPONENT_UI_META: readonly ComponentUiMeta[] = [
     group: "addons",
     makeable: null,
     icon: "i-combo",
-    thumb: "/models/combo.webp",
+    thumb: withAssetVersion("/models/combo.webp"),
   },
   {
     id: "forklift",
@@ -276,7 +278,7 @@ const COMPONENT_UI_META: readonly ComponentUiMeta[] = [
     group: "addons",
     makeable: null,
     icon: "i-forklift",
-    thumb: "/models/forklift.webp",
+    thumb: withAssetVersion("/models/forklift.webp"),
   },
   {
     id: "grabber",
@@ -284,7 +286,7 @@ const COMPONENT_UI_META: readonly ComponentUiMeta[] = [
     group: "addons",
     makeable: null,
     icon: "i-grabber",
-    thumb: "/models/grabber.webp",
+    thumb: withAssetVersion("/models/grabber.webp"),
     note: "Needs a forklift",
   },
   {
@@ -298,15 +300,22 @@ const COMPONENT_UI_META: readonly ComponentUiMeta[] = [
   {
     id: "base-board",
     shortName: "motorized base board",
-    group: "extras",
+    group: "diy",
     makeable: null,
     icon: "i-chip",
     note: "DIY chassis needed",
   },
   {
     id: "playground",
-    shortName: "playground",
-    group: "extras",
+    shortName: "ramp & platform starter",
+    group: "playground",
+    makeable: null,
+    icon: "i-playground",
+  },
+  {
+    id: "playground-plateau",
+    shortName: "multi-level platform",
+    group: "playground",
     makeable: null,
     icon: "i-playground",
   },
@@ -355,20 +364,20 @@ const KIT_UI_META: readonly KitUiMeta[] = [
       "loader",
     ],
     icon: "i-gift",
-    thumb: "/models/loader.webp",
+    thumb: withAssetVersion("/models/loader.webp"),
     badge: "Best value · Save $8",
   },
   {
     id: "kit-base-wheels",
     components: ["base-board", "base-wood", "base-print", "base-hardware", "wheels"],
     icon: "i-wheels",
-    thumb: "/models/skateboard.webp",
+    thumb: withAssetVersion("/models/skateboard.webp"),
   },
   {
     id: "kit-remote",
     components: ["remote-board", "remote-shell"],
     icon: "i-signal",
-    thumb: "/models/remote.webp",
+    thumb: withAssetVersion("/models/remote.webp"),
   },
 ];
 
@@ -465,6 +474,11 @@ export const COMPONENT_MODELS: Record<ScenePartId, ModelMapping> = {
     shape: "playground",
     size: [0.34, 0.082, 0.22],
   },
+  "playground-plateau": {
+    source: "placeholder",
+    shape: "playground",
+    size: [0.34, 0.082, 0.22],
+  },
 };
 
 export const COMPONENT_BY_ID: Record<ComponentId, ComponentDef> = Object.fromEntries(
@@ -480,9 +494,15 @@ export const CATALOG_GROUPS: readonly { id: CatalogGroupId; title: string; subti
   { id: "kits", title: "Kits", subtitle: "Complete kits · Starter pack saves $8" },
   { id: "addons", title: "Add-ons", subtitle: "Snap onto any controllable base or slip over the wheels" },
   {
-    id: "extras",
-    title: "DIY & playground",
-    subtitle: "Standalone electronics for makers, plus yard pieces",
+    id: "playground",
+    title: "Platform & ramp kits",
+    subtitle: "Buildable plywood playground kits: platforms, ramps, blades and feet that slot together",
+  },
+  {
+    id: "diy",
+    title: "DIY bare-bones",
+    subtitle:
+      "For makers with a laser cutter or 3D printer: the motorized base board with 3× N20 gearmotors and clips. Cut the birch plywood on your laser, or print the plywood outlines as 3 mm plates, and print the gears, hubs, axle blocks and wheels from the free open-source files on GitHub. Screws, nuts and glue are yours to supply.",
   },
 ];
 

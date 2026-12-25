@@ -346,3 +346,34 @@ describe("planScene", () => {
     assert.deepEqual(sanitizeCart([1, 2, 3]), {});
   });
 });
+
+describe("platform and ramp kits", () => {
+  it("places each playground kit in the room and labels it by kit", () => {
+    const plan = planScene({ playground: 1, "playground-plateau": 2 });
+    assert.equal(plan.playgrounds.length, 3);
+    assert.deepEqual(
+      plan.playgrounds.map((pg) => pg.cartLineId),
+      ["playground", "playground-plateau", "playground-plateau"],
+    );
+    const labels = plan.objects.filter((o) => o.kind === "playground").map((o) => o.label);
+    assert.deepEqual(labels, [
+      "Ramp & platform starter kit",
+      "Multi-level platform kit",
+      "Multi-level platform kit",
+    ]);
+    assert.equal(plan.status, "Playground ready · add a controllable base and remote to drive");
+    assert.equal(plan.totals.subtotalCents, 2900 + 2 * 8500);
+    assert.equal(plan.totals.aaaBatteries, 0);
+    assert.deepEqual(
+      plan.cartLines.map((l) => l.sku),
+      ["RR-PLAYGROUND-STARTER", "RR-PLAYGROUND-PLATEAU"],
+    );
+  });
+
+  it("counts a DIY motorized base board toward players only once its chassis is complete", () => {
+    const diy = planScene({ "base-board": 1, "kit-remote": 1 });
+    assert.equal(diy.players.simultaneousPlayers, 0);
+    const complete = planScene({ "kit-base-wheels": 1, "kit-remote": 1 });
+    assert.equal(complete.players.simultaneousPlayers, 1);
+  });
+});

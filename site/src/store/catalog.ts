@@ -1,10 +1,12 @@
+import { withAssetVersion } from "../assetVersion.ts";
+
 export type BaseCoreComponentId = "base-board";
 
 export type DriveComponentId = "tracks";
 
 export type AddonComponentId = "loader" | "dump" | "combo" | "forklift" | "grabber";
 
-export type PlaygroundComponentId = "playground";
+export type PlaygroundComponentId = "playground" | "playground-plateau";
 
 export type ComponentId = BaseCoreComponentId | DriveComponentId | AddonComponentId | PlaygroundComponentId;
 
@@ -23,7 +25,8 @@ export type Sku =
   | "RR-ADDON-GARBAGE"
   | "RR-ADDON-FORKLIFT"
   | "RR-ADDON-GRABBER"
-  | "RR-PLAYGROUND-STARTER";
+  | "RR-PLAYGROUND-STARTER"
+  | "RR-PLAYGROUND-PLATEAU";
 
 export type PreorderInfo = {
   readonly ships: "Spring 2027";
@@ -65,8 +68,8 @@ export const CATALOG_ITEMS: readonly CatalogItem[] = [
     priceCents: 18900,
     currency: "usd",
     description: "Controllable base + remote + loader",
-    imagePath: "/models/loader.webp",
-    modelPath: "/models/loader.glb",
+    imagePath: withAssetVersion("/models/loader.webp"),
+    modelPath: withAssetVersion("/models/loader.glb"),
     preorder: PREORDER,
     maxQtyPerOrder: DEFAULT_MAX_QTY_PER_ORDER,
   },
@@ -79,8 +82,8 @@ export const CATALOG_ITEMS: readonly CatalogItem[] = [
     currency: "usd",
     description:
       "Motorized board with 3× N20 gearmotors and clips, birch plywood, hardware, printed parts and wheels",
-    imagePath: "/models/skateboard.webp",
-    modelPath: "/models/skateboard.glb",
+    imagePath: withAssetVersion("/models/skateboard.webp"),
+    modelPath: withAssetVersion("/models/skateboard.glb"),
     preorder: PREORDER,
     maxQtyPerOrder: DEFAULT_MAX_QTY_PER_ORDER,
   },
@@ -92,8 +95,8 @@ export const CATALOG_ITEMS: readonly CatalogItem[] = [
     priceCents: 4900,
     currency: "usd",
     description: "Assembled nRF54L05 board, 8 buttons and printed shell (2×AAA)",
-    imagePath: "/models/remote.webp",
-    modelPath: "/models/remote.glb",
+    imagePath: withAssetVersion("/models/remote.webp"),
+    modelPath: withAssetVersion("/models/remote.glb"),
     preorder: PREORDER,
     maxQtyPerOrder: DEFAULT_MAX_QTY_PER_ORDER,
   },
@@ -106,8 +109,8 @@ export const CATALOG_ITEMS: readonly CatalogItem[] = [
     currency: "usd",
     description:
       "Controllable base PCB with nRF54L05 radio, 3.0 V LDO, 3× N20 50:1 gearmotors and 3× printed motor clips",
-    imagePath: "/models/skateboard.webp",
-    modelPath: "/models/skateboard.glb",
+    imagePath: withAssetVersion("/models/skateboard.webp"),
+    modelPath: withAssetVersion("/models/skateboard.glb"),
     preorder: PREORDER,
     maxQtyPerOrder: DEFAULT_MAX_QTY_PER_ORDER,
   },
@@ -119,8 +122,8 @@ export const CATALOG_ITEMS: readonly CatalogItem[] = [
     priceCents: 1500,
     currency: "usd",
     description: "TPU tracks that slip over the standard wheels",
-    imagePath: "/models/skateboard.webp",
-    modelPath: "/models/tracks.glb",
+    imagePath: withAssetVersion("/models/skateboard.webp"),
+    modelPath: withAssetVersion("/models/tracks.glb"),
     preorder: PREORDER,
     maxQtyPerOrder: DEFAULT_MAX_QTY_PER_ORDER,
   },
@@ -132,8 +135,8 @@ export const CATALOG_ITEMS: readonly CatalogItem[] = [
     priceCents: 2900,
     currency: "usd",
     description: "Front scoop add-on",
-    imagePath: "/models/loader.webp",
-    modelPath: "/models/loader.glb",
+    imagePath: withAssetVersion("/models/loader.webp"),
+    modelPath: withAssetVersion("/models/loader.glb"),
     preorder: PREORDER,
     maxQtyPerOrder: DEFAULT_MAX_QTY_PER_ORDER,
   },
@@ -145,8 +148,8 @@ export const CATALOG_ITEMS: readonly CatalogItem[] = [
     priceCents: 2500,
     currency: "usd",
     description: "Tipping hopper bed add-on",
-    imagePath: "/models/dump.webp",
-    modelPath: "/models/dump.glb",
+    imagePath: withAssetVersion("/models/dump.webp"),
+    modelPath: withAssetVersion("/models/dump.glb"),
     preorder: PREORDER,
     maxQtyPerOrder: DEFAULT_MAX_QTY_PER_ORDER,
   },
@@ -158,8 +161,8 @@ export const CATALOG_ITEMS: readonly CatalogItem[] = [
     priceCents: 2500,
     currency: "usd",
     description: "Rear-loader compactor add-on",
-    imagePath: "/models/combo.webp",
-    modelPath: "/models/combo.glb",
+    imagePath: withAssetVersion("/models/combo.webp"),
+    modelPath: withAssetVersion("/models/combo.glb"),
     preorder: PREORDER,
     maxQtyPerOrder: DEFAULT_MAX_QTY_PER_ORDER,
   },
@@ -171,8 +174,8 @@ export const CATALOG_ITEMS: readonly CatalogItem[] = [
     priceCents: 2500,
     currency: "usd",
     description: "Vertical mast and forks add-on",
-    imagePath: "/models/forklift.webp",
-    modelPath: "/models/forklift.glb",
+    imagePath: withAssetVersion("/models/forklift.webp"),
+    modelPath: withAssetVersion("/models/forklift.glb"),
     preorder: PREORDER,
     maxQtyPerOrder: DEFAULT_MAX_QTY_PER_ORDER,
   },
@@ -184,8 +187,8 @@ export const CATALOG_ITEMS: readonly CatalogItem[] = [
     priceCents: 1500,
     currency: "usd",
     description: "Claw head · requires a forklift",
-    imagePath: "/models/grabber.webp",
-    modelPath: "/models/grabber.glb",
+    imagePath: withAssetVersion("/models/grabber.webp"),
+    modelPath: withAssetVersion("/models/grabber.glb"),
     preorder: PREORDER,
     maxQtyPerOrder: DEFAULT_MAX_QTY_PER_ORDER,
   },
@@ -193,11 +196,26 @@ export const CATALOG_ITEMS: readonly CatalogItem[] = [
     sku: "RR-PLAYGROUND-STARTER",
     id: "playground",
     kind: "component",
-    name: "Playground starter",
+    name: "Ramp & platform starter kit",
     priceCents: 2900,
     currency: "usd",
-    description: "Platform, ramps, pylons, crate",
-    imagePath: "/models/loader.webp",
+    description:
+      "Build the bridge: 1 platform, 2 glued ramps, 8 short blades, 4 long blades, 8 feet, 8 blocks and a crate, laser-cut from 3 mm birch (3 sheets)",
+    imagePath: withAssetVersion("/models/loader.webp"),
+    modelPath: null,
+    preorder: PREORDER,
+    maxQtyPerOrder: DEFAULT_MAX_QTY_PER_ORDER,
+  },
+  {
+    sku: "RR-PLAYGROUND-PLATEAU",
+    id: "playground-plateau",
+    kind: "component",
+    name: "Multi-level platform kit",
+    priceCents: 8500,
+    currency: "usd",
+    description:
+      "Build the plateau: 9 platforms (4 on the table, 4 raised one level, 1 approach tile), 1 glued ramp, 22 short blades, 14 long blades and 2 feet, laser-cut from 3 mm birch (9 sheets)",
+    imagePath: withAssetVersion("/models/loader.webp"),
     modelPath: null,
     preorder: PREORDER,
     maxQtyPerOrder: DEFAULT_MAX_QTY_PER_ORDER,
