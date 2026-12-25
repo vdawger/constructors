@@ -9,6 +9,7 @@ describe("planScene", () => {
     assert.equal(plan.bases.length, 0);
     assert.equal(plan.remotes.length, 0);
     assert.equal(plan.extraAddons.length, 0);
+    assert.equal(plan.extraTracks.length, 0);
     assert.equal(plan.objects.length, 0);
     assert.equal(plan.missing.length, 0);
     assert.equal(plan.canDrive, false);
@@ -16,9 +17,10 @@ describe("planScene", () => {
     assert.equal(plan.statusTone, "empty");
     assert.equal(plan.totals.estimatedUsd, 0);
     assert.equal(plan.totals.itemCount, 0);
+    assert.equal(plan.totals.aaaBatteries, 0);
   });
 
-  it("plans 3 base boards only with 3 ghosted bases and 1 ghosted remote", () => {
+  it("plans 3 motorized base boards with ghosted DIY chassis parts and 1 ghosted remote", () => {
     const plan = planScene({ "base-board": 3 });
     assert.equal(plan.bases.length, 3);
     assert.equal(plan.remotes.length, 1);
@@ -35,7 +37,7 @@ describe("planScene", () => {
       const boardPart = base.parts.find((p) => p.componentId === "base-board");
       assert.equal(boardPart?.state, "bought");
       const ghostParts = base.parts.filter((p) => p.state === "ghost");
-      assert.equal(ghostParts.length, 5);
+      assert.equal(ghostParts.length, 4);
     }
 
     const remote = plan.remotes[0];
@@ -47,21 +49,28 @@ describe("planScene", () => {
       true,
     );
 
-    const missingMap = new Map(plan.missing.map((m) => [m.componentId, m]));
-    assert.equal(missingMap.get("base-motors")?.qty, 3);
-    assert.equal(missingMap.get("base-hardware")?.qty, 3);
+    const missingMap = new Map(plan.missing.map((m) => [m.id, m]));
+    assert.equal(missingMap.get("kit-remote")?.qty, 1);
+    assert.equal(missingMap.get("kit-remote")?.buyableId, "kit-remote");
     assert.equal(missingMap.get("base-wood")?.qty, 3);
     assert.equal(missingMap.get("base-wood")?.makeable, "laser");
+    assert.equal(missingMap.get("base-wood")?.buyableId, null);
     assert.equal(missingMap.get("base-print")?.qty, 3);
     assert.equal(missingMap.get("base-print")?.makeable, "print");
+    assert.equal(missingMap.get("base-print")?.buyableId, null);
     assert.equal(missingMap.get("wheels")?.qty, 3);
     assert.equal(missingMap.get("wheels")?.makeable, "print");
-    assert.equal(missingMap.get("remote-board")?.qty, 1);
-    assert.equal(missingMap.get("remote-shell")?.qty, 1);
-    assert.equal(missingMap.get("remote-shell")?.makeable, "print");
-    assert.equal(plan.totals.estimatedUsd, 225);
+    assert.equal(missingMap.get("wheels")?.buyableId, null);
+    assert.equal(missingMap.get("base-hardware")?.qty, 3);
+    assert.equal(missingMap.get("base-hardware")?.buyableId, null);
+    assert.equal(plan.totals.estimatedUsd, 177);
     assert.equal(plan.totals.aaaBatteries, 9);
-    assert.equal(plan.totals.aaBatteries, 0);
+    assert.deepEqual(plan.players, {
+      basesCount: 0,
+      remotesCount: 0,
+      simultaneousPlayers: 0,
+      nudge: null,
+    });
   });
 
   it("plans 3 complete base kits + 5 add-ons with 3 mounted and 2 extra on ghosted bases", () => {
@@ -83,6 +92,7 @@ describe("planScene", () => {
     assert.equal(plan.readyVehicles, 3);
     assert.equal(plan.missing.length, 0);
     assert.equal(plan.status, "Ready to drive: 3 vehicles");
+    assert.equal(plan.totals.aaaBatteries, 11);
 
     for (const base of activeBases) {
       assert.equal(base.complete, true);
@@ -98,7 +108,17 @@ describe("planScene", () => {
 
     const baseLine = plan.cartLines.find((l) => l.itemId === "kit-base-wheels");
     assert.equal(baseLine?.qty, 3);
-    assert.equal(baseLine?.lineTotal, 477);
+    assert.equal(baseLine?.lineTotal, 357);
+    assert.deepEqual(plan.players, {
+      basesCount: 3,
+      remotesCount: 1,
+      simultaneousPlayers: 1,
+      nudge: {
+        add: "remote",
+        nextPlayers: 2,
+        message: "Add 1 remote to play with 2 at once",
+      },
+    });
   });
 
   it("places large numbers of extra add-ons on the floor", () => {
@@ -115,11 +135,11 @@ describe("planScene", () => {
     assert.equal(plan.bases.filter((b) => b.kind === "ghost-display").length, 0);
   });
 
-  it("plans the starter bundle as 1 ready vehicle priced as a single kit line", () => {
+  it("plans the starter pack as 1 ready vehicle priced as a single kit line", () => {
     const plan = planScene({ "kit-starter": 1 });
     assert.equal(plan.cartLines.length, 1);
     assert.equal(plan.cartLines[0]?.lineId, "kit-starter");
-    assert.equal(plan.cartLines[0]?.lineTotal, 269);
+    assert.equal(plan.cartLines[0]?.lineTotal, 189);
     assert.equal(plan.bases.length, 1);
     assert.equal(plan.bases[0]?.complete, true);
     assert.equal(plan.bases[0]?.addon?.addonId, "loader");
@@ -129,9 +149,57 @@ describe("planScene", () => {
     assert.equal(plan.canDrive, true);
     assert.equal(plan.readyVehicles, 1);
     assert.equal(plan.status, "Ready to drive: 1 vehicle");
-    assert.equal(plan.totals.estimatedUsd, 269);
-    assert.equal(plan.totals.aaaBatteries, 3);
-    assert.equal(plan.totals.aaBatteries, 2);
+    assert.equal(plan.totals.estimatedUsd, 189);
+    assert.equal(plan.totals.aaaBatteries, 5);
+    assert.deepEqual(plan.players, {
+      basesCount: 1,
+      remotesCount: 1,
+      simultaneousPlayers: 1,
+      nudge: null,
+    });
+  });
+
+  it("attaches track sets to bases and anchors lone track sets on a ghost controllable base", () => {
+    const trackedBase = planScene({
+      "kit-base-wheels": 1,
+      "kit-remote": 1,
+      tracks: 1,
+    });
+    assert.equal(trackedBase.bases.length, 1);
+    assert.equal(trackedBase.bases[0]?.complete, true);
+    assert.equal(trackedBase.bases[0]?.tracks?.cartLineId, "tracks");
+    assert.equal(trackedBase.bases[0]?.tracks?.placement, "base");
+    assert.equal(trackedBase.canDrive, true);
+    assert.equal(trackedBase.missing.length, 0);
+    assert.equal(trackedBase.totals.estimatedUsd, 183);
+    assert.equal(trackedBase.totals.aaaBatteries, 5);
+
+    const tracksOnly = planScene({ tracks: 1 });
+    assert.equal(tracksOnly.bases.length, 1);
+    assert.equal(tracksOnly.bases[0]?.complete, false);
+    assert.equal(tracksOnly.bases[0]?.hasAnyBought, false);
+    assert.equal(tracksOnly.bases[0]?.tracks?.cartLineId, "tracks");
+    assert.equal(tracksOnly.canDrive, false);
+    assert.equal(tracksOnly.totals.aaaBatteries, 0);
+    assert.deepEqual(
+      tracksOnly.missing.map((m) => [m.id, m.qty, m.buyableId]),
+      [
+        ["kit-base-wheels", 1, "kit-base-wheels"],
+        ["kit-remote", 1, "kit-remote"],
+      ],
+    );
+
+    const extraTrack = planScene({
+      "kit-base-wheels": 1,
+      "kit-remote": 1,
+      tracks: 2,
+    });
+    assert.equal(extraTrack.bases.filter((b) => b.kind === "active").length, 1);
+    assert.equal(extraTrack.bases.filter((b) => b.kind === "ghost-display").length, 1);
+    assert.equal(extraTrack.extraTracks.length, 1);
+    assert.equal(extraTrack.extraTracks[0]?.placement, "ghost-base");
+    assert.equal(extraTrack.canDrive, true);
+    assert.equal(extraTrack.missing.length, 0);
   });
 
   it("ghosts a forklift when a grabber is in the cart without a forklift", () => {
@@ -145,7 +213,7 @@ describe("planScene", () => {
     assert.equal(mounted.addonId, "grabber");
     assert.equal(mounted.state, "bought");
     assert.equal(mounted.withForklift?.state, "ghost");
-    assert.deepEqual(withBase.missing, [{ componentId: "forklift", qty: 1, makeable: null }]);
+    assert.deepEqual(withBase.missing, [{ id: "forklift", qty: 1, makeable: null, buyableId: "forklift" }]);
     assert.match(withBase.status, /grabber needs a forklift/i);
 
     const grabberOnly = planScene({ grabber: 1 });
@@ -153,9 +221,14 @@ describe("planScene", () => {
     assert.equal(grabberOnly.bases.length, 1);
     assert.equal(grabberOnly.bases[0]?.addon?.addonId, "grabber");
     assert.equal(grabberOnly.bases[0]?.addon?.withForklift?.state, "ghost");
-    assert.ok(grabberOnly.missing.some((m) => m.componentId === "forklift" && m.qty === 1));
-    assert.ok(grabberOnly.missing.some((m) => m.componentId === "base-board" && m.qty === 1));
-    assert.ok(grabberOnly.missing.some((m) => m.componentId === "remote-board" && m.qty === 1));
+    assert.deepEqual(
+      grabberOnly.missing.map((m) => [m.id, m.qty, m.buyableId]),
+      [
+        ["kit-base-wheels", 1, "kit-base-wheels"],
+        ["kit-remote", 1, "kit-remote"],
+        ["forklift", 1, "forklift"],
+      ],
+    );
 
     const paired = planScene({
       "kit-base-wheels": 1,
@@ -169,19 +242,101 @@ describe("planScene", () => {
     assert.equal(paired.missing.length, 0);
   });
 
-  it("creates a base slot for a lone wood kit with a ghosted board inside", () => {
-    const plan = planScene({ "base-wood": 1 });
-    assert.equal(plan.bases.length, 1);
-    assert.equal(plan.bases[0]?.parts.find((p) => p.componentId === "base-wood")?.state, "bought");
-    assert.equal(plan.bases[0]?.parts.find((p) => p.componentId === "base-board")?.state, "ghost");
-    assert.equal(plan.canDrive, false);
+  it("computes simultaneous players across packs, bases, remotes, motorized boards, and unbalanced carts", () => {
+    const empty = planScene({});
+    assert.deepEqual(empty.players, {
+      basesCount: 0,
+      remotesCount: 0,
+      simultaneousPlayers: 0,
+      nudge: null,
+    });
+
+    const twoStarters = planScene({ "kit-starter": 2 });
+    assert.deepEqual(twoStarters.players, {
+      basesCount: 2,
+      remotesCount: 2,
+      simultaneousPlayers: 2,
+      nudge: null,
+    });
+
+    const moreBases = planScene({ "kit-starter": 1, "kit-base-wheels": 1 });
+    assert.deepEqual(moreBases.players, {
+      basesCount: 2,
+      remotesCount: 1,
+      simultaneousPlayers: 1,
+      nudge: {
+        add: "remote",
+        nextPlayers: 2,
+        message: "Add 1 remote to play with 2 at once",
+      },
+    });
+
+    const moreRemotes = planScene({ "kit-starter": 1, "kit-remote": 2 });
+    assert.deepEqual(moreRemotes.players, {
+      basesCount: 1,
+      remotesCount: 3,
+      simultaneousPlayers: 1,
+      nudge: {
+        add: "base",
+        nextPlayers: 2,
+        message: "Add 1 controllable base to play with 2 at once",
+      },
+    });
+
+    const baseOnly = planScene({ "kit-base-wheels": 1 });
+    assert.deepEqual(baseOnly.players, {
+      basesCount: 1,
+      remotesCount: 0,
+      simultaneousPlayers: 0,
+      nudge: {
+        add: "remote",
+        nextPlayers: 1,
+        message: "Add 1 remote to drive",
+      },
+    });
+
+    const remoteOnly = planScene({ "kit-remote": 1 });
+    assert.deepEqual(remoteOnly.players, {
+      basesCount: 0,
+      remotesCount: 1,
+      simultaneousPlayers: 0,
+      nudge: {
+        add: "base",
+        nextPlayers: 1,
+        message: "Add 1 controllable base to drive",
+      },
+    });
+
+    const boardPlusRemote = planScene({ "base-board": 1, "kit-remote": 1 });
+    assert.deepEqual(boardPlusRemote.players, {
+      basesCount: 0,
+      remotesCount: 1,
+      simultaneousPlayers: 0,
+      nudge: {
+        add: "base",
+        nextPlayers: 1,
+        message: "Add 1 controllable base to drive",
+      },
+    });
+
+    const addonsOnly = planScene({ loader: 2 });
+    assert.deepEqual(addonsOnly.players, {
+      basesCount: 0,
+      remotesCount: 0,
+      simultaneousPlayers: 0,
+      nudge: null,
+    });
   });
 
-  it("sanitizes invalid cart payloads from storage", () => {
+  it("sanitizes invalid and removed cart payloads from storage", () => {
     const clean = sanitizeCart({
       "base-board": 2.8,
+      "base-wood": 3,
+      "base-motors": 2,
+      "kit-base-tracks": 1,
+      "remote-board": 1,
       "unknown-part": 5,
-      wheels: -1,
+      wheels: 1,
       tracks: Number.NaN,
       loader: 0,
       "kit-remote": 1,

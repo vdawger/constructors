@@ -10,7 +10,6 @@ import {
   PREORDER_NOTICE,
   PREORDER_SHORT_LABEL,
   type PreorderInfo,
-  type RemoteComponentId,
   type Sku,
 } from "../store/catalog.ts";
 import type { ModelName } from "../three/models.ts";
@@ -24,7 +23,6 @@ export type {
   KitId,
   PlaygroundComponentId,
   PreorderInfo,
-  RemoteComponentId,
   Sku,
 };
 
@@ -43,11 +41,39 @@ export {
 
 export type Makeable = "laser" | "print" | null;
 
-export type CatalogGroupId = "kits" | "base" | "drive" | "remote" | "addons" | "playground";
+export type CatalogGroupId = "kits" | "addons" | "extras";
+
+export type SceneBasePartId = "base-board" | "base-wood" | "base-print" | "base-hardware" | "wheels";
+
+export type SceneRemotePartId = "remote-board" | "remote-shell";
+
+export type ScenePartId =
+  | SceneBasePartId
+  | SceneRemotePartId
+  | "tracks"
+  | AddonComponentId
+  | PlaygroundComponentId;
+
+export type MissingTargetId =
+  | "kit-base-wheels"
+  | "kit-remote"
+  | "forklift"
+  | "base-wood"
+  | "base-print"
+  | "wheels"
+  | "base-hardware";
+
+export type MissingTargetMeta = {
+  readonly id: MissingTargetId;
+  readonly name: string;
+  readonly shortName: string;
+  readonly description: string;
+  readonly makeable: Makeable;
+  readonly buyableId: CartItemId | null;
+};
 
 export type PartRole =
   | "base-pcb"
-  | "base-motors"
   | "base-hardware"
   | "base-wood"
   | "base-print"
@@ -97,29 +123,33 @@ export type KitDef = {
   priceCents: number;
   maxQtyPerOrder: number;
   preorder: PreorderInfo;
-  components: readonly ComponentId[];
+  components: readonly ScenePartId[];
   icon: string;
   thumb: string;
   badge?: string;
-  driveVariant?: DriveComponentId;
 };
 
 export const PRICE_LABEL = PREORDER_SHORT_LABEL;
 export const CHECKOUT_PREORDER_NOTICE = PREORDER_NOTICE;
-export const BATTERIES_NOTE = "Bring your own: 3×AAA per base, 2×AA per remote";
+export const BATTERIES_NOTE = "Bring your own: 3×AAA per base (NiMH supported), 2×AAA per remote";
 export const GITHUB_URL = "https://github.com/vdawger/constructors";
 
-export const BASE_CORE_COMPONENTS: readonly BaseCoreComponentId[] = [
+export const SCENE_BASE_PARTS: readonly SceneBasePartId[] = [
   "base-board",
-  "base-motors",
-  "base-hardware",
   "base-wood",
   "base-print",
+  "base-hardware",
+  "wheels",
 ];
 
-export const DRIVE_COMPONENTS: readonly DriveComponentId[] = ["wheels", "tracks"];
+export const SCENE_DIY_BASE_PARTS: readonly Exclude<SceneBasePartId, "base-board">[] = [
+  "base-wood",
+  "base-print",
+  "wheels",
+  "base-hardware",
+];
 
-export const REMOTE_COMPONENTS: readonly RemoteComponentId[] = ["remote-board", "remote-shell"];
+export const SCENE_REMOTE_PARTS: readonly SceneRemotePartId[] = ["remote-board", "remote-shell"];
 
 export const ADDON_COMPONENTS: readonly AddonComponentId[] = [
   "loader",
@@ -128,6 +158,82 @@ export const ADDON_COMPONENTS: readonly AddonComponentId[] = [
   "forklift",
   "grabber",
 ];
+
+export const SCENE_PART_LABELS: Readonly<Record<ScenePartId, string>> = {
+  "base-board": "Motorized base board",
+  "base-wood": "Base plywood",
+  "base-print": "Base printed parts",
+  "base-hardware": "Base hardware",
+  wheels: "Wheels",
+  tracks: "Track set",
+  "remote-board": "Remote board",
+  "remote-shell": "Remote shell",
+  loader: "Loader",
+  dump: "Dump truck",
+  combo: "Garbage truck",
+  forklift: "Forklift",
+  grabber: "Grabber head",
+  playground: "Playground starter",
+};
+
+export const MISSING_TARGET_META: Readonly<Record<MissingTargetId, MissingTargetMeta>> = {
+  "kit-base-wheels": {
+    id: "kit-base-wheels",
+    name: CATALOG_BY_ID["kit-base-wheels"].name,
+    shortName: "controllable base",
+    description: CATALOG_BY_ID["kit-base-wheels"].description,
+    makeable: null,
+    buyableId: "kit-base-wheels",
+  },
+  "kit-remote": {
+    id: "kit-remote",
+    name: CATALOG_BY_ID["kit-remote"].name,
+    shortName: "remote",
+    description: CATALOG_BY_ID["kit-remote"].description,
+    makeable: null,
+    buyableId: "kit-remote",
+  },
+  forklift: {
+    id: "forklift",
+    name: CATALOG_BY_ID.forklift.name,
+    shortName: "forklift",
+    description: CATALOG_BY_ID.forklift.description,
+    makeable: null,
+    buyableId: "forklift",
+  },
+  "base-wood": {
+    id: "base-wood",
+    name: "Base plywood",
+    shortName: "wood",
+    description: "Laser-cut birch plywood · free open-source files on GitHub",
+    makeable: "laser",
+    buyableId: null,
+  },
+  "base-print": {
+    id: "base-print",
+    name: "Base printed parts",
+    shortName: "printed parts",
+    description: "PTO gear, drive hubs and front axle blocks · free files on GitHub",
+    makeable: "print",
+    buyableId: null,
+  },
+  wheels: {
+    id: "wheels",
+    name: "Wheel set",
+    shortName: "wheels",
+    description: "Printed rims and TPU tyres · free files on GitHub",
+    makeable: "print",
+    buyableId: null,
+  },
+  "base-hardware": {
+    id: "base-hardware",
+    name: "Base hardware",
+    shortName: "hardware",
+    description: "M3 screws, lock nuts, front axle rods and wood glue · DIY BOM on GitHub",
+    makeable: null,
+    buyableId: null,
+  },
+};
 
 type ComponentUiMeta = {
   id: ComponentId;
@@ -140,15 +246,6 @@ type ComponentUiMeta = {
 };
 
 const COMPONENT_UI_META: readonly ComponentUiMeta[] = [
-  { id: "base-board", shortName: "board", group: "base", makeable: null, icon: "i-chip" },
-  { id: "base-motors", shortName: "motors", group: "base", makeable: null, icon: "i-bolt" },
-  { id: "base-hardware", shortName: "hardware", group: "base", makeable: null, icon: "i-screw" },
-  { id: "base-wood", shortName: "wood", group: "base", makeable: "laser", icon: "i-laser" },
-  { id: "base-print", shortName: "printed parts", group: "base", makeable: "print", icon: "i-printer" },
-  { id: "wheels", shortName: "wheels", group: "drive", makeable: "print", icon: "i-wheels" },
-  { id: "tracks", shortName: "tracks", group: "drive", makeable: "print", icon: "i-tracks" },
-  { id: "remote-board", shortName: "remote board", group: "remote", makeable: null, icon: "i-chip" },
-  { id: "remote-shell", shortName: "remote shell", group: "remote", makeable: "print", icon: "i-signal" },
   {
     id: "loader",
     shortName: "loader",
@@ -191,9 +288,25 @@ const COMPONENT_UI_META: readonly ComponentUiMeta[] = [
     note: "Needs a forklift",
   },
   {
+    id: "tracks",
+    shortName: "tracks",
+    group: "addons",
+    makeable: "print",
+    icon: "i-tracks",
+    note: "Slips over wheels",
+  },
+  {
+    id: "base-board",
+    shortName: "motorized base board",
+    group: "extras",
+    makeable: null,
+    icon: "i-chip",
+    note: "DIY chassis needed",
+  },
+  {
     id: "playground",
     shortName: "playground",
-    group: "playground",
+    group: "extras",
     makeable: null,
     icon: "i-playground",
   },
@@ -222,11 +335,10 @@ export const COMPONENTS: readonly ComponentDef[] = COMPONENT_UI_META.map((meta) 
 
 type KitUiMeta = {
   id: KitId;
-  components: readonly ComponentId[];
+  components: readonly ScenePartId[];
   icon: string;
   thumb: string;
   badge?: string;
-  driveVariant?: DriveComponentId;
 };
 
 const KIT_UI_META: readonly KitUiMeta[] = [
@@ -234,10 +346,9 @@ const KIT_UI_META: readonly KitUiMeta[] = [
     id: "kit-starter",
     components: [
       "base-board",
-      "base-motors",
-      "base-hardware",
       "base-wood",
       "base-print",
+      "base-hardware",
       "wheels",
       "remote-board",
       "remote-shell",
@@ -245,21 +356,13 @@ const KIT_UI_META: readonly KitUiMeta[] = [
     ],
     icon: "i-gift",
     thumb: "/models/loader.webp",
-    badge: "Best value · Save $18",
+    badge: "Best value · Save $8",
   },
   {
     id: "kit-base-wheels",
-    components: ["base-board", "base-motors", "base-hardware", "base-wood", "base-print", "wheels"],
+    components: ["base-board", "base-wood", "base-print", "base-hardware", "wheels"],
     icon: "i-wheels",
     thumb: "/models/skateboard.webp",
-    driveVariant: "wheels",
-  },
-  {
-    id: "kit-base-tracks",
-    components: ["base-board", "base-motors", "base-hardware", "base-wood", "base-print", "tracks"],
-    icon: "i-tracks",
-    thumb: "/models/skateboard.webp",
-    driveVariant: "tracks",
   },
   {
     id: "kit-remote",
@@ -285,22 +388,15 @@ export const KITS: readonly KitDef[] = KIT_UI_META.map((meta) => {
     thumb: meta.thumb,
   };
   if (meta.badge !== undefined) base.badge = meta.badge;
-  if (meta.driveVariant !== undefined) base.driveVariant = meta.driveVariant;
   return base;
 });
 
-export const COMPONENT_MODELS: Record<ComponentId, ModelMapping> = {
+export const COMPONENT_MODELS: Record<ScenePartId, ModelMapping> = {
   "base-board": {
     source: "glb",
     model: "skateboard",
     partRole: "base-pcb",
     fallbackBox: [0.095, 0.014, 0.068],
-  },
-  "base-motors": {
-    source: "glb",
-    model: "skateboard",
-    partRole: "base-motors",
-    fallbackBox: [0.03, 0.016, 0.055],
   },
   "base-hardware": {
     source: "glb",
@@ -381,12 +477,13 @@ export const KIT_BY_ID: Record<KitId, KitDef> = Object.fromEntries(KITS.map((k) 
 >;
 
 export const CATALOG_GROUPS: readonly { id: CatalogGroupId; title: string; subtitle: string }[] = [
-  { id: "kits", title: "Kits", subtitle: "Complete bundles priced below individual parts" },
-  { id: "base", title: "Controllable base", subtitle: "Every part inside the chassis" },
-  { id: "drive", title: "Wheels & tracks", subtitle: "Choose one drive set per base" },
-  { id: "remote", title: "Remote", subtitle: "One remote drives up to 8 bases" },
-  { id: "addons", title: "Add-ons", subtitle: "Snap onto any controllable base" },
-  { id: "playground", title: "Playground", subtitle: "Optional yard pieces for the floor" },
+  { id: "kits", title: "Kits", subtitle: "Complete kits · Starter pack saves $8" },
+  { id: "addons", title: "Add-ons", subtitle: "Snap onto any controllable base or slip over the wheels" },
+  {
+    id: "extras",
+    title: "DIY & playground",
+    subtitle: "Standalone electronics for makers, plus yard pieces",
+  },
 ];
 
 export function isComponentId(value: string): value is ComponentId {

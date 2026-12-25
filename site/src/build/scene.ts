@@ -26,20 +26,21 @@ import {
 } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { onFrame, reducedMotion } from "../frame.ts";
-import { kindOf, loadModel, type ModelName, occurrence } from "../three/models.ts";
+import { kindOf, loadModel, type ModelName } from "../three/models.ts";
 import { plywoodTexture } from "../three/wood.ts";
 import {
-  type BaseCoreComponentId,
   type CartItemId,
-  COMPONENT_BY_ID,
   COMPONENT_MODELS,
-  type ComponentId,
-  type DriveComponentId,
-  type RemoteComponentId,
+  type MissingTargetId,
+  SCENE_PART_LABELS,
+  type SceneBasePartId,
+  type ScenePartId,
+  type SceneRemotePartId,
 } from "./catalog.ts";
 import type {
   BaseSlotPlan,
   MountedAddonPlan,
+  MountedTracksPlan,
   ObjectState,
   PlaygroundPlan,
   RemoteSlotPlan,
@@ -48,8 +49,9 @@ import type {
 
 export type HitTarget = {
   objectId: string;
-  componentId: ComponentId;
+  componentId: ScenePartId;
   cartLineId: CartItemId | null;
+  missingTargetId: MissingTargetId | null;
   state: ObjectState;
   optionalGhost: boolean;
   label: string;
@@ -58,7 +60,7 @@ export type HitTarget = {
 export type HighlightQuery =
   | { kind: "none" }
   | { kind: "cartLine"; cartLineId: CartItemId }
-  | { kind: "missing"; componentId: ComponentId }
+  | { kind: "missing"; missingTargetId: MissingTargetId }
   | { kind: "object"; objectId: string };
 
 type TrackedMesh = {
@@ -74,8 +76,6 @@ type SceneCallbacks = {
   onHover: (target: HitTarget | null) => void;
   onSelect: (target: HitTarget | null) => void;
 };
-
-const WHEELED_NODES = ["belt_left", "belt_right", "wheels_left", "wheels_right"];
 
 function makeFloorTexture(): CanvasTexture {
   const size = 512;
@@ -397,7 +397,7 @@ function buildPlaygroundPlaceholder(): Group {
   return group;
 }
 
-function classifySkateMesh(mesh: Mesh): BaseCoreComponentId | DriveComponentId | "battery" {
+function classifySkateMesh(mesh: Mesh): SceneBasePartId | "battery" {
   const names: string[] = [];
   let cur: Object3D | null = mesh;
   while (cur) {
@@ -408,14 +408,21 @@ function classifySkateMesh(mesh: Mesh): BaseCoreComponentId | DriveComponentId |
   if (joined.includes("battery") || joined.includes("cell_")) return "battery";
   if (joined.includes("wheels_")) return "wheels";
   const kind = kindOf(mesh);
-  if (kind === "pcb" || joined.includes("pcb")) return "base-board";
+  if (
+    kind === "pcb" ||
+    joined.includes("pcb") ||
+    joined.includes("n20_") ||
+    joined.includes("motor_clip_") ||
+    joined.includes("aux_motor_cradle")
+  ) {
+    return "base-board";
+  }
   if (kind === "ply") return "base-wood";
-  if (joined.includes("n20_")) return "base-motors";
   if (kind === "bought") return "base-hardware";
   return "base-print";
 }
 
-function classifyRemoteMesh(mesh: Mesh): RemoteComponentId | "battery" {
+function classifyRemoteMesh(mesh: Mesh): SceneRemotePartId | "battery" {
   const name = mesh.name.toLowerCase();
   if (name.includes("cell_")) return "battery";
   if (kindOf(mesh) === "pcb" || name.includes("remote_pcb") || name.includes("remote_silk")) {
@@ -569,7 +576,7 @@ export class BuildRoomScene {
     const token = ++this.renderToken;
     const needed = new Set<ModelName>();
     if (plan.bases.length > 0) needed.add("skateboard");
-    if (plan.bases.some((b) => b.drive === "tracks")) needed.add("tracks");
+    if (plan.bases.some((b) => b.tracks !== null) || plan.extraTracks.length > 0) needed.add("tracks");
     if (plan.remotes.length > 0) needed.add("remote");
     for (const b of plan.bases) {
       if (b.addon) needed.add(b.addon.addonId);
@@ -591,6 +598,11 @@ export class BuildRoomScene {
     for (const extra of plan.extraAddons) {
       if (extra.placement === "floor") {
         buildTasks.push(this.addFloorAddon(extra));
+      }
+    }
+    for (const extraTrack of plan.extraTracks) {
+      if (extraTrack.placement === "floor") {
+        buildTasks.push(this.addFloorTracks(extraTrack));
       }
     }
     for (const remote of plan.remotes) {
@@ -615,23 +627,11 @@ export class BuildRoomScene {
 
     const partById = new Map(base.parts.map((p) => [p.componentId, p]));
     const skate = await loadModel("skateboard");
-    const useTracks = base.drive === "tracks";
-
-    if (useTracks) {
-      for (const name of WHEELED_NODES) {
-        const node = occurrence(skate.root, name);
-        if (node) node.visible = false;
-      }
-    }
 
     skate.root.traverse((obj) => {
       if (!(obj instanceof Mesh) || !(obj.material instanceof MeshStandardMaterial)) return;
       const role = classifySkateMesh(obj);
       if (role === "battery") {
-        obj.visible = false;
-        return;
-      }
-      if (useTracks && role === "wheels") {
         obj.visible = false;
         return;
       }
@@ -641,32 +641,32 @@ export class BuildRoomScene {
         objectId: status.objectId,
         componentId: status.componentId,
         cartLineId: status.cartLineId,
+        missingTargetId: status.missingTargetId,
         state: status.state,
         optionalGhost: base.kind === "ghost-display",
         label:
           base.kind === "ghost-display"
-            ? `${COMPONENT_BY_ID[status.componentId].name} (optional extra base)`
-            : COMPONENT_BY_ID[status.componentId].name,
+            ? `${SCENE_PART_LABELS[status.componentId]} (optional extra base)`
+            : SCENE_PART_LABELS[status.componentId],
       });
     });
     group.add(skate.root);
 
-    if (useTracks) {
+    if (base.tracks) {
       const tracks = await loadModel("tracks");
-      const status = partById.get("tracks");
-      if (status) {
-        tracks.root.traverse((obj) => {
-          if (!(obj instanceof Mesh) || !(obj.material instanceof MeshStandardMaterial)) return;
-          this.registerMesh(obj, {
-            objectId: status.objectId,
-            componentId: "tracks",
-            cartLineId: status.cartLineId,
-            state: status.state,
-            optionalGhost: base.kind === "ghost-display",
-            label: COMPONENT_BY_ID.tracks.name,
-          });
+      const mountedTracks = base.tracks;
+      tracks.root.traverse((obj) => {
+        if (!(obj instanceof Mesh) || !(obj.material instanceof MeshStandardMaterial)) return;
+        this.registerMesh(obj, {
+          objectId: mountedTracks.objectId,
+          componentId: "tracks",
+          cartLineId: mountedTracks.cartLineId,
+          missingTargetId: null,
+          state: mountedTracks.state,
+          optionalGhost: false,
+          label: SCENE_PART_LABELS.tracks,
         });
-      }
+      });
       group.add(tracks.root);
     }
 
@@ -675,6 +675,32 @@ export class BuildRoomScene {
       group.add(addonRoot);
     }
 
+    this.itemsRoot.add(group);
+  }
+
+  private async addFloorTracks(mountedTracks: MountedTracksPlan): Promise<void> {
+    const group = new Group();
+    group.position.set(mountedTracks.position.x, mountedTracks.position.y, mountedTracks.position.z);
+    group.rotation.y = mountedTracks.position.yaw;
+    const tracks = await loadModel("tracks");
+    tracks.root.traverse((obj) => {
+      if (!(obj instanceof Mesh) || !(obj.material instanceof MeshStandardMaterial)) return;
+      this.registerMesh(obj, {
+        objectId: mountedTracks.objectId,
+        componentId: "tracks",
+        cartLineId: mountedTracks.cartLineId,
+        missingTargetId: null,
+        state: mountedTracks.state,
+        optionalGhost: false,
+        label: SCENE_PART_LABELS.tracks,
+      });
+    });
+    tracks.root.updateMatrixWorld(true);
+    const box = new Box3().setFromObject(tracks.root);
+    if (Number.isFinite(box.min.y)) {
+      tracks.root.position.y -= box.min.y;
+    }
+    group.add(tracks.root);
     this.itemsRoot.add(group);
   }
 
@@ -699,9 +725,10 @@ export class BuildRoomScene {
           objectId: addon.withForklift.objectId,
           componentId: "forklift",
           cartLineId: addon.withForklift.cartLineId,
+          missingTargetId: addon.withForklift.state === "ghost" ? "forklift" : null,
           state: addon.withForklift.state,
           optionalGhost: false,
-          label: COMPONENT_BY_ID.forklift.name,
+          label: SCENE_PART_LABELS.forklift,
         });
         return;
       }
@@ -709,9 +736,10 @@ export class BuildRoomScene {
         objectId: addon.objectId,
         componentId: addon.addonId,
         cartLineId: addon.cartLineId,
+        missingTargetId: null,
         state: addon.state,
         optionalGhost: false,
-        label: COMPONENT_BY_ID[addon.addonId].name,
+        label: SCENE_PART_LABELS[addon.addonId],
       });
     });
 
@@ -746,9 +774,10 @@ export class BuildRoomScene {
         objectId: status.objectId,
         componentId: status.componentId,
         cartLineId: status.cartLineId,
+        missingTargetId: status.missingTargetId,
         state: status.state,
         optionalGhost: false,
-        label: COMPONENT_BY_ID[status.componentId].name,
+        label: SCENE_PART_LABELS[status.componentId],
       });
     });
 
@@ -767,9 +796,10 @@ export class BuildRoomScene {
         objectId: pg.objectId,
         componentId: "playground",
         cartLineId: pg.cartLineId,
+        missingTargetId: null,
         state: "bought",
         optionalGhost: false,
-        label: COMPONENT_BY_ID.playground.name,
+        label: SCENE_PART_LABELS.playground,
       });
     });
     this.itemsRoot.add(group);
@@ -792,7 +822,9 @@ export class BuildRoomScene {
     }
     if (this.highlight.kind === "missing") {
       return (
-        target.state === "ghost" && !target.optionalGhost && target.componentId === this.highlight.componentId
+        target.state === "ghost" &&
+        !target.optionalGhost &&
+        target.missingTargetId === this.highlight.missingTargetId
       );
     }
     return target.objectId === this.highlight.objectId;

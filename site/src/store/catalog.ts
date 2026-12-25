@@ -1,44 +1,29 @@
-export type BaseCoreComponentId = "base-board" | "base-motors" | "base-hardware" | "base-wood" | "base-print";
+export type BaseCoreComponentId = "base-board";
 
-export type DriveComponentId = "wheels" | "tracks";
-
-export type RemoteComponentId = "remote-board" | "remote-shell";
+export type DriveComponentId = "tracks";
 
 export type AddonComponentId = "loader" | "dump" | "combo" | "forklift" | "grabber";
 
 export type PlaygroundComponentId = "playground";
 
-export type ComponentId =
-  | BaseCoreComponentId
-  | DriveComponentId
-  | RemoteComponentId
-  | AddonComponentId
-  | PlaygroundComponentId;
+export type ComponentId = BaseCoreComponentId | DriveComponentId | AddonComponentId | PlaygroundComponentId;
 
-export type KitId = "kit-starter" | "kit-base-wheels" | "kit-base-tracks" | "kit-remote";
+export type KitId = "kit-starter" | "kit-base-wheels" | "kit-remote";
 
 export type CartItemId = ComponentId | KitId;
 
 export type Sku =
+  | "RR-KIT-STARTER"
+  | "RR-KIT-BASE-WHEELS"
+  | "RR-KIT-REMOTE"
   | "RR-BASE-BOARD"
-  | "RR-BASE-MOTORS"
-  | "RR-BASE-HARDWARE"
-  | "RR-BASE-WOOD"
-  | "RR-BASE-PRINT"
-  | "RR-DRIVE-WHEELS"
   | "RR-DRIVE-TRACKS"
-  | "RR-REMOTE-BOARD"
-  | "RR-REMOTE-SHELL"
   | "RR-ADDON-LOADER"
   | "RR-ADDON-DUMP"
   | "RR-ADDON-GARBAGE"
   | "RR-ADDON-FORKLIFT"
   | "RR-ADDON-GRABBER"
-  | "RR-PLAYGROUND-STARTER"
-  | "RR-KIT-BASE-WHEELS"
-  | "RR-KIT-BASE-TRACKS"
-  | "RR-KIT-REMOTE"
-  | "RR-KIT-STARTER";
+  | "RR-PLAYGROUND-STARTER";
 
 export type PreorderInfo = {
   readonly ships: "Spring 2027";
@@ -73,78 +58,54 @@ const PREORDER: PreorderInfo = { ships: PREORDER_SHIPS };
 
 export const CATALOG_ITEMS: readonly CatalogItem[] = [
   {
+    sku: "RR-KIT-STARTER",
+    id: "kit-starter",
+    kind: "kit",
+    name: "Starter pack",
+    priceCents: 18900,
+    currency: "usd",
+    description: "Controllable base + remote + loader",
+    imagePath: "/models/loader.webp",
+    modelPath: "/models/loader.glb",
+    preorder: PREORDER,
+    maxQtyPerOrder: DEFAULT_MAX_QTY_PER_ORDER,
+  },
+  {
+    sku: "RR-KIT-BASE-WHEELS",
+    id: "kit-base-wheels",
+    kind: "kit",
+    name: "Controllable base",
+    priceCents: 11900,
+    currency: "usd",
+    description:
+      "Motorized board with 3× N20 gearmotors and clips, birch plywood, hardware, printed parts and wheels",
+    imagePath: "/models/skateboard.webp",
+    modelPath: "/models/skateboard.glb",
+    preorder: PREORDER,
+    maxQtyPerOrder: DEFAULT_MAX_QTY_PER_ORDER,
+  },
+  {
+    sku: "RR-KIT-REMOTE",
+    id: "kit-remote",
+    kind: "kit",
+    name: "Remote",
+    priceCents: 4900,
+    currency: "usd",
+    description: "Assembled nRF54L05 board, 8 buttons and printed shell (2×AAA)",
+    imagePath: "/models/remote.webp",
+    modelPath: "/models/remote.glb",
+    preorder: PREORDER,
+    maxQtyPerOrder: DEFAULT_MAX_QTY_PER_ORDER,
+  },
+  {
     sku: "RR-BASE-BOARD",
     id: "base-board",
     kind: "component",
-    name: "Base board",
-    priceCents: 7500,
+    name: "Motorized base board",
+    priceCents: 5900,
     currency: "usd",
-    description: "Assembled PCB with radio and motor drivers",
-    imagePath: "/models/skateboard.webp",
-    modelPath: "/models/skateboard.glb",
-    preorder: PREORDER,
-    maxQtyPerOrder: DEFAULT_MAX_QTY_PER_ORDER,
-  },
-  {
-    sku: "RR-BASE-MOTORS",
-    id: "base-motors",
-    kind: "component",
-    name: "Drive motors",
-    priceCents: 2500,
-    currency: "usd",
-    description: "3× N20 gearmotors",
-    imagePath: "/models/skateboard.webp",
-    modelPath: "/models/skateboard.glb",
-    preorder: PREORDER,
-    maxQtyPerOrder: DEFAULT_MAX_QTY_PER_ORDER,
-  },
-  {
-    sku: "RR-BASE-HARDWARE",
-    id: "base-hardware",
-    kind: "component",
-    name: "Base hardware pack",
-    priceCents: 1500,
-    currency: "usd",
-    description: "M3 screws, lock nuts, threaded rod, epoxy",
-    imagePath: "/models/skateboard.webp",
-    modelPath: "/models/skateboard.glb",
-    preorder: PREORDER,
-    maxQtyPerOrder: DEFAULT_MAX_QTY_PER_ORDER,
-  },
-  {
-    sku: "RR-BASE-WOOD",
-    id: "base-wood",
-    kind: "component",
-    name: "Base wood kit",
-    priceCents: 1500,
-    currency: "usd",
-    description: "Pre-cut birch plywood",
-    imagePath: "/models/skateboard.webp",
-    modelPath: "/models/skateboard.glb",
-    preorder: PREORDER,
-    maxQtyPerOrder: DEFAULT_MAX_QTY_PER_ORDER,
-  },
-  {
-    sku: "RR-BASE-PRINT",
-    id: "base-print",
-    kind: "component",
-    name: "Base printed parts",
-    priceCents: 1500,
-    currency: "usd",
-    description: "PTO gear, drive hubs, front axles, clips",
-    imagePath: "/models/skateboard.webp",
-    modelPath: "/models/skateboard.glb",
-    preorder: PREORDER,
-    maxQtyPerOrder: DEFAULT_MAX_QTY_PER_ORDER,
-  },
-  {
-    sku: "RR-DRIVE-WHEELS",
-    id: "wheels",
-    kind: "component",
-    name: "Wheel set",
-    priceCents: 1500,
-    currency: "usd",
-    description: "Printed rims + TPU tyres",
+    description:
+      "Controllable base PCB with nRF54L05 radio, 3.0 V LDO, 3× N20 50:1 gearmotors and 3× printed motor clips",
     imagePath: "/models/skateboard.webp",
     modelPath: "/models/skateboard.glb",
     preorder: PREORDER,
@@ -160,32 +121,6 @@ export const CATALOG_ITEMS: readonly CatalogItem[] = [
     description: "TPU tracks that slip over the standard wheels",
     imagePath: "/models/skateboard.webp",
     modelPath: "/models/tracks.glb",
-    preorder: PREORDER,
-    maxQtyPerOrder: DEFAULT_MAX_QTY_PER_ORDER,
-  },
-  {
-    sku: "RR-REMOTE-BOARD",
-    id: "remote-board",
-    kind: "component",
-    name: "Remote board",
-    priceCents: 7900,
-    currency: "usd",
-    description: "Assembled PCB, 8 buttons",
-    imagePath: "/models/remote.webp",
-    modelPath: "/models/remote.glb",
-    preorder: PREORDER,
-    maxQtyPerOrder: DEFAULT_MAX_QTY_PER_ORDER,
-  },
-  {
-    sku: "RR-REMOTE-SHELL",
-    id: "remote-shell",
-    kind: "component",
-    name: "Remote shell",
-    priceCents: 2500,
-    currency: "usd",
-    description: "Printed housing and standoffs",
-    imagePath: "/models/remote.webp",
-    modelPath: "/models/remote.glb",
     preorder: PREORDER,
     maxQtyPerOrder: DEFAULT_MAX_QTY_PER_ORDER,
   },
@@ -264,58 +199,6 @@ export const CATALOG_ITEMS: readonly CatalogItem[] = [
     description: "Platform, ramps, pylons, crate",
     imagePath: "/models/loader.webp",
     modelPath: null,
-    preorder: PREORDER,
-    maxQtyPerOrder: DEFAULT_MAX_QTY_PER_ORDER,
-  },
-  {
-    sku: "RR-KIT-BASE-WHEELS",
-    id: "kit-base-wheels",
-    kind: "kit",
-    name: "Controllable base kit (wheeled)",
-    priceCents: 15900,
-    currency: "usd",
-    description: "Board, 3 motors, hardware, plywood, printed parts + wheels",
-    imagePath: "/models/skateboard.webp",
-    modelPath: "/models/skateboard.glb",
-    preorder: PREORDER,
-    maxQtyPerOrder: DEFAULT_MAX_QTY_PER_ORDER,
-  },
-  {
-    sku: "RR-KIT-BASE-TRACKS",
-    id: "kit-base-tracks",
-    kind: "kit",
-    name: "Controllable base kit (tracked)",
-    priceCents: 15900,
-    currency: "usd",
-    description: "Board, 3 motors, hardware, plywood, printed parts + tracks",
-    imagePath: "/models/skateboard.webp",
-    modelPath: "/models/tracks.glb",
-    preorder: PREORDER,
-    maxQtyPerOrder: DEFAULT_MAX_QTY_PER_ORDER,
-  },
-  {
-    sku: "RR-KIT-REMOTE",
-    id: "kit-remote",
-    kind: "kit",
-    name: "Remote kit",
-    priceCents: 9900,
-    currency: "usd",
-    description: "Assembled board, 8 buttons, printed shell",
-    imagePath: "/models/remote.webp",
-    modelPath: "/models/remote.glb",
-    preorder: PREORDER,
-    maxQtyPerOrder: DEFAULT_MAX_QTY_PER_ORDER,
-  },
-  {
-    sku: "RR-KIT-STARTER",
-    id: "kit-starter",
-    kind: "kit",
-    name: "Starter bundle",
-    priceCents: 26900,
-    currency: "usd",
-    description: "Controllable base + remote + loader",
-    imagePath: "/models/loader.webp",
-    modelPath: "/models/loader.glb",
     preorder: PREORDER,
     maxQtyPerOrder: DEFAULT_MAX_QTY_PER_ORDER,
   },

@@ -1,4 +1,4 @@
-import { type AnimationClip, Mesh, MeshStandardMaterial, type Object3D, PropertyBinding } from "three";
+import { type AnimationClip, Mesh, MeshStandardMaterial, type Object3D } from "three";
 import { type GLTF, GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 
@@ -22,10 +22,6 @@ export function isAddon(v: string | undefined): v is AddonId {
 export function kindOf(o: Object3D): Kind | undefined {
   const k: unknown = o.userData["kind"];
   return k === "ply" || k === "print" || k === "pcb" || k === "bought" ? k : undefined;
-}
-
-export function occurrence(root: Object3D, name: string): Object3D | undefined {
-  return root.getObjectByName(PropertyBinding.sanitizeNodeName(`${name}:1`));
 }
 
 function prepare(gltf: GLTF): GLTF {

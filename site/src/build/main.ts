@@ -11,14 +11,14 @@ import {
   CATALOG_BY_ID,
   CATALOG_GROUPS,
   type CartItemId,
-  COMPONENT_BY_ID,
   COMPONENTS,
   type ComponentDef,
-  type ComponentId,
-  type DriveComponentId,
   formatUsdCents,
   GITHUB_URL,
-  KIT_BY_ID,
+  KITS,
+  type KitDef,
+  MISSING_TARGET_META,
+  type MissingTargetId,
   PRICE_LABEL,
   SUPPORT_EMAIL,
 } from "./catalog.ts";
@@ -95,7 +95,6 @@ function parseCheckoutUrl(body: unknown): string | null {
 class BuildPage {
   private cart: Cart = initialCart();
   private plan: ScenePlan = planScene(this.cart);
-  private baseKitDrive: DriveComponentId = "wheels";
   private room: BuildRoomScene | null = null;
   private hoverHighlight: HighlightQuery = { kind: "none" };
   private pinnedHighlight: HighlightQuery = { kind: "none" };
@@ -114,6 +113,10 @@ class BuildPage {
   private readonly missingCountEl = $("[data-missing-count]");
   private readonly makeNoteHost = $("[data-make-note]");
   private readonly stageHost = $("[data-room-stage]");
+  private readonly playersEl = $("[data-players]");
+  private readonly playersIconsEl = $("[data-players-icons]");
+  private readonly playersLabelEl = $("[data-players-label]");
+  private readonly playersNudgeEl = $("[data-players-nudge]");
   private readonly tooltipEl = $("[data-scene-tooltip]");
   private readonly resetViewBtn = $("[data-reset-view]");
   private readonly checkoutBtn = $("[data-checkout-btn]") as HTMLButtonElement;
@@ -150,13 +153,13 @@ class BuildPage {
             this.pinnedHighlight = same
               ? { kind: "none" }
               : { kind: "cartLine", cartLineId: target.cartLineId };
-          } else if (target.state === "ghost" && !target.optionalGhost) {
+          } else if (target.state === "ghost" && !target.optionalGhost && target.missingTargetId) {
             const same =
               this.pinnedHighlight.kind === "missing" &&
-              this.pinnedHighlight.componentId === target.componentId;
+              this.pinnedHighlight.missingTargetId === target.missingTargetId;
             this.pinnedHighlight = same
               ? { kind: "none" }
-              : { kind: "missing", componentId: target.componentId };
+              : { kind: "missing", missingTargetId: target.missingTargetId };
           } else {
             this.pinnedHighlight = { kind: "object", objectId: target.objectId };
           }
@@ -173,7 +176,7 @@ class BuildPage {
         el(
           "p",
           undefined,
-          "WebGL is not available in this browser, but your component picker, status summary, missing-parts helper, and cart all work below.",
+          "WebGL is not available in this browser, but your picker, status summary, missing-parts helper, and cart all work below.",
         ),
       );
       this.stageHost.prepend(fallback);
@@ -314,11 +317,11 @@ class BuildPage {
           ? active.cartLineId
           : null;
 
-    const litMissing: ComponentId | null =
+    const litMissing: MissingTargetId | null =
       sceneTarget?.state === "ghost" && !sceneTarget.optionalGhost
-        ? sceneTarget.componentId
+        ? sceneTarget.missingTargetId
         : active.kind === "missing"
-          ? active.componentId
+          ? active.missingTargetId
           : null;
 
     for (const row of this.cartHost.querySelectorAll("[data-cart-line]")) {
@@ -340,7 +343,7 @@ class BuildPage {
         target.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
     } else if (active.kind === "missing") {
-      const target = this.missingHost.querySelector(`[data-missing-comp="${active.componentId}"]`);
+      const target = this.missingHost.querySelector(`[data-missing-comp="${active.missingTargetId}"]`);
       if (target instanceof HTMLElement) {
         target.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
@@ -349,6 +352,7 @@ class BuildPage {
 
   private render(): void {
     this.renderStatus();
+    this.renderPlayers();
     this.renderPicker();
     this.renderCart();
     this.renderMissing();
@@ -361,6 +365,51 @@ class BuildPage {
   private renderStatus(): void {
     this.statusEl.dataset["tone"] = this.plan.statusTone;
     this.statusTextEl.textContent = this.plan.status;
+  }
+
+  private renderPlayers(): void {
+    const { simultaneousPlayers, nudge } = this.plan.players;
+    if (simultaneousPlayers === 0 && nudge === null) {
+      this.playersEl.hidden = true;
+      return;
+    }
+
+    this.playersEl.hidden = false;
+    this.playersEl.dataset["active"] = simultaneousPlayers > 0 ? "true" : "false";
+
+    const iconsFrag = document.createDocumentFragment();
+    if (simultaneousPlayers > 0) {
+      const shown = Math.min(simultaneousPlayers, 4);
+      for (let i = 0; i < shown; i++) {
+        const chip = el("span", "byo-player-icon");
+        chip.append(svgIcon("i-player"));
+        iconsFrag.append(chip);
+      }
+      if (simultaneousPlayers > 4) {
+        iconsFrag.append(el("span", "byo-player-more", `+${simultaneousPlayers - 4}`));
+      }
+      if (nudge !== null && simultaneousPlayers < 4) {
+        const nextChip = el("span", "byo-player-icon is-next");
+        nextChip.append(svgIcon("i-player"));
+        iconsFrag.append(nextChip);
+      }
+    } else {
+      const emptyChip = el("span", "byo-player-icon is-empty");
+      emptyChip.append(svgIcon("i-player"));
+      iconsFrag.append(emptyChip);
+    }
+    this.playersIconsEl.replaceChildren(iconsFrag);
+
+    this.playersLabelEl.textContent =
+      simultaneousPlayers === 1 ? "1 player at once" : `${simultaneousPlayers} players at once`;
+
+    if (nudge) {
+      this.playersNudgeEl.textContent = nudge.message;
+      this.playersNudgeEl.hidden = false;
+    } else {
+      this.playersNudgeEl.textContent = "";
+      this.playersNudgeEl.hidden = true;
+    }
   }
 
   private makeStepper(id: CartItemId, label: string): HTMLElement {
@@ -401,7 +450,9 @@ class BuildPage {
       const grid = el("div", group.id === "kits" ? "byo-cards byo-cards-kits" : "byo-cards");
 
       if (group.id === "kits") {
-        grid.append(this.makeStarterKitCard(), this.makeBaseKitCard(), this.makeRemoteKitCard());
+        for (const kit of KITS) {
+          grid.append(this.makeKitCard(kit));
+        }
       } else {
         const items = COMPONENTS.filter((c) => c.group === group.id);
         for (const item of items) {
@@ -416,8 +467,7 @@ class BuildPage {
     this.pickerHost.replaceChildren(frag);
   }
 
-  private makeStarterKitCard(): HTMLElement {
-    const kit = KIT_BY_ID["kit-starter"];
+  private makeKitCard(kit: KitDef): HTMLElement {
     const card = el("article", "byo-card byo-card-kit");
     if (this.qtyOf(kit.id) > 0) card.classList.add("in-cart");
 
@@ -431,92 +481,6 @@ class BuildPage {
 
     const info = el("div", "byo-card-info");
     if (kit.badge) info.append(el("span", "byo-pill byo-pill-yellow", kit.badge));
-    info.append(el("h3", undefined, kit.name), el("p", "byo-card-desc", kit.description));
-    top.append(media, info);
-
-    const foot = el("div", "byo-card-foot");
-    const priceWrap = el("div", "byo-price-wrap");
-    priceWrap.append(
-      el("span", "byo-price", formatUsdCents(kit.priceCents)),
-      el("span", "byo-price-est", PRICE_LABEL),
-    );
-    foot.append(priceWrap, this.makeStepper(kit.id, kit.name));
-
-    card.append(top, foot);
-    return card;
-  }
-
-  private makeBaseKitCard(): HTMLElement {
-    const activeId: CartItemId = this.baseKitDrive === "tracks" ? "kit-base-tracks" : "kit-base-wheels";
-    const kit = KIT_BY_ID[activeId];
-    const totalBasesInCart = this.qtyOf("kit-base-wheels") + this.qtyOf("kit-base-tracks");
-
-    const card = el("article", "byo-card byo-card-kit");
-    if (totalBasesInCart > 0) card.classList.add("in-cart");
-
-    const top = el("div", "byo-card-top");
-    const media = el("div", "byo-card-thumb");
-    const img = document.createElement("img");
-    img.src = kit.thumb;
-    img.alt = "Controllable base kit";
-    img.loading = "lazy";
-    media.append(img);
-
-    const info = el("div", "byo-card-info");
-    info.append(
-      el("h3", undefined, "Controllable base kit"),
-      el("p", "byo-card-desc", "Board, 3 motors, hardware, plywood, printed parts + drive set"),
-    );
-
-    const driveSwitch = el("div", "byo-drive-toggle");
-    driveSwitch.setAttribute("role", "group");
-    driveSwitch.setAttribute("aria-label", "Base kit drive type");
-
-    for (const option of [
-      { id: "wheels" as const, label: "Wheels", kitId: "kit-base-wheels" as const },
-      { id: "tracks" as const, label: "Tracks", kitId: "kit-base-tracks" as const },
-    ]) {
-      const btn = el("button", "byo-drive-btn");
-      btn.type = "button";
-      const count = this.qtyOf(option.kitId);
-      btn.textContent = count > 0 ? `${option.label} (${count})` : option.label;
-      btn.setAttribute("aria-pressed", this.baseKitDrive === option.id ? "true" : "false");
-      btn.addEventListener("click", () => {
-        this.baseKitDrive = option.id;
-        this.renderPicker();
-      });
-      driveSwitch.append(btn);
-    }
-
-    info.append(driveSwitch);
-    top.append(media, info);
-
-    const foot = el("div", "byo-card-foot");
-    const priceWrap = el("div", "byo-price-wrap");
-    priceWrap.append(
-      el("span", "byo-price", formatUsdCents(kit.priceCents)),
-      el("span", "byo-price-est", PRICE_LABEL),
-    );
-    foot.append(priceWrap, this.makeStepper(activeId, kit.name));
-
-    card.append(top, foot);
-    return card;
-  }
-
-  private makeRemoteKitCard(): HTMLElement {
-    const kit = KIT_BY_ID["kit-remote"];
-    const card = el("article", "byo-card byo-card-kit");
-    if (this.qtyOf(kit.id) > 0) card.classList.add("in-cart");
-
-    const top = el("div", "byo-card-top");
-    const media = el("div", "byo-card-thumb");
-    const img = document.createElement("img");
-    img.src = kit.thumb;
-    img.alt = kit.name;
-    img.loading = "lazy";
-    media.append(img);
-
-    const info = el("div", "byo-card-info");
     info.append(el("h3", undefined, kit.name), el("p", "byo-card-desc", kit.description));
     top.append(media, info);
 
@@ -584,12 +548,9 @@ class BuildPage {
     this.cartTotalEl.textContent = formatUsdCents(this.plan.totals.subtotalCents);
     this.renderCheckoutState();
 
-    const { aaaBatteries, aaBatteries } = this.plan.totals;
-    if (aaaBatteries > 0 || aaBatteries > 0) {
-      const needParts: string[] = [];
-      if (aaaBatteries > 0) needParts.push(`${aaaBatteries}×AAA`);
-      if (aaBatteries > 0) needParts.push(`${aaBatteries}×AA`);
-      this.batteryNoteEl.textContent = `${BATTERIES_NOTE} (for this cart: ${needParts.join(" + ")}).`;
+    const { aaaBatteries } = this.plan.totals;
+    if (aaaBatteries > 0) {
+      this.batteryNoteEl.textContent = `${BATTERIES_NOTE} (for this cart: ${aaaBatteries}×AAA).`;
     } else {
       this.batteryNoteEl.textContent = BATTERIES_NOTE;
     }
@@ -599,7 +560,7 @@ class BuildPage {
         el(
           "p",
           "byo-empty",
-          "Nothing in your cart yet. Add a kit or individual parts to see them assemble in the room.",
+          "Nothing in your cart yet. Add a kit, add-on, or motorized base board to see it assemble in the room.",
         ),
       );
       return;
@@ -656,65 +617,72 @@ class BuildPage {
     if (missing.length === 0) {
       const message =
         this.plan.totals.itemCount === 0
-          ? "Pick any part to see what else is needed to drive."
+          ? "Pick any kit or add-on to see what else is needed to drive."
           : "Nothing missing for the bases and remotes in your room.";
       this.missingHost.replaceChildren(el("p", "byo-empty", message));
     } else {
       const list = el("ul", "byo-missing-list");
       for (const item of missing) {
-        const comp = COMPONENT_BY_ID[item.componentId];
+        const meta = MISSING_TARGET_META[item.id];
         const li = el("li", "byo-missing-row");
-        li.dataset["missingComp"] = item.componentId;
+        li.dataset["missingComp"] = item.id;
 
         const infoBtn = el("button", "byo-missing-info");
         infoBtn.type = "button";
-        infoBtn.setAttribute("aria-label", `Highlight ghost ${comp.name} in 3D room`);
+        infoBtn.setAttribute("aria-label", `Highlight ghost ${meta.name} in 3D room`);
 
         const titleRow = el("span", "byo-missing-title");
-        titleRow.append(el("strong", undefined, `${item.qty}× ${comp.name}`));
+        titleRow.append(el("strong", undefined, `${item.qty}× ${meta.name}`));
         const badge = makeableLabel(item.makeable);
         if (badge) {
           titleRow.append(
             el("span", item.makeable === "laser" ? "byo-pill byo-pill-ply" : "byo-pill byo-pill-blue", badge),
           );
+        } else if (item.buyableId === null) {
+          titleRow.append(el("span", "byo-pill byo-pill-ink", "DIY"));
         }
 
-        infoBtn.append(
-          titleRow,
-          el(
-            "span",
-            "byo-missing-sub",
-            `${comp.description} · ${formatUsdCents(comp.priceCents * item.qty)} (${PRICE_LABEL})`,
-          ),
-        );
+        const subText =
+          item.buyableId !== null
+            ? `${meta.description} · ${formatUsdCents(CATALOG_BY_ID[item.buyableId].priceCents * item.qty)} (${PRICE_LABEL})`
+            : meta.description;
+
+        infoBtn.append(titleRow, el("span", "byo-missing-sub", subText));
         infoBtn.addEventListener("click", () => {
           const same =
-            this.pinnedHighlight.kind === "missing" && this.pinnedHighlight.componentId === item.componentId;
-          this.pinnedHighlight = same ? { kind: "none" } : { kind: "missing", componentId: item.componentId };
+            this.pinnedHighlight.kind === "missing" && this.pinnedHighlight.missingTargetId === item.id;
+          this.pinnedHighlight = same ? { kind: "none" } : { kind: "missing", missingTargetId: item.id };
           this.syncHighlight();
         });
 
-        const addBtn = el("button", "btn byo-add-missing", `Add to cart (${item.qty})`);
-        addBtn.type = "button";
-        addBtn.addEventListener("click", () => {
-          this.adjust(item.componentId, item.qty);
-        });
+        let actionEl: HTMLElement;
+        if (item.buyableId !== null) {
+          const buyableId = item.buyableId;
+          const addBtn = el("button", "btn byo-add-missing", `Add to cart (${item.qty})`);
+          addBtn.type = "button";
+          addBtn.addEventListener("click", () => {
+            this.adjust(buyableId, item.qty);
+          });
+          actionEl = addBtn;
+        } else {
+          const diyLink = el("a", "btn byo-add-missing", "Free files");
+          diyLink.href = GITHUB_URL;
+          diyLink.rel = "noopener";
+          actionEl = diyLink;
+        }
 
         li.addEventListener("pointerenter", () => {
-          this.hoverHighlight = { kind: "missing", componentId: item.componentId };
+          this.hoverHighlight = { kind: "missing", missingTargetId: item.id };
           this.syncHighlight();
         });
         li.addEventListener("pointerleave", () => {
-          if (
-            this.hoverHighlight.kind === "missing" &&
-            this.hoverHighlight.componentId === item.componentId
-          ) {
+          if (this.hoverHighlight.kind === "missing" && this.hoverHighlight.missingTargetId === item.id) {
             this.hoverHighlight = { kind: "none" };
             this.syncHighlight();
           }
         });
 
-        li.append(infoBtn, addBtn);
+        li.append(infoBtn, actionEl);
         list.append(li);
       }
       this.missingHost.replaceChildren(list);
@@ -730,7 +698,7 @@ class BuildPage {
     const ghLink = el("a", undefined, "GitHub");
     ghLink.href = GITHUB_URL;
     ghLink.rel = "noopener";
-    p.append(ghLink, ", or compare complete bundles on the ");
+    p.append(ghLink, ", or compare complete kits on the ");
     const kitsLink = el("a", undefined, "kits page");
     kitsLink.href = "/#kits";
     p.append(kitsLink, ".");

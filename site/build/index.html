@@ -6,7 +6,7 @@
     <title>Build Your Own · Rocking Rigs</title>
     <meta
       name="description"
-      content="Build your own Rocking Rigs setup from kits or individual components and preview everything assembled in a 3D living room, with missing parts ghosted."
+      content="Build your own Rocking Rigs setup from kits, add-ons, tracks, or standalone motorized base boards and preview everything assembled in a 3D living room, with missing parts ghosted."
     />
     <link rel="canonical" href="https://rockingrigs.com/build/" />
     <meta property="og:type" content="website" />
@@ -15,7 +15,7 @@
     <meta property="og:title" content="Build Your Own · Rocking Rigs" />
     <meta
       property="og:description"
-      content="Pick kits or individual parts and see your controllable bases, add-ons and remotes assembled in a 3D living room."
+      content="Pick kits, add-ons, tracks, or motorized base boards and see your controllable bases, add-ons and remotes assembled in a 3D living room."
     />
     <meta name="theme-color" content="#f2b705" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -149,6 +149,10 @@
           <path d="M7 14a9 9 0 111.8 5.4" />
           <path d="M4 11l3 4 4-3" />
         </symbol>
+        <symbol id="i-player" viewBox="0 0 32 32">
+          <circle cx="16" cy="10" r="5" />
+          <path d="M6 27c0-5.5 4.5-9 10-9s10 3.5 10 9" />
+        </symbol>
       </defs>
     </svg>
 
@@ -177,14 +181,14 @@
       <section class="byo-hero" aria-label="Build your own">
         <div class="byo-hero-inner">
           <span class="kicker"><svg aria-hidden="true"><use href="#i-snap" /></svg>Pre-order store · Ships Spring 2027</span>
-          <h1>Build your own from components.</h1>
+          <h1>Build your own setup.</h1>
           <p class="byo-sub">
-            Pick kits or individual parts and see everything assembled in a living room. Missing parts show as ghosts so you can add them in one click—or laser-cut and 3D-print them at home.
+            Pick kits, add-ons, tracks, or standalone motorized base boards and see everything assembled in a living room. Missing parts show as ghosts so you can add them in one click—or laser-cut and 3D-print DIY chassis parts at home.
           </p>
           <div class="byo-presets">
             <span class="byo-presets-label">Try an example:</span>
-            <button type="button" class="byo-preset-btn" data-preset="starter">Starter bundle</button>
-            <button type="button" class="byo-preset-btn" data-preset="boards">3 base boards only</button>
+            <button type="button" class="byo-preset-btn" data-preset="starter">Starter pack</button>
+            <button type="button" class="byo-preset-btn" data-preset="boards">3 motorized boards</button>
             <button type="button" class="byo-preset-btn" data-preset="fleet">3 bases + 5 add-ons</button>
             <button type="button" class="byo-preset-btn byo-preset-clear" data-preset="clear">Clear cart</button>
           </div>
@@ -201,12 +205,21 @@
 
           <div class="byo-room-card">
             <div class="byo-room-stage" data-room-stage>
-              <div class="byo-legend" role="note" aria-label="Scene legend">
-                <span class="byo-legend-swatch byo-swatch-solid" aria-hidden="true"></span>
-                <span>Solid = in your cart</span>
-                <span class="byo-legend-sep" aria-hidden="true">·</span>
-                <span class="byo-legend-swatch byo-swatch-ghost" aria-hidden="true"></span>
-                <span>Ghost = you'll need it</span>
+              <div class="byo-stage-top-left">
+                <div class="byo-legend" role="note" aria-label="Scene legend">
+                  <span class="byo-legend-swatch byo-swatch-solid" aria-hidden="true"></span>
+                  <span>Solid = in your cart</span>
+                  <span class="byo-legend-sep" aria-hidden="true">·</span>
+                  <span class="byo-legend-swatch byo-swatch-ghost" aria-hidden="true"></span>
+                  <span>Ghost = you'll need it</span>
+                </div>
+                <div class="byo-players" data-players role="status" aria-live="polite" hidden>
+                  <div class="byo-players-main">
+                    <span class="byo-players-icons" data-players-icons aria-hidden="true"></span>
+                    <span class="byo-players-label" data-players-label></span>
+                  </div>
+                  <div class="byo-players-nudge" data-players-nudge hidden></div>
+                </div>
               </div>
               <div class="byo-scene-tooltip" data-scene-tooltip hidden></div>
               <button type="button" class="byo-reset-btn" data-reset-view aria-label="Reset camera view">
@@ -234,7 +247,7 @@
             <div data-cart-list></div>
             <div class="byo-battery-note">
               <svg aria-hidden="true"><use href="#i-battery" /></svg>
-              <span data-battery-note>Bring your own: 3×AAA per base, 2×AA per remote</span>
+              <span data-battery-note>Bring your own: 3×AAA per base (NiMH supported), 2×AAA per remote</span>
             </div>
             <div class="byo-preorder-notice" role="note">
               <strong>Pre-order · estimated delivery Spring 2027.</strong>

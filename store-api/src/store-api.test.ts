@@ -168,11 +168,25 @@ describe("cart validation and price math", () => {
     const overTotalQty = validateCartPayload({
       items: [
         { sku: "RR-BASE-BOARD", qty: 20 },
-        { sku: "RR-BASE-MOTORS", qty: 20 },
-        { sku: "RR-BASE-WOOD", qty: 11 },
+        { sku: "RR-ADDON-LOADER", qty: 20 },
+        { sku: "RR-ADDON-DUMP", qty: 11 },
       ],
     });
     assert.equal(overTotalQty.ok, false);
+
+    for (const removedSku of [
+      "RR-BASE-MOTORS",
+      "RR-BASE-HARDWARE",
+      "RR-BASE-WOOD",
+      "RR-BASE-PRINT",
+      "RR-DRIVE-WHEELS",
+      "RR-REMOTE-BOARD",
+      "RR-REMOTE-SHELL",
+      "RR-KIT-BASE-TRACKS",
+    ]) {
+      const removed = validateCartPayload({ items: [{ sku: removedSku, qty: 1 }] });
+      assert.equal(removed.ok, false);
+    }
 
     const fakeCatalog: Record<string, CatalogItem> = {};
     const tooManyLines: { sku: string; qty: number }[] = [];
@@ -189,7 +203,9 @@ describe("cart validation and price math", () => {
     const validated = validateCartPayload({
       items: [
         { sku: "RR-KIT-STARTER", qty: 1, priceCents: 1, price: 0 },
-        { sku: "RR-KIT-BASE-TRACKS", qty: 2, unit_amount: 5 },
+        { sku: "RR-KIT-BASE-WHEELS", qty: 2, unit_amount: 5 },
+        { sku: "RR-BASE-BOARD", qty: 1, unit_amount: 10 },
+        { sku: "RR-DRIVE-TRACKS", qty: 1 },
         { sku: "RR-ADDON-LOADER", qty: 1 },
       ],
     });
@@ -199,8 +215,8 @@ describe("cart validation and price math", () => {
     const pricing = calculatePricing(validated.lines);
     assert.equal(pricing.ok, true);
     if (!pricing.ok) return;
-    assert.equal(pricing.subtotalCents, 26900 + 2 * 15900 + 2900);
-    assert.equal(pricing.totalQty, 4);
+    assert.equal(pricing.subtotalCents, 18900 + 2 * 11900 + 5900 + 1500 + 2900);
+    assert.equal(pricing.totalQty, 6);
     assert.equal(pricing.sellerAccountId, null);
     assert.equal(pricing.applicationFeeAmount, 0);
   });
@@ -343,7 +359,7 @@ describe("POST /api/checkout", () => {
     assert.equal(sent.auth, "Bearer sk_test_mock_key");
     assert.equal(sent.body.get("mode"), "payment");
     assert.equal(sent.body.get("line_items[0][quantity]"), "1");
-    assert.equal(sent.body.get("line_items[0][price_data][unit_amount]"), "26900");
+    assert.equal(sent.body.get("line_items[0][price_data][unit_amount]"), "18900");
     assert.equal(sent.body.get("line_items[0][price_data][product_data][metadata][sku]"), "RR-KIT-STARTER");
     assert.equal(sent.body.get("line_items[1][quantity]"), "2");
     assert.equal(sent.body.get("line_items[1][price_data][unit_amount]"), "2900");
@@ -357,7 +373,7 @@ describe("POST /api/checkout", () => {
     assert.equal(sent.body.get("cancel_url"), "https://rockingrigs.com/store/cancel/");
     assert.equal(sent.body.get("metadata[cart]"), "RR-KIT-STARTER:1,RR-ADDON-LOADER:2");
     assert.equal(sent.body.get("metadata[preorder]"), "spring-2027");
-    assert.equal(sent.body.get("metadata[amount_total_cents]"), String(26900 + 5800));
+    assert.equal(sent.body.get("metadata[amount_total_cents]"), String(18900 + 5800));
     assert.equal(
       [...sent.body.keys()].some((k) => k.startsWith("payment_method_types")),
       false,
@@ -395,7 +411,7 @@ describe("POST /api/checkout", () => {
     assert.equal(body.get("line_items[0][quantity]"), null);
     assert.equal(body.get("metadata[cart]"), "RR-KIT-REMOTE:1");
     assert.equal(body.get("metadata[charge_mode]"), "later");
-    assert.equal(body.get("metadata[amount_total_cents]"), "9900");
+    assert.equal(body.get("metadata[amount_total_cents]"), "4900");
     assert.equal(body.get("setup_intent_data[metadata][cart]"), "RR-KIT-REMOTE:1");
     assert.equal(
       [...body.keys()].some((k) => k.startsWith("payment_method_types")),
@@ -459,7 +475,7 @@ describe("webhook signature verification and idempotent D1 persistence", () => {
           mode: "payment",
           payment_status: "paid",
           customer: "cus_123",
-          amount_total: 26900,
+          amount_total: 18900,
           currency: "usd",
           customer_details: { email: "buyer@example.com", name: "Ada Lovelace" },
           shipping_details: {
@@ -470,7 +486,7 @@ describe("webhook signature verification and idempotent D1 persistence", () => {
             cart: "RR-KIT-STARTER:1",
             preorder: "spring-2027",
             charge_mode: "now",
-            amount_total_cents: "26900",
+            amount_total_cents: "18900",
           },
         },
       },
@@ -492,7 +508,7 @@ describe("webhook signature verification and idempotent D1 persistence", () => {
     assert.ok(saved);
     assert.equal(saved.status, "paid");
     assert.equal(saved.charge_mode, "now");
-    assert.equal(saved.amount_total_cents, 26900);
+    assert.equal(saved.amount_total_cents, 18900);
     assert.equal(saved.email, "buyer@example.com");
 
     const dupRes = await worker.fetch(
@@ -522,7 +538,7 @@ describe("webhook signature verification and idempotent D1 persistence", () => {
             cart: "RR-KIT-REMOTE:1",
             preorder: "spring-2027",
             charge_mode: "later",
-            amount_total_cents: "9900",
+            amount_total_cents: "4900",
           },
         },
       },
@@ -538,7 +554,7 @@ describe("webhook signature verification and idempotent D1 persistence", () => {
     );
     assert.equal(setupRes.status, 200);
     assert.equal(db.orders.get("cs_test_later_1")?.status, "card_saved");
-    assert.equal(db.orders.get("cs_test_later_1")?.amount_total_cents, 9900);
+    assert.equal(db.orders.get("cs_test_later_1")?.amount_total_cents, 4900);
 
     const failPayload = JSON.stringify({
       id: "evt_fail_1",
@@ -574,7 +590,7 @@ describe("admin orders CSV export and auth", () => {
       name: 'Doe, "Jane"',
       shipping: '{"line1":"100 Main, Apt 2"}',
       items: '[{"sku":"RR-KIT-STARTER","qty":1}]',
-      amount_total_cents: 26900,
+      amount_total_cents: 18900,
       currency: "usd",
       charge_mode: "now",
       status: "paid",
@@ -624,7 +640,7 @@ describe("charge-saved admin script", () => {
         name: "Saved Buyer",
         shipping: null,
         items: "[]",
-        amount_total_cents: 9900,
+        amount_total_cents: 4900,
         currency: "usd",
         charge_mode: "later",
         status: "card_saved",
@@ -639,7 +655,7 @@ describe("charge-saved admin script", () => {
         name: "Paid Buyer",
         shipping: null,
         items: "[]",
-        amount_total_cents: 26900,
+        amount_total_cents: 18900,
         currency: "usd",
         charge_mode: "now",
         status: "paid",
@@ -691,7 +707,7 @@ describe("charge-saved admin script", () => {
     assert.equal(piCall.idempotencyKey, "charge-saved-ord_saved_1");
     assert.equal(piCall.body.get("confirm"), "true");
     assert.equal(piCall.body.get("off_session"), "true");
-    assert.equal(piCall.body.get("amount"), "9900");
+    assert.equal(piCall.body.get("amount"), "4900");
     assert.equal(piCall.body.get("customer"), "cus_saved_1");
     assert.equal(piCall.body.get("payment_method"), "pm_card_123");
     assert.equal(
@@ -713,7 +729,7 @@ describe("charge-saved admin script", () => {
       name: "Link Buyer",
       shipping: null,
       items: "[]",
-      amount_total_cents: 15900,
+      amount_total_cents: 11900,
       currency: "usd",
       charge_mode: "later",
       status: "card_saved",

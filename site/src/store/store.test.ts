@@ -11,7 +11,14 @@ import {
   sanitizeCart,
   writeCartToStorage,
 } from "./cart.ts";
-import { CATALOG_BY_SKU, CATALOG_ITEMS, type CatalogItem, formatUsdCents } from "./catalog.ts";
+import {
+  CATALOG_BY_SKU,
+  CATALOG_ITEMS,
+  type CatalogItem,
+  formatUsdCents,
+  isCatalogItemId,
+  isSku,
+} from "./catalog.ts";
 
 class MemoryStorage implements StorageLike {
   readonly data = new Map<string, string>();
@@ -27,8 +34,8 @@ class MemoryStorage implements StorageLike {
 }
 
 describe("catalog", () => {
-  it("contains all 19 sellable items with unique uppercase SKUs and expected prices", () => {
-    assert.equal(CATALOG_ITEMS.length, 19);
+  it("contains exactly 11 sellable items with unique uppercase SKUs and expected prices", () => {
+    assert.equal(CATALOG_ITEMS.length, 11);
     const seenSkus = new Set<string>();
     const seenIds = new Set<string>();
     for (const item of CATALOG_ITEMS) {
@@ -42,40 +49,71 @@ describe("catalog", () => {
       assert.ok(item.priceCents > 0);
       assert.equal(item.maxQtyPerOrder, 20);
       assert.doesNotMatch(item.name, /skateboard/i);
-      assert.doesNotMatch(item.description, /\b(belts?|pulleys?|tensioners?|skateboard)\b/i);
+      assert.doesNotMatch(item.description, /\b(belts?|pulleys?|tensioners?|skateboard|AA)\b/i);
     }
 
-    assert.equal(CATALOG_BY_SKU["RR-BASE-HARDWARE"].description, "M3 screws, lock nuts, threaded rod, epoxy");
-    assert.equal(CATALOG_BY_SKU["RR-BASE-PRINT"].description, "PTO gear, drive hubs, front axles, clips");
-
-    assert.equal(CATALOG_BY_SKU["RR-BASE-BOARD"].priceCents, 7500);
-    assert.equal(CATALOG_BY_SKU["RR-BASE-MOTORS"].priceCents, 2500);
-    assert.equal(CATALOG_BY_SKU["RR-BASE-HARDWARE"].priceCents, 1500);
-    assert.equal(CATALOG_BY_SKU["RR-BASE-WOOD"].priceCents, 1500);
-    assert.equal(CATALOG_BY_SKU["RR-BASE-PRINT"].priceCents, 1500);
-    assert.equal(CATALOG_BY_SKU["RR-DRIVE-WHEELS"].priceCents, 1500);
+    assert.equal(CATALOG_BY_SKU["RR-KIT-STARTER"].name, "Starter pack");
+    assert.equal(CATALOG_BY_SKU["RR-KIT-STARTER"].priceCents, 18900);
+    assert.equal(CATALOG_BY_SKU["RR-KIT-BASE-WHEELS"].name, "Controllable base");
+    assert.equal(CATALOG_BY_SKU["RR-KIT-BASE-WHEELS"].priceCents, 11900);
+    assert.equal(CATALOG_BY_SKU["RR-KIT-REMOTE"].name, "Remote");
+    assert.equal(CATALOG_BY_SKU["RR-KIT-REMOTE"].priceCents, 4900);
+    assert.equal(CATALOG_BY_SKU["RR-BASE-BOARD"].name, "Motorized base board");
+    assert.equal(CATALOG_BY_SKU["RR-BASE-BOARD"].priceCents, 5900);
+    assert.equal(CATALOG_BY_SKU["RR-DRIVE-TRACKS"].name, "Track set");
     assert.equal(CATALOG_BY_SKU["RR-DRIVE-TRACKS"].priceCents, 1500);
-    assert.equal(CATALOG_BY_SKU["RR-REMOTE-BOARD"].priceCents, 7900);
-    assert.equal(CATALOG_BY_SKU["RR-REMOTE-SHELL"].priceCents, 2500);
     assert.equal(CATALOG_BY_SKU["RR-ADDON-LOADER"].priceCents, 2900);
     assert.equal(CATALOG_BY_SKU["RR-ADDON-DUMP"].priceCents, 2500);
     assert.equal(CATALOG_BY_SKU["RR-ADDON-GARBAGE"].priceCents, 2500);
     assert.equal(CATALOG_BY_SKU["RR-ADDON-FORKLIFT"].priceCents, 2500);
     assert.equal(CATALOG_BY_SKU["RR-ADDON-GRABBER"].priceCents, 1500);
     assert.equal(CATALOG_BY_SKU["RR-PLAYGROUND-STARTER"].priceCents, 2900);
-    assert.equal(CATALOG_BY_SKU["RR-KIT-BASE-WHEELS"].priceCents, 15900);
-    assert.equal(CATALOG_BY_SKU["RR-KIT-BASE-TRACKS"].priceCents, 15900);
-    assert.equal(CATALOG_BY_SKU["RR-KIT-REMOTE"].priceCents, 9900);
-    assert.equal(CATALOG_BY_SKU["RR-KIT-STARTER"].priceCents, 26900);
-    assert.equal(formatUsdCents(26900), "$269");
-    assert.equal(formatUsdCents(26950), "$269.50");
+
+    for (const removedSku of [
+      "RR-BASE-MOTORS",
+      "RR-BASE-HARDWARE",
+      "RR-BASE-WOOD",
+      "RR-BASE-PRINT",
+      "RR-DRIVE-WHEELS",
+      "RR-REMOTE-BOARD",
+      "RR-REMOTE-SHELL",
+      "RR-KIT-BASE-TRACKS",
+    ]) {
+      assert.equal(isSku(removedSku), false);
+    }
+
+    for (const removedId of [
+      "base-motors",
+      "base-hardware",
+      "base-wood",
+      "base-print",
+      "wheels",
+      "remote-board",
+      "remote-shell",
+      "kit-base-tracks",
+    ]) {
+      assert.equal(isCatalogItemId(removedId), false);
+    }
+
+    assert.equal(formatUsdCents(18900), "$189");
+    assert.equal(formatUsdCents(18950), "$189.50");
   });
 });
 
 describe("cart storage and migration", () => {
-  it("migrates legacy rigmote-cart-v1 once to rockingrigs-cart-v2 and clamps quantities", () => {
+  it("migrates legacy rigmote-cart-v1 once to rockingrigs-cart-v2 and drops removed or invalid items", () => {
     const storage = new MemoryStorage();
-    storage.setItem(LEGACY_CART_STORAGE_KEY, JSON.stringify({ "kit-starter": 2, loader: 99, bogus: 5 }));
+    storage.setItem(
+      LEGACY_CART_STORAGE_KEY,
+      JSON.stringify({
+        "kit-starter": 2,
+        loader: 99,
+        "kit-base-tracks": 1,
+        "base-wood": 3,
+        "remote-board": 1,
+        bogus: 5,
+      }),
+    );
 
     const migrated = readCartFromStorage(storage);
     assert.deepEqual(migrated, { "kit-starter": 2, loader: 20 });
@@ -92,6 +130,23 @@ describe("cart storage and migration", () => {
       { sku: "RR-KIT-STARTER", qty: 2 },
       { sku: "RR-ADDON-LOADER", qty: 20 },
     ]);
+  });
+
+  it("drops removed v2 SKUs gracefully when reading saved carts", () => {
+    const storage = new MemoryStorage();
+    storage.setItem(
+      CART_STORAGE_KEY,
+      JSON.stringify({
+        "RR-KIT-BASE-TRACKS": 1,
+        "RR-BASE-MOTORS": 2,
+        "RR-REMOTE-SHELL": 1,
+        "RR-DRIVE-TRACKS": 1,
+        "RR-BASE-BOARD": 2,
+      }),
+    );
+
+    const loaded = readCartFromStorage(storage);
+    assert.deepEqual(loaded, { tracks: 1, "base-board": 2 });
   });
 
   it("removes storage key when writing an empty cart", () => {
@@ -239,7 +294,7 @@ describe("stripe-sync", () => {
     assert.equal(idempotent.pricesUnchanged, 2);
 
     const repriced: readonly CatalogItem[] = [
-      { ...CATALOG_BY_SKU["RR-KIT-STARTER"], priceCents: 24900 },
+      { ...CATALOG_BY_SKU["RR-KIT-STARTER"], priceCents: 17900 },
       CATALOG_BY_SKU["RR-BASE-BOARD"],
     ];
     const rotated = await syncCatalogToStripe({

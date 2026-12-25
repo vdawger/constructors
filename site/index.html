@@ -281,7 +281,7 @@
             <button type="button" class="kind kind-ply" data-kind="ply">
               <span class="kind-art sheet"><img src="/models/skateboard_sheet.svg" alt="Laser cutting sheet" loading="lazy" /></span>
               <span class="kind-icon"><svg aria-hidden="true"><use href="#i-laser" /></svg></span>
-              <span class="kind-count" data-count="ply">6</span>
+              <span class="kind-count" data-count="ply">5</span>
               <span class="kind-name">Laser-cut plywood</span>
             </button>
             <button type="button" class="kind kind-print" data-kind="print">
@@ -347,8 +347,8 @@
           </article>
           <article class="cap">
             <span class="cap-icon cap-icon-red"><svg aria-hidden="true"><use href="#i-battery" /></svg></span>
-            <span class="cap-value">AA + AAA</span>
-            <span class="cap-label">Remote runs on AA, base on AAA</span>
+            <span class="cap-value">AAA only</span>
+            <span class="cap-label">3×AAA in base, 2×AAA in remote (NiMH supported)</span>
           </article>
           <article class="cap">
             <span class="cap-icon cap-icon-ply cap-icon-pair">
@@ -356,7 +356,7 @@
               <svg aria-hidden="true"><use href="#i-tracks" /></svg>
             </span>
             <span class="cap-value">Wheels or tracks</span>
-            <span class="cap-label">Skid steering on both</span>
+            <span class="cap-label">Direct-drive wheels; TPU tracks slip right over</span>
           </article>
           <article class="cap">
             <span class="cap-icon cap-icon-yellow"><svg aria-hidden="true"><use href="#i-snap" /></svg></span>
@@ -413,14 +413,14 @@
         <div class="kits-grid">
           <article class="kit kit-featured">
             <div class="kit-art kit-art-bundle">
-              <span class="kit-badge">Best value · Save $18</span>
+              <span class="kit-badge">Best value · Save $8</span>
               <img class="kit-bundle-main" src="/models/loader.webp" alt="Loader mounted on the controllable base" loading="lazy" />
               <img class="kit-bundle-sub" src="/models/remote.webp" alt="Wireless remote" loading="lazy" />
             </div>
             <div class="kit-body">
-              <h3>Starter bundle</h3>
+              <h3>Starter pack</h3>
               <div class="kit-price-block">
-                <span class="kit-price">$269</span>
+                <span class="kit-price">$189</span>
                 <span class="kit-est">Pre-order · ships Spring 2027</span>
               </div>
               <p class="kit-desc">Controllable base + remote + loader. Everything to build and drive your first machine.</p>
@@ -434,19 +434,14 @@
               <img src="/models/skateboard.webp" alt="Controllable base kit" loading="lazy" />
             </div>
             <div class="kit-body">
-              <h3>Controllable base kit</h3>
+              <h3>Controllable base</h3>
               <div class="kit-price-block">
-                <span class="kit-price">$159</span>
+                <span class="kit-price">$119</span>
                 <span class="kit-est">Pre-order · ships Spring 2027</span>
               </div>
-              <p class="kit-desc">Wheeled or tracked. Includes the assembled board, 3 motors, hardware, printed parts and pre-cut birch plywood.</p>
-              <fieldset class="kit-drive-toggle">
-                <legend class="sr-only">Controllable base kit drive</legend>
-                <button type="button" class="byo-drive-btn" data-home-drive="kit-base-wheels" aria-pressed="true">Wheels</button>
-                <button type="button" class="byo-drive-btn" data-home-drive="kit-base-tracks" aria-pressed="false">Tracks</button>
-              </fieldset>
+              <p class="kit-desc">Complete wheeled kit: motorized board with 3× N20 gearmotors and clips, birch plywood, hardware, printed parts and wheels.</p>
               <p class="kit-meta">Batteries not included.</p>
-              <button type="button" class="btn btn-primary kit-action" data-preorder-base-kit>Pre-order</button>
+              <button type="button" class="btn btn-primary kit-action" data-preorder-item="kit-base-wheels">Pre-order</button>
             </div>
           </article>
 
@@ -457,10 +452,10 @@
             <div class="kit-body">
               <h3>Remote</h3>
               <div class="kit-price-block">
-                <span class="kit-price">$99</span>
+                <span class="kit-price">$49</span>
                 <span class="kit-est">Pre-order · ships Spring 2027</span>
               </div>
-              <p class="kit-desc">Assembled board, 8 channel buttons, printed shell.</p>
+              <p class="kit-desc">Complete kit: assembled nRF54L05 board, 8 buttons and printed shell.</p>
               <p class="kit-meta">Batteries not included.</p>
               <button type="button" class="btn btn-primary kit-action" data-preorder-item="kit-remote">Pre-order</button>
             </div>
@@ -469,8 +464,8 @@
 
         <div class="kits-addons">
           <header class="kits-subhead">
-            <h3>Add-on kits</h3>
-            <p>Snap onto any controllable base.</p>
+            <h3>Add-ons</h3>
+            <p>Snap onto any controllable base or slip over the wheels.</p>
           </header>
           <div class="kits-addons-grid">
             <article class="kit kit-compact">
@@ -543,10 +538,40 @@
                 <button type="button" class="btn btn-primary kit-action" data-preorder-item="grabber">Pre-order</button>
               </div>
             </article>
+
+            <article class="kit kit-compact">
+              <div class="kit-art kit-art-icon">
+                <svg aria-hidden="true"><use href="#i-tracks" /></svg>
+              </div>
+              <div class="kit-body">
+                <h4>Track set</h4>
+                <p class="kit-meta">Slip-over TPU tracks</p>
+                <div class="kit-price-block">
+                  <span class="kit-price">$15</span>
+                  <span class="kit-est">Pre-order · ships Spring 2027</span>
+                </div>
+                <button type="button" class="btn btn-primary kit-action" data-preorder-item="tracks">Pre-order</button>
+              </div>
+            </article>
           </div>
         </div>
 
         <div class="kits-extras">
+          <article class="kit kit-wide">
+            <div class="kit-icon">
+              <svg aria-hidden="true"><use href="#i-chip" /></svg>
+            </div>
+            <div class="kit-body">
+              <h3>Motorized base board</h3>
+              <div class="kit-price-block">
+                <span class="kit-price">$59</span>
+                <span class="kit-est">Pre-order · ships Spring 2027</span>
+              </div>
+              <p class="kit-desc">Standalone for DIY/makers: controllable base PCB, 3× N20 50:1 gearmotors and 3× printed motor clips.</p>
+              <button type="button" class="btn btn-primary kit-action" data-preorder-item="base-board">Pre-order</button>
+            </div>
+          </article>
+
           <article class="kit kit-wide">
             <div class="kit-icon">
               <svg aria-hidden="true"><use href="#i-playground" /></svg>
@@ -562,7 +587,7 @@
             </div>
           </article>
 
-          <article class="kit kit-wide kit-diy">
+          <article class="kit kit-wide kit-diy kit-wide-full">
             <div class="kit-icon kit-icon-diy">
               <svg aria-hidden="true"><use href="#i-code" /></svg>
             </div>
@@ -581,9 +606,9 @@
         </div>
 
         <div class="kits-builder-cta">
-          <p>Only need boards, motors, or specific add-ons? Mix and match parts and see what's missing in 3D.</p>
+          <p>Want to preview your setup in 3D? Mix and match kits, add-ons, tracks, or standalone motorized base boards.</p>
           <a class="btn btn-primary" href="/build/">
-            <svg aria-hidden="true"><use href="#i-snap" /></svg>Build your own from components
+            <svg aria-hidden="true"><use href="#i-snap" /></svg>Build your own setup
           </a>
         </div>
 

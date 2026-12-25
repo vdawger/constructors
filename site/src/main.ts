@@ -1,6 +1,6 @@
 import "./style.css";
 import { addToStoredCart, initHeaderCartBadgeSync } from "./store/cart.ts";
-import { isCatalogItemId, type KitId } from "./store/catalog.ts";
+import { isCatalogItemId } from "./store/catalog.ts";
 import { $$ } from "./ui";
 
 type Mount = (host: HTMLElement) => Promise<void>;
@@ -44,26 +44,6 @@ for (const btn of $$("[data-preorder-item]")) {
     const itemId = btn.dataset["preorderItem"] ?? "";
     if (!isCatalogItemId(itemId)) return;
     addToStoredCart(itemId, 1);
-    window.location.assign("/build/#cart-panel");
-  });
-}
-
-let selectedBaseKit: Extract<KitId, "kit-base-wheels" | "kit-base-tracks"> = "kit-base-wheels";
-const homeDriveBtns = $$("[data-home-drive]");
-for (const btn of homeDriveBtns) {
-  btn.addEventListener("click", () => {
-    const picked = btn.dataset["homeDrive"];
-    if (picked !== "kit-base-wheels" && picked !== "kit-base-tracks") return;
-    selectedBaseKit = picked;
-    for (const other of homeDriveBtns) {
-      other.setAttribute("aria-pressed", other.dataset["homeDrive"] === picked ? "true" : "false");
-    }
-  });
-}
-
-for (const btn of $$("[data-preorder-base-kit]")) {
-  btn.addEventListener("click", () => {
-    addToStoredCart(selectedBaseKit, 1);
     window.location.assign("/build/#cart-panel");
   });
 }

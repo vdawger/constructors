@@ -2,19 +2,20 @@ import { type Cart, sanitizeCart } from "../store/cart.ts";
 import {
   ADDON_COMPONENTS,
   type AddonComponentId,
-  BASE_CORE_COMPONENTS,
-  type BaseCoreComponentId,
   CATALOG_BY_ID,
   type CartItemId,
-  COMPONENT_BY_ID,
-  type ComponentId,
-  type DriveComponentId,
   isKitId,
-  KIT_BY_ID,
   type KitId,
+  MISSING_TARGET_META,
+  type MissingTargetId,
   type Makeable,
-  REMOTE_COMPONENTS,
-  type RemoteComponentId,
+  SCENE_BASE_PARTS,
+  SCENE_DIY_BASE_PARTS,
+  SCENE_PART_LABELS,
+  SCENE_REMOTE_PARTS,
+  type SceneBasePartId,
+  type ScenePartId,
+  type SceneRemotePartId,
   type Sku,
 } from "./catalog.ts";
 
@@ -37,7 +38,7 @@ export type SceneObject = {
   id: string;
   kind: SceneObjectKind;
   slotIndex: number;
-  componentIds: ComponentId[];
+  componentIds: ScenePartId[];
   cartLineIds: CartItemId[];
   state: ObjectState;
   optionalGhost: boolean;
@@ -59,10 +60,19 @@ export type CartLine = {
 };
 
 export type BasePartStatus = {
-  componentId: BaseCoreComponentId | DriveComponentId;
+  componentId: SceneBasePartId;
   state: ObjectState;
   cartLineId: CartItemId | null;
+  missingTargetId: MissingTargetId | null;
   objectId: string;
+};
+
+export type MountedTracksPlan = {
+  state: "bought";
+  cartLineId: CartItemId;
+  objectId: string;
+  placement: "base" | "ghost-base" | "floor";
+  position: PositionSlot;
 };
 
 export type MountedAddonPlan = {
@@ -82,18 +92,19 @@ export type MountedAddonPlan = {
 export type BaseSlotPlan = {
   index: number;
   kind: "active" | "ghost-display";
-  drive: DriveComponentId;
   parts: BasePartStatus[];
   complete: boolean;
   hasAnyBought: boolean;
+  tracks: MountedTracksPlan | null;
   addon: MountedAddonPlan | null;
   position: PositionSlot;
 };
 
 export type RemotePartStatus = {
-  componentId: RemoteComponentId;
+  componentId: SceneRemotePartId;
   state: ObjectState;
   cartLineId: CartItemId | null;
+  missingTargetId: MissingTargetId | null;
   objectId: string;
 };
 
@@ -113,17 +124,32 @@ export type PlaygroundPlan = {
 };
 
 export type MissingItem = {
-  componentId: ComponentId;
+  id: MissingTargetId;
   qty: number;
   makeable: Makeable;
+  buyableId: CartItemId | null;
 };
 
 export type StatusTone = "empty" | "ready" | "warning" | "info";
+
+export type PlayerNudge = {
+  readonly add: "base" | "remote";
+  readonly nextPlayers: number;
+  readonly message: string;
+};
+
+export type PlayerSummary = {
+  readonly basesCount: number;
+  readonly remotesCount: number;
+  readonly simultaneousPlayers: number;
+  readonly nudge: PlayerNudge | null;
+};
 
 export type ScenePlan = {
   cartLines: CartLine[];
   bases: BaseSlotPlan[];
   extraAddons: MountedAddonPlan[];
+  extraTracks: MountedTracksPlan[];
   remotes: RemoteSlotPlan[];
   playgrounds: PlaygroundPlan[];
   objects: SceneObject[];
@@ -132,6 +158,7 @@ export type ScenePlan = {
   readyRemotes: number;
   readyVehicles: number;
   canDrive: boolean;
+  players: PlayerSummary;
   status: string;
   statusTone: StatusTone;
   totals: {
@@ -139,7 +166,6 @@ export type ScenePlan = {
     estimatedUsd: number;
     subtotalCents: number;
     aaaBatteries: number;
-    aaBatteries: number;
   };
 };
 
@@ -151,34 +177,24 @@ type AddonAssembly = {
 
 const MAX_EXTRA_GHOST_BASES = 2;
 
-const KIT_ORDER: readonly KitId[] = ["kit-starter", "kit-base-wheels", "kit-base-tracks", "kit-remote"];
+const KIT_ORDER: readonly KitId[] = ["kit-starter", "kit-base-wheels", "kit-remote"];
 
 const ALL_ITEM_ORDER: readonly CartItemId[] = [
   ...KIT_ORDER,
-  ...BASE_CORE_COMPONENTS,
-  "wheels",
+  "base-board",
   "tracks",
-  ...REMOTE_COMPONENTS,
   ...ADDON_COMPONENTS,
   "playground",
 ];
 
-const MISSING_ORDER: readonly ComponentId[] = [
-  "base-board",
-  "base-motors",
-  "base-hardware",
+const MISSING_ORDER: readonly MissingTargetId[] = [
+  "kit-base-wheels",
+  "kit-remote",
+  "forklift",
   "base-wood",
   "base-print",
   "wheels",
-  "tracks",
-  "remote-board",
-  "remote-shell",
-  "forklift",
-  "loader",
-  "dump",
-  "combo",
-  "grabber",
-  "playground",
+  "base-hardware",
 ];
 
 function slotPosition(zone: PositionSlot["zone"], index: number, total: number): PositionSlot {
@@ -226,6 +242,31 @@ function plural(count: number, singular: string, pluralWord = `${singular}s`): s
   return `${count} ${count === 1 ? singular : pluralWord}`;
 }
 
+function computePlayers(basesCount: number, remotesCount: number): PlayerSummary {
+  const simultaneousPlayers = Math.min(basesCount, remotesCount);
+  let nudge: PlayerNudge | null = null;
+  if (basesCount > remotesCount) {
+    const nextPlayers = simultaneousPlayers + 1;
+    nudge = {
+      add: "remote",
+      nextPlayers,
+      message:
+        nextPlayers === 1 ? "Add 1 remote to drive" : `Add 1 remote to play with ${nextPlayers} at once`,
+    };
+  } else if (remotesCount > basesCount) {
+    const nextPlayers = simultaneousPlayers + 1;
+    nudge = {
+      add: "base",
+      nextPlayers,
+      message:
+        nextPlayers === 1
+          ? "Add 1 controllable base to drive"
+          : `Add 1 controllable base to play with ${nextPlayers} at once`,
+    };
+  }
+  return { basesCount, remotesCount, simultaneousPlayers, nudge };
+}
+
 function buildStatus(params: {
   itemCount: number;
   activeBases: BaseSlotPlan[];
@@ -234,6 +275,7 @@ function buildStatus(params: {
   readyRemotes: number;
   missingForklifts: number;
   addonCount: number;
+  tracksCount: number;
   playgroundCount: number;
 }): { status: string; statusTone: StatusTone } {
   const {
@@ -244,6 +286,7 @@ function buildStatus(params: {
     readyRemotes,
     missingForklifts,
     addonCount,
+    tracksCount,
     playgroundCount,
   } = params;
 
@@ -259,21 +302,23 @@ function buildStatus(params: {
   const missingBasePartNames = new Set<string>();
   for (const base of incompleteBases) {
     for (const part of base.parts) {
-      if (part.state === "ghost") missingBasePartNames.add(COMPONENT_BY_ID[part.componentId].shortName);
+      if (part.state === "ghost" && part.missingTargetId) {
+        missingBasePartNames.add(MISSING_TARGET_META[part.missingTargetId].shortName);
+      }
     }
   }
 
   const remoteNeed = (): string | null => {
     if (readyRemotes > 0) return null;
-    const partial = remotes.find((r) => r.hasAnyBought && !r.complete);
-    if (!partial) return "a remote";
-    const missingParts = partial.parts
-      .filter((p) => p.state === "ghost")
-      .map((p) => COMPONENT_BY_ID[p.componentId].shortName);
-    return formatList(missingParts);
+    return "a remote";
   };
 
-  if (boughtBases.length === 0 && addonCount === 0 && remotes.every((r) => !r.hasAnyBought)) {
+  if (
+    boughtBases.length === 0 &&
+    addonCount === 0 &&
+    tracksCount === 0 &&
+    remotes.every((r) => !r.hasAnyBought)
+  ) {
     if (playgroundCount > 0) {
       return {
         status: "Playground ready · add a controllable base and remote to drive",
@@ -374,8 +419,10 @@ export function planScene(inputCart: Cart): ScenePlan {
     subtotalCents += lineTotalCents;
   }
 
-  const kitBaseEntries: { cartLineId: KitId; drive: DriveComponentId }[] = [];
+  const kitBaseEntries: KitId[] = [];
   const kitRemoteEntries: KitId[] = [];
+  const motorizedBoardEntries: CartItemId[] = [];
+  const trackSources: CartItemId[] = [];
   const addonPools: Record<AddonComponentId, CartItemId[]> = {
     loader: [],
     dump: [],
@@ -383,45 +430,29 @@ export function planScene(inputCart: Cart): ScenePlan {
     forklift: [],
     grabber: [],
   };
-  const loosePools: Record<BaseCoreComponentId | DriveComponentId | RemoteComponentId, CartItemId[]> = {
-    "base-board": [],
-    "base-motors": [],
-    "base-hardware": [],
-    "base-wood": [],
-    "base-print": [],
-    wheels: [],
-    tracks: [],
-    "remote-board": [],
-    "remote-shell": [],
-  };
   const playgroundSources: CartItemId[] = [];
 
   for (const line of cartLines) {
     if (isKitId(line.itemId)) {
-      const kit = KIT_BY_ID[line.itemId];
       for (let i = 0; i < line.qty; i++) {
         if (line.itemId === "kit-starter") {
-          kitBaseEntries.push({ cartLineId: line.itemId, drive: "wheels" });
+          kitBaseEntries.push(line.itemId);
           kitRemoteEntries.push(line.itemId);
           addonPools.loader.push(line.itemId);
-        } else if (line.itemId === "kit-base-wheels" || line.itemId === "kit-base-tracks") {
-          kitBaseEntries.push({ cartLineId: line.itemId, drive: kit.driveVariant ?? "wheels" });
+        } else if (line.itemId === "kit-base-wheels") {
+          kitBaseEntries.push(line.itemId);
         } else if (line.itemId === "kit-remote") {
           kitRemoteEntries.push(line.itemId);
         }
       }
     } else if (line.itemId === "playground") {
       for (let i = 0; i < line.qty; i++) playgroundSources.push(line.itemId);
-    } else if (
-      line.itemId === "loader" ||
-      line.itemId === "dump" ||
-      line.itemId === "combo" ||
-      line.itemId === "forklift" ||
-      line.itemId === "grabber"
-    ) {
-      for (let i = 0; i < line.qty; i++) addonPools[line.itemId].push(line.itemId);
+    } else if (line.itemId === "base-board") {
+      for (let i = 0; i < line.qty; i++) motorizedBoardEntries.push(line.itemId);
+    } else if (line.itemId === "tracks") {
+      for (let i = 0; i < line.qty; i++) trackSources.push(line.itemId);
     } else {
-      for (let i = 0; i < line.qty; i++) loosePools[line.itemId].push(line.itemId);
+      for (let i = 0; i < line.qty; i++) addonPools[line.itemId].push(line.itemId);
     }
   }
 
@@ -452,22 +483,14 @@ export function planScene(inputCart: Cart): ScenePlan {
     addonAssemblies.push({ addonId: "forklift", cartLineId: forkSource, forklift: null });
   }
 
-  const looseBaseCount = Math.max(
-    loosePools["base-board"].length,
-    loosePools["base-motors"].length,
-    loosePools["base-hardware"].length,
-    loosePools["base-wood"].length,
-    loosePools["base-print"].length,
-    loosePools.wheels.length + loosePools.tracks.length,
-  );
-
-  const boughtBaseSlotCount = kitBaseEntries.length + looseBaseCount;
-  const needsAnchorGhostBase = boughtBaseSlotCount === 0 && addonAssemblies.length > 0;
+  const boughtBaseSlotCount = kitBaseEntries.length + motorizedBoardEntries.length;
+  const needsAnchorGhostBase =
+    boughtBaseSlotCount === 0 && (addonAssemblies.length > 0 || trackSources.length > 0);
   const activeBaseSlotCount = boughtBaseSlotCount + (needsAnchorGhostBase ? 1 : 0);
 
   const objects: SceneObject[] = [];
-  const missingCounts = new Map<ComponentId, number>();
-  const addMissing = (id: ComponentId, qty = 1): void => {
+  const missingCounts = new Map<MissingTargetId, number>();
+  const addMissing = (id: MissingTargetId, qty = 1): void => {
     missingCounts.set(id, (missingCounts.get(id) ?? 0) + qty);
   };
 
@@ -476,74 +499,98 @@ export function planScene(inputCart: Cart): ScenePlan {
   for (let i = 0; i < activeBaseSlotCount; i++) {
     const position = slotPosition("base", i, activeBaseSlotCount);
     const parts: BasePartStatus[] = [];
-    let drive: DriveComponentId = "wheels";
 
     if (i < kitBaseEntries.length) {
       const entry = kitBaseEntries[i];
       if (!entry) continue;
-      drive = entry.drive;
-      const allPartIds: (BaseCoreComponentId | DriveComponentId)[] = [...BASE_CORE_COMPONENTS, drive];
-      for (const compId of allPartIds) {
+      for (const compId of SCENE_BASE_PARTS) {
         const objectId = `base-${i}-${compId}`;
-        parts.push({ componentId: compId, state: "bought", cartLineId: entry.cartLineId, objectId });
+        parts.push({
+          componentId: compId,
+          state: "bought",
+          cartLineId: entry,
+          missingTargetId: null,
+          objectId,
+        });
         objects.push({
           id: objectId,
           kind: "base-part",
           slotIndex: i,
           componentIds: [compId],
-          cartLineIds: [entry.cartLineId],
+          cartLineIds: [entry],
           state: "bought",
           optionalGhost: false,
-          label: COMPONENT_BY_ID[compId].name,
+          label: SCENE_PART_LABELS[compId],
           position,
         });
       }
-    } else {
-      const boughtTrack = loosePools.tracks.length > 0 && loosePools.wheels.length === 0;
-      const wheelSource = boughtTrack ? null : (loosePools.wheels.shift() ?? null);
-      const trackSource = wheelSource ? null : (loosePools.tracks.shift() ?? null);
-      drive = trackSource ? "tracks" : "wheels";
-      const driveSource = trackSource ?? wheelSource;
+    } else if (i < boughtBaseSlotCount) {
+      const boardSource = motorizedBoardEntries[i - kitBaseEntries.length] ?? "base-board";
+      const boardObjectId = `base-${i}-base-board`;
+      parts.push({
+        componentId: "base-board",
+        state: "bought",
+        cartLineId: boardSource,
+        missingTargetId: null,
+        objectId: boardObjectId,
+      });
+      objects.push({
+        id: boardObjectId,
+        kind: "base-part",
+        slotIndex: i,
+        componentIds: ["base-board"],
+        cartLineIds: [boardSource],
+        state: "bought",
+        optionalGhost: false,
+        label: SCENE_PART_LABELS["base-board"],
+        position,
+      });
 
-      for (const compId of BASE_CORE_COMPONENTS) {
-        const source = loosePools[compId].shift() ?? null;
-        const state: ObjectState = source ? "bought" : "ghost";
+      for (const compId of SCENE_DIY_BASE_PARTS) {
         const objectId = `base-${i}-${compId}`;
-        parts.push({ componentId: compId, state, cartLineId: source, objectId });
+        parts.push({
+          componentId: compId,
+          state: "ghost",
+          cartLineId: null,
+          missingTargetId: compId,
+          objectId,
+        });
         objects.push({
           id: objectId,
           kind: "base-part",
           slotIndex: i,
           componentIds: [compId],
-          cartLineIds: source ? [source] : [],
-          state,
+          cartLineIds: [],
+          state: "ghost",
           optionalGhost: false,
-          label: COMPONENT_BY_ID[compId].name,
+          label: SCENE_PART_LABELS[compId],
           position,
         });
-        if (state === "ghost") addMissing(compId);
+        addMissing(compId);
       }
-
-      const driveState: ObjectState = driveSource ? "bought" : "ghost";
-      const driveObjectId = `base-${i}-${drive}`;
-      parts.push({
-        componentId: drive,
-        state: driveState,
-        cartLineId: driveSource,
-        objectId: driveObjectId,
-      });
-      objects.push({
-        id: driveObjectId,
-        kind: "base-part",
-        slotIndex: i,
-        componentIds: [drive],
-        cartLineIds: driveSource ? [driveSource] : [],
-        state: driveState,
-        optionalGhost: false,
-        label: COMPONENT_BY_ID[drive].name,
-        position,
-      });
-      if (driveState === "ghost") addMissing(drive);
+    } else {
+      for (const compId of SCENE_BASE_PARTS) {
+        const objectId = `base-${i}-${compId}`;
+        parts.push({
+          componentId: compId,
+          state: "ghost",
+          cartLineId: null,
+          missingTargetId: "kit-base-wheels",
+          objectId,
+        });
+        objects.push({
+          id: objectId,
+          kind: "base-part",
+          slotIndex: i,
+          componentIds: [compId],
+          cartLineIds: [],
+          state: "ghost",
+          optionalGhost: false,
+          label: MISSING_TARGET_META["kit-base-wheels"].name,
+          position,
+        });
+      }
+      addMissing("kit-base-wheels");
     }
 
     const complete = parts.every((p) => p.state === "bought");
@@ -551,10 +598,10 @@ export function planScene(inputCart: Cart): ScenePlan {
     bases.push({
       index: i,
       kind: "active",
-      drive,
       parts,
       complete,
       hasAnyBought,
+      tracks: null,
       addon: null,
       position,
     });
@@ -585,7 +632,7 @@ export function planScene(inputCart: Cart): ScenePlan {
         cartLineIds: assembly.forklift.cartLineId ? [assembly.forklift.cartLineId] : [],
         state: assembly.forklift.state,
         optionalGhost: false,
-        label: COMPONENT_BY_ID.forklift.name,
+        label: SCENE_PART_LABELS.forklift,
         position,
       });
       if (assembly.forklift.state === "ghost") addMissing("forklift");
@@ -599,7 +646,7 @@ export function planScene(inputCart: Cart): ScenePlan {
       cartLineIds: [assembly.cartLineId],
       state: "bought",
       optionalGhost: false,
-      label: COMPONENT_BY_ID[assembly.addonId].name,
+      label: SCENE_PART_LABELS[assembly.addonId],
       position,
     });
 
@@ -614,18 +661,57 @@ export function planScene(inputCart: Cart): ScenePlan {
     };
   };
 
+  const makeGhostDisplayBase = (position: PositionSlot, idPrefix: string): BaseSlotPlan => {
+    const ghostBaseIndex = bases.length;
+    const ghostParts: BasePartStatus[] = [];
+    for (const compId of SCENE_BASE_PARTS) {
+      const objectId = `${idPrefix}-${compId}`;
+      ghostParts.push({
+        componentId: compId,
+        state: "ghost",
+        cartLineId: null,
+        missingTargetId: null,
+        objectId,
+      });
+      objects.push({
+        id: objectId,
+        kind: "base-part",
+        slotIndex: ghostBaseIndex,
+        componentIds: [compId],
+        cartLineIds: [],
+        state: "ghost",
+        optionalGhost: true,
+        label: `${SCENE_PART_LABELS[compId]} (optional extra base)`,
+        position,
+      });
+    }
+    const slot: BaseSlotPlan = {
+      index: ghostBaseIndex,
+      kind: "ghost-display",
+      parts: ghostParts,
+      complete: false,
+      hasAnyBought: false,
+      tracks: null,
+      addon: null,
+      position,
+    };
+    bases.push(slot);
+    return slot;
+  };
+
   const extraAddons: MountedAddonPlan[] = [];
-  const extraAssemblies = addonAssemblies.slice(bases.length);
+  const extraAssemblies = addonAssemblies.slice(activeBaseSlotCount);
   const useGhostBasesForExtras =
     extraAssemblies.length > 0 && extraAssemblies.length <= MAX_EXTRA_GHOST_BASES;
 
-  for (let i = 0; i < bases.length && i < addonAssemblies.length; i++) {
+  for (let i = 0; i < activeBaseSlotCount && i < addonAssemblies.length; i++) {
     const base = bases[i];
     const assembly = addonAssemblies[i];
     if (!base || !assembly) continue;
     base.addon = attachAddonObjects(assembly, i, "base", base.position, `base-${i}-addon`);
   }
 
+  const ghostDisplayBases: BaseSlotPlan[] = [];
   for (let i = 0; i < extraAssemblies.length; i++) {
     const assembly = extraAssemblies[i];
     if (!assembly) continue;
@@ -635,39 +721,95 @@ export function planScene(inputCart: Cart): ScenePlan {
     extraAddons.push(mounted);
 
     if (useGhostBasesForExtras) {
-      const ghostBaseIndex = bases.length;
-      const ghostParts: BasePartStatus[] = [];
-      const ghostPartIds: (BaseCoreComponentId | DriveComponentId)[] = [...BASE_CORE_COMPONENTS, "wheels"];
-      for (const compId of ghostPartIds) {
-        const objectId = `extra-base-${i}-${compId}`;
-        ghostParts.push({ componentId: compId, state: "ghost", cartLineId: null, objectId });
-        objects.push({
-          id: objectId,
-          kind: "base-part",
-          slotIndex: ghostBaseIndex,
-          componentIds: [compId],
-          cartLineIds: [],
-          state: "ghost",
-          optionalGhost: true,
-          label: `${COMPONENT_BY_ID[compId].name} (optional extra base)`,
-          position,
-        });
-      }
-      bases.push({
-        index: ghostBaseIndex,
-        kind: "ghost-display",
-        drive: "wheels",
-        parts: ghostParts,
-        complete: false,
-        hasAnyBought: false,
-        addon: mounted,
-        position,
-      });
+      const ghostBase = makeGhostDisplayBase(position, `extra-base-${i}`);
+      ghostBase.addon = mounted;
+      ghostDisplayBases.push(ghostBase);
     }
   }
 
-  const looseRemoteCount = Math.max(loosePools["remote-board"].length, loosePools["remote-shell"].length);
-  const boughtRemoteSlotCount = kitRemoteEntries.length + looseRemoteCount;
+  const attachTracksObject = (
+    source: CartItemId,
+    slotIndex: number,
+    placement: MountedTracksPlan["placement"],
+    position: PositionSlot,
+    objectId: string,
+  ): MountedTracksPlan => {
+    objects.push({
+      id: objectId,
+      kind: "base-part",
+      slotIndex,
+      componentIds: ["tracks"],
+      cartLineIds: [source],
+      state: "bought",
+      optionalGhost: false,
+      label: SCENE_PART_LABELS.tracks,
+      position,
+    });
+    return {
+      state: "bought",
+      cartLineId: source,
+      objectId,
+      placement,
+      position,
+    };
+  };
+
+  const extraTracks: MountedTracksPlan[] = [];
+  let trackCursor = 0;
+
+  for (let i = 0; i < activeBaseSlotCount && trackCursor < trackSources.length; i++) {
+    const base = bases[i];
+    const source = trackSources[trackCursor];
+    if (!base || !source) continue;
+    base.tracks = attachTracksObject(source, i, "base", base.position, `base-${i}-tracks`);
+    trackCursor += 1;
+  }
+
+  for (const ghostBase of ghostDisplayBases) {
+    if (trackCursor >= trackSources.length) break;
+    const source = trackSources[trackCursor];
+    if (!source) continue;
+    const mounted = attachTracksObject(
+      source,
+      ghostBase.index,
+      "ghost-base",
+      ghostBase.position,
+      `extra-tracks-${trackCursor}`,
+    );
+    ghostBase.tracks = mounted;
+    extraTracks.push(mounted);
+    trackCursor += 1;
+  }
+
+  const remainingTrackCount = trackSources.length - trackCursor;
+  if (remainingTrackCount > 0) {
+    const canAddGhostBases = ghostDisplayBases.length + remainingTrackCount <= MAX_EXTRA_GHOST_BASES;
+    const baseOffset = extraAssemblies.length;
+    const totalExtraSlots = baseOffset + remainingTrackCount;
+
+    for (let i = 0; i < remainingTrackCount; i++) {
+      const source = trackSources[trackCursor + i];
+      if (!source) continue;
+      const position = slotPosition("extra-addon", baseOffset + i, totalExtraSlots);
+      if (canAddGhostBases) {
+        const ghostBase = makeGhostDisplayBase(position, `extra-track-base-${i}`);
+        const mounted = attachTracksObject(
+          source,
+          ghostBase.index,
+          "ghost-base",
+          position,
+          `extra-tracks-${trackCursor + i}`,
+        );
+        ghostBase.tracks = mounted;
+        extraTracks.push(mounted);
+      } else {
+        const mounted = attachTracksObject(source, i, "floor", position, `extra-tracks-${trackCursor + i}`);
+        extraTracks.push(mounted);
+      }
+    }
+  }
+
+  const boughtRemoteSlotCount = kitRemoteEntries.length;
   const needGhostRemote = boughtRemoteSlotCount === 0 && activeBaseSlotCount > 0;
   const remoteSlotCount = boughtRemoteSlotCount + (needGhostRemote ? 1 : 0);
 
@@ -678,9 +820,15 @@ export function planScene(inputCart: Cart): ScenePlan {
 
     if (i < kitRemoteEntries.length) {
       const source = kitRemoteEntries[i] ?? null;
-      for (const compId of REMOTE_COMPONENTS) {
+      for (const compId of SCENE_REMOTE_PARTS) {
         const objectId = `remote-${i}-${compId}`;
-        parts.push({ componentId: compId, state: "bought", cartLineId: source, objectId });
+        parts.push({
+          componentId: compId,
+          state: "bought",
+          cartLineId: source,
+          missingTargetId: null,
+          objectId,
+        });
         objects.push({
           id: objectId,
           kind: "remote-part",
@@ -689,29 +837,33 @@ export function planScene(inputCart: Cart): ScenePlan {
           cartLineIds: source ? [source] : [],
           state: "bought",
           optionalGhost: false,
-          label: COMPONENT_BY_ID[compId].name,
+          label: SCENE_PART_LABELS[compId],
           position,
         });
       }
     } else {
-      for (const compId of REMOTE_COMPONENTS) {
-        const source = loosePools[compId].shift() ?? null;
-        const state: ObjectState = source ? "bought" : "ghost";
+      for (const compId of SCENE_REMOTE_PARTS) {
         const objectId = `remote-${i}-${compId}`;
-        parts.push({ componentId: compId, state, cartLineId: source, objectId });
+        parts.push({
+          componentId: compId,
+          state: "ghost",
+          cartLineId: null,
+          missingTargetId: "kit-remote",
+          objectId,
+        });
         objects.push({
           id: objectId,
           kind: "remote-part",
           slotIndex: i,
           componentIds: [compId],
-          cartLineIds: source ? [source] : [],
-          state,
+          cartLineIds: [],
+          state: "ghost",
           optionalGhost: false,
-          label: COMPONENT_BY_ID[compId].name,
+          label: MISSING_TARGET_META["kit-remote"].name,
           position,
         });
-        if (state === "ghost") addMissing(compId);
       }
+      addMissing("kit-remote");
     }
 
     remotes.push({
@@ -724,9 +876,7 @@ export function planScene(inputCart: Cart): ScenePlan {
   }
 
   if (activeBaseSlotCount === 0 && boughtRemoteSlotCount > 0) {
-    for (const compId of [...BASE_CORE_COMPONENTS, "wheels"] as const) {
-      addMissing(compId);
-    }
+    addMissing("kit-base-wheels");
   }
 
   const playgrounds: PlaygroundPlan[] = [];
@@ -744,7 +894,7 @@ export function planScene(inputCart: Cart): ScenePlan {
       cartLineIds: [source],
       state: "bought",
       optionalGhost: false,
-      label: COMPONENT_BY_ID.playground.name,
+      label: SCENE_PART_LABELS.playground,
       position,
     });
   }
@@ -759,7 +909,8 @@ export function planScene(inputCart: Cart): ScenePlan {
   for (const id of MISSING_ORDER) {
     const qty = missingCounts.get(id) ?? 0;
     if (qty > 0) {
-      missing.push({ componentId: id, qty, makeable: COMPONENT_BY_ID[id].makeable });
+      const meta = MISSING_TARGET_META[id];
+      missing.push({ id, qty, makeable: meta.makeable, buyableId: meta.buyableId });
     }
   }
 
@@ -771,16 +922,19 @@ export function planScene(inputCart: Cart): ScenePlan {
     readyRemotes,
     missingForklifts,
     addonCount: addonAssemblies.length,
+    tracksCount: trackSources.length,
     playgroundCount: playgrounds.length,
   });
 
   const boughtBaseCount = activeBases.filter((b) => b.hasAnyBought).length;
   const boughtRemoteCount = remotes.filter((r) => r.hasAnyBought).length;
+  const players = computePlayers(drivableBases, readyRemotes);
 
   return {
     cartLines,
     bases,
     extraAddons,
+    extraTracks,
     remotes,
     playgrounds,
     objects,
@@ -789,14 +943,14 @@ export function planScene(inputCart: Cart): ScenePlan {
     readyRemotes,
     readyVehicles,
     canDrive,
+    players,
     status,
     statusTone,
     totals: {
       itemCount,
       estimatedUsd: subtotalCents / 100,
       subtotalCents,
-      aaaBatteries: boughtBaseCount * 3,
-      aaBatteries: boughtRemoteCount * 2,
+      aaaBatteries: boughtBaseCount * 3 + boughtRemoteCount * 2,
     },
   };
 }

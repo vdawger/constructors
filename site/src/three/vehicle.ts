@@ -1,9 +1,8 @@
 import { type AnimationAction, AnimationMixer, Group, LoopOnce } from "three";
 import { after, ease, tween } from "../frame";
-import { type AddonId, clip, loadModel, type Model, occurrence } from "./models";
+import { type AddonId, clip, loadModel, type Model } from "./models";
 
 const DROP = 0.16;
-const WHEELED = ["wheels_left", "wheels_right"];
 
 type Mounted = { id: AddonId; model: Model; action: AnimationAction | undefined };
 
@@ -140,10 +139,6 @@ export class Vehicle {
   async setTracks(on: boolean): Promise<void> {
     if (on && !this.tracks) {
       this.tracks = await loadModel("tracks");
-    }
-    for (const name of WHEELED) {
-      const o = occurrence(this.skate.root, name);
-      if (o) o.visible = !on;
     }
     if (this.tracks) {
       if (on) this.group.add(this.tracks.root);
