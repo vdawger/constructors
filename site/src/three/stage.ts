@@ -88,8 +88,13 @@ export class Stage {
     this.sun.shadow.radius = 6;
     this.scene.add(this.sun);
 
-    const ground = new Mesh(new CircleGeometry(size * 2.4, 64), new ShadowMaterial({ opacity: 0.16 }));
+    const ground = new Mesh(
+      new CircleGeometry(size * 2.4, 64),
+      new ShadowMaterial({ opacity: 0.16, depthWrite: false }),
+    );
     ground.rotation.x = -Math.PI / 2;
+    // Sit just below y = 0 so the catcher does not z-fight with the plywood disc top or wheel bottoms.
+    ground.position.y = -0.0015;
     ground.receiveShadow = true;
     this.scene.add(ground);
     this.scene.add(this.turntable);

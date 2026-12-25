@@ -156,7 +156,7 @@ One sensor gives present / absent only. Telling 4 add-ons apart needs either 2 s
 - Host ground plane **≥ 10 mm on the three non-edge sides** of the module. Solid GND under the module except under the antenna. Stitch plenty of vias.
 - **No tall or large parts within 10 mm** of the antenna. **10 mm clearance to the casing** (PC/ABS are best). No metal enclosure, metal-flake plastic or metallic paint.
 - **Placement suggestion for v0.5 (needs a CAD check):** the front short edge (x +55.8), centred at y 0, between the add-on nut blocks at y ±17. The steel M3 screws there would be about 13 mm from the antenna edge. The cells end about 12 mm back (x ≤ 40.75), and the printed front axle is plastic.
-  - Things to check: the 3 mm plywood end wall sits right at the edge (inside the 10 mm casing guideline; wood is a low-loss dielectric, but expect some detuning), the belts and pulleys nearby, and that no add-on screw or nut comes within 10 mm.
+  - Things to check: the 3 mm plywood end wall sits right at the edge (inside the 10 mm casing guideline; wood is a low-loss dielectric, but expect some detuning), and that no add-on screw or nut comes within 10 mm.
   - Alternative: a side-edge centre, if the axle blocks leave a 30 mm copper-free span.
 
 ## 12. gen.py catalogue lines flagged "verify"

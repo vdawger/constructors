@@ -25,7 +25,7 @@ remote just runs the aux motor either way (decided 2026-12-20). Details:
 
 ## Change 2026-12-07: v0.4.1 layout, SolidCraft
 
-SolidCraft is now the CAD tool; the CadQuery pipeline is reference only.
+SolidCraft is now the CAD tool.
 The power switch, CH button, power LED and three channel LEDs moved
 from the deck to the left side wall, on the main PCB's +y edge with
 light pipes and printed actuators (no daughterboard), so neither add-on
@@ -53,9 +53,8 @@ carry belt tension and motor torque, and plywood would crack or wear
 there.
 
 The wood default is now modeled as v0.4, together with the front loader
-and dump bed add-ons: see [`v0.4-wood.md`](v0.4-wood.md). `cad/params.py`
-holds both the v0.3 drivetrain values and the v0.4 wood values. The
-STLs in `video/parts/` still show the v0.3 aluminum tray.
+and dump bed add-ons: see [`v0.5.md`](v0.5.md). `cad/params.py`
+holds the shared dimension values.
 
 ## What changed in v0.3
 
@@ -218,8 +217,7 @@ firmware timeout of about 1.5 s of continuous maximum command, then
 neutral before restart. Each add-on port is limited to about 0.6 A.
 v0.4 add-ons use an N20 10:1 on a self-locking M3 leadscrew instead of
 a worm-gear N20, with series limit switches and Schottky bypass diodes
-at both ends of travel (peak 0.085 A loader, 0.164 A dump; see
-`v0.4-wood.md`).
+at both ends of travel (peak 0.085 A loader, 0.164 A dump).
 
 v0.3 belt drive: 20T printed GT2 pulleys, 200 mm / 100-tooth 6 mm belt
 per side at 1:1, printed swing-arm tensioner on a 623ZZ bearing, so all
@@ -251,7 +249,7 @@ JST-PH connector:
 | --- | --- |
 | MOT_A, MOT_B | Add-on motor output from the second DRV8833 (U3) |
 | GND, 3V3 | Power |
-| ID | ID resistor to GND in the add-on, 10 kΩ pull-up on the vehicle (v0.4: loader 4.7 kΩ, dump 10 kΩ; table in `v0.4-wood.md`) |
+| ID | ID resistor to GND in the add-on, 10 kΩ pull-up on the vehicle (v0.4: loader 4.7 kΩ, dump 10 kΩ) |
 | AUX | Spare signal for a limit switch, LED or servo |
 
 U2 drives the wheels; U3 drives the front and rear add-on ports, each
@@ -328,14 +326,14 @@ pulleys and arms), and formerly the bent aluminum chassis.
 
 0. **Architecture (v0.2/v0.3 done; wood change recorded 2026-12-06).**
    v0.4 models the plywood skateboard plus the front loader and dump bed
-   against the same auxiliary-motor interface (`v0.4-wood.md`). Next is a
+   against the same auxiliary-motor interface ([`v0.5.md`](v0.5.md)). Next is a
    cut-and-print test of the base and one add-on before freezing it.
 1. **Breadboard (1–2 weeks).** Two nRF54L-series dev boards plus
    DRV8833 breakouts; advertising, scanning, channel match, failsafe,
    two-remote lock; measure latency, current and alkaline sag.
 2. **Skateboard base + vehicle PCB + remote PCB (3–5 weeks).** Laser-cut
    wood frame (aluminum remains an optional upgrade); printed motor
-   mounts, pulleys, tensioner and hubs; PCB rev A with the real
+   clips, drive hubs and axles; PCB rev A with the real
    modules and SWD pads; printed or wood remote shell as decided.
 3. **Add-ons.** Dump bed and front loader (modeled in v0.4: shared N20
    10:1 leadscrew actuator, series limit switches), then forklift or
@@ -345,7 +343,7 @@ pulleys and arms), and formerly the bent aluminum chassis.
    release and kit pricing.
 
 Open items include Raytac stock (50 pieces, 12–13 week factory lead
-time), pulley process (printed vs resin or MJF), Bluetooth company ID
+time), Bluetooth company ID
 if the product ships as a Bluetooth device, ASTM F963 and CPSC toy
 rules, and real range, latency and alkaline-sag measurements.
 

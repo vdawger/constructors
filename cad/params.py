@@ -1,4 +1,4 @@
-"""Shared parameters for the Constructors vehicle (all mm). v0.3 aluminum values first, v0.4 wood values at the end. Edit here, then run cad/build.py."""
+"""Shared parameters for the Constructors vehicle (all mm). The v0.5 values are the V05_* names at the end. Edit here, then rebuild with cad/solidcraft/build.py."""
 import math
 IN = 25.4
 # --- SendCutSend 5052-H32 0.080" bending table (sendcutsend.com/materials/5052-aluminum, bending-calculator) ---

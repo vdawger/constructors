@@ -1,6 +1,6 @@
 # SolidCraft (design source from v0.4.1)
 
-SolidCraft is the CAD tool for Constructors from v0.4.1. Everything here is generated from `../params.py` by the scripts in `gen/`, then built, checked, exported and animated by `solidcraft-cli`. The CadQuery pipeline one level up is kept as reference only. Current design: [`../../docs/v0.5.md`](../../docs/v0.5.md); SolidCraft method and gaps: [`../../docs/v0.4.1-wood.md`](../../docs/v0.4.1-wood.md).
+SolidCraft is the CAD tool for Constructors from v0.4.1. Everything here is generated from `../params.py` by the scripts in `gen/`, then built, checked, exported and animated by `solidcraft-cli`. `../linkage.py` supplies the shared linkage maths. Current design: [`../../docs/v0.5.md`](../../docs/v0.5.md); SolidCraft method and gaps: [`../../docs/v0.4.1-wood.md`](../../docs/v0.4.1-wood.md).
 
 ## Rebuild
 
@@ -38,7 +38,7 @@ The stages are:
 | `gen/sc.py` | Command-script builder: sketch frames, prisms, boxes, cylinders, colours |
 | `gen/g2.py` | 2D maths: rectilinear tab-and-slot outlines, convex hulls of discs, involute gear points |
 | `gen/flats.py` | Flat plywood part description; emits a part in place or flat, nominal or kerf-compensated |
-| `gen/skate.py` | Skateboard: PCB floor, plywood walls and deck, printed drive and PTO, belts and wheels or tracks and sprockets, printed blocks and clips, AAA cells, rear controls behind a finger opening |
+| `gen/skate.py` | Skateboard: PCB floor, plywood walls and deck, direct-drive rear wheels, free front wheels, optional TPU track bands, PTO, printed blocks and clips, AAA cells, rear controls behind a finger opening |
 | `gen/kin.py` | v0.5 loader and dump poses and gear phasing, shared by the parts, joints and loads |
 | `gen/addons.py`, `gen/sc_actuator.py` | Front loader and dump bed parts, and the shared motorless leadscrew actuator driven from the PTO gear |
 | `gen/combo.py` | Garbage truck: scoop on a cam slot, bed on slotted lift lugs, both from one screw with two carriages |

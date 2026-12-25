@@ -6,26 +6,25 @@ Status 2026-12-11: research only. Nothing is ordered. Prices and stock are what 
 Datasheets and drawings are in [datasheets/mechanical/](datasheets/mechanical/), one folder per category, and [datasheets/mechanical/sources.csv](datasheets/mechanical/sources.csv) lists each file's source URL.
 Format follows [bom-options.md](bom-options.md) and [remote-options.md](remote-options.md). Sourcing rule for this project: China-sourced and bulk parts are fine; quality at the lowest price with the highest stock, simple and robust.
 
-**Which design this reads.** The current v0.5 design on main (commit 8a39869, 2026-12-10), not the old v0.4 list in cad/bom.py (4×AA, LEGO wheels, microswitches), which is stale. main dropped the deck hatch, heat-set inserts, corner and nut blocks, and the plunger/knob/light pipes on 2026-12-10, so none of those are sourced. docs/cost.md still lists some of them. cad/solidcraft/reports/hardware.json is not checked in, so per-add-on counts below come from docs/v0.5.md, docs/cost.md and the cad/solidcraft/gen/*.py hardware calls. Counts marked "assumed" are mine.
+**Which design this reads.** The current v0.5 design on main (commit 8a39869, 2026-12-10), not the old v0.4 list (4×AA, LEGO wheels, microswitches), which is stale. main dropped the deck hatch, heat-set inserts, corner and nut blocks, and the plunger/knob/light pipes on 2026-12-10, so none of those are sourced. docs/cost.md still lists some of them. cad/solidcraft/reports/hardware.json is not checked in, so per-add-on counts below come from docs/v0.5.md, docs/cost.md and the cad/solidcraft/gen/*.py hardware calls. Counts marked "assumed" are mine.
 
 ## What the design needs that is neither printed nor laser-cut
 
 | Part | Qty | Where in the repo |
 | --- | --- | --- |
 | N20 gearmotor 6 V, 50:1, 3 mm D shaft (drive, aux and optional front motors; one motor everywhere) | 3 per skateboard (5 for 4WD) | v0.5.md B2; params.py N20_* (12 × 10 mm gearbox, 15 mm can, 10 mm shaft); N20_RPM_100 = 120, N20_STALL_KGCM_100 = 1.75, N20_STALL_A = 0.55 |
-| GT2 closed-loop belt, 220 mm, 110 teeth, 6 mm wide | 2 per wheeled skateboard, 0 tracked | v0.5.md B2 and B8 |
 | Tracks (printed TPU band, 42 × 7.5 mm pitch, 20 mm wide, 315 mm loop) | 2 per tracked skateboard | v0.5.md B9 |
 | M3 pan-head screws, 6–25 mm | about 10 per loader, 2–4 per other add-on, 4 per remote | v0.5.md B13, gen/hw.py (lengths 6, 8, 10, 12, 14, 16, 18, 20, 25, 30, 35, 40, 45, 50) |
-| M3 nylon-insert lock nuts (DIN 985) | 8 per loader, about 4–8 per other add-on, 2 per belt tensioner | v0.5.md B13 |
+| M3 nylon-insert lock nuts (DIN 985) | 8 per loader, about 4–8 per other add-on | v0.5.md B13 |
 | M3 hex nuts (nut pockets in the 16T, carriage, forklift gears) | about 4 per add-on (assumed) | gen/fork.py, gen/sc_actuator.py |
 | M3 threaded rod, cut to length (leadscrews, hinges) | 1 (loader), 3 (dump), 2 (garbage truck), 2 (forklift) | v0.5.md B13, cost.md |
 | 623ZZ bearing, 3 × 10 × 4 | 1 per add-on | v0.5.md B3, gen/sc_actuator.py |
 | M3 × 8 countersunk screws (remote standoffs) and M3 × 20 pan-head (remote board) | 4 + 4 | v0.5.md B12 |
-| Epoxy for the two drive pinions | a drop | v0.5.md B2 and B8 |
+| Epoxy for the two drive hubs | a drop | v0.5.md B2 and B8 |
 | Rubber bands (grabber claws) | 2 per grabber head | v0.5.md B7 |
 | Magnet for a Hall sensor | not needed: the Hall sensor was dropped 2026-12-22 | bom-options.md section 9 |
 
-Not needed, so not sourced: LEGO wheels, axles and pins (v0.4 only; the deck's pegs are printed, and the hitch hole is only pin-sized for a future trailer), heat-set inserts, JST harnesses, microswitches, 4×AA holders. Tyres, sprockets, gears, axles, pulleys and idlers are printed (TPU 95A for tyres and tracks, see below). The AAA clips and the 2×AAA holder are on the electronics BOM.
+Not needed, so not sourced: LEGO wheels, axles and pins (v0.4 only; the deck's pegs are printed, and the hitch hole is only pin-sized for a future trailer), heat-set inserts, JST harnesses, microswitches, 4×AA holders. Wheels, drive hubs, gears and axles are printed (TPU 95A for tyres and tracks, see below). The AAA clips and the 2×AAA holder are on the electronics BOM.
 
 ## Summary: recommended picks
 
@@ -35,7 +34,6 @@ Unit prices are USD each, from the cited listing. "@100" and "@1000" are the lis
 | --- | --- | --- | ---: | ---: | --- |
 | Drive motor, 6 V 150:1 N20 (prototype) | Pololu 150:1 Micro Metal Gearmotor LP 6V, #1097 (90 rpm, 1.1 kg·cm, 0.36 A stall) | pololu.com/product/1097 | 18.65 | not shown | InStock (count not shown) |
 | Drive motor (volume) | Generic GA12-N20 6 V from a Chinese maker, ratio picked to hit 80–100 rpm. Listing: Leison Motor on Made-in-China | see section 1 | 3.98 | 3.28 | not shown; spec must be confirmed with a sample |
-| GT2 belt 220-6 | Harfington 10-pack of 220-2GT-6 (US$10.11 per 10) | harfington.com/products/p-2234942 | 1.01 | not shown | "In stock, ready to ship" |
 | Tracks | Print the TPU 95A band as designed (Polymaker PolyFlex TPU95, US$29.99/kg) | shop.polymaker.com | about 2.1 per skateboard of tracks | — | InStock (some colours sold out) |
 | M3 pan-head screw, A2 stainless | American Fastener Corp PPMMX03-0xx, box of 100 | americanfasteners.com | 0.028–0.049 | not shown | 300–5,800 per length |
 | M3 nylon lock nut DIN 985 | American Fastener Corp NEM-03 (zinc steel) | americanfasteners.com | 0.046 | not shown | 13,200 |
@@ -51,18 +49,18 @@ Computed from the prices above at the 100-piece tier. Fasteners use the box-of-1
 
 | Item | Generic bulk N20 ($3.98 each) | With Pololu LP motors ($18.65 each) |
 | --- | ---: | ---: |
-| Wheeled skateboard: 3 motors, 2 belts ($1.01 each), 2 tensioner screws and lock nuts | **$14.13** | $58.14 |
-| Tracked skateboard: 3 motors, no belts, no tensioner | **$11.94** (plus the TPU, below) | $55.95 |
-| Prototype at quantity 1: 3 × DFRobot 1:150 ($3.40) + belts | $12.22 | — |
+| Wheeled skateboard: 3 motors | **$11.94** | $55.95 |
+| Tracked skateboard: 3 motors | **$11.94** (plus the TPU, below) | $55.95 |
+| Prototype at quantity 1: 3 × DFRobot 1:150 ($3.40) | $10.20 | — |
 | Loader (10 screws, 8 lock nuts, leadscrew, 623, nuts) | $1.39 | |
 | Dump truck (3 rod lengths, 623, 2 screws, 8 lock nuts) | $1.87 | |
 | Garbage truck (2 rod lengths, 623, 2 screws, 4 lock nuts) | $1.20 | |
 | Forklift (2 rod lengths, 623, 2 M3 × 16, 2 lock nuts) | $1.34 | |
 | Grabber head (4 screws, 2 lock nuts, 2 rubber bands) | $0.27 | |
 | Remote (4 × M3 × 20, 4 × M3 × 8 countersunk) | $0.30 | |
-| **First full set** (wheeled skateboard, remote, one of each add-on) | **$20.51** | about $64.50 |
+| **First full set** (wheeled skateboard, remote, one of each add-on) | **$18.32** | about $62.30 |
 
-The motors are the whole story: with generic N20s every other mechanical part together is about $8; with Pololu motors the set is about three times as much. docs/cost.md assumes $7.00 per N20, $2.50 per belt and $0.12 per screw. The generic bulk price shown ($3.28–$3.98) is below the $7.00 assumed, the belt ($1.01) and fasteners are well below the cost.md figures, and a Pololu micro metal gearmotor is $18.65 at 100 and $23.95 at 1 (cost.md says about $24).
+The motors are the whole story: with generic N20s every other mechanical part together is about $6; with Pololu motors the set is about three times as much. docs/cost.md assumes $7.00 per N20 and $0.12 per screw. The generic bulk price shown ($3.28–$3.98) is below the $7.00 assumed, the fasteners are well below the cost.md figures, and a Pololu micro metal gearmotor is $18.65 at 100 and $23.95 at 1 (cost.md says about $24).
 
 One-time purchase minimums for a first build: AFC sells screws and hex nuts in boxes of 100, so the seven pan-head lengths 6/8/10/12/16/20/25 mm are about $27.08 in total (100 of each), 100 lock nuts are $4.63, 100 hex nuts $0.91, 100 countersunk M3 × 8 $2.90. Bearings in 10s are $1.60 at Chipskey. Shipping is not shown for any of them.
 
@@ -101,24 +99,15 @@ What that means for the design, to check before ordering (my arithmetic, rough):
 
 The aux motor is the same N20 50:1 as the drive motors (one motor everywhere, confirmed 2026-12-13), so it is sourced with the drive motor above. The earlier 10:1 aux options (Pololu #1099 and #2363, HESTORE N20-06-1000) no longer apply.
 
-**Not sourced:** AliExpress (the pages need JavaScript and could not be read), LCSC and JLCPCB (JLCPCB's parts library returned no N20 motor, no 623ZZ, no GT2 belt and no M3 nut when searched; LCSC's search API refused the request, so I did not retry it), Amazon (the price does not show for the delivery location).
+**Not sourced:** AliExpress (the pages need JavaScript and could not be read), LCSC and JLCPCB (JLCPCB's parts library returned no N20 motor, no 623ZZ and no M3 nut when searched; LCSC's search API refused the request, so I did not retry it), Amazon (the price does not show for the delivery location).
 
 **Recommendation:** order the Pololu LP #1097 pair plus one more #1097 for the aux for the first prototype (at the 150:1 ratio this study priced; the design now uses 50:1) (known spec, in stock, $23.95 each at 1). In parallel, order samples of the generic bulk part at the ratio that gives 80–100 rpm (about 250:1 on a 20,000 rpm motor) and measure stall torque. Switch to the bulk part only if the measured torque is at least that of the Pololu LP.
 
 ---
 
-## 2. GT2 belt, closed loop, 220 mm, 110 teeth, 6 mm wide (2 per wheeled skateboard)
+## 2. Belts: none
 
-Design: stock 220 mm closed loop, wheelbase 90 mm, pulleys printed GT2 20T. A 2 mm pitch × 6 mm belt is Gates-standard 2MR/GT2; the Gates specs are in datasheets/mechanical/belts/ (Davall PowerGrip GT summary and the Gates Light Power and Precision design manual).
-
-| Option | Source / URL | Price | Stock | Notes |
-| --- | --- | --- | --- | --- |
-| **A (rec.)** | Harfington, 10 pcs 220-2GT-6 [p-2234942](https://www.harfington.com/products/p-2234942) | US$10.11 per 10 = $1.01 each | "In stock, ready to ship" | Cheapest verified. @100 / @1000 not shown |
-| B | RobotDigg 220-2GT-6, pack of 5, [Amazon B095JJV8HP](https://www.amazon.com/RD-ROBOTDIGG-220-2gt-6-Endless-Synchronous/dp/B095JJV8HP) | $12.80 per 5 = $2.56 each | "Only 12 left in stock" | Ships from Amazon, sold by RobotDigg |
-| C (EU) | Rolyra GT2 220 mm × 6 mm 110 teeth [rolyra.com](https://rolyra.com/products/gt2-timing-belt-220-mm-long-6-mm-wide-110-teeth) | €7.32 each | InStock flag, but the page says "Only 0 in stock" with backorder in 2–3 days | Not a volume option |
-| D (bulk RFQ) | BestArduino GT2-6-220 [3DP.1067](https://www.bestarduino.com/p2413/GT2-6-220-6MM-closed-loop-rubber-timing-belt-220.html); ZZR-Parts [220-2GT-6](https://www.zzr-parts.com/220-2gt-6/) | Quote only: "MOQ 10, unit price RFQ" | not shown | Ask for @100 and @1000 |
-
-**Fit note:** check the tooth count (110) and width (6 mm) on arrival. Without belts the car still drives 2WD (v0.5.md B8).
+Each rear wheel sits on its own motor's shaft and the front wheels roll free ([v0.5.md](v0.5.md) B2), so there is nothing to buy here. The number is kept so the sections below keep theirs.
 
 ---
 
@@ -169,7 +158,7 @@ Design: stock 220 mm closed loop, wheelbase 90 mm, pulleys printed GT2 20T. A 2 
 
 ## 5. M3 threaded rod (leadscrews, hinges)
 
-**Design:** DIN 976-1 M3 rod, 0.5 mm lead, self-locking, cut to length. Lengths: dump hinge about 55 mm and tailgate about 94 mm (from the v0.4 hardware list in cad/bom.py); the v0.5 leadscrew and forklift lengths come from the model, and I assumed 80–100 mm. A 1 m rod makes many.
+**Design:** DIN 976-1 M3 rod, 0.5 mm lead, self-locking, cut to length. Lengths: dump hinge about 55 mm and tailgate about 94 mm (from the v0.4 hardware list); the v0.5 leadscrew and forklift lengths come from the model, and I assumed 80–100 mm. A 1 m rod makes many.
 
 | Option | Source / URL | Price | Stock | Notes |
 | --- | --- | --- | --- | --- |
@@ -229,7 +218,7 @@ A 3 × 1 mm disc may be too weak for a 10 mm-plus air gap (my estimate; not test
 
 ## What I could not verify
 
-- Stock counts for the Pololu parts (the page shows InStock only), the Made-in-China motor (price tiers shown; stock and model not), and any @1000 tier for fasteners, belts and Pololu parts.
+- Stock counts for the Pololu parts (the page shows InStock only), the Made-in-China motor (price tiers shown; stock and model not), and any @1000 tier for fasteners and Pololu parts.
 - AliExpress, Alibaba (except the one listing above), McMaster, Misumi, Amazon prices (JavaScript pages or a delivery-location block). LCSC's search endpoint returned Access Denied and was not retried.
 - Pololu track pitch (about 9.5 mm is my derivation from the drawings) and Tamiya pitch (about 6.5 mm is from a Pololu FAQ answer; I did not measure a set).
 - All count assumptions marked "assumed", and the rod lengths.

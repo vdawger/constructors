@@ -235,6 +235,7 @@ def main() -> None:
                       "yard": [YARD_TILES[0] * PG.DECK_L, YARD_TILES[1] * PG.DECK_W]}
     meta["kit_pitch"] = KIT_PITCH
     meta["wheel_r"] = P.V05_WHEEL_D / 2
+    meta["track_r"] = P.V05_TRACK_PITCH_R
     meta["crate_runner_h"] = PG.RUNNER_H
     with open(os.path.join(CACHE, "meta.json"), "w") as fh:
         json.dump(meta, fh, indent=1)

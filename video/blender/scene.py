@@ -494,7 +494,7 @@ class TrackBand:
         self.obj.data.update()
 
 
-SPIN_KEYS = ("wheel_rim", "wheel_tyre", "pulley_", "axle_front", "axle_rear", "track_sprocket", "drive_gear")
+SPIN_KEYS = ("wheel_rear", "wheel_front", "drive_hub", "axle_front")
 
 
 class Vehicle:
@@ -515,16 +515,15 @@ class Vehicle:
             occ = self.occ_of.get(bname)
             if occ in self.occ_empties:
                 o.parent = self.occ_empties[occ]
-            elif bname.startswith(SPIN_KEYS) and not bname.startswith("axle_front_lego"):
-                pos = "rear" if "_rear" in bname or bname.startswith("drive_gear") else "front"
+            elif bname.startswith(SPIN_KEYS):
+                pos = "front" if "_front" in bname else "rear"
                 side = "left" if bname.endswith("left") else "right"
                 rest.setdefault((pos, side), []).append(o)
             else:
                 o.parent = self.root
         self.wheel_r = META["wheel_r"]
         for key, objs in rest.items():
-            ref = [o for o in objs if o.name.startswith(("wheel_rim", "track_sprocket", "pulley_"))] or objs
-            lo, hi = bbox(ref)
+            lo, hi = bbox(objs)
             c = (lo + hi) / 2
             pv = empty(f"{name}_spin_{key[0]}_{key[1]}", self.root)
             pv.matrix_basis = Matrix.Translation((c.x, 0.0, c.z))
@@ -534,7 +533,7 @@ class Vehicle:
                 o.matrix_parent_inverse = Matrix.Translation((-c.x, 0.0, -c.z))
             self.pivots[key] = pv
         if tracked:
-            self.wheel_r = 21.49
+            self.wheel_r = META["track_r"]
         self.drive = []
         self.acts = []
         self.leds = []
@@ -562,7 +561,7 @@ class Vehicle:
     def setup_leds(self):
         pattern = [(self.channel >> b) & 1 for b in range(3)]
         for i in range(4):
-            o = self.meshes.get(f"light_pipe_{i}")
+            o = self.meshes.get(f"led_{i}")
             if o is None:
                 continue
             m = MATS.emissive(f"{self.name}_pipe_{i}", hex_lin("#ff4a2a" if i == 0 else "#29e06a"), 0.0, base=(0.9, 0.95, 0.9, 1.0))
@@ -668,8 +667,8 @@ class Vehicle:
             m = m @ self.occ_mats[occ][frame_index]
         return m @ rest
 
-    def collider_parts(self, skip=("screw", "nylock", "bushing", "nut", "washer", "_ring", "pin", "light_pipe", "pcb", "battery", "motor", "gear",
-                                   "bearing", "belt", "led", "ic_", "cell", "switch", "wire", "magnet")):
+    def collider_parts(self, skip=("screw", "nylock", "bushing", "nut", "washer", "_ring", "pin", "pcb", "battery", "motor", "gear",
+                                   "bearing", "led", "ic_", "cell", "switch", "wire", "magnet")):
         groups = {}
         for bname, o in self.meshes.items():
             if any(k in bname for k in skip) or o.parent is not None and o.parent.name.startswith(f"{self.name}_spin"):

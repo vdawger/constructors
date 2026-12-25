@@ -13,16 +13,16 @@ Status 2026-12-10: desk estimates in USD, not quotes. Nothing has been ordered. 
 - **Hardware, each, at pack prices:**
   - M3 pan-head screw $0.12; M3 nylon-insert lock nut $0.10; M3 hex nut $0.06.
   - A cut length of M3 threaded rod $1.00.
-  - 623ZZ bearing $0.90; GT2 6 mm 220 mm closed belt $2.50.
+  - 623ZZ bearing $0.90.
   - N20 6 V gearmotor $7.00 (generic metal-gear; a Pololu micro metal gearmotor is about $24).
-- **Counts** come from the models: pivot hardware from `reports/hardware.json`, and leadscrews, bearings, belts, motors and cell clips from the bodies in each design.
+- **Counts** come from the models: pivot hardware from `reports/hardware.json`, and leadscrews, bearings, motors and cell clips from the bodies in each design.
 - **Not included:** tools, the printer and laser, the SWD programmer, and the one-time FCC testing ([architecture](architecture.md#cost-per-set-v03-estimates-aluminum-chassis-still-in-the-vehicle-total)).
 
 ## Summary
 
 | Block | MOQ 1 | Per board, 2 built | What drives it |
 | --- | ---: | ---: | --- |
-| Skateboard, wheeled, with assembled PCB | **$174** | $103 | JLCPCB order $142 (2 boards), three N20s $21, two belts $5 |
+| Skateboard, wheeled, with assembled PCB | **$169** | $98 | JLCPCB order $142 (2 boards), three N20s $21 |
 | Track set | about $0.60 | | Two printed TPU bands. They slip over the standard wheels, so any skateboard becomes tracked with no other parts |
 | Remote, with assembled PCB | **$110** | $57 | JLCPCB order $106 (2 boards) |
 | Loader | **$11** | | 2 sheets $6, 10 screws, 8 lock nuts, leadscrew, 623 bearing |
@@ -37,7 +37,7 @@ Status 2026-12-10: desk estimates in USD, not quotes. Nothing has been ordered. 
 | Crate | **$0.75** | | 17 % of a sheet plus glue |
 | Playground starter kit | **$9** | | 3 sheets: 1 platform, 2 ramps, 12 blades, 8 feet, 8 blocks, crate ([playground](playground.md#parts)) |
 
-A first full set (wheeled skateboard, remote, one of each add-on, a platform, a ramp and two pylons) comes to about **$330** at MOQ 1, or about $315 if both boards are ordered in one shipment. The second set, built on the spare boards from that order, costs about **$85** more: motors, belts, wood, filament and hardware.
+A first full set (wheeled skateboard, remote, one of each add-on, a platform, a ramp and two pylons) comes to about **$325** at MOQ 1, or about $310 if both boards are ordered in one shipment. The second set, built on the spare boards from that order, costs about **$80** more: motors, wood, filament and hardware.
 
 ## Assembled PCBs from JLCPCB
 
@@ -70,7 +70,6 @@ Most hardware is sold in packs, so a first build pays for more than it uses. The
 | M3 pan-head screw and lock nut assortment (8–25 mm) | $15 | All screws and nuts for a full set |
 | M3 threaded rod, 1 m | $5 | All leadscrews and hinge rods |
 | 623ZZ bearings, 10 | $8 | 10 add-ons |
-| GT2 6 mm 220 mm closed belts, 5 | $10 | 2 skateboards |
 | N20 gearmotors: 3× 50:1 (one motor everywhere) | $21 | 1 skateboard (counted in the table above) |
 | 3 mm birch plywood, 20 sheets | $36 | A full set uses about 10 |
 | PLA 1 kg, TPU 1 kg | $25 + $35 | A full set uses about 165 g PLA and 18 g TPU |
