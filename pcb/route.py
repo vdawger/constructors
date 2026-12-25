@@ -9,17 +9,19 @@ from typing import Any
 
 import pcbnew
 from board import DRILL, VIA
-from netclasses import setup_classes
+from kigen import HIGH_CURRENT_NETS, board_net
+from netclasses import EDGE_CLEARANCE, setup_classes
 from sexpr import find, find1, parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 JAR = os.environ.get("FR_JAR") or os.path.join(HERE, "..", "tools", "freerouting.jar")
+WIDTHS = (0.8, 0.7, 0.6, 0.5)
 PASSES = (30, 20, 45, 30, 25, 35)
 
 
 def export(path: str, dsn: str) -> None:
     b = pcbnew.LoadBoard(path)
-    setup_classes(b, power_clearance=0.15)
+    setup_classes(b)
     for z in [z for z in b.Zones() if not z.GetIsRuleArea() and z.GetLayer() == pcbnew.F_Cu]:
         b.Delete(z)
     if not pcbnew.ExportSpecctraDSN(b, dsn):
@@ -55,12 +57,41 @@ def bring_back(path: str, ses: str) -> None:
             if all(math.hypot(v.GetPosition().x - x, v.GetPosition().y - y) > pcbnew.FromMM(DRILL) for x, y in have):
                 b.Add(v)
     setup_classes(b)
+    print("widened", widen(b))
     pcbnew.ZONE_FILLER(b).Fill(b.Zones())
     added = stitch(b)
     pcbnew.ZONE_FILLER(b).Fill(b.Zones())
     pcbnew.SaveBoard(path, b)
     print("stitching vias", added)
     print("routed", path, "tracks", len(b.GetTracks()))
+
+
+def widen(b: Any) -> str:
+    """Grow each high-current track to the widest step that keeps its clearances, so only the last stretch into a fine-pitch pin stays narrow."""
+    nets = {board_net(n) for n in HIGH_CURRENT_NETS}
+    tracks = list(b.GetTracks())
+    edges = [s.GetEffectiveShape() for s in b.GetDrawings() if s.GetLayer() == pcbnew.Edge_Cuts]
+    holes = [p for p in b.GetPads() if p.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH]
+    length = {0.4: 0.0, **{w: 0.0 for w in WIDTHS}}
+
+    def fits(t: Any, width: float) -> bool:
+        layer, net = t.GetLayer(), t.GetNetname()
+        body = pcbnew.SHAPE_SEGMENT(t.GetStart(), t.GetEnd(), pcbnew.FromMM(width))
+        copper = [i for i in tracks + list(b.GetPads()) if i.IsOnLayer(layer) and i.GetNetname() != net]
+        if any(i.GetEffectiveShape(layer).Collide(body, pcbnew.FromMM(0.15)) for i in copper):
+            return False
+        if any(s.Collide(body, pcbnew.FromMM(EDGE_CLEARANCE)) for s in edges) or any(h.GetEffectiveShape(layer).Collide(body, pcbnew.FromMM(0.2)) for h in holes):
+            return False
+        return not any(z.GetIsRuleArea() and z.GetDoNotAllowTracks() and z.IsOnLayer(layer)
+                       and z.Outline().Collide(pcbnew.SEG(t.GetStart(), t.GetEnd()), pcbnew.FromMM(width / 2)) for z in b.Zones())
+
+    for t in tracks:
+        if t.GetClass() != "PCB_TRACK" or t.GetNetname() not in nets:
+            continue
+        width = next((w for w in WIDTHS if fits(t, w)), 0.4)
+        t.SetWidth(pcbnew.FromMM(width))
+        length[width] += pcbnew.ToMM(t.GetLength())
+    return ", ".join(f"{w} mm: {mm:.0f} mm" for w, mm in sorted(length.items()))
 
 
 def stitch(b: Any) -> int:

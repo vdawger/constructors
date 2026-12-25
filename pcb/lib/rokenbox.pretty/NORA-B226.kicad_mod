@@ -97,4 +97,5 @@
 	(pad "M2" smd rect (at 3.30 -7.40) (size 0.6 0.6) (layers "F.Cu" "F.Paste" "F.Mask"))
 	(pad "M8" smd rect (at -3.30 -7.40) (size 0.6 0.6) (layers "F.Cu" "F.Paste" "F.Mask"))
 	(pad "M9" smd rect (at -4.40 -7.40) (size 0.6 0.6) (layers "F.Cu" "F.Paste" "F.Mask"))
+	(model "${KIPRJMOD}/../components/step/NORA-B226-00B.step" (offset (xyz -5.2 -6.25 0.51)) (scale (xyz 1 1 1)) (rotate (xyz 0 0 0)))
 )

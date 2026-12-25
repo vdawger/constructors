@@ -63,7 +63,7 @@ def _rot(px, py, r):
 OUTDIR = {0: (-1, 0), 90: (0, -1), 180: (1, 0), 270: (0, 1)}
 GRID = 1.27
 PAPERS = {"A4": (297, 210), "A3": (420, 297)}
-SYMBOL_NETS = {"GND": "power:GND", "+3V3": "power:+3V3", "VBAT": "power:+BATT", "VDD": "power:VDD"}
+SYMBOL_NETS = {"GND": "power:GND", "+3V0": "power:+3V0", "VBAT": "power:+BATT", "VDD": "power:VDD"}
 CHAR_W, TEXT_H = 0.95, 1.1
 FONT = 1.27
 SUPPLY_TEXT = 3.4
@@ -316,7 +316,8 @@ def _symbol(pl: Placed, uid, project: str, root: str, power: bool = False):
     sym.append([Sym("instances"), [Sym("project"), project, [Sym("path"), "/" + root, [Sym("reference"), p.ref], [Sym("unit"), 1]]]])
     return sym
 BATTERY_NETS = ["BAT_IN", "PSRC", "CELL1P", "CELL2P", "BAT_SW"]
-POWER_NETS = ["VBAT", "VIN_LDO", "MOT_L_A", "MOT_L_B", "MOT_R_A", "MOT_R_B", "MOT_AUX_A", "MOT_AUX_B", "ISEN1A", "ISEN1B", "ISEN2A", "+3V3", "VDD"]
+HIGH_CURRENT_NETS = ["VBAT", "MOT_L_A", "MOT_L_B", "MOT_R_A", "MOT_R_B", "MOT_AUX_A", "MOT_AUX_B", "ISEN1A", "ISEN1B", "ISEN2A"]
+POWER_NETS = HIGH_CURRENT_NETS + ["VIN_LDO", "+3V0", "VDD"]
 def write_project(d, name):
     with open(os.path.join(d, name + ".kicad_pro"), "w") as f:
         json.dump({"meta": {"filename": name + ".kicad_pro", "version": 1}}, f, indent=2)

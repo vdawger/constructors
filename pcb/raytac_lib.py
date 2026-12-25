@@ -13,11 +13,11 @@ PINS = {1: "GND", 2: "P1.09", 3: "P1.10", 4: "P1.11/AIN4", 5: "P1.12/AIN5", 6: "
 def pad_geom(n):
     """(x, y) in data-sheet frame + (w, h)."""
     if 1 <= n <= 13:
-        return 0.55, 9.95 - 0.7 * (n - 1), 0.5, 0.4
+        return 0.5, 9.95 - 0.7 * (n - 1), 0.5, 0.4
     if 14 <= n <= 26:
         return 0.55 + 0.7 * (n - 14), 0.5, 0.4, 0.5
     if 27 <= n <= 39:
-        return 8.95, 1.55 + 0.7 * (n - 27), 0.5, 0.4
+        return 9.0, 1.55 + 0.7 * (n - 27), 0.5, 0.4
     return 8.1, {40: 9.65, 41: 8.85}[n], 0.5, 0.4
 def kicad_xy(n):
     x, y, w, h = pad_geom(n)
@@ -41,6 +41,7 @@ def footprint_text():
     for n in PINS:
         x, y, w, h = kicad_xy(n)
         L.append(f'\t(pad "{n}" smd rect (at {x} {y}) (size {w} {h}) (layers "F.Cu" "F.Paste" "F.Mask"))')
+    L.append('\t(model "${KIPRJMOD}/../components/step/AN54LQ-P05_Raytac-AN54LQ-P15-model.step" (offset (xyz 0 0 0.61)) (scale (xyz 1 1 1)) (rotate (xyz -90 0 0)))')
     L.append(")")
     return "\n".join(L) + "\n"
 def _pin(num, name, etype, x, y, ang, hide=False):

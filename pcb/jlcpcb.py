@@ -8,14 +8,33 @@ import subprocess
 import sys
 import tempfile
 import zipfile
-from typing import Any, Dict, List
+from typing import Any, Dict, List, NamedTuple
 
 import gen
 from kigen import KICAD_CLI
 
 OUT = os.path.join(gen.HERE, "jlcpcb")
 LAYERS = "F.Cu,B.Cu,F.Paste,B.Paste,F.SilkS,B.SilkS,F.Mask,B.Mask,Edge.Cuts"
-TURN = {"SOT-23": 180.0, "HTSSOP": 270.0, "CP_Elec": 180.0}
+ONE_WAY = ("CLIP", "CP", "D", "LED", "Q", "LDO", "DRV", "SW", "SPDTS", "U", "UR")
+
+
+class Turn(NamedTuple):
+    """Degrees to add to KiCad's rotation so the part lands right in JLCPCB's own drawing of it, and where the number comes from."""
+    degrees: float
+    source: str
+
+
+PART = "published for this exact part"
+FAMILY = "published for the same package, not this part"
+DISPUTED = "sources disagree between 0 and 180"
+UNKNOWN = "no source found"
+TURN = {
+    "C15127": Turn(180.0, PART), "C8598": Turn(0.0, PART),
+    "C963429": Turn(270.0, FAMILY), "C133233": Turn(180.0, FAMILY), "C50506": Turn(270.0, FAMILY), "C72494": Turn(180.0, DISPUTED),
+    "C965805": Turn(0.0, FAMILY), "C965802": Turn(0.0, FAMILY), "C125113": Turn(0.0, UNKNOWN), "C133119": Turn(0.0, UNKNOWN),
+    "C6937104": Turn(0.0, UNKNOWN), "C6937107": Turn(0.0, UNKNOWN), "C431540": Turn(0.0, UNKNOWN), "C3008585": Turn(0.0, UNKNOWN),
+    "C388883": Turn(0.0, UNKNOWN), "C2837533": Turn(0.0, UNKNOWN), "C48581114": Turn(0.0, UNKNOWN), "C53023852": Turn(0.0, UNKNOWN),
+}
 
 
 def cli(*args: str) -> None:
@@ -68,17 +87,24 @@ def order_files(d: Dict[str, Any], board: str, tmp: str) -> None:
             w.writerow([parts[0].value if len({p.value for p in parts}) == 1 else mpn, ",".join(p.ref for p in parts), fp, lcsc, mpn])
     pos = os.path.join(tmp, "pos.csv")
     cli("pcb", "export", "pos", "--format", "csv", "--units", "mm", "--side", "both", "--exclude-dnp", "-o", pos, board)
+    one_way = [p for p in fitted if p.kind in ONE_WAY]
+    missing = sorted({f"{p.lcsc or 'no LCSC number'} ({p.ref})" for p in one_way if p.lcsc not in TURN})
+    if missing:
+        raise SystemExit(f"{name}: parts that only fit one way need an entry in TURN: {', '.join(missing)}")
+    turns = {p.ref: TURN[p.lcsc].degrees for p in one_way}
     names = {p.ref for p in fitted}
     with open(os.path.join(OUT, f"{name}_cpl.csv"), "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["Designator", "Mid X", "Mid Y", "Layer", "Rotation"])
         placed = [r for r in csv.DictReader(open(pos)) if r["Ref"] in names]
         for r in placed:
-            turn = next((t for k, t in TURN.items() if r["Package"].startswith(k)), 0.0)
-            w.writerow([r["Ref"], r["PosX"] + "mm", r["PosY"] + "mm", "Top" if r["Side"] == "top" else "Bottom", f"{(float(r['Rot']) + turn) % 360:g}"])
+            w.writerow([r["Ref"], r["PosX"] + "mm", r["PosY"] + "mm", "Top" if r["Side"] == "top" else "Bottom", f"{(float(r['Rot']) + turns.get(r['Ref'], 0.0)) % 360:g}"])
     if {r["Ref"] for r in placed} != names:
         raise SystemExit(f"{name}: BOM and placement list different parts: {sorted(names ^ {r['Ref'] for r in placed})}")
     print(f"{name}: {len(fitted)} parts, {len(rows)} BOM lines, files in {OUT}")
+    print("  check these in JLCPCB's placement preview before paying:")
+    for lcsc in dict.fromkeys(p.lcsc for p in one_way if TURN[p.lcsc].source != PART):
+        print(f"    {lcsc} {','.join(p.ref for p in one_way if p.lcsc == lcsc)}: turned {TURN[lcsc].degrees:g}, {TURN[lcsc].source}")
 
 
 def main() -> None:

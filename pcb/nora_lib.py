@@ -53,6 +53,7 @@ def footprint_text():
     for p in PADS:
         x, y = pad_xy(p)
         L.append(f'\t(pad "{p}" smd rect (at {x:.2f} {-y:.2f}) (size 0.6 0.6) (layers "F.Cu" "F.Paste" "F.Mask"))')
+    L.append('\t(model "${KIPRJMOD}/../components/step/NORA-B226-00B.step" (offset (xyz -5.2 -6.25 0.51)) (scale (xyz 1 1 1)) (rotate (xyz 0 0 0)))')
     L.append(")")
     return "\n".join(L) + "\n"
 def _pin(num, name, etype, x, y, ang, hide=False):

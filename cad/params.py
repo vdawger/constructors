@@ -450,7 +450,8 @@ V05_AUX_Y = 0.0
 V05_AUX_DECK_GAP = 0.3
 V05_PTO_Z = V05_DECK_Z0 - N20_H / 2 - V05_AUX_DECK_GAP
 V05_AUX_DIR = 1
-V05_AUX_FACE_X = V05_PTO_X + V05_AUX_DIR * (V05_GEAR_T / 2 + 0.5)
+V05_AUX_FACE_GAP = 3.0
+V05_AUX_FACE_X = V05_PTO_X + V05_AUX_DIR * (V05_GEAR_T / 2 + V05_AUX_FACE_GAP)
 # Aux motor lugs sit at PTO height, so its pogos are tall: YIYUAN YTC1P-8535-01 (LCSC C5221289), free 12.0, working 11.0, stroke 3.5, 100 g at 1.0 mm
 V05_POGO_BACK = 1.1                  # pogo centre behind the motor end cap
 V05_LUG = (0.3, 1.5, 1.7, 6.9)       # N20 lug thickness, height, length behind the cap, pitch (Pololu drawing)
@@ -566,21 +567,25 @@ V05_PACK_V_SAG = 3.9
 
 V05_CELL_D = 10.5
 V05_CELL_L = 44.5
-V05_CELL_X = (-32.75, -20.75, -8.75)
+V05_CELL_PITCH = 13.5
+V05_CELL_X = tuple(-32.75 + V05_CELL_PITCH * i for i in range(3))
 V05_CELL_Z = V05_PCB_Z1 + 1.2 + V05_CELL_D / 2
 V05_CELL_CLIP_HALF_X = 5.5
+V05_CELL_CLIP_TOL = 0.4
+V05_CELL_CLIP_GAP_MIN = 1.5
+V05_CELL_CLR = 0.3
 V05_CELL_CLIP_Y1 = 23.6
 V05_CELL_CLIP_Z1 = 20.0
-V05_CELL_OPENINGS_X = ((-37.75, -3.0),)
+V05_CELL_OPENINGS_X = ((-37.75, -1.5),)
 V05_CELL_OPENING_HALF_Y = 23.5
 
 
 V05_UI_LED_Z = V05_PCB_Z1 + 0.3
-V05_UI_POWER_LED_Y = 5.95
-V05_UI_CH_LED_Y = (9.15, 12.35, 17.0)
-V05_UI_BUTTON_Y = 1.6
-V05_UI_SWITCH_Y = -5.65
-V05_UI_CHANNEL = (-9.5, 19.5, V05_PCB_Z0, 14.5)
+V05_UI_POWER_LED_Y = 19.6
+V05_UI_CH_LED_Y = (5.15, 8.05, 10.95)
+V05_UI_BUTTON_Y = 1.1
+V05_UI_SWITCH_Y = -5.8
+V05_UI_CHANNEL = (-9.7, 22.0, V05_PCB_Z0, 14.5)
 V05_UI_FINGER = (9.5, 22.0)
 V05_UI_MARGIN = 0.5
 V05_UI_BUTTON_DEPTH = 2.6
@@ -595,7 +600,7 @@ V05_LED_VIEW_YAW_DEG = (-25.0, 0.0, 25.0)
 V05_LED_VIEW_D = 2.0
 V05_LED_VIEW_LEN = 100.0
 V05_IC_BOXES = ((12.3, 15.0, 18.7, 20.0, 1.2), (28.8, 8.8, 33.8, 15.2, 1.2),
-                (-0.8, 19.3, 5.8, 25.9, 5.4), (27.3, 19.3, 33.9, 25.9, 5.4), (28.3, -16.4, 34.9, -9.8, 5.4))
+                (0.7, 18.2, 7.3, 24.8, 5.4), (27.3, 19.3, 33.9, 25.9, 5.4), (28.3, -16.4, 34.9, -9.8, 5.4))
 V05_RADIO_BOX = (12.0, -30.8 - V05_WIDEN, 22.4, -16.4 - V05_WIDEN, 1.9)
 V05_ANTENNA_DEPTH = 2.4
 V05_ANTENNA_CLR = 10.0

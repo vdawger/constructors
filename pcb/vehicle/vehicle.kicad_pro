@@ -142,7 +142,7 @@
         "max_error": 0.005,
         "min_clearance": 0.127,
         "min_connection": 0.0,
-        "min_copper_edge_clearance": 0.2,
+        "min_copper_edge_clearance": 0.3,
         "min_groove_width": 0.0,
         "min_hole_clearance": 0.2,
         "min_hole_to_hole": 0.25,
@@ -290,7 +290,7 @@
       },
       {
         "bus_width": 12,
-        "clearance": 0.13,
+        "clearance": 0.15,
         "diff_pair_gap": 0.25,
         "diff_pair_via_gap": 0.25,
         "diff_pair_width": 0.2,
@@ -309,7 +309,7 @@
       },
       {
         "bus_width": 12,
-        "clearance": 0.13,
+        "clearance": 0.15,
         "diff_pair_gap": 0.25,
         "diff_pair_via_gap": 0.25,
         "diff_pair_width": 0.2,
@@ -336,10 +336,6 @@
       {
         "netclass": "Power",
         "pattern": "VBAT"
-      },
-      {
-        "netclass": "Power",
-        "pattern": "/VIN_LDO"
       },
       {
         "netclass": "Power",
@@ -379,7 +375,11 @@
       },
       {
         "netclass": "Power",
-        "pattern": "+3V3"
+        "pattern": "/VIN_LDO"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "+3V0"
       },
       {
         "netclass": "Power",

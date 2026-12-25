@@ -677,6 +677,18 @@ def emit_battery(s: Script) -> None:
             s.box(b, cx - hx, y0, PZ1, cx + hx, y1, P.V05_CELL_CLIP_Z1, color=STEEL, group="pcb_parts")
 
 
+def check_cells() -> None:
+    xs = cell_x()
+    worst = min(b - a for a, b in zip(xs, xs[1:])) - 2 * (P.V05_CELL_CLIP_HALF_X + P.V05_CELL_CLIP_TOL)
+    if worst < P.V05_CELL_CLIP_GAP_MIN:
+        raise SystemExit(f"neighbouring cell clips can come within {worst:.2f} mm and short the cells (needs {P.V05_CELL_CLIP_GAP_MIN}): widen V05_CELL_PITCH")
+    r = P.V05_CELL_D / 2
+    for name, end, radius in (("hub", P.V05_PTO_HUB_END_X, P.V05_CLUTCH_STEP_R), ("shaft", P.V05_AUX_SHAFT_TIP_X, 1.5)):
+        cell_edge = max(xs) + math.sqrt(max(r * r - max(PTO_Z - radius - P.V05_CELL_Z, 0.0) ** 2, 0.0))
+        if end - cell_edge < P.V05_CELL_CLR:
+            raise SystemExit(f"the add-on motor {name} ends {end - cell_edge:.2f} mm from the front cell (needs {P.V05_CELL_CLR}): widen V05_AUX_FACE_GAP")
+
+
 def hitch_ramp_clearance(slope: float) -> float:
     n = (math.sin(slope), math.cos(slope))
     k = n[0] * X_REAR + n[1] * (AX + P.V05_LIFT) - P.V05_WHEEL_D / 2
@@ -722,6 +734,9 @@ def check_ui() -> None:
             raise SystemExit("CH button is not inside the finger opening with 2 mm to spare: move it towards y 0")
     if top < z1 or DZ0 - top < 3.0:
         raise SystemExit("finger opening must reach above the channel and leave 3 mm of wall under the deck")
+    for name, y, h, *_ in parts:
+        if any(-EX0 < x0 < -EX0 + 5.0 and y + h > b0 and y - h < b1 for x0, b0, _, b1 in P.v05_latch_slots()):
+            raise SystemExit(f"{name} sits on the thin strip of PCB beside a motor-latch slot: move it past the slot")
     f = P.V05_DRIVE_MOTOR_FACE_Y
     lw = P.V05_CLIP_LEG
     blocks = [(X_REAR - 6.0, (f - P.N20_GB - P.N20_CAN, f)), (X_REAR - 6.0, (-f, -(f - P.N20_GB - P.N20_CAN)))]

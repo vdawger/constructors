@@ -77,15 +77,16 @@ def vehicle(parts: List[Part]) -> Drawing:
     d.wire((126, 32), (137, 32), "C21.1")
     d.wire((137, 32), (140, 32))
     d.label("VBAT_SENSE", 140, 32)
-    d.put("U1", 192, 22, ref_at=(0, -5.6, "center"), val_at=(0, -4, "center"))
-    d.wire("D1.1", "U1.3")
+    d.put("U1", 192, 24, ref_at=(0, -7.6, "center"), val_at=(0, -6, "center"))
+    d.wire("D1.1", "U1.1")
+    d.wire("U1.3", (183, 24), (183, 22))
     d.label("VIN_LDO", 153, 22)
     for c, x in (("C5", 163), ("C6", 175)):
         d.put(c, x, 27)
         d.wire((x, 22), f"{c}.1")
     d.flag(169, 22)
-    d.wire("U1.2", (222, 22))
-    d.supply("+3V3", 222, 22)
+    d.wire("U1.5", (222, 22))
+    d.supply("+3V0", 222, 22)
     for c, x in (("C7", 205), ("C8", 216)):
         d.put(c, x, 27)
         d.wire((x, 22), f"{c}.1")
@@ -142,10 +143,10 @@ def vehicle(parts: List[Part]) -> Drawing:
     motor(d, 131, 175, 196, "C20", "PG5", "PG6", "M3")
     d.note([
         "Battery: Q1 and Q2 are back to back, so a reversed pack is blocked both ways. SW1 pulls PGATE low to turn the car on.",
-        "Radio rail: D1 with C5 and C6 keeps the radio alive while a motor start pulls VBAT down.",
+        "Radio rail: D1 with C5 and C6 keeps the radio alive while a motor start pulls VBAT down. U1 holds 3.0 V until VBAT is about 3.3 V, then follows it.",
         "Battery voltage: VBAT x 0.248 into AIN1.",
         "Current limit: the DRV8833 chops at 160-240 mV on its sense pin, about 0.43 A per side with 0R47.",
-        "4WD build: fit M4, M5 and PG7-PG10, and change R2 and R3 to 0R22 because two motors then share each side.",
+        "4WD build: fit M4, M5 and PG7-PG10, C23 and C24, and change R2 and R3 to 0R22 rated 0.5 W because two motors then share each side.",
         "Current sense: each 10k and 100n averages over the PWM cycle, so the reading is the motor current times the duty cycle.",
         "Firmware must brake (slow decay) in the PWM off-time and divide by duty. The cut-off rules are in firmware/README.md.",
         "U3 bridge B is unused: inputs grounded, outputs open, sense pin tied to bridge A.",

@@ -31,4 +31,9 @@
 		(layers "F.Cu" "F.Mask" "F.Paste")
 		(uuid "25033639-c4ad-4d2a-a58e-ff6bf3f26ec8")
 	)
+	(model "${KIPRJMOD}/../components/step/BWCD-L5.0W2.0H2.5.step"
+		(offset (xyz 0 0 0))
+		(scale (xyz 1 1 1))
+		(rotate (xyz 0 0 0))
+	)
 )

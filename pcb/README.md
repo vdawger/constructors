@@ -1,6 +1,6 @@
 # PCBs
 
-KiCad projects for the vehicle (skateboard) and remote boards. `gen.py` is the source: its pin maps own the netlist, `drawings.py` draws it, and `placement.py` says where each skateboard part sits, using the CAD's own dimensions. Change those files, not the KiCad files.
+KiCad projects for the vehicle (controllable base) and remote boards. `gen.py` is the source: its pin maps own the netlist, `drawings.py` draws it, and `placement.py` says where each base board part sits, using the CAD's own dimensions. Change those files, not the KiCad files.
 
 ```bash
 bash pcb/ci.sh
@@ -28,36 +28,40 @@ python3 pcb/jlcpcb.py
 
 It refuses to write anything unless the board passes the checks above. The files land in `pcb/jlcpcb/` (not committed): one Gerber zip, one BOM and one placement file per board.
 
-Order settings: 2 layers, 1.6 mm (the skateboard board is a structural part, so not thinner), ENIG finish (flat pads for the radio module and the motor contacts), assembly on the top side. Ask for a yellow remote board if the order page offers white print on it.
+Order settings: 2 layers, 1.6 mm (the base board is a structural part, so not thinner), ENIG finish (flat pads for the radio module and the motor contacts), assembly on the top side. Ask for a yellow remote board if the order page offers white print on it.
 
 Before paying, check in JLCPCB's placement preview:
 
-- **Every polarised or one-way part faces the right way:** LEDs, D1, the three 220 µF capacitors, Q1, Q2, U1, U2, U3, the radio module, both rear-edge switches, and the battery clips (tall back plate toward the board's long edges). KiCad and JLCPCB draw some parts turned differently. The usual corrections for SOT-23, HTSSOP and the round capacitors are applied, but they come from general practice and have not been tried on an order.
+- **Every polarised or one-way part faces the right way:** LEDs, D1, the three 220 µF capacitors, Q1, Q2, U1, U2, U3, the radio module, both rear-edge switches, and the battery clips (tall back plate toward the board's long edges). KiCad and JLCPCB draw some parts turned differently, and the difference belongs to the JLCPCB part number, not the package. `TURN` in `jlcpcb.py` holds one correction per part with its source, and the script lists every part whose correction is not confirmed. Do not work a correction out from a STEP file: JLCPCB's footprint can be turned relative to its own 3D model. When the preview shows a wrong part, correct its `TURN` entry and export again.
+- **Battery clips:** no source gives their rotation, and the two part numbers may differ. The tall plate must sit on the thick printed bar.
 - **Both radio modules are on the order**, matched to the ones bought for it (see [Radio modules](#radio-modules)).
+- **Via covering.** Keep the default covered (tented) vias: the motor drivers' heat vias sit beside the solder area.
+- **Reflow temperature.** Tell JLCPCB the remote's power switch is rated for 250 °C at most.
+- **Tall contacts.** PG5 and PG6 stand 12 mm on a 2 mm foot. Ask JLCPCB to confirm it can place them upright.
 - **Rear-edge parts.** The four LEDs hang 0.2 mm over the edge and the two switches sit on it, so JLCPCB may ask to add a rail there. That is fine if it snaps off cleanly.
 
 ### Radio modules
 
 JLCPCB fits both modules (Will, 2026-12-23) but stocks neither, so get them into its warehouse before placing the assembly order:
 
-1. **Skateboard, NORA-B226-00B:** try JLCPCB's [Global Sourcing](https://jlcpcb.com/help/article/how-to-use-jlcpcb-global-sourcing-parts-service) first. JLCPCB buys the part itself, so there is nothing to ship. These orders cannot be cancelled once paid.
+1. **Base board, NORA-B226-00B:** try JLCPCB's [Global Sourcing](https://jlcpcb.com/help/article/how-to-use-jlcpcb-global-sourcing-parts-service) first. JLCPCB buys the part itself, so there is nothing to ship. These orders cannot be cancelled once paid.
 2. **Remote, AN54LQ-P05:** search Global Sourcing too. DigiKey sells it only through its Marketplace, so it may not be listed. If it is not, buy it and [consign it](https://jlcpcb.com/help/article/how-to-consign-parts-to-jlcpcb): JLCPCB reviews the declared price and gives a Hong Kong address and packing rules, and you pay duty, a refundable VAT deposit and a handling fee.
 3. **Buy spares of both.** JLCPCB asks for extra pieces to cover assembly losses but publishes no number for modules, so use the minimum its site shows.
-4. **On the BOM page,** pick the module from your own parts if it is not matched automatically. The remote's module has no JLCPCB part number in our BOM.
+4. **On the BOM page,** pick the module from your own parts if it is not matched automatically. C53023852 is JLCPCB's listing for the remote's module; its stock has not been checked.
 
 Not on the order: the motors (they clip in without solder), the remote's 2×AA holder (hand-soldered, listed below), and the four front motor contacts, which a 4WD board needs.
 
-## Status (2026-12-23)
+## Status (2026-12-24)
 
-- **Skateboard v0.5:** placed and routed, all checks pass. Not ordered, built or powered.
+- **Base board v0.5:** placed and routed, all checks pass. Not ordered, built or powered.
 - **Remote v0.5:** placed and routed, all checks pass. Not ordered, built or powered.
-- **Found while placing the skateboard:**
+- **Found while placing the base board:**
   - The battery clip footprint held the clips 2.3 mm too far apart, so a cell would have sat loose against its spring. They now follow the data sheet.
   - The slide switch's side tabs would have hung over the board edge.
-  - Two of the rear LEDs sit beside a motor-clip slot, so the last one is spaced further along.
-- **Not checked:** no signal or antenna measurements. The footprints come from data sheets and KiCad's library, not from JLCPCB's own part models.
+  - No part may sit on the thin strip beside a motor-clip slot, so the three channel LEDs are below it and the power LED is past it. The CAD stops if one does.
+- **Not checked:** no signal or antenna measurements. The footprints and 3D models were compared with the data sheets, not with JLCPCB's own footprints.
 
-## Defaults taken in the skateboard schematic (Will to confirm)
+## Defaults taken in the base board schematic (Will to confirm)
 
 These follow the research recommendations; each is a one-line change in `gen.py`, followed by a new route.
 
@@ -66,17 +70,21 @@ These follow the research recommendations; each is a one-line change in `gen.py`
 3. No Hall sensor (Will, 2026-12-22): there is no add-on detection.
 4. NORA-B226 stays; see [Radio modules](#radio-modules) for how to get it.
 5. U3 bridge B is unused (inputs grounded, outputs open).
-6. 2WD now, 4WD later on the same board (2026-12-11): the front motor contacts are wired in parallel with the rear ones and are not fitted on a 2WD build. A 4WD build fits them (PG7–PG10) and changes R2/R3 to 0R22. Why: [`../docs/v0.5.md`](../docs/v0.5.md) B2.
+6. 2WD now, 4WD later on the same board (2026-12-11): the front motor contacts are wired in parallel with the rear ones and are not fitted on a 2WD build. A 4WD build fits them (PG7–PG10) with C23 and C24, and changes R2/R3 to 0R22 rated 0.5 W: the driver's highest trip voltage puts 0.26 W in each. Why: [`../docs/v0.5.md`](../docs/v0.5.md) B2.
+
+7. U1 is a 3.0 V TPS7A2030, not a 3.3 V part (Will, 2026-12-24), so three NiMH cells keep the radio rail steady. D1 sits in front of it, so the rail follows the pack below about 3.3 V. Its `EN` pin is tied to its input. Do not power the 3.0 V rail from the debugger with the battery off: the regulator has no reverse blocking.
 
 ## Remote: parts from the research, and what is still open
 
-[`../docs/remote-options.md`](../docs/remote-options.md) has the options. Taken in `gen.py`: the SMD MSS12C02LS-BB2.0 power switch, XL-1608SYGC-06 (green) and XL-1608UYC-06 (amber) LEDs through 470 Ω, and KH-6X6X7H-STM 7 mm buttons. The buttons' land pattern (±3.975 × ±2.25 mm) matches the PTS645 footprint, so the footprint and shell are unchanged.
+[`../docs/remote-options.md`](../docs/remote-options.md) has the options. Taken in `gen.py`: the SMD MSS12C02LS-BB2.0 power switch, XL-1608SYGC-06 (green) and XL-1608UYC-06 (amber) LEDs through 470 Ω, and KH-6X6X7H-STM 7 mm buttons. The buttons' land pattern (±3.975 × ±2.25 mm) matches KiCad's PTS645 pads, which the local KH-6X6X7H-STM footprint keeps.
 
 Open:
 
 1. Power switch: MSS12C02LS-BB2.0 (C3008585, 51 k stock, about $0.07), SMD so JLC places it and nothing is hand-soldered. Footprint `lib/rokenbox.pretty/SW_SPDT_Shouhan_MSS12C02LS` is drawn from the data sheet land pattern; the knob is 3.9 mm above the board, against 8.7 mm for the old C&K part. Check the knob feel on a sample.
 2. Keystone 2462 footprint: `lib/rokenbox.pretty/BatteryHolder_Keystone_2462_2xAA` follows the rev K drawing (terminals 14.50 mm, Ø3.50 locating holes 15.00 mm apart). The holder is hand-soldered, so it is left out of the JLC BOM.
 3. Bench checks: LED brightness at 470 Ω on a half-used pack, and the module's GPIO drop at 2–3 mA.
+
+4. BT1's two solder joints come up on the remote's top face and are live with the switch off. Trim them flush and cover them.
 
 ## History
 

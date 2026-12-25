@@ -7,23 +7,23 @@ import nora_lib
 HERE = os.path.dirname(os.path.abspath(__file__))
 FP = dict(R0603="Resistor_SMD:R_0603_1608Metric", R1206="Resistor_SMD:R_1206_3216Metric", C0603="Capacitor_SMD:C_0603_1608Metric",
           C0805="Capacitor_SMD:C_0805_2012Metric", CP="Capacitor_SMD:CP_Elec_6.3x5.4", LED="LED_SMD:LED_0603_1608Metric",
-          LED_SIDE="rokenbox:LED_LiteOn_LTST-S270", SOT23="Package_TO_SOT_SMD:SOT-23", SOD123="Diode_SMD:D_SOD-123",
-          HTSSOP="Package_SO:HTSSOP-16-1EP_4.4x5mm_P0.65mm_EP3.4x5mm",
-          PTS645="Button_Switch_SMD:SW_SPST_PTS645Sx43SMTR92", EVQP7C="rokenbox:SW_SPST_EVQP7C",
-          MSK12C02="Button_Switch_SMD:SW_SPDT_Shouhan_MSK12C02", SLIDE_SMD="rokenbox:SW_SPDT_Shouhan_MSS12C02LS",
+          LED_SIDE="rokenbox:LED_LiteOn_LTST-S270", SOT23="Package_TO_SOT_SMD:SOT-23", SOT235="Package_TO_SOT_SMD:SOT-23-5", SOD123="Diode_SMD:D_SOD-123",
+          HTSSOP="rokenbox:HTSSOP-16_TI_PWP0016",
+          TACT7="rokenbox:SW_SPST_Kinghelm_KH-6X6X7H-STM", EVQP7C="rokenbox:SW_SPST_EVQP7C",
+          MSK12C02="rokenbox:SW_SPDT_Shouhan_MSK12C02", SLIDE_SMD="rokenbox:SW_SPDT_Shouhan_MSS12C02LS",
           TC2030="Connector:Tag-Connect_TC2030-IDC-NL_2x03_P1.27mm_Vertical", TP="TestPoint:TestPoint_Pad_D1.0mm",
           NORA="rokenbox:NORA-B226", RAYTAC="rokenbox:AN54LQ-P05", L0603="Inductor_SMD:L_0603_1608Metric",
-          BT2462="rokenbox:BatteryHolder_Keystone_2462_2xAA", AAA_CLIP="rokenbox:BatteryClip_MYOUNG_MY-AAA_SMT",
+          BT2462="rokenbox:BatteryHolder_Keystone_2462_2xAA", AAA_CLIP="rokenbox:BatteryClip_MYOUNG_",
           POGO="rokenbox:Pogo_BWCD-L5.0W2.0H2.5", POGO_TALL="rokenbox:Pogo_YTC1P-8535-01")
 CAT = {
-    "1k": ("C21190", "0603WAF1001T5E", True), "10k": ("C25804", "0603WAF1002T5E", True), "100k": ("C25803", "0603WAF1003T5E", True),
+    "10k": ("C25804", "0603WAF1002T5E", True), "100k": ("C25803", "0603WAF1003T5E", True),
     "1M": ("C22935", "0603WAF1004T5E", True), "330k": ("C23137", "0603WAF3303T5E", True), "0R47": ("C327076", "RL1206FR-070R47L", True),
-    "100n": ("C14663", "CC0603KRX7R9BB104", True), "1u": ("C15849", "CL10A105KB8NNNC", True), "10n": ("C57112", "FH 0603B103K500NT", True),
+    "100n": ("C14663", "CC0603KRX7R9BB104", True), "1u": ("C15849", "CL10A105KB8NNNC", True), "10n": ("C57112", "0603B103K500NT", True),
     "2u2": ("C23630", "CL10A225KO8NNNC", True), "10u": ("C15850", "CL21A106KAYNNNE", True), "22u": ("C45783", "CL21A226MAQNNNE", True),
     "220u": ("C72494", "RVT1A221M0605", True), "B5819W": ("C8598", "B5819W SL", True),
-    "AO3401A": ("C15127", "AO3401A", True), "XC6206P332MR-G": ("C5446", "XC6206P332MR-G", True), "AO3415A": ("C133233", "AO3415A", True), "DRV8833PWPR": ("C50506", "DRV8833PWPR", True),
-    "NORA-B226-00B": ("C48581114", "u-blox NORA-B226-00B (0 at LCSC: DigiKey 672-NORA-B226-00BCT-ND and consign, or NORA-B206/B216 for a first run)", False),
-    "AN54LQ-P05": ("", "Raytac AN54LQ-P05 (DigiKey Marketplace 3271-AN54LQ-P05-ND; consign to JLC)", False),
+    "AO3401A": ("C15127", "AO3401A", True), "TPS7A2030PDBVR": ("C963429", "TPS7A2030PDBVR", True), "AO3415A": ("C133233", "AO3415A", True), "DRV8833PWPR": ("C50506", "DRV8833PWPR", True),
+    "NORA-B226-00B": ("C48581114", "NORA-B226-00B", True),
+    "AN54LQ-P05": ("C53023852", "AN54LQ-P05", True),
     "4u7H": ("C114862", "LQM18PN4R7MFRL", True),
     "LTST-S270KGKT": ("C125113", "LTST-S270KGKT", True), "LTST-S270KSKT": ("C133119", "LTST-S270KSKT", True),
     "LED_G": ("C965805", "XL-1608SYGC-06", True), "LED_Y": ("C965802", "XL-1608UYC-06", True), "470": ("C23179", "0603WAF4700T5E", True),
@@ -32,10 +32,10 @@ CAT = {
     "MSS12C02LS": ("C3008585", "MSS12C02LS-BB2.0", True),
     "MY-AAA-19-J": ("C6937104", "MY-AAA-19-J", True), "MY-AAA-20-J": ("C6937107", "MY-AAA-20-J", True),
     "N20": ("", "N20 gearmotor 50:1 with bare lugs (no wires), clipped down onto the pogo contacts", True),
-    "YTC1P8535": ("C5221289", "YIYUAN YTC1P-8535-01 SMD pogo contact, 12 mm free (aux motor, 2 per board)", True),
-    "BWCD": ("C2826549", "BAT WIRELESS BWCD-L5.0W2.0H2.5 SMD pogo contact (2 per motor)", True),
+    "YTC1P8535": ("C5221289", "YTC1P-8535-01", True),
+    "BWCD": ("C2826549", "BWCD-L5.0W2.0H2.5", True),
     "TC2030": ("", "Tag-Connect TC2030-IDC-NL footprint (no part)", True), "TP": ("", "test pad (no part)", True),
-    "BT2462": ("C3029547", "Keystone 2462 (123 at LCSC: DigiKey 36-2462-ND, hand-solder)", True)}
+    "BT2462": ("C3029547", "2462", True)}
 DATASHEETS = {"MY-AAA-19-J": "battery/MY-AAA-19-J.pdf", "MY-AAA-20-J": "battery/MY-AAA-20-J.pdf", "NORA-B226-00B": "modules/NORA-B2_DataSheet.pdf",
               "LTST-S270KGKT": "leds/LTST-S270KGKT.pdf", "LTST-S270KSKT": "leds/LTST-S270KSKT.pdf", "EVQP7C01P": "switches/EVQP7C01P.pdf",
               "MSK12C02": "switches/MSK12C02.pdf", "B5819W": "power/B5819W-SL.pdf",
@@ -43,21 +43,21 @@ DATASHEETS = {"MY-AAA-19-J": "battery/MY-AAA-19-J.pdf", "MY-AAA-20-J": "battery/
               "LED_G": "remote/leds/XL-1608SYGC-06.pdf", "LED_Y": "remote/leds/XL-1608UYC-06.pdf", "TACT7": "remote/buttons/KH-6X6X7H-STM.pdf",
               "MSS12C02LS": "remote/switches/MSS12C02LS-BB2.0.pdf", "BT2462": "remote/holders/Keystone-2462.pdf"}
 LIB = {"R": "Device:R", "C": "Device:C", "CP": "Device:C_Polarized", "D": "Device:D_Schottky", "LED": "Device:LED",
-       "Q": "Transistor_FET:AO3401A", "LDO": "Regulator_Linear:XC6206PxxxMR", "DRV": "Driver_Motor:DRV8833PWP",
+       "Q": "Transistor_FET:AO3401A", "LDO": "Regulator_Linear:LP5907MFX-3.0", "DRV": "Driver_Motor:DRV8833PWP",
        "U": "rokenbox:NORA-B226", "UR": "rokenbox:AN54LQ-P05", "L": "Device:L",
-       "SW": "Switch:SW_Push", "SPDT": "Switch:SW_SPDT", "SPDTS": "rokenbox:SW_SPDT_Shield", "TC": "Connector:Conn_ARM_SWD_TagConnect_TC2030", "TP": "Connector:TestPoint",
+       "SW": "Switch:SW_Push", "SPDTS": "rokenbox:SW_SPDT_Shield", "TC": "Connector:Conn_ARM_SWD_TagConnect_TC2030", "TP": "Connector:TestPoint",
        "MH": "Mechanical:MountingHole", "BT": "Device:Battery", "CLIP": "Connector_Generic:Conn_01x01", "M": "Motor:Motor_DC", "POGO": "Connector_Generic:Conn_01x01", "POGOT": "Connector_Generic:Conn_01x01"}
 LED_FP = {"LTST-S270KGKT": FP["LED_SIDE"], "LTST-S270KSKT": FP["LED_SIDE"]}
 LED_COLOUR = {"LTST-S270KGKT": "green", "LTST-S270KSKT": "amber", "LED_G": "green", "LED_Y": "amber"}
-SWITCH_FP = {"TACT7": FP["PTS645"], "EVQP7C01P": FP["EVQP7C"], "MSK12C02": FP["MSK12C02"], "MSS12C02LS": FP["SLIDE_SMD"]}
+SWITCH_FP = {"TACT7": FP["TACT7"], "EVQP7C01P": FP["EVQP7C"], "MSK12C02": FP["MSK12C02"], "MSS12C02LS": FP["SLIDE_SMD"]}
 NOT_ASSEMBLED = ("TP", "TC", "MH", "M", "BT")
 def mk(ref, kind, value, pins, pos=None, rot=0, side="F", cat=None, dnp=False):
     key = cat or value
     lc, mpn, ok = CAT.get(key, ("", "", False))
     fp = {"R": FP["R1206"] if value == "0R47" else FP["R0603"], "C": FP["C0805"] if value in ("10u", "22u") else FP["C0603"], "CP": FP["CP"],
-          "D": FP["SOD123"], "LED": LED_FP.get(key, FP["LED"]), "Q": FP["SOT23"], "LDO": FP["SOT23"], "DRV": FP["HTSSOP"], "U": FP["NORA"],
-          "UR": FP["RAYTAC"], "L": FP["L0603"], "SW": SWITCH_FP.get(key, ""), "SPDT": SWITCH_FP.get(key, ""), "SPDTS": SWITCH_FP.get(key, ""),
-          "TC": FP["TC2030"], "TP": FP["TP"], "MH": "MountingHole:MountingHole_3.2mm_M3", "BT": FP["BT2462"], "CLIP": FP["AAA_CLIP"],
+          "D": FP["SOD123"], "LED": LED_FP.get(key, FP["LED"]), "Q": FP["SOT23"], "LDO": FP["SOT235"], "DRV": FP["HTSSOP"], "U": FP["NORA"],
+          "UR": FP["RAYTAC"], "L": FP["L0603"], "SW": SWITCH_FP.get(key, ""), "SPDTS": SWITCH_FP.get(key, ""),
+          "TC": FP["TC2030"], "TP": FP["TP"], "MH": "MountingHole:MountingHole_3.2mm_M3", "BT": FP["BT2462"], "CLIP": FP["AAA_CLIP"] + key,
           "M": "", "POGO": FP["POGO"], "POGOT": FP["POGO_TALL"]}[kind]
     p = Part(ref, LIB[kind], LED_COLOUR[key] if kind == "LED" else value, fp, pins, lcsc=lc, mpn=mpn,
              note="" if ok else "VERIFY LCSC/MPN", pos=pos, side=side, fp_rot=rot, dnp=dnp)
@@ -153,18 +153,18 @@ def vehicle():
     P.append(mk("D1", "D", "B5819W", {"2": "VBAT", "1": "VIN_LDO"}))
     P.append(C("C5", "220u", "VIN_LDO", "GND"))
     P.append(C("C6", "10u", "VIN_LDO", "GND"))
-    P.append(mk("U1", "LDO", "XC6206P332MR-G", {"3": "VIN_LDO", "2": "+3V3", "1": "GND"}))
-    P.append(C("C7", "10u", "+3V3", "GND"))
-    P.append(C("C8", "100n", "+3V3", "GND"))
+    P.append(mk("U1", "LDO", "TPS7A2030PDBVR", {"1": "VIN_LDO", "2": "GND", "3": "VIN_LDO", "4": None, "5": "+3V0"}))
+    P.append(C("C7", "10u", "+3V0", "GND"))
+    P.append(C("C8", "100n", "+3V0", "GND"))
     P.append(mk("U4", "U", "NORA-B226-00B", module_pins({
-        "VCC": "+3V3", "P0.00": "BTN_CH", "P0.01": "MOT_SLEEP", "P0.03": "MOT_FAULT",
+        "VCC": "+3V0", "P0.00": "BTN_CH", "P0.01": "MOT_SLEEP", "P0.03": "MOT_FAULT",
         "P1.04": "DRV_L_IN1", "P1.05": "VBAT_SENSE", "P1.06": "DRV_R_IN1", "P1.07": "DRV_R_IN2",
         "P1.09": "AUX_IN1", "P1.08": "AUX_IN2", "P1.11": "DRV_L_IN2", "P1.12": "AUX_ISENSE", "P1.13": "DRV_L_ISENSE", "P1.14": "DRV_R_ISENSE",
         "P2.01": "LED_CH0", "P2.03": "LED_CH1", "P2.05": "LED_CH2",
         "P2.08": "UART_TX", "SWDIO": "SWDIO", "SWDCLK": "SWDCLK", "RESET_N": "RESET_N"})))
-    P.append(C("C9", "10u", "+3V3", "GND"))
-    P.append(C("C10", "100n", "+3V3", "GND"))
-    P.append(mk("J1", "TC", "SWD TC2030", {"1": "+3V3", "2": "SWDIO", "3": "RESET_N", "4": "SWDCLK", "5": "GND", "6": None}, cat="TC2030"))
+    P.append(C("C9", "10u", "+3V0", "GND"))
+    P.append(C("C10", "100n", "+3V0", "GND"))
+    P.append(mk("J1", "TC", "SWD TC2030", {"1": "+3V0", "2": "SWDIO", "3": "RESET_N", "4": "SWDCLK", "5": "GND", "6": None}, cat="TC2030"))
     P.append(mk("TP1", "TP", "UART_TX", {"1": "UART_TX"}, cat="TP"))
     def drv(ref, n, ins, outs, isen, caps):
         pins = {"1": "MOT_SLEEP", "11": f"VCP{n}", "3": isen[0], "6": isen[1], "16": ins[0], "15": ins[1], "9": ins[2], "10": ins[3],
@@ -179,11 +179,11 @@ def vehicle():
     for sense, out, r, c in (("ISEN1A", "DRV_L_ISENSE", "R13", "C22"), ("ISEN1B", "DRV_R_ISENSE", "R14", "C27")):
         P.append(R(r, "10k", sense, out))
         P.append(C(c, "100n", out, "GND"))
-    P.append(R("R6", "10k", "+3V3", "MOT_FAULT"))
+    P.append(R("R6", "10k", "+3V0", "MOT_FAULT"))
     for m, c, net, label, fourwd in (("M1", "C18", "MOT_L", "N20 left rear 50:1", False), ("M2", "C19", "MOT_R", "N20 right rear 50:1", False),
                                      ("M4", "C23", "MOT_L", "N20 left front 50:1 (4WD)", True), ("M5", "C24", "MOT_R", "N20 right front 50:1 (4WD)", True)):
         P.append(mk(m, "M", label, {"1": f"{net}_A", "2": f"{net}_B"}, cat="N20", dnp=fourwd))
-        P.append(C(c, "100n", f"{net}_A", f"{net}_B"))
+        P.append(C(c, "100n", f"{net}_A", f"{net}_B", dnp=fourwd))
         P += pogos(m, net, fourwd)
     P += drv("U3", 2, ("AUX_IN1", "AUX_IN2", "GND", "GND"), ("MOT_AUX_A", "MOT_AUX_B", None, None), ("ISEN2A", "ISEN2A"), ("C14", "C15", "C16", "C26"))
     P.append(R("R4", "0R47", "ISEN2A", "GND"))
@@ -194,22 +194,24 @@ def vehicle():
     P.append(C("C20", "100n", "MOT_AUX_A", "MOT_AUX_B"))
     P.append(R("R7", "1M", "VBAT", "VBAT_SENSE"))
     P.append(R("R8", "330k", "VBAT_SENSE", "GND"))
-    P.append(C("C21", "100n", "VBAT_SENSE", "GND"))
+    P.append(C("C21", "10n", "VBAT_SENSE", "GND"))
     P.append(mk("SW2", "SW", "CH", {"1": "BTN_CH", "2": "GND"}, cat="EVQP7C01P"))
     P.append(LED("D2", "LTST-S270KGKT", "LED_PWR_A", "GND"))
-    P.append(R("R9", "1k", "+3V3", "LED_PWR_A"))
+    P.append(R("R9", "470", "+3V0", "LED_PWR_A"))
     for i in range(3):
         P.append(LED(f"D{i + 3}", "LTST-S270KSKT", f"LED{i}_A", "GND"))
-        P.append(R(f"R{10 + i}", "1k", f"LED_CH{i}", f"LED{i}_A"))
+        P.append(R(f"R{10 + i}", "470", f"LED_CH{i}", f"LED{i}_A"))
     for p in P:
         if p.fp and p.pos is None:
             x, y, p.fp_rot = placement.VEHICLE[p.ref]
             p.pos = (x, y)
-    return dict(name="vehicle", title="Skateboard controller v0.5", parts=P, rev="v0.5", y_up=True, size=(VEH_W, VEH_H),
+    return dict(name="vehicle", title="Controllable base board v0.5", parts=P, rev="v0.5", y_up=True, size=(VEH_W, VEH_H),
                 loops=g2.rect_loops(*CADP.v05_pcb_rects()), pegs=[(x, y, CADP.V05_PEG_HOLE) for x, y in CADP.v05_block_pegs()],
-                keepouts=placement.keepouts(), blocked=placement.blocked(), silk=vehicle_silk(), back_text=("ROCKING RIGS SKATEBOARD V0.5", 0, 25, 1.5),
+                keepouts=placement.keepouts(), blocked=placement.blocked(), silk=vehicle_silk(), back_text=("ROCKING RIGS BASE BOARD V0.5", 0, 25, 1.5),
                 ground_vias={"U2": EP_VIAS, "U3": EP_VIAS, "U4": [(sx * 0.6, sy * 2.2) for sx in (-1, 1) for sy in (-1, 1)]})
-EP_VIAS = [(sx * 1.0, y) for sx in (-1, 1) for y in (-1.7, 0.0, 1.7)]
+EP_VIAS = [(x, sy * 1.8) for x in (-1.0, 0.0, 1.0) for sy in (-1, 1)]
+RAYTAC_VIAS = ([(x, y) for x in (-2.4, 0.0, 2.4) for y in (-2.0, 0.6, 3.2)]
+               + [(-5.25, -3.0), (-5.25, 6.4), (5.25, 6.4)] + [(sx * 4.6, 7.35) for sx in (-1, 1)])
 def vehicle_silk():
     out = [("text", "FRONT", 52.6, 0, 0.9)]
     for i, x in enumerate(CADP.V05_CELL_X):
@@ -220,11 +222,11 @@ def vehicle_silk():
 def remote():
     P = []
     P.append(mk("BT1", "BT", "2xAA", {"1": "BAT_IN", "2": "GND"}, (27.165, -1.5), 0, side="B", cat="BT2462"))
-    P.append(mk("SW1", "SPDT", "POWER", {"2": "BAT_IN", "1": "BAT_SW", "3": None}, (-20, -18.5), 0, cat="MSS12C02LS"))
-    P.append(mk("Q1", "Q", "AO3415A", {"1": "GND", "3": "BAT_SW", "2": "VDD"}, (-11.5, -15.5), 0))
-    P.append(C("C1", "10u", "VDD", "GND", (-9.8, -11.6), 90))
-    P.append(C("C2", "100n", "VDD", "GND", (-7.2, -11.6), 90))
-    P.append(mk("L1", "L", "4.7uH", {"1": "DCC", "2": "DECD"}, (-7.2, -15.0), 90, cat="4u7H"))
+    P.append(mk("SW1", "SPDTS", "POWER", {"2": "BAT_IN", "1": "BAT_SW", "3": None, "SH": "GND"}, (-20, -18.5), 0, cat="MSS12C02LS"))
+    P.append(mk("Q1", "Q", "AO3415A", {"1": "GND", "3": "BAT_SW", "2": "VDD"}, (-12.5, -15.5), 0))
+    P.append(C("C1", "10u", "VDD", "GND", (-9.4, -17.0), 90))
+    P.append(C("C2", "100n", "VDD", "GND", (-7.0, -16.4), 90))
+    P.append(mk("L1", "L", "4.7uH", {"1": "DCC", "2": "DECD"}, (-6.9, -19.6), 90, cat="4u7H"))
     P.append(mk("U4", "UR", "AN54LQ-P05", raytac_pins({
         "VDD_NRF": "VDD", "DECD": "DECD", "DCC": "DCC",
         "P1.09": "BTN_UP", "P1.10": "BTN_DN", "P1.11": "BTN_LT", "P1.12": "BTN_RT", "P0.00": "BTN_A", "P0.01": "BTN_B",
@@ -245,8 +247,8 @@ def remote():
     P += [mk(f"H{i + 1}", "MH", "M3", {}, xy) for i, xy in enumerate(holes)]
     return dict(name="remote", title="Remote v0.5", parts=P, rev="v0.5",
                 size=(100, 56), corner=8.0, holes=holes,
-                y_up=False, loops=[], pegs=[], blocked=[], ground_vias={}, slots=remote_slots(),
-                keepouts=[("ANTENNA", (-15.0, -28.0, 15.0, -24.7), "FB", True, True, True)],
+                y_up=False, loops=[], pegs=[], blocked=[], ground_vias={"U4": RAYTAC_VIAS}, slots=remote_slots(),
+                keepouts=[("ANTENNA", (-50.0, -28.0, 50.0, -24.6), "FB", True, True, True)],
                 silk=remote_silk(), back_text=("ROCKING RIGS REMOTE V0.5", 0, 25.5, 1.0))
 # ---------------------------------------------------------------- remote face: the board is the remote's top
 DPAD, DPAD_PITCH = (-30.0, 0.0), 9.0

@@ -3,7 +3,7 @@
 	(generator "pcbnew")
 	(generator_version "10.0")
 	(layer "F.Cu")
-	(descr "YIYUAN YTC1P-8535-01 SMD pogo, 12.0 mm free, 11.0 mm working (LCSC C5221289). One 2.3 mm round pad, from the LCSC/EasyEDA footprint (9.055 mil-units = 2.30 mm).")
+	(descr "YIYUAN YTC1P-8535-01 SMD pogo, 12.0 mm free, 11.0 mm working (LCSC C5221289). Solder opening 2.3 mm, as in the LCSC/EasyEDA footprint, on 3.2 mm copper whose rim the mask holds down: the pin is 12 mm tall, so side loads try to peel the pad.")
 	(tags "pogo spring contact motor lug tall")
 	(property "Reference" "REF**"
 		(at 0 -2.4 0)
@@ -19,16 +19,16 @@
 	)
 	(fp_circle
 		(center 0 0)
-		(end 1.55 0)
+		(end 1.75 0)
 		(stroke (width 0.05) (type solid))
 		(fill no)
 		(layer "F.CrtYd")
 		(uuid "29f640be-6cb7-46dc-944a-064633e1bc49")
 	)
-	(pad "1" smd circle
-		(at 0 0)
-		(size 2.3 2.3)
-		(layers "F.Cu" "F.Mask" "F.Paste")
-		(uuid "78b10957-c442-44f8-850d-f5b91013f85d")
+	(pad "1" smd circle (at 0 0) (size 3.2 3.2) (layers "F.Cu" "F.Mask" "F.Paste") (solder_mask_margin -0.45) (solder_paste_margin -0.45))
+	(model "${KIPRJMOD}/../components/step/YTC1P-8535-01.step"
+		(offset (xyz 0 0 0))
+		(scale (xyz 1 1 1))
+		(rotate (xyz 0 0 0))
 	)
 )
