@@ -37,4 +37,5 @@ Set `SHOTS=<folder>` to save screenshots, and `CHROME_PATH` to use a Chrome bina
 4. Server config:
    - Serve `.glb` as `model/gltf-binary` and turn on gzip for `.json` and `.js`.
    - Long-cache `assets/*`, which have hashed names. Use `Cache-Control: no-cache` for `index.html` and `guides/*`, because `guides/` keeps its file names across regenerations.
+   - The 3D models also carry a version in their URL. After regenerating the guides, change the one value in [`site/src/assetVersion.ts`](../site/src/assetVersion.ts) before building. It is shared with the marketing site, so one change makes every browser fetch new models on both.
    - No rewrites are needed: routing uses the URL hash.

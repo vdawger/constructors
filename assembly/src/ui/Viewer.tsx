@@ -75,13 +75,13 @@ function buildRig(guide: Guide, model: Group): Rig {
   const arrow = new ArrowHelper(new Vector3(0, 0, -1), new Vector3(), 10, ACCENT.getHex(), 6, 4);
   arrow.visible = false;
   cad.add(arrow);
-  const centres = new Map(
+  const extents = new Map(
     [...parts].map(([name, p]) => {
-      const c = p.box.getCenter(new Vector3()).add(p.home);
-      return [name, [c.x, c.y, c.z] as const] as const;
+      const b = p.box.clone().translate(p.home);
+      return [name, { min: b.min.toArray(), max: b.max.toArray() }] as const;
     }),
   );
-  return { root, cad, parts, arrow, exploded: explodedOffsets(guide, centres) };
+  return { root, cad, parts, arrow, exploded: explodedOffsets(guide, extents) };
 }
 
 function worldBox(p: Part, off: Vec3): Box3 {

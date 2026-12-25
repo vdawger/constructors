@@ -1,5 +1,6 @@
 import type { Group } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { ASSET_VERSION } from "../../../site/src/assetVersion.ts";
 import { type Guide, type Index, parseGuide, parseIndex } from "../format.ts";
 
 export const CONTENT = "guides/";
@@ -30,5 +31,8 @@ export function loadGuide(id: string): Promise<Guide> {
 }
 
 export function loadModel(file: string): Promise<Group> {
-  return once(`model:${file}`, async () => (await new GLTFLoader().loadAsync(`${CONTENT}${file}`)).scene);
+  return once(
+    `model:${file}`,
+    async () => (await new GLTFLoader().loadAsync(`${CONTENT}${file}?v=${ASSET_VERSION}`)).scene,
+  );
 }
