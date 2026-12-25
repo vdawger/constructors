@@ -3,10 +3,10 @@ import re
 from dataclasses import asdict, dataclass
 from typing import Callable, Dict, List, Optional, Tuple
 
+import cartridge
 import kin
 import load05
 import params as P
-import snap
 
 GRAV = 9.81
 KGCM = 0.0980665
@@ -175,47 +175,47 @@ def split_round_bending(m_nmm: float, d: float, slot: float) -> float:
     return m_nmm * d / 2 / i
 
 
-def loader_link_n(carriage_n: float) -> Tuple[float, float]:
-    force = torque = 0.0
-    for i in range(101):
-        k = kin.loader_pose(i / 100)
-        ux, uz = (k.horn[0] - k.carriage_x) / P.V05_LOADER_LINK_L, (k.horn[1] - kin.LD_ZP) / P.V05_LOADER_LINK_L
-        f = carriage_n / ux
-        force = max(force, f)
-        torque = max(torque, f * abs((k.horn[0] - kin.O1[0]) * uz - (k.horn[1] - kin.O1[1]) * ux))
-    return force, torque
+def loader_peg_n(carriage_n: float) -> Tuple[float, float, float]:
+    poses = [i / 100 for i in range(101)]
+    push = max(carriage_n / math.cos(kin.peg_pressure(t)) for t in poses)
+    side = max(carriage_n * abs(math.tan(kin.peg_pressure(t))) for t in poses)
+    torque = max(carriage_n / math.cos(kin.peg_pressure(t)) * kin.peg_radius(t) for t in poses)
+    return push, side, torque
 
 
-def snap_rows(add: Callable, slip_nm: float) -> None:
-    jam, torque = loader_link_n(carriage_jam_n(slip_nm))
-    note = f"{jam:.0f} N in the lift link: the PTO clutch slipping at its highest torque against a jammed arm, at the steepest link angle"
+def loader_rows(add: Callable, slip_nm: float) -> None:
+    jam = carriage_jam_n(slip_nm)
+    push, side, torque = loader_peg_n(jam)
+    note = f"{jam:.0f} N on the carriage: the PTO clutch slipping at its highest torque against a jammed arm, one side carrying it all"
     d, slot = P.V05_PIVOT_D, P.V05_PIVOT_SLOT
     area = math.pi * d * d / 4 - slot * d
-    gap = P.V05_LOADER_CHEEK_Y[0] - P.V05_LOADER_LINK_Y[1]
     tine = (d - slot) / 2
     engage = (P.V05_PIVOT_LIP[0] - P.BUSHING_HOLE) / 2
-    stud = snap.stud_flex(P.V05_LOADER_BUCKET_Y, P.V05_LEVEL_Y[1])
-    sd, af = P.V05_SHAFT_D, P.V05_SHAFT_AF
-    span = P.V05_LOADER_TOWER_Y[0]
-    corner = af / math.sqrt(3)
-    shaft_tine = corner - P.V05_SHAFT_SLOT / 2
-    catch = P.V05_SHAFT_LIP[0] / math.sqrt(3)
-    half_force = torque / 2 / (corner + P.V05_SHAFT_SLOT / 2)
-    reach = P.V05_LOADER_ARM_Y[1] - P.V05_LOADER_ARM_Y[0]
+    w, z0, z1 = P.V05_LOADER_PEG_BAR
+    h = z1 - z0
+    arm_mid = sum(P.V05_LOADER_ARM_Y) / 2
+    reach = arm_mid - P.V05_SPINDLE_CAR_HALF_W
+    stub = arm_mid - P.V05_LOADER_ARM_Y[0] + P.V05_LOADER_STACK_CLR
+    long_leg = kin.ARM_R
+    apex = push + torque / long_leg
+    wall = P.V05_LOADER_LEG_R - P.V05_LOADER_PEG_SLOT / 2
+    slot_len = max(kin.peg_radius(0.0), kin.peg_radius(1.0)) - (kin.O1[1] - kin.PEG_Z) + P.V05_LOADER_PEG_SLOT
+    limb = 2 * P.V05_LOADER_ARM_R
+    roof_w, roof_t = 2 * cartridge.Y1, P.V05_SPINDLE_ROOF_T
+    roof_arm = sum(cartridge.ROOF_Z) / 2 - cartridge.Z
     for m in PRINTED:
         req = m is PLA
-        add("loader snap pin", "shear between the link and the horn", "stall", m.name, jam / area, SHEAR * m.xy, req, note + "; printed lying down")
-        add("loader snap pin", "bending across the gap", "stall", m.name, split_round_bending(jam * (gap + P.PLY_T) / 4, d, slot), m.xy, req, note)
-        for part, flex in (("loader snap pin", P.V05_PIVOT_FLEX), ("loader bucket stud", stud)):
-            add(part, "tine bending while it clicks in", "assembly", m.name, m.e * 1.5 * tine * engage / flex ** 2, m.xy, req,
-                f"{engage:.2f} mm over {flex:.1f} mm")
-        add("loader lift shaft", "torsion, one side carrying it all", "stall", m.name, tube_torsion(torque / 1000, sd, 0.0), SHEAR * m.z, req, note)
-        add("loader lift shaft", "bending between the towers", "stall", m.name, round_bending(jam * span / 2, sd), m.xy, req, note)
-        add("loader lift shaft split end", "torsion bends each half", "stall", m.name, 6 * half_force * reach / (shaft_tine * af ** 2), m.xy, req, note)
-        add("loader lift shaft split end", "tine bending while the arm clicks on", "assembly", m.name,
-            m.e * 1.5 * shaft_tine * catch / P.V05_SHAFT_FLEX ** 2, m.xy, req, f"{catch:.2f} mm over {P.V05_SHAFT_FLEX:g} mm")
-    add("loader arm", "shaft key hole embedment, both arms sharing", "stall", BIRCH.name, hex_bearing(torque / 2000, af, P.PLY_T), BIRCH.comp, True, note)
-    add("loader lift link", "pin hole embedment", "stall", BIRCH.name, jam / (d * P.PLY_T), BIRCH.comp, True, note)
+        add("loader housing", "roof bending beside the peg slots", "stall", m.name, jam * (6 * roof_arm / roof_t + 1) / (roof_w * roof_t), m.xy, req, note + "; printed roof down")
+        add("loader carriage", "peg bar bending beside the carriage", "stall", m.name, 6 * reach * (jam / (h * w * w) + side / (w * h * h)), m.xy, req, note)
+        add("loader carriage", "peg bending beside the bar", "stall", m.name, round_bending(push * stub, P.V05_LOADER_PEG_D), m.xy, req, note)
+        add("loader snap pin", "shear at the arm pivot", "stall", m.name, apex / area, SHEAR * m.xy, req, note + "; printed lying down")
+        add("loader snap pin", "bending across the gap", "stall", m.name, split_round_bending(apex * (P.V05_LOADER_STACK_CLR + P.PLY_T) / 4, d, slot), m.xy, req, note)
+        add("loader snap pin", "tine bending while it clicks in", "assembly", m.name, m.e * 1.5 * tine * engage / P.V05_PIVOT_FLEX ** 2, m.xy, req,
+            f"{engage:.2f} mm over {P.V05_PIVOT_FLEX:.1f} mm")
+    add("loader arm", "slot wall bending", "stall", BIRCH.name, 6 * push * slot_len / 8 / (P.PLY_T * wall ** 2), BIRCH.xy, True, note)
+    add("loader arm", "bending beside the pivot", "stall", BIRCH.name, 6 * torque / (P.PLY_T * limb ** 2), BIRCH.xy, True, note)
+    add("loader arm", "peg pressing on the slot", "stall", BIRCH.name, push / (P.V05_LOADER_PEG_D * P.PLY_T), BIRCH.comp, True, note)
+    add("loader arm", "pivot pin pressing on its hole", "stall", BIRCH.name, apex / (d * P.PLY_T), BIRCH.comp, True, note)
 
 
 def run(mass_g: float) -> Dict:
@@ -318,7 +318,7 @@ def run(mass_g: float) -> Dict:
             f"{leg_n:.1f} N on one leg: stall reaction over the {P.N20_W:g} mm motor width plus {pogo_n:.2f} N from both pogos")
         add("motor clip latch barb", "root shear", "stall", m.name, leg_n / 2 / (ln["barb_h"] * P.V05_CLIP_LEG), SHEAR * m.z, req,
             f"square shoulder catching {ln['overlap']:.2f} mm of PCB")
-    snap_rows(add, clutch_numbers(PLA)["hi_nm"])
+    loader_rows(add, clutch_numbers(PLA)["hi_nm"])
     for m in PRINTED:
         c = clutch_numbers(m)
         add("PTO clutch spring arm", "bending and torsion at the slip point", "slip", m.name, c["stress_mpa"], m.xy, m is PLA,

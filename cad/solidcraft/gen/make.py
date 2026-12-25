@@ -75,7 +75,7 @@ def bridge_site_script() -> Script:
     return s
 
 
-BUCKET_FLOOR_Z, BUCKET_BLOCK_X = 4.0, 106.5
+BUCKET_FLOOR_Z, BUCKET_BLOCK_X = 4.0, 111.0
 BED_FLOOR_Z, BED_X0, BED_PITCH = 68.5, -51.8, 29.0
 BLOCK_Y = 15.5
 

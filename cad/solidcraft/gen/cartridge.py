@@ -24,7 +24,7 @@ BRG_X = (G - 8.0, G - 8.0 + P.BRG_W)
 BRG_CLR = 0.05
 GEAR_X = (G - P.V05_GEAR_T / 2, G + P.V05_GEAR_T / 2)
 GEAR_TOP = Z + P.G_MOD * (P.V05_ADDON_GEAR_T / 2 + 1)
-ROOF_Z = (GEAR_TOP + P.V05_COVER_CLR, GEAR_TOP + P.V05_COVER_CLR + P.V05_COVER_WALL)
+ROOF_Z = (GEAR_TOP + P.V05_COVER_CLR, GEAR_TOP + P.V05_COVER_CLR + P.V05_SPINDLE_ROOF_T)
 Y0 = P.V05_COVER_Y0
 Y1 = Y0 + P.V05_COVER_WALL
 CAR_HL = P.ACT_CAR_HALF_L
@@ -33,7 +33,6 @@ CAR_NOTCH = (3.2, 5.2)
 TAIL_GAP = 0.5
 PAD_Y = 5.6
 PAD_TOP = Z0 + 6.0
-SLOT_Y = 6.6
 SLOT_CLR = 0.6
 NUT_AF = P.NUT_M3_AF + 0.15
 
@@ -53,14 +52,15 @@ def _nut(s: Script, body: str, x0: float, group: str) -> None:
 
 
 class Cartridge:
-    def __init__(self, prefix: str, x_lo: float, x_hi: float, pin_z: float, pin_r: float, cheek: Tuple[float, float],
-                 pegs: Tuple[Tuple[float, float], ...]):
+    def __init__(self, prefix: str, x_lo: float, x_hi: float, peg_z: float, peg_d: float, bar: Tuple[float, float, float],
+                 reach: Tuple[float, float], pegs: Tuple[Tuple[float, float], ...]):
         self.p = prefix
         self.x_lo = x_lo
         self.x_hi = x_hi
-        self.pin_z = pin_z
-        self.pin_r = pin_r
-        self.cheek = cheek
+        self.peg_z = peg_z
+        self.peg_d = peg_d
+        self.bar = bar
+        self.reach = reach
         self.pegs = pegs
         self.tail = (x_hi + CAR_HL + TAIL_GAP, BRG_X[0] + P.V05_SPINDLE_SCREW_L + 0.4)
 
@@ -70,6 +70,8 @@ class Cartridge:
             raise SystemExit(f"{self.p} carriage reaches the gear: gap {gap:.2f} mm")
         if self.tail[1] - self.tail[0] < P.ACT_TAIL_LEN:
             raise SystemExit(f"{self.p} tail is only {self.tail[1] - self.tail[0]:.2f} mm long: use a longer spindle screw")
+        if self.bar[2] > ROOF_Z[0] - 0.4:
+            raise SystemExit(f"{self.p} peg bar rubs on the housing roof")
         for x, _ in self.pegs:
             if x < self.tail[0] - P.V05_PEG_D / 2:
                 raise SystemExit(f"{self.p} peg at x {x} is not under the tail block")
@@ -101,14 +103,15 @@ class Cartridge:
         nx, ny = CAR_NOTCH
         s.box(b, xc - CAR_HL, -hw, z0, xc + nx, hw, CAR_TOP, color=ACCENT, group=group)
         s.box(b, xc + nx - 0.01, -ny, z0, xc + CAR_HL, ny, CAR_TOP, op="join")
-        c0, c1 = self.cheek
-        prof = g2.hull_shape([(xc, self.pin_z, self.pin_r)], [(xc - self.pin_r, CAR_TOP - 1.0), (xc + self.pin_r, CAR_TOP - 1.0)])
-        s.join_prism(b, {"origin": [0, c1, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, [prof], t=c1 - c0)
-        s.cyl_y(b, xc, self.pin_z, P.BUSHING_HOLE, c0 - 0.1, c1 + 0.1, op="cut")
+        w, bz0, bz1 = self.bar
+        y0, y1 = self.reach
+        s.box(b, xc - w / 2, -y0, bz0, xc + w / 2, y0, bz1, op="join")
+        s.cyl_y(b, xc, self.peg_z, self.peg_d, -y1, y1, op="join")
         s.cyl_x(b, 0, Z, SCREW_BORE, xc - CAR_HL - 0.1, xc + CAR_HL + 0.1, op="cut")
         t = P.NUT_M3_H + 0.2
         s.cut_prism(b, _yz(xc - t / 2), [_nut_yz(NUT_AF)], t=t)
-        s.box(b, xc - t / 2, -hw - 0.1, Z - NUT_AF / 2, xc + t / 2, 0.0, Z + NUT_AF / 2, op="cut")
+        half = NUT_AF / math.sqrt(3)
+        s.box(b, xc - t / 2, -half, Z0 - 0.1, xc + t / 2, half, Z, op="cut")
         _nut(s, f"{self.p}_carriage_nut", xc - P.NUT_M3_H / 2, group)
 
     def emit_housing(self, s: Script, group: str) -> None:
@@ -117,7 +120,10 @@ class Cartridge:
         zi, zt = ROOF_Z
         s.box(b, BLOCK_X[0], -Y1, Z0, tx1, Y1, zt, color=HOUSING, group=group)
         s.box(b, BLOCK_X[1], -Y0, Z0 - 0.1, tx0, Y0, zi, op="cut")
-        s.box(b, self.x_lo - self.pin_r - SLOT_CLR, -SLOT_Y, zi - 0.1, tx0, SLOT_Y, zt + 0.1, op="cut")
+        w, bz0, _ = self.bar
+        half = w / 2 + SLOT_CLR
+        s.box(b, self.x_lo - half, -Y1 - 0.1, bz0 - SLOT_CLR, self.x_hi + half, Y1 + 0.1, zi, op="cut")
+        s.box(b, GEAR_X[1], -Y1 - 0.1, Z0 - 0.1, self.x_lo + half, Y1 + 0.1, bz0, op="cut")
         for sg in (1, -1):
             s.box(b, tx0 - 2.4, sg * PAD_Y, Z0, tx0 + 0.01, sg * (Y0 + 0.01), PAD_TOP, op="join")
         self._drop_in(s, b, BORE, BORE, BLOCK_X[0] - 0.1, BLOCK_X[1] + 0.1)

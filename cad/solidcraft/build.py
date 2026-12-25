@@ -43,7 +43,7 @@ VIDEO = os.path.join(ROOT, "video")
 FFMPEG = "/opt/homebrew/bin/ffmpeg"
 
 SKATE_COMPS = list(asm.skate_groups(make.skateboard_script(False)).keys())
-MOVING = {"loader": ["loader_rotor", "loader_bucket", "loader_level_links", "loader_act_links", "loader_carriage"],
+MOVING = {"loader": ["loader_rotor", "loader_bucket", "loader_level_links", "loader_carriage"],
           "dump": ["dump_bed", "dump_tailgate", "dump_act_links", "dump_carriage"],
           "combo": ["combo_scoop", "combo_bed", "combo_bed_links", "combo_front_carriage", "combo_rear_carriage"],
           "forklift": ["fork_carriage"],
@@ -330,16 +330,18 @@ def checks(t0):
                                                       ["combo_scoop_back", "combo_scoop_side_left", "combo_scoop_side_right"]),
         "combo bed rim vs dumped scoop (bed down)": (cb_scoop, ["combo_front_wall", "combo_side_left", "combo_side_right"],
                                                     ["combo_scoop_back", "combo_scoop_side_left", "combo_scoop_side_right"]),
-        "loader housing vs gears, carriage, link and pin (lowered)": (ld, ["loader_act_housing"], [pto, f"loader_act_gear{P.V05_ADDON_GEAR_T}", "loader_act_carriage", "loader_act_link", "loader_snap_carriage"]),
-        "loader housing vs carriage, link and pin (raised)": (ld_up, ["loader_act_housing"], ["loader_act_carriage", "loader_act_link", "loader_snap_carriage"]),
-        "loader lift shaft vs towers, link and pins (lowered)": (ld, ["loader_lift_shaft"], ["loader_tower_left", "loader_tower_right", "loader_act_link", "loader_snap_carriage"]),
-        "loader lift shaft vs towers, link and pins (raised)": (ld_up, ["loader_lift_shaft"], ["loader_tower_left", "loader_tower_right", "loader_act_link", "loader_snap_carriage"]),
-        "loader level link vs bucket pin and arm (raised)": (ld_up, ["loader_level_link"], ["loader_snap_bucket_left", "loader_arm_left", "loader_lift_shaft"]),
+        "loader housing vs gears and carriage (lowered)": (ld, ["loader_act_housing"], [pto, f"loader_act_gear{P.V05_ADDON_GEAR_T}", "loader_act_carriage"]),
+        "loader housing vs carriage (raised)": (ld_up, ["loader_act_housing"], ["loader_act_carriage"]),
+        "loader arm vs pegs, tower, brace and saddle (lowered)": (ld, ["loader_arm_left"], ["loader_act_carriage", "loader_tower_left", "loader_brace", "loader_saddle", "loader_body_side_left"]),
+        "loader arm vs pegs, tower, scoop and pins (raised)": (ld_up, ["loader_arm_left"], ["loader_act_carriage", "loader_tower_left", "loader_bucket_back", "loader_bucket_ear_left",
+                                                                                          "loader_snap_level_left"]),
+        "loader upper arm vs scoop, tower and pins (raised)": (ld_up, ["loader_level_link_left"], ["loader_bucket_back", "loader_bucket_ear_left", "loader_tower_left", "loader_snap_apex_left",
+                                                                                                "loader_snap_scoop_left"]),
         "dump gear cover vs gears, carriage, links and floor": (db, ["dump_act_cover"], [pto, f"dump_act_gear{P.V05_ADDON_GEAR_T}", "dump_act_carriage", "dump_act_link_left", "dump_act_link_right", "dump_floor"]),
         "combo gear cover vs gears, carriages, links and floor": (cb, ["combo_act_cover"], [pto, f"combo_act_gear{P.V05_ADDON_GEAR_T}", "combo_act_carriage", "combo_front_carriage",
                                                                                           "combo_bed_link_left", "combo_bed_link_right", "combo_floor"]),
         "loader body vs wheels, arms and links": (ld, ["loader_body_side_left", "loader_brace", "loader_cab_roof"],
-                                                 ["wheel_rear_left", "wheel_front_left", "loader_arm_left", "loader_level_link", "loader_act_link", "loader_act_housing"]),
+                                                 ["wheel_rear_left", "wheel_front_left", "loader_arm_left", "loader_level_link_left", "loader_act_carriage", "loader_act_housing"]),
         "loader body vs tracks (tracked build)": (ldt, ["loader_body_side_left", "loader_saddle"], ["track_band_left", "wheel_front_left", "wheel_rear_left"]),
         "dump cab and deck vs bed and wheels (stowed)": (db, ["dump_cab_rear", "dump_cab_roof", "dump_deck"],
                                                        ["dump_front_wall", "dump_side_left", "dump_floor", "wheel_front_left", "wheel_rear_left"]),
@@ -447,8 +449,7 @@ def lasers(t0):
 
 PRINTED_UNIQUE = ["motor_clip_left", "aux_motor_cradle", "axle_block_front_left", "wheel_rear_left",
                   "drive_hub_left", "axle_front_left", f"pto_gear{P.V05_PTO_TEETH}", "pto_clutch_hub", "pto_clutch_cap"]
-LOADER_PRINTED = ["loader_act_housing", f"loader_act_gear{P.V05_ADDON_GEAR_T}", "loader_act_carriage", "loader_lift_shaft", "loader_snap_horn",
-                  "loader_stud_frame", "loader_stud_bucket", "loader_beacon"]
+LOADER_PRINTED = ["loader_act_housing", f"loader_act_gear{P.V05_ADDON_GEAR_T}", "loader_act_carriage", "loader_snap_apex_left", "loader_beacon"]
 DUMP_PRINTED = ["dump_tailgate_clip_left", f"dump_act_gear{P.V05_ADDON_GEAR_T}", "dump_act_carriage", "dump_act_gear_block", "dump_act_tail_block", "dump_act_cover", "dump_exhaust"]
 FORK_PRINTED = ["fork_pinion16", "fork_crown", "fork_gearbox", "fork_top_bushing", "fork_carriage_block", "fork_act_cover", "fork_act_gear_block", "fork_peg_0", "fork_exhaust"]
 COMBO_PRINTED = ["combo_front_carriage", "combo_act_tail_block_front", "combo_act_cover"]
@@ -754,14 +755,14 @@ def video(t0, width=1280, height=800, fps=20):
 def loads(t0):
     import load05
     out = {}
-    for which, study_comp, payload_comp, pt, g in (
-            ("loader", "loader_carriage", "loader_bucket", load05.loader_payload_point(), P.LOADER_PAYLOAD_G),
-            ("dump", "dump_carriage", "dump_bed", load05.dump_payload_point(), P.DUMP_PAYLOAD_G)):
+    for which, study_comp, payload_comp, pt, g, slide_eff in (
+            ("loader", "loader_carriage", "loader_bucket", load05.loader_payload_point(), P.LOADER_PAYLOAD_G, kin.peg_efficiency),
+            ("dump", "dump_carriage", "dump_bed", load05.dump_payload_point(), P.DUMP_PAYLOAD_G, lambda t: 1.0)):
         s = make.vehicle_script(which)
         design = os.path.join(DESIGNS, f"vehicle_{which}.sc")
         out[which] = {}
         for scale in (1.0, 2.0):
-            out[which][f"payload x{scale:g}"] = load05.curve(design, "Travel", s.groups, MOVING[which], study_comp, payload_comp, pt, g * scale, BUILD)
+            out[which][f"payload x{scale:g}"] = load05.curve(design, "Travel", s.groups, MOVING[which], study_comp, payload_comp, pt, g * scale, BUILD, slide_eff)
         log(t0, f"load {which}: {out[which]['payload x1']['imax_a']:.3f} A, {out[which]['payload x1']['moving_mass_g']:.1f} g moving")
     out["clutch"] = clutch_band(out, t0)
     with open(os.path.join(REPORTS, "loads.json"), "w") as fh:

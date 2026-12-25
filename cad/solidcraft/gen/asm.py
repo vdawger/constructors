@@ -112,18 +112,16 @@ LOADER_STEPS = [
     GuideStep(("loader_frame/loader_act_bearing", "loader_frame/loader_act_gear", "loader_frame/loader_act_screw"), UP, 45.0,
               "Spindle: screw through the bearing and gear, then tighten the nut"),
     GuideStep(("loader_carriage",), FRONT, 55.0, "Carriage and its nut thread onto the screw"),
-    GuideStep(("loader_frame/loader_act_housing",), UP, 45.0, "Housing clicks over the spindle; its two pegs lock everything to the deck"),
-    GuideStep(("loader_rotor/loader_lift_shaft", "loader_act_links/loader_act_link", "loader_act_links/loader_snap_horn"), UP, 50.0,
-              "Lift link snaps to the lift shaft with a pin"),
-    GuideStep(("loader_act_links/loader_snap_carriage",), RIGHT, 30.0, "Second pin joins the link to the carriage"),
-    GuideStep(("loader_frame/loader_tower_", "loader_frame/loader_brace"), UP, 60.0,
-              "Towers slide onto the shaft ends with the brace between them, then drop into the saddle"),
-    GuideStep(("loader_rotor/loader_arm_left",), LEFT, 40.0, "Left arm clicks onto the shaft end; the clipped corner sets its angle"),
-    GuideStep(("loader_rotor/loader_arm_right",), RIGHT, 40.0, "Right arm clicks on the same way"),
-    GuideStep(("loader_bucket/loader_bucket_",), FRONT, 60.0, "Bucket slides over the arms"),
-    GuideStep(("loader_bucket/loader_snap_bucket_right",), RIGHT, 30.0, "Snap pin joins the bucket to the right arm"),
-    GuideStep(("loader_bucket/loader_snap_bucket_left", "loader_bucket/loader_stud_bucket", "loader_frame/loader_stud_frame", "loader_level_links"), LEFT, 40.0,
-              "Left pin, then glue the two studs in and snap the level link on"),
+    GuideStep(("loader_frame/loader_act_housing",), UP, 45.0, "Housing drops over the spindle with the carriage pegs at the back notch; its two feet lock into the deck"),
+    GuideStep(("loader_rotor/loader_arm_left", "loader_frame/loader_tower_left", "loader_frame/loader_snap_apex_left"), LEFT, 50.0,
+              "Pin the L arm to the inside of its tower, slide the slot over the peg, then drop the tower into the saddle"),
+    GuideStep(("loader_rotor/loader_arm_right", "loader_frame/loader_tower_right", "loader_frame/loader_snap_apex_right", "loader_frame/loader_brace"), RIGHT, 50.0,
+              "Same on the right, with the brace between the towers"),
+    GuideStep(("loader_bucket/loader_bucket_",), FRONT, 60.0, "Scoop: its two ears line up with the towers, outside the arms"),
+    GuideStep(("loader_level_links/loader_level_link_left", "loader_bucket/loader_snap_scoop_left", "loader_bucket/loader_snap_level_left", "loader_frame/loader_snap_upper_left"), LEFT, 40.0,
+              "Left upper arm goes on the outside; three snap pins, all the same"),
+    GuideStep(("loader_level_links/loader_level_link_right", "loader_bucket/loader_snap_scoop_right", "loader_bucket/loader_snap_level_right", "loader_frame/loader_snap_upper_right"), RIGHT, 40.0,
+              "Right upper arm the same way"),
     GuideStep(("loader_frame/loader_body_", "loader_frame/loader_hood_", "loader_frame/loader_cab_", "loader_frame/loader_beacon"), UP, 60.0,
               "Body drops in behind the brace, roofs on top"),
 ]
@@ -270,22 +268,21 @@ def loader_joints(s: Script, attach: str = GROUND) -> None:
         _pin(s, name, a, b, pt, limits)
     _attach(s, "Loader attach", "loader_frame", attach)
     pin("Loader arm", "loader_frame", "loader_rotor", kin.O1, [[0, r6(math.degrees(kin.TRAVEL))]])
-    pin("Bucket pivot", "loader_rotor", "loader_bucket", P.LOADER_P_DOWN)
+    pin("Bucket pivot", "loader_rotor", "loader_bucket", kin.P0)
     pin("Level link root", "loader_frame", "loader_level_links", kin.O2)
     pin("Level link tip", "loader_level_links", "loader_bucket", kin.Q0)
     _loader_drive(s)
 
 
 def _loader_drive(s: Script) -> None:
-    def pin(name, a, b, pt, limits=None):
-        _pin(s, name, a, b, pt, limits)
-    c = (kin.loader_pose(0.0).carriage_x, kin.LD_ZP)
+    c = (kin.loader_pose(0.0).carriage_x, kin.PEG_Z)
     stroke = abs(kin.loader_pose(1.0).carriage_x - c[0])
     s.cmd("joint.create", type="slider", name="Loader carriage", flip=True, limits=[[-1.0, r6(stroke + 1.0)]],
           a={"occurrence": "loader_frame:1", "point": [r6(c[0]), 0, r6(P.V05_ACT_Z)], "z": [1, 0, 0]},
           b={"occurrence": "loader_carriage:1", "point": [r6(c[0]), 0, r6(P.V05_ACT_Z)], "z": [1, 0, 0]}, quiet=True)
-    pin("Loader link root", "loader_carriage", "loader_act_links", c)
-    pin("Loader link tip", "loader_act_links", "loader_rotor", kin.loader_pose(0.0).horn)
+    slot = [r6(math.cos(kin.LEG_DOWN)), 0, r6(math.sin(kin.LEG_DOWN))]
+    at = {"point": [r6(c[0]), 0, r6(c[1])], "z": list(NY), "x": slot}
+    s.cmd("joint.create", type="pin_slot", name="Loader peg in slot", flip=True, a={"occurrence": "loader_rotor:1", **at}, b={"occurrence": "loader_carriage:1", **at}, quiet=True)
 
 
 def dump_joints(s: Script, attach: str = GROUND) -> None:

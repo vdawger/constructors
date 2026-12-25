@@ -2,7 +2,7 @@ import json
 import math
 import os
 import subprocess
-from typing import Dict, List, Tuple
+from typing import Callable, Dict, List, Tuple
 
 import kin
 import params as P
@@ -52,7 +52,7 @@ def screw_eta() -> float:
 
 
 def curve(design: str, study: str, groups: Dict[str, List[str]], moving: List[str], carriage: str, payload_comp: str,
-          payload_pt: Tuple[float, float, float], payload_g: float, build: str, samples: int = 21) -> dict:
+          payload_pt: Tuple[float, float, float], payload_g: float, build: str, slide_eff: Callable[[float], float] = lambda t: 1.0, samples: int = 21) -> dict:
     bodies = evaluate(design, os.path.join(build, "load_eval.json"))
     comp_of = {b: c for c, bs in groups.items() for b in bs}
     exp = scx.exec_cmd(design, "motion.export", {"study": study, "samples": samples})
@@ -74,12 +74,12 @@ def curve(design: str, study: str, groups: Dict[str, List[str]], moving: List[st
         energy.append(u / 1e6 * GRAV)
         xs.append(ps[carriage]["origin"][0])
     stall, rpm, kt = motor()
-    eta = screw_eta() * P.PIN_JOINT_EFF ** 2
     rows = []
     for i in range(len(xs)):
         j0, j1 = max(0, i - 1), min(len(xs) - 1, i + 1)
         dx = (xs[j1] - xs[j0]) / 1000
         f = (energy[j1] - energy[j0]) / dx if abs(dx) > 1e-12 else 0.0
+        eta = screw_eta() * P.PIN_JOINT_EFF ** 2 * slide_eff(i / (len(xs) - 1))
         tq = abs(f) * P.ACT_LEAD / 1000 / (2 * math.pi * eta) + abs(f) * P.BRG623_MU * 0.00325
         rows.append((i / (len(xs) - 1), xs[i] - xs[0], f, tq, P.N20_NOLOAD_A + tq / kt))
     fmax = max(abs(r[2]) for r in rows)
@@ -96,9 +96,9 @@ def curve(design: str, study: str, groups: Dict[str, List[str]], moving: List[st
 
 
 def loader_payload_point() -> Tuple[float, float, float]:
-    import addons
-    _, _, b0, b1, bt = addons.bucket_frame()
-    return ((b0[0] + P.LOADER_BUCKET_LIP_X + bt[0]) / 3, 0.0, (2 * b1[1] + bt[1]) / 3 + P.V05_LIFT)
+    x0, x1 = P.V05_LOADER_BUCKET_X
+    z0 = P.V05_LOADER_BUCKET_Z0 + P.PLY_T
+    return ((2 * x0 + x1) / 3, 0.0, (2 * z0 + P.V05_LOADER_BUCKET_TOP_Z) / 3 + P.V05_LIFT)
 
 
 def dump_payload_point() -> Tuple[float, float, float]:

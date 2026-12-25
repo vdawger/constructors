@@ -6,7 +6,6 @@ import params as P
 
 Pt = L.Pt
 ZP = P.V05_ACT_PIN_Z
-HORN_OFF = math.radians(P.V05_LOADER_HORN_OFF_DEG)
 DUMP_H = (P.DUMP_H[0], P.DUMP_H[1] + P.V05_DZ + P.V05_DUMP_LIFT)
 
 
@@ -16,20 +15,20 @@ class LoaderPose:
     phi: float
     p: Pt
     q: Pt
-    horn: Pt
     carriage_x: float
 
 
 O1, O2 = P.V05_LOADER_O1, P.V05_LOADER_O2
-P0, Q0 = P.LOADER_P_DOWN, P.V05_LOADER_Q_DOWN
+P0, Q0 = P.V05_LOADER_P_DOWN, P.V05_LOADER_Q_DOWN
 ARM_R = L.norm(L.sub(P0, O1))
 ALPHA_DOWN = L.ang(L.sub(P0, O1))
-TRAVEL = math.radians(P.V05_LOADER_TRAVEL_DEG)
+PEG_Z = P.V05_LOADER_PEG_Z
+LEG_DOWN, LEG_UP = (L.ang((x - O1[0], PEG_Z - O1[1])) for x in P.V05_LOADER_PEG_X)
+TRAVEL = LEG_UP - LEG_DOWN
 ALPHA_UP = ALPHA_DOWN + TRAVEL
 PQ_L = L.norm(L.sub(Q0, P0))
 LEVEL_L = L.norm(L.sub(Q0, O2))
 PQ_ANG0 = L.ang(L.sub(Q0, P0))
-LD_ZP = P.V05_LOADER_PIN_Z
 
 
 def loader_pose(t: float) -> LoaderPose:
@@ -40,9 +39,21 @@ def loader_pose(t: float) -> LoaderPose:
         ai = ALPHA_DOWN + (a - ALPHA_DOWN) * i / steps
         q = L.circle_hit(L.polar(O1, ARM_R, ai), PQ_L, O2, LEVEL_L, q)
     p = L.polar(O1, ARM_R, a)
-    horn = L.polar(O1, P.V05_LOADER_HORN_R, a + HORN_OFF)
-    cx = L.slider_x(horn, P.V05_LOADER_LINK_L, LD_ZP, P.V05_LOADER_LINK_BEHIND)
-    return LoaderPose(a, L.ang(L.sub(q, p)) - PQ_ANG0, p, q, horn, cx)
+    return LoaderPose(a, L.ang(L.sub(q, p)) - PQ_ANG0, p, q, O1[0] + (O1[1] - PEG_Z) * math.tan(peg_pressure(t)))
+
+
+def peg_pressure(t: float) -> float:
+    return LEG_DOWN + TRAVEL * t + math.pi / 2
+
+
+def peg_radius(t: float) -> float:
+    return (O1[1] - PEG_Z) / math.cos(peg_pressure(t))
+
+
+def peg_efficiency(t: float) -> float:
+    a = abs(peg_pressure(t))
+    mu = P.V05_SLIDE_MU
+    return math.cos(a) / (math.cos(a) + mu * math.sin(a) + mu * (math.sin(a) + mu * math.cos(a)))
 
 
 @dataclass

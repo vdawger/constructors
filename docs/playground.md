@@ -29,7 +29,7 @@ Blocks are the loose cargo the trucks push, scoop and haul, and a builder can al
 - **Shape:** a one-node pylon: two crossed 28 mm blades, 16 mm tall, with 1.5 mm tabs underneath. 28 mm is the smallest size that reaches a node's four slots, which sit 8 to 14 mm from its centre. The blades are the block's whole body, so it is a "+" in plan rather than a solid cube.
 - **Plugging in:** the tabs drop into any node's slots on a platform or a foot, so a block stands anywhere on the grid.
 - **Stacking:** the top of each blade has a 1.5 mm notch where the block below's tabs land, so blocks stack straight up, either way round.
-- **Why 16 mm:** that is the tallest block that sits square in the loader's bucket without touching its sloped back plate. At 18 and 20 mm the top corner hits.
+- **Why 16 mm:** that was the tallest block that sat square in the loader's first bucket without touching its sloped back plate. The back is now upright (v0.5 B15), so taller blocks would fit there, but the size stays.
 - **Capacity:** two in the loader bucket, side by side; eight in the dump bed, two across and four along, one layer below the rim (`blocks_loader.png`, `blocks_dump.png`).
 - **Kit:** eight blocks, 16 blades in two outlines: PG-BA has its crossing slot at the top, PG-BB at the bottom. Each block weighs about 2 g in plywood and 3.5 g in PLA, far below the rated payloads (50 g for the loader, 150 g for the dump).
 
@@ -44,7 +44,7 @@ An open crate for the forklift: 72 × 72 mm, 34 mm tall, holding four blocks (`f
 ## Parts
 
 - **Platform:** 160 × 160 mm (4 × 4 grid). It is square so platforms and ramps can face any way, and it prints on a 180 × 180 mm bed (Bambu A1 mini) with 10 mm to spare on every side. 180 would not work: platform sizes must be whole 40 mm grid steps.
-  - The tracked base (138 mm wide) fits on one platform. The loader (197 mm with the hitch) and the forklift (193 mm) overhang a lone platform; on a layout of two or more they don't.
+  - The tracked base (138 mm wide) fits on one platform. The loader (209 mm with the hitch) and the forklift (193 mm) overhang a lone platform; on a layout of two or more they don't.
 - **Ramp:** one level up over one platform length (160 mm, four grid steps), 160 mm wide. Its footprint is exactly one platform, so a ramp drops into any platform's spot in a layout with no gap at either end. A 36 mm flat landing at each end sits flush with the surface it meets and carries a row of nodes, so a portal can hold a ramp landing and a platform together. Between the landings the deck slopes at 24.4°.
   - It is five glued flats: deck, two landings and two side walls. The walls rise 8 mm above the deck as curbs and carry hazard stripes. The deck has engraved grooves across it for grip.
 - **Blades:** short (one and two levels) and long (one level). **Feet.**
