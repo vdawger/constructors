@@ -30,6 +30,7 @@ const PATHS = {
     "M3 13h18v3H3zM6.5 20a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM17.5 20a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM6 13V9h12v4",
   addon: "M4 13h10v4H4zM14 15h3l3-6h-4M7 13V8h5v5M6 20a2 2 0 1 0 0-4M12 20a2 2 0 1 0 0-4",
   play: "M7 4l13 8-13 8z",
+  explode: "M9 9h6v6H9zM7 7L3 3M3 7V3h4M17 7l4-4M17 3h4v4M7 17l-4 4M3 17v4h4M17 17l4 4M21 17v4h-4",
   pause: "M7 4h4v16H7zM13 4h4v16h-4z",
 } as const;
 

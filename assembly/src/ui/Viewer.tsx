@@ -14,7 +14,7 @@ import {
   Vector3,
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { activeAt, offsetAt, STEP_SECONDS, visibleAt } from "../anim.ts";
+import { activeAt, ease, explodedOffsets, offsetAt, STEP_SECONDS, visibleAt } from "../anim.ts";
 import type { Body, Guide, Vec3 } from "../format.ts";
 import { useDisposable } from "../lib/events.ts";
 
@@ -34,6 +34,7 @@ type Rig = {
   readonly cad: Object3D;
   readonly parts: ReadonlyMap<string, Part>;
   readonly arrow: ArrowHelper;
+  readonly exploded: ReadonlyMap<string, Vec3>;
 };
 
 const ACCENT = new Color("#f2b705");
@@ -74,7 +75,13 @@ function buildRig(guide: Guide, model: Group): Rig {
   const arrow = new ArrowHelper(new Vector3(0, 0, -1), new Vector3(), 10, ACCENT.getHex(), 6, 4);
   arrow.visible = false;
   cad.add(arrow);
-  return { root, cad, parts, arrow };
+  const centres = new Map(
+    [...parts].map(([name, p]) => {
+      const c = p.box.getCenter(new Vector3()).add(p.home);
+      return [name, [c.x, c.y, c.z] as const] as const;
+    }),
+  );
+  return { root, cad, parts, arrow, exploded: explodedOffsets(guide, centres) };
 }
 
 function worldBox(p: Part, off: Vec3): Box3 {
@@ -88,6 +95,26 @@ function toWorld(v: Vec3): Vector3 {
 
 type Fly = { readonly pos: Vector3; readonly target: Vector3 };
 
+function frameExploded(rig: Rig, camera: PerspectiveCamera): Fly {
+  rig.root.updateMatrixWorld(true);
+  const box = new Box3();
+  for (const [name, off] of rig.exploded) {
+    const p = rig.parts.get(name);
+    if (p) box.union(worldBox(p, off));
+  }
+  return lookAt(box, VIEW, camera);
+}
+
+function lookAt(box: Box3, from: Vec3, camera: PerspectiveCamera): Fly {
+  const sphere = box.getBoundingSphere(new Sphere());
+  const fit = Math.min(camera.fov, (camera.fov * Math.max(camera.aspect, 0.6)) / 1) * (Math.PI / 360);
+  const dist = (Math.max(sphere.radius, 0.01) / Math.sin(fit)) * 1.05;
+  return {
+    pos: sphere.center.clone().addScaledVector(toWorld(from).normalize(), dist),
+    target: sphere.center.clone(),
+  };
+}
+
 function frameStep(rig: Rig, guide: Guide, step: number, camera: PerspectiveCamera): Fly {
   rig.root.updateMatrixWorld(true);
   const active = activeAt(guide, step);
@@ -97,12 +124,8 @@ function frameStep(rig: Rig, guide: Guide, step: number, camera: PerspectiveCame
     box.union(worldBox(p, offsetAt(p.body, step, 1)));
     if (active.has(p.body.name)) box.union(worldBox(p, offsetAt(p.body, step, 0)));
   }
-  const sphere = box.getBoundingSphere(new Sphere());
   const a = guide.steps[step]?.approach ?? [0, 0, 1];
-  const dir = toWorld([VIEW[0] + 0.9 * a[0], VIEW[1] + 0.9 * a[1], VIEW[2] + 0.9 * a[2]]).normalize();
-  const fit = Math.min(camera.fov, (camera.fov * Math.max(camera.aspect, 0.6)) / 1) * (Math.PI / 360);
-  const dist = (Math.max(sphere.radius, 0.01) / Math.sin(fit)) * 1.05;
-  return { pos: sphere.center.clone().addScaledVector(dir, dist), target: sphere.center.clone() };
+  return lookAt(box, [VIEW[0] + 0.9 * a[0], VIEW[1] + 0.9 * a[1], VIEW[2] + 0.9 * a[2]], camera);
 }
 
 function placeArrow(rig: Rig, guide: Guide, step: number, u: number): void {
@@ -133,6 +156,7 @@ export type ViewProps = {
   readonly model: Group;
   readonly step: number;
   readonly at: number | null;
+  readonly exploded: boolean;
   readonly replay: number;
   readonly modes: ReadonlyMap<string, Mode>;
   readonly selected: string | null;
@@ -142,7 +166,7 @@ export type ViewProps = {
 };
 
 function Scene(props: ViewProps): ReactElement {
-  const { guide, model, step, at, replay, modes, selected, hovered, onPick, onHover } = props;
+  const { guide, model, step, at, exploded, replay, modes, selected, hovered, onPick, onHover } = props;
   const rig = useMemo(() => buildRig(guide, model), [guide, model]);
   const grid = useMemo(() => {
     rig.root.updateMatrixWorld(true);
@@ -172,11 +196,11 @@ function Scene(props: ViewProps): ReactElement {
   invalidate();
 
   useFrame((state, dt) => {
-    const key = `${guide.id}|${step}|${replay}`;
+    const key = `${guide.id}|${exploded ? "x" : step}|${replay}`;
     if (timing.current.key !== key) {
       const first = timing.current.key === "" || !timing.current.key.startsWith(`${guide.id}|`);
       timing.current = { key, t0: state.clock.elapsedTime };
-      const goal = frameStep(rig, guide, step, camera);
+      const goal = exploded ? frameExploded(rig, camera) : frameStep(rig, guide, step, camera);
       if (first && controls) {
         camera.position.copy(goal.pos);
         controls.target.copy(goal.target);
@@ -186,11 +210,15 @@ function Scene(props: ViewProps): ReactElement {
       }
     }
     const u = at ?? Math.min(1, (state.clock.elapsedTime - timing.current.t0) / STEP_SECONDS);
-    const active = activeAt(guide, step);
+    const active = exploded ? new Set<string>() : activeAt(guide, step);
+    const spread = ease(u);
     for (const p of rig.parts.values()) {
       const mode = modes.get(p.body.name) ?? "show";
-      p.obj.visible = mode !== "hide" && visibleAt(p.body, step);
-      const off = offsetAt(p.body, step, u);
+      const far = rig.exploded.get(p.body.name);
+      p.obj.visible = mode !== "hide" && (exploded ? far !== undefined : visibleAt(p.body, step));
+      const off: Vec3 = exploded
+        ? [(far?.[0] ?? 0) * spread, (far?.[1] ?? 0) * spread, (far?.[2] ?? 0) * spread]
+        : offsetAt(p.body, step, u);
       p.obj.position.set(p.home.x + off[0], p.home.y + off[1], p.home.z + off[2]);
       const hot = selected === p.body.name || hovered.has(p.body.name);
       const moving = active.has(p.body.name) && u < 1;
@@ -209,7 +237,9 @@ function Scene(props: ViewProps): ReactElement {
       }
       p.ghost = ghost;
     }
-    placeArrow(rig, guide, step, u);
+    grid.visible = !exploded;
+    if (exploded) rig.arrow.visible = false;
+    else placeArrow(rig, guide, step, u);
     if (fly.current && controls) {
       const k = 1 - Math.exp(-dt * 5);
       camera.position.lerp(fly.current.pos, k);
@@ -218,7 +248,7 @@ function Scene(props: ViewProps): ReactElement {
     }
     const damping = controls?.update() ?? false;
     if ((at === null && u < 1) || fly.current || damping) invalidate();
-    const flag = u >= 1 ? `${guide.id}/${step + 1}` : "";
+    const flag = u >= 1 ? `${guide.id}/${exploded ? "x" : step + 1}` : "";
     if (flag !== ready.current) {
       ready.current = flag;
       document.body.dataset["ready"] = flag;

@@ -4,7 +4,7 @@ import { type BomRow, bom, guideParts } from "../bom.ts";
 import type { Guide } from "../format.ts";
 import { useWindowEvent } from "../lib/events.ts";
 import { loadGuide, loadIndex, loadModel } from "../lib/load.ts";
-import { guideHref } from "../route.ts";
+import { explodedHref, guideHref } from "../route.ts";
 import { Arrow, Icon } from "./icons.tsx";
 import { type Mode, Viewer } from "./Viewer.tsx";
 
@@ -91,6 +91,7 @@ export function GuidePage(props: {
   readonly id: string;
   readonly step: number;
   readonly at: number | null;
+  readonly exploded: boolean;
 }): ReactElement {
   const guide = use(loadGuide(props.id));
   const model = use(loadModel(guide.model));
@@ -108,9 +109,15 @@ export function GuidePage(props: {
   const [toast, setToast] = useState(false);
   const [help, setHelp] = useState(false);
 
+  const { exploded } = props;
+  const pieces = bom(guide, guideParts(guide)).reduce((sum, r) => sum + r.count, 0);
+  const toggleExploded = (): void => {
+    window.location.hash = exploded ? guideHref(guide.id) : explodedHref(guide.id);
+  };
+
   const go = (k: number): void => {
     const s = Math.min(Math.max(k, 1), n);
-    if (s === step + 1 && props.at === null) setReplay((r) => r + 1);
+    if (s === step + 1 && props.at === null && !exploded) setReplay((r) => r + 1);
     else window.location.hash = guideHref(guide.id, s);
   };
   const setModes = (names: readonly string[], m: Mode): void =>
@@ -120,7 +127,9 @@ export function GuidePage(props: {
       return next;
     });
   const copyLink = (): void => {
-    const url = window.location.href.split("#")[0] + guideHref(guide.id, step + 1, props.at);
+    const url =
+      window.location.href.split("#")[0] +
+      (exploded ? explodedHref(guide.id, props.at) : guideHref(guide.id, step + 1, props.at));
     void navigator.clipboard.writeText(url).then(
       () => setToast(true),
       () => setToast(true),
@@ -129,11 +138,12 @@ export function GuidePage(props: {
 
   useWindowEvent("keydown", (e) => {
     if (e.target instanceof HTMLInputElement || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") go(step + 2);
+    if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") go(exploded ? 1 : step + 2);
     else if (e.key === "ArrowLeft" || e.key === "PageUp") go(step);
     else if (e.key === "Home") go(1);
     else if (e.key === "End") go(n);
     else if (e.key === "r") setReplay((r) => r + 1);
+    else if (e.key === "x") toggleExploded();
     else if (e.key === "b") setPanel((p) => !p);
     else if (e.key === "?") setHelp((h) => !h);
     else if (e.key === "Escape") {
@@ -146,22 +156,40 @@ export function GuidePage(props: {
   const pos = index.guides.findIndex((g) => g.id === guide.id);
   const nextGuide = index.guides[pos + 1];
   const actions = stepActions(guide, step);
-  const rows = bom(guide, tab === "step" ? [...(cur?.parts ?? []), ...(cur?.carry ?? [])] : guideParts(guide));
+  const rows = bom(
+    guide,
+    tab === "step" && !exploded ? [...(cur?.parts ?? []), ...(cur?.carry ?? [])] : guideParts(guide),
+  );
   const hovered = new Set<string>([...hoverRows, ...(hoverPick ? [hoverPick] : [])]);
   const info = selected ? guide.bodies.get(selected) : undefined;
-  const last = step === n - 1;
+  const last = !exploded && step === n - 1;
 
   return (
-    <div className={`guide${panel ? " with-panel" : ""}`} data-guide={guide.id} data-step={step + 1}>
+    <div className={`guide${panel ? " with-panel" : ""}`} data-guide={guide.id} data-step={exploded ? "x" : step + 1}>
       <header className="bar">
         <a className="btn icon-btn" href="#/" title="All guides" aria-label="All guides">
           <Icon name="home" />
         </a>
         <h1 className="title">{guide.title}</h1>
         <span className="counter">
-          <b>{step + 1}</b>/{n}
+          {exploded ? (
+            <b>×{pieces}</b>
+          ) : (
+            <>
+              <b>{step + 1}</b>/{n}
+            </>
+          )}
         </span>
         <span className="spacer" />
+        <button
+          type="button"
+          className={`btn icon-btn${exploded ? " on" : ""}`}
+          title="Exploded view (X)"
+          aria-pressed={exploded}
+          onClick={toggleExploded}
+        >
+          <Icon name="explode" />
+        </button>
         <button type="button" className="btn icon-btn" title="Copy link to this step" onClick={copyLink}>
           <Icon name="link" />
         </button>
@@ -185,6 +213,7 @@ export function GuidePage(props: {
           model={model}
           step={step}
           at={props.at}
+          exploded={exploded}
           replay={replay}
           modes={modes}
           selected={selected}
@@ -227,10 +256,12 @@ export function GuidePage(props: {
       {panel ? (
         <aside className="panel" aria-label="Parts">
           <div className="tabs" role="tablist">
-            <button type="button" role="tab" aria-selected={tab === "step"} onClick={() => setTab("step")}>
-              Step {step + 1}
-            </button>
-            <button type="button" role="tab" aria-selected={tab === "all"} onClick={() => setTab("all")}>
+            {exploded ? null : (
+              <button type="button" role="tab" aria-selected={tab === "step"} onClick={() => setTab("step")}>
+                Step {step + 1}
+              </button>
+            )}
+            <button type="button" role="tab" aria-selected={exploded || tab === "all"} onClick={() => setTab("all")}>
               All parts
             </button>
           </div>
@@ -250,7 +281,7 @@ export function GuidePage(props: {
           <button
             type="button"
             className="btn round"
-            disabled={step === 0}
+            disabled={exploded || step === 0}
             title="Back (←)"
             aria-label="Back"
             onClick={() => go(step)}
@@ -259,15 +290,15 @@ export function GuidePage(props: {
           </button>
           <div className="step-text">
             <div className="step-icons">
-              <span className="num">{step + 1}</span>
-              {cur && cur.dist > 0 ? <Arrow approach={cur.approach} /> : null}
-              {actions.map((a) => (
+              {exploded ? <Icon name="explode" size={22} /> : <span className="num">{step + 1}</span>}
+              {cur && !exploded && cur.dist > 0 ? <Arrow approach={cur.approach} /> : null}
+              {(exploded ? [] : actions).map((a) => (
                 <span key={a.icon} className="act" title={a.label}>
                   <Icon name={a.icon} size={22} title={a.label} />
                 </span>
               ))}
             </div>
-            <p className="caption">{cur?.caption}</p>
+            <p className="caption">{exploded ? `All ${pieces} pieces` : cur?.caption}</p>
           </div>
           <button type="button" className="btn round ghost" title="Replay (R)" onClick={() => setReplay((r) => r + 1)}>
             <Icon name="replay" size={22} />
@@ -286,7 +317,7 @@ export function GuidePage(props: {
               className="btn round primary"
               title="Next (→)"
               aria-label="Next"
-              onClick={() => go(step + 2)}
+              onClick={() => go(exploded ? 1 : step + 2)}
             >
               <Icon name="next" size={24} />
             </button>
@@ -297,9 +328,9 @@ export function GuidePage(props: {
             <a
               key={s.caption + String(i)}
               href={guideHref(guide.id, i + 1)}
-              className={i === step ? "on" : i < step ? "done" : ""}
+              className={exploded ? "" : i === step ? "on" : i < step ? "done" : ""}
               title={`${i + 1}. ${s.caption}`}
-              aria-current={i === step ? "step" : undefined}
+              aria-current={!exploded && i === step ? "step" : undefined}
             >
               <span />
             </a>
@@ -311,11 +342,12 @@ export function GuidePage(props: {
           min={0}
           max={1}
           step={0.01}
-          aria-label="Position within the step"
+          aria-label={exploded ? "How far apart" : "Position within the step"}
           value={props.at ?? 1}
-          onChange={(e) =>
-            window.location.replace(guideHref(guide.id, step + 1, Number(e.currentTarget.valueAsNumber.toFixed(2))))
-          }
+          onChange={(e) => {
+            const v = Number(e.currentTarget.valueAsNumber.toFixed(2));
+            window.location.replace(exploded ? explodedHref(guide.id, v) : guideHref(guide.id, step + 1, v));
+          }}
         />
       </footer>
 
@@ -326,7 +358,7 @@ export function GuidePage(props: {
               <kbd>←</kbd> <kbd>→</kbd> <kbd>Space</kbd> steps
             </span>
             <span>
-              <kbd>R</kbd> replay · <kbd>B</kbd> parts · <kbd>Esc</kbd> deselect
+              <kbd>R</kbd> replay · <kbd>X</kbd> exploded · <kbd>B</kbd> parts · <kbd>Esc</kbd> deselect
             </span>
             <span>Drag to orbit · scroll to zoom · right-drag to pan · click a part</span>
             <span>

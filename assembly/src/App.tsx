@@ -19,7 +19,11 @@ export function App(): ReactElement {
   return (
     <Boundary key={key}>
       <Suspense fallback={<Loading />}>
-        {route.page === "home" ? <Home /> : <GuidePage id={route.id} step={route.step} at={route.at} />}
+        {route.page === "home" ? (
+          <Home />
+        ) : (
+          <GuidePage id={route.id} step={route.step} at={route.at} exploded={route.exploded} />
+        )}
       </Suspense>
     </Boundary>
   );

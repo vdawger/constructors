@@ -19,7 +19,8 @@ npm run dev
 ## Use
 
 - Deep links: `#/loader/3` opens step 3 of the loader, and `#/loader/3@0.5` stops halfway through that step's motion. The link button copies the current step's link.
-- Keys: ← → or Space to step, R to replay, B for the parts list, Esc to deselect, ? for help.
+- `#/loader/x` is the exploded view: every piece of the add-on pulled apart, with a slider for how far. `#/loader/x@0.5` stops halfway.
+- Keys: ← → or Space to step, R to replay, X for the exploded view, B for the parts list, Esc to deselect, ? for help.
 - Click a part to see its name, material and the steps it appears in. Each row in the parts list can be shown, made see-through or hidden.
 
 ## Checks

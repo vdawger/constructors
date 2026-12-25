@@ -150,6 +150,16 @@ async function run(content: string): Promise<void> {
         await page.screenshot({ timeout: TIMEOUT, path: join(SHOTS, `${g.id}-${String(k).padStart(2, "0")}.png`) });
       }
     }
+    await page.evaluate((h) => window.location.replace(h), `#/${g.id}/x@1`);
+    await waitReady(page, `${g.id}/x`);
+    const spread = await drawnFraction(page);
+    if (spread < 0.005) fail(`${g.id} exploded: the 3D view looks empty (${(spread * 100).toFixed(2)} % drawn)`);
+    if (SHOTS) {
+      await page.waitForTimeout(1500);
+      await page.screenshot({ timeout: TIMEOUT, path: join(SHOTS, `${g.id}-x.png`) });
+    }
+    await page.evaluate((h) => window.location.replace(h), `#/${g.id}/${g.steps}@1`);
+    await waitReady(page, `${g.id}/${g.steps}`);
     await page.locator("button[title^='Parts']").click();
     await page.locator("button[title^='Parts']").click();
     const rows = await page.locator(".bom li").count();
