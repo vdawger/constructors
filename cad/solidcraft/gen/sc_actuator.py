@@ -134,9 +134,6 @@ class Drive:
         s.box(b, xc - hl, -hw, Z - hh, xc + hl, hw, Z + hh, color=ACCENT, group=group)
         for sg in (-1, 1):
             s.cyl_y(b, xc, self.zp, P.ACT_BOSS_D, sg * (hw - 0.1), sg * y1, op="join")
-            if self.zp > ZP:
-                r = P.ACT_BOSS_D / 2
-                s.box(b, xc - r, sg * (hw - 0.1), Z, xc + r, sg * y1, self.zp, op="join")
         kw = P.ACT_KEY_W / 2
         s.box(b, xc - hl + 1.5, -kw, P.V05_SADDLE_Z0 + 0.4, xc + hl - 1.5, kw, Z - hh + 0.01, op="join")
         s.cyl_x(b, 0, Z, 3.4, xc - hl - 0.1, xc + hl + 0.1, op="cut")

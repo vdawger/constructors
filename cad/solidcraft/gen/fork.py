@@ -7,6 +7,7 @@ from shapely.geometry import Point, Polygon, box
 from shapely.ops import unary_union
 
 import addons as A
+import body as B
 import etch as E
 import g2
 import hw
@@ -82,7 +83,7 @@ class ForkDrive(Drive):
         s.cyl_x(f"{self.p}_cover", 0, Z, 4.0, x1 - P.V05_COVER_WALL - 0.1, x1 + 0.1, op="cut")
 
 
-DRIVE = ForkDrive(1, 0.0, 0.0, "fork_act", Z, P.V05_LOADER_COVER_TOP_Z)
+DRIVE = ForkDrive(1, 0.0, 0.0, "fork_act", Z, P.V05_FORK_COVER_TOP_Z)
 
 
 def _pinion_shadow(r: float, phi: float) -> Polygon:
@@ -164,11 +165,53 @@ def fk_saddle() -> Flat:
     f.cut_rects += [(P.END_X1 - C / 2, y - (P.TAB_LEN + C) / 2, P.END_X1 + T + C / 2, y + (P.TAB_LEN + C) / 2) for y in A.MOUNT_TABS_Y]
     f.cut_rects += _tab_slots()
     f.cut_rects.append(DRIVE.gear_slot())
-    f.holes += [(x, y, P.DECK_PIN_D) for x, y in P.V05_LOADER_DECK_PINS]
+    f.holes += [(x, y, P.DECK_PIN_D) for x, y in P.V05_FORK_DECK_PINS]
     f.holes += DRIVE.saddle_holes() + [(0.5 * sum(P.V05_FORK_TAIL_X), 0.0, P.HOLE_M3)]
     f.etch.append(E.diamond_plate(12.5, -26.0, 40.0, 26.0, 5.0, 3.4, 1.1))
     f.etch_faces = ("far",)
     return f
+
+
+BODY_Z = SZ1 + T
+HOOD = B.Shell("fork_hood", "FK-HOOD", "forklift", -62.0, -25.2, 27.0, BODY_Z, 60.0, front=False, roof_x=(-63.0, -25.2))
+CAB = B.Shell("fork_cab", "FK-CAB", "forklift", -25.0, 1.0, 24.0, BODY_Z, 88.0, roof_ov=1.5, end_tab_y=16.5, tab=6.0,
+                 windows={"side": [(-20.5, 59.0, -4.5, 81.0)], "front": [(-17.0, 59.0, 17.0, 81.0), (-11.8, SZ0, 11.8, P.V05_FORK_COVER_TOP_Z + P.V05_COVER_WALL + 0.6)],
+                          "rear": [(-15.0, 62.0, 15.0, 81.0)]})
+STACK = (-33.0, -16.0)
+BEACON = (-12.0, 0.0)
+
+
+def fk_body_floor() -> Flat:
+    f = Flat("fork_body_floor", "FK-FLOOR", kit="forklift")
+    hy = P.V05_BODY_HALF_W
+    f.add_rects.append((-63.0, -hy, 4.0, hy))
+    f.cut_rects.append((-11.4, -11.8, 4.0 + A.OUT, 11.8))
+    f.cut_rects += HOOD.base_slots() + CAB.base_slots()
+    f.etch += [E.stripes(-24.0, s0, 0.0, s0 + 7.5, 2.5) for s0 in (25.0, -32.5)]
+    f.etch_faces = ("far",)
+    return f
+
+
+def fk_body() -> Dict[str, Flat]:
+    hood = HOOD.flats()
+    hood["side"].etch += [E.grille(-56.0, 42.0, -36.0, 53.0, 4, 1.2), E.frame(-60.0, 38.5, -27.5, 55.0, 0.6)]
+    hood["rear"].etch += [E.grille(-17.0, 41.0, 17.0, 54.0, 6, 1.2), E.bolts([(-20.5, 51.0), (20.5, 51.0)], 3.5), E.stripes(-21.0, 37.5, 21.0, 39.8, 1.6)]
+    hood["roof"].etch += [E.grille(-58.0, -10.0, -42.0, 10.0, 5, 1.2)]
+    hood["roof"].holes.append((STACK[0], STACK[1], P.V05_BODY_PEG_HOLE))
+    cab = CAB.flats()
+    cab["side"].etch += [E.frame(-22.0, 38.5, -3.0, 83.0, 0.6), E.line((-8.0, 55.0), (-4.5, 55.0), 0.9), E.stripes(-21.0, 39.5, -4.0, 43.5, 2.0)]
+    cab["roof"].etch.append(E.frame(-24.5, -23.5, 0.5, 23.5, 0.6))
+    cab["roof"].holes.append((BEACON[0], BEACON[1], P.V05_BODY_PEG_HOLE))
+    return {**{f"hood_{k}": v for k, v in hood.items()}, **{f"cab_{k}": v for k, v in cab.items()}}
+
+
+def emit_body(s: Script, g: str) -> None:
+    emit_flat(s, fk_body_floor(), frame_xy(SZ1), "fork_body_floor", T, A.WOOD_DARK, g)
+    parts = fk_body()
+    HOOD.emit(s, {k[5:]: v for k, v in parts.items() if k.startswith("hood_")}, g)
+    CAB.emit(s, {k[4:]: v for k, v in parts.items() if k.startswith("cab_")}, g)
+    B.emit_stack(s, "fork_exhaust", STACK[0], STACK[1], HOOD.z1, 20.0, g)
+    B.emit_beacon(s, "fork_beacon", BEACON[0], BEACON[1], CAB.z1, g)
 
 
 def fk_mast() -> Flat:
@@ -213,7 +256,7 @@ def fk_tine() -> Flat:
 
 
 def base_flats() -> List[Flat]:
-    return [fk_saddle(), A.ld_mount(), A.ld_body_floor(), *A.ld_body().values(), fk_mast(), fk_tie()]
+    return [fk_saddle(), A.ld_mount(), fk_body_floor(), *fk_body().values(), fk_mast(), fk_tie()]
 
 
 def flats() -> List[Flat]:
@@ -253,6 +296,7 @@ def _gearbox(s: Script, g: str) -> None:
     ry0, ry1 = P.V05_FORK_RAIL_Y
     fr = P.V05_FORK_FOOT_D / 2
     s.box(b, tx0, -6.0, SZ1, tx1, 6.0, Z + 5.0, color=A.PRINTED, group=g)
+    s.box(b, tx0, -ry1, SZ1, tx1, ry1, SZ1 + 4.0, op="join")
     s.cyl_z(b, SX, 0, 2 * fr, SZ1, DISC_Z[0] - 0.3, op="join")
     s.box(b, SX - fr, -ry1, SZ1, SX + fr, ry1, SZ1 + 4.0, op="join")
     for sg in (1, -1):
@@ -306,8 +350,8 @@ def emit_base(s: Script, carriage: str) -> None:
     g = FRAME
     emit_flat(s, fk_saddle(), frame_xy(SZ0), "fork_saddle", T, WD, g)
     emit_flat(s, A.ld_mount(), frame_yz(P.END_X1), "fork_mount_plate", T, W, g)
-    A.emit_loader_body(s, g)
-    A.emit_pegs(s, "fork", P.V05_LOADER_DECK_PINS, g)
+    emit_body(s, g)
+    A.emit_pegs(s, "fork", P.V05_FORK_DECK_PINS, g)
     DRIVE.emit_fixed(s, g)
     DRIVE.emit_cover(s, g)
     _pinion(s, g)

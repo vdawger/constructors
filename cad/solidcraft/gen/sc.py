@@ -129,6 +129,11 @@ class Script:
         a, b = min(y0, y1), max(y0, y1)
         self.cyl(body, (x, a, z), (0, 1, 0), d, b - a, op, color, group)
 
+    def cone_y(self, body, x, z, d0, d1, y0, y1, op="new", color=PRINTED, group=None):
+        self.cyl(body, (x, y0, z), (0, 1 if y1 > y0 else -1, 0), d0, abs(y1 - y0), op, color, group)
+        self.cmds[-1]["command"] = "solid.cone"
+        self.cmds[-1]["params"]["top_radius"] = r6(d1 / 2)
+
     def cyl_x(self, body, y, z, d, x0, x1, op="new", color=PRINTED, group=None):
         a, b = min(x0, x1), max(x0, x1)
         self.cyl(body, (a, y, z), (1, 0, 0), d, b - a, op, color, group)

@@ -25,7 +25,7 @@ Status 2026-12-10: desk estimates in USD, not quotes. Nothing has been ordered. 
 | Skateboard, wheeled, with assembled PCB | **$169** | $98 | JLCPCB order $142 (2 boards), three N20s $21 |
 | Track set | about $0.60 | | Two printed TPU bands. They slip over the standard wheels, so any skateboard becomes tracked with no other parts |
 | Remote, with assembled PCB | **$110** | $57 | JLCPCB order $106 (2 boards) |
-| Loader | **$11** | | 2 sheets $6, 10 screws, 8 lock nuts, leadscrew, 623 bearing |
+| Loader | **$5** | | 1 sheet, one M3 × 60 screw, two M3 nuts, 623 bearing, printed snap pins |
 | Dump truck | **$9** | | 1 sheet, 3 rod lengths (hinge, tailgate, leadscrew), bearing |
 | Garbage truck | **$8** | | 1 sheet, 2 rod lengths, bearing |
 | Forklift | **$7** | | 1 sheet, 2 rod lengths (upright screw, PTO screw), bearing |
@@ -37,7 +37,7 @@ Status 2026-12-10: desk estimates in USD, not quotes. Nothing has been ordered. 
 | Crate | **$0.75** | | 17 % of a sheet plus glue |
 | Playground starter kit | **$9** | | 3 sheets: 1 platform, 2 ramps, 12 blades, 8 feet, 8 blocks, crate ([playground](playground.md#parts)) |
 
-A first full set (wheeled skateboard, remote, one of each add-on, a platform, a ramp and two pylons) comes to about **$325** at MOQ 1, or about $310 if both boards are ordered in one shipment. The second set, built on the spare boards from that order, costs about **$80** more: motors, wood, filament and hardware.
+A first full set (wheeled skateboard, remote, one of each add-on, a platform, a ramp and two pylons) comes to about **$320** at MOQ 1, or about $305 if both boards are ordered in one shipment. The second set, built on the spare boards from that order, costs about **$75** more: motors, wood, filament and hardware.
 
 ## Assembled PCBs from JLCPCB
 

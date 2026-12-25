@@ -10,7 +10,8 @@ import scx
 
 GRAV = 9.81
 KGCM = 0.0980665
-PRINTED_KEYS = ("hub", "horn", "spacer", "carriage", "clip", "gear_block", "tail_block", "peg", "axle", "pinion", "gear")
+PRINTED_KEYS = ("hub", "horn", "spacer", "carriage", "clip", "gear_block", "tail_block", "peg", "axle", "pinion", "gear",
+                "snap", "stud", "shaft", "housing")
 STEEL_KEYS = ("screw", "rod", "pin_m3", "bearing", "nut")
 
 

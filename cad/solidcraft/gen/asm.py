@@ -108,19 +108,24 @@ def _cover(group: str, pre: str) -> GuideStep:
 
 
 LOADER_STEPS = [
-    GuideStep(("loader_frame/loader_saddle", "loader_frame/loader_mount_plate", "loader_frame/loader_peg_"), UP, 60.0,
-              "Saddle drops onto the deck; the pegs locate it"),
-    GuideStep(("loader_frame/loader_tower_", "loader_frame/loader_brace", "loader_frame/loader_o2_spacer_"), UP, 50.0, "Towers and brace"),
-    _actuator("loader_frame", "loader_"),
-    GuideStep(("loader_carriage",), UP, 40.0, "Carriage threads onto the lead screw"),
-    _cover("loader_frame", "loader_"),
-    GuideStep(("loader_rotor",), UP, 60.0, "Arms on the cross axle between the towers"),
-    GuideStep(("loader_frame/loader_o2_left_", "loader_frame/loader_o2_right_", "loader_level_links"), UP, 50.0,
-              "Level links: M3 screw, bushings and lock nut at each pivot"),
-    GuideStep(("loader_act_links",), UP, 50.0, "Actuator links join the carriage to the arm horns"),
-    GuideStep(("loader_bucket",), FRONT, 60.0, "Bucket pins to the arms and level links"),
-    GuideStep(("loader_frame/loader_body_", "loader_frame/loader_hood_", "loader_frame/loader_cab_", "loader_frame/loader_exhaust",
-               "loader_frame/loader_beacon"), UP, 60.0, "Body, hood and cab tab together on top"),
+    GuideStep(("loader_frame/loader_saddle", "loader_frame/loader_mount_plate"), UP, 60.0, "Saddle and front plate sit on the deck"),
+    GuideStep(("loader_frame/loader_act_bearing", "loader_frame/loader_act_gear", "loader_frame/loader_act_screw"), UP, 45.0,
+              "Spindle: screw through the bearing and gear, then tighten the nut"),
+    GuideStep(("loader_carriage",), FRONT, 55.0, "Carriage and its nut thread onto the screw"),
+    GuideStep(("loader_frame/loader_act_housing",), UP, 45.0, "Housing clicks over the spindle; its two pegs lock everything to the deck"),
+    GuideStep(("loader_rotor/loader_lift_shaft", "loader_act_links/loader_act_link", "loader_act_links/loader_snap_horn"), UP, 50.0,
+              "Lift link snaps to the lift shaft with a pin"),
+    GuideStep(("loader_act_links/loader_snap_carriage",), RIGHT, 30.0, "Second pin joins the link to the carriage"),
+    GuideStep(("loader_frame/loader_tower_", "loader_frame/loader_brace"), UP, 60.0,
+              "Towers slide onto the shaft ends with the brace between them, then drop into the saddle"),
+    GuideStep(("loader_rotor/loader_arm_left",), LEFT, 40.0, "Left arm clicks onto the shaft end; the clipped corner sets its angle"),
+    GuideStep(("loader_rotor/loader_arm_right",), RIGHT, 40.0, "Right arm clicks on the same way"),
+    GuideStep(("loader_bucket/loader_bucket_",), FRONT, 60.0, "Bucket slides over the arms"),
+    GuideStep(("loader_bucket/loader_snap_bucket_right",), RIGHT, 30.0, "Snap pin joins the bucket to the right arm"),
+    GuideStep(("loader_bucket/loader_snap_bucket_left", "loader_bucket/loader_stud_bucket", "loader_frame/loader_stud_frame", "loader_level_links"), LEFT, 40.0,
+              "Left pin, then glue the two studs in and snap the level link on"),
+    GuideStep(("loader_frame/loader_body_", "loader_frame/loader_hood_", "loader_frame/loader_cab_", "loader_frame/loader_beacon"), UP, 60.0,
+              "Body drops in behind the brace, roofs on top"),
 ]
 
 DUMP_STEPS = [
@@ -157,8 +162,8 @@ FORK_FRAME_STEPS = [
 
 FORK_BODY_STEPS = [
     GuideStep(("fork_frame/fork_act_cover",), UP, 35.0, "Gearbox cover clips on"),
-    GuideStep(("fork_frame/loader_body_", "fork_frame/loader_hood_", "fork_frame/loader_cab_", "fork_frame/loader_exhaust",
-               "fork_frame/loader_beacon"), UP, 60.0, "Body, hood and cab tab together on top"),
+    GuideStep(("fork_frame/fork_body_", "fork_frame/fork_hood_", "fork_frame/fork_cab_", "fork_frame/fork_exhaust",
+               "fork_frame/fork_beacon"), UP, 60.0, "Body, hood and cab tab together on top"),
 ]
 
 FORKLIFT_STEPS = FORK_FRAME_STEPS + [

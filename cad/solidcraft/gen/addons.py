@@ -9,6 +9,8 @@ import kin
 import linkage as L
 import params as P
 import skate
+import snap
+from cartridge import Cartridge
 from sc_actuator import Drive
 from flats import Flat, emit_flat
 from sc import PRINTED, Script, frame_custom, frame_xy, frame_xz, frame_yz
@@ -32,7 +34,7 @@ LD_DOWN = kin.loader_pose(0.0)
 LD_UP = kin.loader_pose(1.0)
 LD_X_LO = min(LD_DOWN.carriage_x, LD_UP.carriage_x)
 LD_X_HI = max(LD_DOWN.carriage_x, LD_UP.carriage_x)
-LD_DRIVE = Drive(1, LD_X_LO, LD_X_HI, "loader_act", kin.LD_ZP, P.V05_LOADER_COVER_TOP_Z)
+LD_DRIVE = Cartridge("loader_act", LD_X_LO, LD_X_HI, kin.LD_ZP, P.V05_LOADER_LINK_R, P.V05_LOADER_CHEEK_Y, P.V05_LOADER_DECK_PINS)
 TOWER_TABS_X = (14.0, 40.0)
 MOUNT_TABS_Y = (-20.0, 20.0)
 BRACE_SIDE_TAB_Z = (68.0, 78.0)
@@ -45,13 +47,13 @@ def _slot(x0, y0, x1, y1):
 
 def check_layout() -> None:
     holes = set(skate.lego_holes())
-    for name, pins in (("loader", P.V05_LOADER_DECK_PINS), ("dump", P.V05_DUMP_DECK_PINS)):
+    for name, pins in (("loader", P.V05_LOADER_DECK_PINS), ("forklift", P.V05_FORK_DECK_PINS), ("dump", P.V05_DUMP_DECK_PINS)):
         missing = [p for p in pins if p not in holes]
         if missing:
             raise SystemExit(f"{name} pegs not on a usable deck hole: {missing}")
-    for d in (LD_DRIVE, DB_DRIVE):
-        if d.gear_gap() < 0.3:
-            raise SystemExit(f"{d.p} carriage reaches the gear: gap {d.gear_gap():.2f} mm")
+    LD_DRIVE.check()
+    if DB_DRIVE.gear_gap() < 0.3:
+        raise SystemExit(f"{DB_DRIVE.p} carriage reaches the gear: gap {DB_DRIVE.gear_gap():.2f} mm")
     tr = kin.loader_transmission_deg()
     if tr < P.V05_LOADER_MIN_TRANSMISSION_DEG:
         raise SystemExit(f"loader level link nears toggle: worst transmission angle {tr:.1f} deg")
@@ -73,54 +75,87 @@ def ld_saddle() -> Flat:
     f.cut_rects += [(P.END_X1 - C / 2, y - (P.TAB_LEN + C) / 2, P.END_X1 + T + C / 2, y + (P.TAB_LEN + C) / 2) for y in MOUNT_TABS_Y]
     bx = P.LOADER_BRACE_X
     f.cut_rects += [_slot(bx, y - 3.0, bx + T, y + 3.0) for y in BRACE_BASE_TABS_Y]
-    f.cut_rects += [LD_DRIVE.slot(), LD_DRIVE.gear_slot()]
+    f.cut_rects += [LD_DRIVE.gear_slot()] + ld_body_slots()
     f.holes += [(x, y, P.DECK_PIN_D) for x, y in P.V05_LOADER_DECK_PINS]
-    f.holes += LD_DRIVE.saddle_holes()
     f.etch += [E.diamond_plate(12.5, s0, 52.0, s0 + 16.0, 5.0, 3.4, 1.1) for s0 in (hy - 21.0, 5.0 - hy)]
     f.etch_faces = ("far",)
     return f
 
 
-LD_BODY_Z = SZ1 + T
-LD_HOOD = B.Shell("loader_hood", "LD-HOOD", "loader", -62.0, -25.2, 27.0, LD_BODY_Z, 60.0, front=False, roof_x=(-63.0, -25.2))
-LD_CAB = B.Shell("loader_cab", "LD-CAB", "loader", -25.0, 1.0, 24.0, LD_BODY_Z, 88.0, roof_ov=1.5, end_tab_y=16.5, tab=6.0,
-                 windows={"side": [(-20.5, 59.0, -4.5, 81.0)], "front": [(-17.0, 59.0, 17.0, 81.0), (-11.8, SZ0, 11.8, P.V05_LOADER_COVER_TOP_Z + P.V05_COVER_WALL + 0.6)],
-                          "rear": [(-15.0, 62.0, 15.0, 81.0)]})
-LD_STACK = (-33.0, -16.0)
-LD_BEACON = (-12.0, 0.0)
+LD_BODY = P.V05_LOADER_BODY
+LD_BODY_X1 = P.LOADER_BRACE_X
+LD_BODY_BASE_TABS_X = (-47.0, -11.0)
+LD_HOOD_TABS_X = (-49.0, -31.0)
+LD_CAB_TABS_X = (-18.0, 0.0)
+LD_REAR_TABS_Y = (-13.0, 13.0)
+LD_ROOF_OV = 1.25
+LD_TOP_TAB = 6.0
+LD_BEACON = (-9.0, 0.0)
 
 
-def ld_body_floor() -> Flat:
-    f = Flat("loader_body_floor", "LD-FLOOR", kit="loader")
-    hy = P.V05_BODY_HALF_W
-    f.add_rects.append((-63.0, -hy, 4.0, hy))
-    f.cut_rects.append((-11.4, -11.8, 4.0 + OUT, 11.8))
-    f.cut_rects += LD_HOOD.base_slots() + LD_CAB.base_slots()
-    f.etch += [E.stripes(-24.0, s0, 0.0, s0 + 7.5, 2.5) for s0 in (25.0, -32.5)]
+def _side_slots(xs, tab: float):
+    hy = LD_BODY["half_y"]
+    return [_slot(x - tab / 2, y0, x + tab / 2, y0 + T) for x in xs for y0 in (hy - T, -hy)]
+
+
+def ld_body_slots():
+    x0 = LD_BODY["x0"]
+    return _side_slots(LD_BODY_BASE_TABS_X, P.TAB_LEN) + [_slot(x0, y - P.TAB_LEN / 2, x0 + T, y + P.TAB_LEN / 2) for y in LD_REAR_TABS_Y]
+
+
+def ld_body_side() -> Flat:
+    f = Flat("loader_body_side", "LD-BODY", qty=2, kit="loader")
+    x0, xs, hz, cz = LD_BODY["x0"], LD_BODY["split"], LD_BODY["hood_z"], LD_BODY["cab_z"]
+    f.add_rects += [(x0, SZ1, xs + 1.0, hz - T), (xs, SZ1, LD_BODY_X1, cz - T)]
+    f.add_rects += [(x - P.TAB_LEN / 2, SZ0, x + P.TAB_LEN / 2, SZ1 + 1.0) for x in LD_BODY_BASE_TABS_X]
+    f.add_rects += [(x - LD_TOP_TAB / 2, z - T - 1.0, x + LD_TOP_TAB / 2, z) for xx, z in ((LD_HOOD_TABS_X, hz), (LD_CAB_TABS_X, cz)) for x in xx]
+    f.cut_rects.append((xs + 5.0, 59.0, LD_BODY_X1 - 5.0, cz - T - 4.5))
+    f.etch += [E.grille(x0 + 5.0, 40.0, xs - 7.0, 51.0, 4, 1.2), E.frame(x0 + 2.0, 36.5, xs - 3.5, 54.5, 0.6), E.frame(xs + 2.5, 36.5, LD_BODY_X1 - 2.5, 83.0, 0.6),
+               E.line((-1.0, 55.0), (3.0, 55.0), 0.9), E.stripes(xs + 4.5, 38.5, LD_BODY_X1 - 4.5, 43.0, 2.0)]
+    f.etch_faces = ("near", "far")
+    return f
+
+
+def ld_hood_rear() -> Flat:
+    f = Flat("loader_hood_rear", "LD-REAR", kit="loader")
+    w, z1 = LD_BODY["half_y"] - T, LD_BODY["hood_z"]
+    f.add_rects.append((-w, SZ1, w, z1 - T))
+    f.add_rects += [(y - P.TAB_LEN / 2, SZ0, y + P.TAB_LEN / 2, SZ1 + 1.0) for y in LD_REAR_TABS_Y]
+    f.add_rects.append((-P.TAB_LEN / 2, z1 - T - 1.0, P.TAB_LEN / 2, z1))
+    f.etch += [E.grille(-15.0, 41.0, 15.0, 54.0, 6, 1.2), E.bolts([(-18.5, 51.0), (18.5, 51.0)], 3.5), E.stripes(-19.0, 36.5, 19.0, 38.8, 1.6)]
+    f.etch_faces = ("near",)
+    return f
+
+
+def ld_hood_roof() -> Flat:
+    f = Flat("loader_hood_roof", "LD-HOOD", kit="loader")
+    x0, hy = LD_BODY["x0"], LD_BODY["half_y"] + LD_ROOF_OV
+    f.add_rects.append((x0 - LD_ROOF_OV, -hy, LD_BODY["split"] - C, hy))
+    f.cut_rects += _side_slots(LD_HOOD_TABS_X, LD_TOP_TAB) + [_slot(x0, -P.TAB_LEN / 2, x0 + T, P.TAB_LEN / 2)]
+    f.etch.append(E.grille(-46.0, -10.0, -32.0, 10.0, 5, 1.2))
     f.etch_faces = ("far",)
     return f
 
 
-def ld_body() -> Dict[str, Flat]:
-    hood = LD_HOOD.flats()
-    hood["side"].etch += [E.grille(-56.0, 42.0, -36.0, 53.0, 4, 1.2), E.frame(-60.0, 38.5, -27.5, 55.0, 0.6)]
-    hood["rear"].etch += [E.grille(-17.0, 41.0, 17.0, 54.0, 6, 1.2), E.bolts([(-20.5, 51.0), (20.5, 51.0)], 3.5), E.stripes(-21.0, 37.5, 21.0, 39.8, 1.6)]
-    hood["roof"].etch += [E.grille(-58.0, -10.0, -42.0, 10.0, 5, 1.2)]
-    hood["roof"].holes.append((LD_STACK[0], LD_STACK[1], P.V05_BODY_PEG_HOLE))
-    cab = LD_CAB.flats()
-    cab["side"].etch += [E.frame(-22.0, 38.5, -3.0, 83.0, 0.6), E.line((-8.0, 55.0), (-4.5, 55.0), 0.9), E.stripes(-21.0, 39.5, -4.0, 43.5, 2.0)]
-    cab["roof"].etch.append(E.frame(-24.5, -23.5, 0.5, 23.5, 0.6))
-    cab["roof"].holes.append((LD_BEACON[0], LD_BEACON[1], P.V05_BODY_PEG_HOLE))
-    return {**{f"hood_{k}": v for k, v in hood.items()}, **{f"cab_{k}": v for k, v in cab.items()}}
+def ld_cab_roof() -> Flat:
+    f = Flat("loader_cab_roof", "LD-ROOF", kit="loader")
+    x0, x1, hy = LD_BODY["split"] - LD_ROOF_OV, LD_BODY_X1 - 2 * C, LD_BODY["half_y"] + LD_ROOF_OV
+    f.add_rects.append((x0, -hy, x1, hy))
+    f.cut_rects += _side_slots(LD_CAB_TABS_X, LD_TOP_TAB)
+    f.holes.append((LD_BEACON[0], LD_BEACON[1], P.V05_BODY_PEG_HOLE))
+    f.etch.append(E.frame(x0 + 1.5, 1.5 - hy, x1 - 1.5, hy - 1.5, 0.6))
+    f.etch_faces = ("far",)
+    return f
 
 
 def emit_loader_body(s: Script, g: str) -> None:
-    emit_flat(s, ld_body_floor(), frame_xy(SZ1), "loader_body_floor", T, WOOD_DARK, g)
-    parts = ld_body()
-    LD_HOOD.emit(s, {k[5:]: v for k, v in parts.items() if k.startswith("hood_")}, g)
-    LD_CAB.emit(s, {k[4:]: v for k, v in parts.items() if k.startswith("cab_")}, g)
-    B.emit_stack(s, "loader_exhaust", LD_STACK[0], LD_STACK[1], LD_HOOD.z1, 20.0, g)
-    B.emit_beacon(s, "loader_beacon", LD_BEACON[0], LD_BEACON[1], LD_CAB.z1, g)
+    sd = ld_body_side()
+    for side, fr in pair_frames_xz(LD_BODY["half_y"] - T, LD_BODY["half_y"]):
+        emit_flat(s, sd, fr, f"loader_body_side_{'left' if side > 0 else 'right'}", T, WOOD, g, copy=0 if side > 0 else 1)
+    emit_flat(s, ld_hood_rear(), frame_yz(LD_BODY["x0"]), "loader_hood_rear", T, WOOD, g)
+    emit_flat(s, ld_hood_roof(), frame_xy(LD_BODY["hood_z"] - T), "loader_hood_roof", T, WOOD_DARK, g)
+    emit_flat(s, ld_cab_roof(), frame_xy(LD_BODY["cab_z"] - T), "loader_cab_roof", T, WOOD_DARK, g)
+    B.emit_beacon(s, "loader_beacon", LD_BEACON[0], LD_BEACON[1], LD_BODY["cab_z"], g)
 
 
 def ld_mount() -> Flat:
@@ -135,14 +170,14 @@ def ld_tower() -> Flat:
     f = Flat("loader_tower", "LD-TOWER", qty=2, kit="loader")
     x0, x1 = P.LOADER_TOWER_X
     z1 = SZ1
-    f.add_hulls.append(([(O1[0], O1[1], 8.5), (O2[0], O2[1], 7.0)], [(x0, z1), (x1, z1), (x1, z1 + 4), (x0, z1 + 4)]))
+    f.add_hulls.append(([(O1[0], O1[1], P.V05_SHAFT_HOLE / 2 + P.V05_SHAFT_WALL), (O2[0], O2[1], 7.0)], [(x0, z1), (x1, z1), (x1, z1 + 4), (x0, z1 + 4)]))
     f.add_rects += [(x - P.TAB_LEN / 2, SZ0, x + P.TAB_LEN / 2, z1 + 1) for x in TOWER_TABS_X]
     bx = P.LOADER_BRACE_X
     z0b, z1b = BRACE_SIDE_TAB_Z
     f.cut_polys.append(g2.rect_pts(*_slot(bx, z0b, bx + T, z1b)))
-    f.holes += [(O1[0], O1[1], P.BUSHING_HOLE), (O2[0], O2[1], P.BUSHING_HOLE)]
-    f.etch += [E.bolt_ring(O1[0], O1[1], 6.0, 6, 1.1), E.bolt_ring(O2[0], O2[1], 5.0, 6, 0.9), E.stripes(10.0, 37.5, 50.0, 42.5, 2.5),
-               E.inset_outline(f.solid(), 3.0, 0.6).difference(box(0.0, 0.0, 60.0, 44.0)).difference(Point(*O1).buffer(9.0)).difference(Point(*O2).buffer(8.0))]
+    f.holes += [(O1[0], O1[1], P.V05_SHAFT_HOLE), (O2[0], O2[1], P.BUSHING_HOLE)]
+    f.etch += [E.bolt_ring(O1[0], O1[1], P.V05_SHAFT_HOLE / 2 + 0.5 * P.V05_SHAFT_WALL, 6, 0.9), E.bolt_ring(O2[0], O2[1], 5.0, 6, 0.9), E.stripes(10.0, 37.5, 50.0, 42.5, 2.5),
+               E.inset_outline(f.solid(), 3.0, 0.6).difference(box(0.0, 0.0, 60.0, 44.0)).difference(Point(*O1).buffer(P.V05_SHAFT_HOLE / 2 + P.V05_SHAFT_WALL)).difference(Point(*O2).buffer(8.0))]
     f.etch_faces = ("near", "far")
     return f
 
@@ -164,18 +199,17 @@ def ld_brace() -> Flat:
 
 def ld_arm() -> Flat:
     f = Flat("loader_arm", "LD-ARM", qty=2, kit="loader")
-    f.add_hulls.append(([(O1[0], O1[1], 7.5), (P0[0], P0[1], P.LOADER_ARM_W / 2 + 0.5)], ()))
-    u = L.sub(P0, O1)
-    n = L.norm(u)
-    f.holes += [(O1[0], O1[1], 5.2), (P0[0], P0[1], P.BUSHING_HOLE)]
-    f.holes += [(O1[0] + r * u[0] / n, O1[1] + r * u[1] / n, P.HOLE_M2) for r in (-4.6, 4.6)]
-    f.etch.append(E.inset_outline(f.solid(), 1.6, 0.6).difference(Point(*O1).buffer(9.5)).difference(Point(*P0).buffer(7.5)))
+    f.add_hulls.append(([(O1[0], O1[1], P.V05_SHAFT_AF / math.sqrt(3) + P.V05_SHAFT_WALL), (P0[0], P0[1], P.LOADER_ARM_W / 2 + 0.5)], ()))
+    h = L.sub(LD_DOWN.horn, O1)
+    f.cut_polys.append(snap.key_profile(O1, (h[0] / L.norm(h), h[1] / L.norm(h)), P.V05_SHAFT_AF + P.V05_SHAFT_CLR))
+    f.holes.append((P0[0], P0[1], P.BUSHING_HOLE))
+    f.etch.append(E.inset_outline(f.solid(), 1.6, 0.6).difference(Point(*O1).buffer(P.V05_SHAFT_AF / math.sqrt(3) + P.V05_SHAFT_WALL + 1.0)).difference(Point(*P0).buffer(7.5)))
     f.etch_faces = ("near", "far")
     return f
 
 
 def ld_level() -> Flat:
-    f = Flat("loader_level_link", "LD-LVL", qty=2, kit="loader")
+    f = Flat("loader_level_link", "LD-LVL", kit="loader")
     f.add_hulls.append(([(O2[0], O2[1], 5.0), (Q0[0], Q0[1], 5.0)], ()))
     f.holes += [(O2[0], O2[1], P.BUSHING_HOLE), (Q0[0], Q0[1], P.BUSHING_HOLE)]
     return f
@@ -184,8 +218,8 @@ def ld_level() -> Flat:
 def ld_link() -> Flat:
     c = (LD_DOWN.carriage_x, kin.LD_ZP)
     h = LD_DOWN.horn
-    f = Flat("loader_act_link", "LD-LINK", qty=2, kit="loader")
-    f.add_hulls.append(([(c[0], c[1], P.ACT_LINK_W / 2), (h[0], h[1], P.ACT_LINK_W / 2)], ()))
+    f = Flat("loader_act_link", "LD-LINK", kit="loader")
+    f.add_hulls.append(([(c[0], c[1], P.V05_LOADER_LINK_R), (h[0], h[1], P.V05_LOADER_LINK_R)], ()))
     f.holes += [(c[0], c[1], P.BUSHING_HOLE), (h[0], h[1], P.BUSHING_HOLE)]
     return f
 
@@ -275,7 +309,7 @@ def ld_bucket_back() -> Flat:
 
 def loader_flats() -> List[Flat]:
     return [ld_saddle(), ld_mount(), ld_tower(), ld_brace(), ld_arm(), ld_level(), ld_link(), ld_bucket_side(), ld_bucket_floor(), ld_bucket_back(),
-            ld_body_floor(), *ld_body().values()]
+            ld_body_side(), ld_hood_rear(), ld_hood_roof(), ld_cab_roof()]
 
 
 H = kin.DUMP_H
@@ -500,7 +534,7 @@ def pair_frames_xz(y_left0: float, y_left1: float):
     return [(1, frame_xz(y_left0, T)), (-1, frame_xz(-y_left1, T))]
 
 
-def emit_loader_base(s: Script) -> None:
+def emit_loader_frame(s: Script) -> None:
     W, WD = WOOD, WOOD_DARK
     g = "loader_frame"
     emit_flat(s, ld_saddle(), frame_xy(SZ0), "loader_saddle", T, WD, g)
@@ -509,49 +543,19 @@ def emit_loader_base(s: Script) -> None:
     for side, fr in pair_frames_xz(*P.V05_LOADER_TOWER_Y):
         emit_flat(s, tw, fr, f"loader_tower_{'left' if side > 0 else 'right'}", T, W, g, copy=0 if side > 0 else 1)
     emit_flat(s, ld_brace(), frame_yz(P.LOADER_BRACE_X), "loader_brace", T, W, g)
-    for side in (1, -1):
-        tag = "left" if side > 0 else "right"
-        a, b = (P.V05_LOADER_TOWER_Y[1] + P.BUSHING_FLANGE_T + 0.05, P.V05_LEVEL_Y[0] - 0.05)
-        s.cyl_y(f"loader_o2_spacer_{tag}", O2[0], O2[1], 6.0, side * a, side * b, color=PRINTED, group=g)
-        s.cyl_y(f"loader_o2_spacer_{tag}", O2[0], O2[1], 3.3, side * (a - 0.1), side * (b + 0.1), op="cut")
-    LD_DRIVE.emit_fixed(s, g)
-    LD_DRIVE.emit_cover(s, g)
+    LD_DRIVE.emit_spindle(s, g)
+    LD_DRIVE.emit_housing(s, g)
     emit_loader_body(s, g)
-    emit_pegs(s, "loader", P.V05_LOADER_DECK_PINS, g)
+    tower, level = P.V05_LOADER_TOWER_Y, P.V05_LEVEL_Y
+    snap.stud(s, "loader_stud_frame", O2, tower, level[0], level[1], g)
+
+
+def emit_loader_rotor(s: Script) -> None:
     g = "loader_rotor"
     arm = ld_arm()
     for side, fr in pair_frames_xz(*P.V05_LOADER_ARM_Y):
-        emit_flat(s, arm, fr, f"loader_arm_{'left' if side > 0 else 'right'}", T, W, g, copy=0 if side > 0 else 1)
-    for side in (1, -1):
-        tag = "left" if side > 0 else "right"
-        b = f"loader_hub_{tag}"
-        yi, y0, y1 = P.V05_LOADER_HUB_IN_Y, P.V05_LOADER_HUB_Y[0], P.V05_LOADER_HUB_Y[1]
-        s.cyl_y(b, O1[0], O1[1], 9.0, side * yi, side * (P.V05_LOADER_TOWER_Y[0] - 0.1), color=PRINTED, group=g)
-        s.cyl_y(b, O1[0], O1[1], P.BUSHING_OD - 0.1, side * (P.V05_LOADER_TOWER_Y[0] - 0.11), side * (y0 + 0.01), op="join")
-        s.cyl_y(b, O1[0], O1[1], 13.0, side * y0, side * y1, op="join")
-        _cross(s, b, O1, side * (yi - 0.1), side * (y1 + 0.1))
-        _lobe(s, f"loader_horn_{tag}", O1, [(LD_DOWN.horn, P.HOLE_M3)], side, g)
-    _cross_axle(s, "loader_cross_axle_9L", O1, g)
-    g = "loader_act_links"
-    lk = ld_link()
-    for side, fr in pair_frames_xz(*P.V05_LINK_Y):
-        emit_flat(s, lk, fr, f"loader_act_link_{'left' if side > 0 else 'right'}", T, W, g, copy=0 if side > 0 else 1)
-    LD_DRIVE.emit_carriage(s, LD_DOWN.carriage_x, "loader_carriage")
-
-
-def _lobe(s: Script, name: str, c, pins, side: int, g: str) -> None:
-    c0, c1 = P.V05_CHEEK_Y
-    prof = g2.hull_shape([(c[0], c[1], 6.0)] + [(p[0], p[1], 4.5) for p, _ in pins])
-    fy = side * c1 if side > 0 else side * c0
-    s.prism(name, {"origin": [0, fy, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, [prof], [(p[0], p[1], d) for p, d in pins], t=c1 - c0, color=ACCENT, group=g)
-    _cross(s, name, c, side * (c0 - 0.1), side * (c1 + 0.1))
-
-
-def _cross_axle(s: Script, name: str, c, g: str) -> None:
-    loops = [g2.rect_pts(c[0] + a, c[1] + bb, c[0] + cc, c[1] + d) for a, bb, cc, d in g2.lego_cross_rects(4.75, 1.75)]
-    fr = {"origin": [0, P.LEGO_AXLE_9L / 2, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}
-    s.prism(name, fr, [loops[0]], t=P.LEGO_AXLE_9L, color="#555555", group=g)
-    s.join_prism(name, fr, [loops[1]], t=P.LEGO_AXLE_9L)
+        emit_flat(s, arm, fr, f"loader_arm_{'left' if side > 0 else 'right'}", T, WOOD, g, copy=0 if side > 0 else 1)
+    snap.lift_shaft(s, "loader_lift_shaft", O1, LD_DOWN.horn, P.V05_LOADER_CHEEK_Y, P.V05_LOADER_TOWER_Y, P.V05_LOADER_ARM_Y, ACCENT, g)
 
 
 def link_bolt(s: Script, name: str, c, links: str, carriage: str, ly: Tuple[float, float]) -> None:
@@ -560,28 +564,17 @@ def link_bolt(s: Script, name: str, c, links: str, carriage: str, ly: Tuple[floa
     hw.bushings(s, name, c, [((sg * ly[0], sg * ly[1]), links) for sg in (1, -1)])
 
 
-def emit_loader_pivots(s: Script) -> None:
-    fr, rot, tool, level, q = "loader_frame", "loader_rotor", "loader_bucket", "loader_level_links", Q0
-    hw.side_pivot(s, "loader_o2", O2, [(P.V05_LOADER_TOWER_Y, fr, True), (P.V05_LEVEL_Y, level, True)], fr)
-    hw.side_pivot(s, "loader_p", P0, [(P.V05_LOADER_ARM_Y, rot, True), (P.V05_LOADER_BUCKET_Y, tool, True)], rot, head_out=True)
-    hw.side_pivot(s, "loader_q", q, [(P.V05_LOADER_BUCKET_Y, tool, True), (P.V05_LEVEL_Y, level, True)], level)
-    hw.spacers(s, "loader_q", q, P.V05_LOADER_BUCKET_Y[1], P.V05_LEVEL_Y[0], level)
-    emit_drive_pins(s)
-
-
-def emit_drive_pins(s: Script) -> None:
-    link_bolt(s, "loader_link_root", (LD_DOWN.carriage_x, kin.LD_ZP), "loader_act_links", "loader_carriage", LD_DRIVE.link_y)
-    hw.side_pivot(s, "loader_link_tip", LD_DOWN.horn, [(P.V05_LINK_Y, "loader_act_links", True), (P.V05_CHEEK_Y, "loader_rotor", False)], "loader_act_links")
-
-
 def emit_loader(s: Script) -> Dict[str, List[str]]:
     W, WD = WOOD, WOOD_DARK
-    emit_loader_base(s)
-    emit_loader_pivots(s)
-    g = "loader_level_links"
-    lv = ld_level()
-    for side, fr in pair_frames_xz(*P.V05_LEVEL_Y):
-        emit_flat(s, lv, fr, f"loader_level_link_{'left' if side > 0 else 'right'}", T, W, g, copy=0 if side > 0 else 1)
+    emit_loader_frame(s)
+    emit_loader_rotor(s)
+    LD_DRIVE.emit_carriage(s, LD_DOWN.carriage_x, "loader_carriage")
+    g = "loader_act_links"
+    link, cheek = P.V05_LOADER_LINK_Y, P.V05_LOADER_CHEEK_Y
+    emit_flat(s, ld_link(), frame_xz(link[0], T), "loader_act_link", T, W, g)
+    snap.pin(s, "loader_snap_carriage", (LD_DOWN.carriage_x, kin.LD_ZP), link[0], cheek[1], g)
+    snap.pin(s, "loader_snap_horn", LD_DOWN.horn, link[0], cheek[1], g)
+    emit_flat(s, ld_level(), frame_xz(P.V05_LEVEL_Y[0], T), "loader_level_link", T, W, "loader_level_links")
     g = "loader_bucket"
     bs = ld_bucket_side()
     for side, fr in pair_frames_xz(*P.V05_LOADER_BUCKET_Y):
@@ -589,14 +582,11 @@ def emit_loader(s: Script) -> Dict[str, List[str]]:
     emit_flat(s, ld_bucket_floor(), frame_xy(P.V05_LOADER_BUCKET_Z0), "loader_bucket_floor", T, WD, g)
     u, _, _, b1, _ = bucket_frame()
     emit_flat(s, ld_bucket_back(), frame_custom((b1[0], 0, b1[1]), (u[0], 0, u[1]), (0, -1, 0)), "loader_bucket_back", T, WD, g)
+    bucket, arm_y, level = P.V05_LOADER_BUCKET_Y, P.V05_LOADER_ARM_Y, P.V05_LEVEL_Y
+    for sg, tag in ((1, "left"), (-1, "right")):
+        snap.pin(s, f"loader_snap_bucket_{tag}", P0, sg * bucket[1], sg * arm_y[0], g)
+    snap.stud(s, "loader_stud_bucket", Q0, bucket, level[0], level[1], g)
     return s.groups
-
-
-def _cross(s: Script, body: str, c, y0: float, y1: float) -> None:
-    a, b = min(y0, y1), max(y0, y1)
-    for r in g2.lego_cross_rects():
-        lp = g2.rect_pts(c[0] + r[0], c[1] + r[1], c[0] + r[2], c[1] + r[3])
-        s.cut_prism(body, {"origin": [0, b, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, [lp], t=b - a)
 
 
 def emit_dump(s: Script) -> Dict[str, List[str]]:

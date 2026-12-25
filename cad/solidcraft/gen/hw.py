@@ -17,7 +17,7 @@ NUT_BORE = 3.0
 BOSS_DEPTH = 5.0
 PILOT_D = 2.5
 STICK_OUT = 0.5
-LENGTHS = (6, 8, 10, 12, 14, 16, 18, 20, 25, 30, 35, 40, 45, 50)
+LENGTHS = (6, 8, 10, 12, 14, 16, 18, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100)
 BUSH_BORE = 3.2
 BUSH_CLR = 0.05
 
@@ -117,20 +117,11 @@ def bushings(s: Script, name: str, c: Pt, spans: Sequence[Tuple[Span, str]]) -> 
         USED["printed pivot bushing, 6 mm OD, 3 mm long"] += 1
 
 
-def spacers(s: Script, name: str, c: Pt, y0: float, y1: float, group: str) -> None:
-    for sg, tag in ((1, "left"), (-1, "right")):
-        body = f"{name}_spacer_{tag}"
-        s.cyl_y(body, c[0], c[1], P.BUSHING_OD, *sorted((sg * (y0 + BUSH_CLR), sg * (y1 - BUSH_CLR))), color=PRINTED, group=group)
-        s.cyl_y(body, c[0], c[1], BUSH_BORE, *sorted((sg * (y0 - 0.1), sg * (y1 + 0.1))), op="cut")
-        USED[f"printed spacer, 6 mm OD, {y1 - y0 - 2 * BUSH_CLR:.1f} mm long"] += 1
-
-
-def side_pivot(s: Script, name: str, c: Pt, plates: Sequence[Tuple[Span, str, bool]], group: str, head_out: bool = False) -> None:
+def side_pivot(s: Script, name: str, c: Pt, plates: Sequence[Tuple[Span, str, bool]], group: str) -> None:
     inner = min(min(p[0]) for p in plates)
     outer = max(max(p[0]) for p in plates)
     for sg, tag in ((1, "left"), (-1, "right")):
-        hf, nf = (outer, inner) if head_out else (inner, outer)
-        bolt(s, f"{name}_{tag}", "y", c, sg * hf, sg * nf, group)
+        bolt(s, f"{name}_{tag}", "y", c, sg * inner, sg * outer, group)
         bushings(s, f"{name}_{tag}", c, [((sg * p[0][0], sg * p[0][1]), p[1]) for p in plates if p[2]])
 
 

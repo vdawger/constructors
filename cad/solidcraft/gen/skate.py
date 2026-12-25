@@ -585,7 +585,7 @@ def emit_pto_clutch(s: Script, g: str) -> None:
         sector = [polar(r_out, t) for t in angs] + [polar(r_in, t) for t in reversed(angs)]
         x_prism(s, b, sector, a0, a1, "join")
         nh = clutch_flank_half(a0 - tip_u + 0.01, P.V05_CLUTCH_TIP)
-        nub = [(-nh, a0 - 0.01), (nh, a0 - 0.01), (P.V05_CLUTCH_TIP / 2, tip_u), (-P.V05_CLUTCH_TIP / 2, tip_u)]
+        nub = [(-nh, a0 + 0.1), (nh, a0 + 0.1), (nh, a0 - 0.01), (P.V05_CLUTCH_TIP / 2, tip_u), (-P.V05_CLUTCH_TIP / 2, tip_u), (-nh, a0 - 0.01)]
         radial_ridge(s, b, arm["nub"], r_in, r_out, nub, "join")
     x0, x1 = sorted((pto_u(min(face_u - 0.2, a1 + 0.1)), pto_u(end_u - 0.1)))
     s.cut_prism(b, {"origin": [x0, 0, 0], "x_dir": [0, 1, 0], "y_dir": [0, 0, 1]}, [g2.d_shape(AUX_Y, PTO_Z, *P.V05_N20_D_BORE)], t=x1 - x0)
