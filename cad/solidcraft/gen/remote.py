@@ -3,6 +3,7 @@ import os
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Tuple
 
+from shapely.affinity import scale
 from shapely.geometry import Point, Polygon
 from shapely.geometry.base import BaseGeometry
 from shapely.ops import unary_union
@@ -58,16 +59,18 @@ L, W, CORNER = B.w - 2 * INSET, B.h - 2 * INSET, B.corner - INSET
 WALL_HX, END_HY = L / 2 - CORNER, W / 2 - CORNER
 WALL_TABS: Tuple[float, float] = B.shell["side_tabs"]
 END_TABS: Tuple[float, float] = B.shell["end_tabs"]
-BATT_L, BATT_W, BATT_H, BATT_GAP = 59.5, 32.9, 16.0, 1.5
-AA_D, AA_L = 14.5, 50.5
+BATT_L, BATT_W, BATT_H, BATT_GAP = 51.31, 24.51, 12.8, 1.5
+BATT_FLOOR, BATT_CONTACT_Z, BATT_CONTACT_DY = 1.6, 7.1, 5.75
+AAA_D, AAA_L = P.V05_CELL_D, P.V05_CELL_L
 PCB_T = 1.6
 TACT, TACT_BODY, TACT_STEM, TACT_H = 6.0, 3.5, 3.5, 7.0
 MODULE = (9.5, 13.7, 1.8)
 SLIDE_BODY = (6.65, 2.75, 1.9)
 SLIDE_ACT, SLIDE_TOP = 1.6, 3.9
-HOLDER_PIN_TO_CENTRE = (-27.10, 7.25)
+HOLDER_PIN_TO_CENTRE = (-23.205, 5.69)
 SCREW_CLR, PILOT = 3.4, 2.5
 STANDOFF_AF, BOLT_D, BOLT_H = 5.5, 5.5, 3.0
+SCREW_L = 8.0
 SILK_T = 0.05
 
 MASK = "#f2b705"
@@ -92,6 +95,8 @@ HOLDER = (B.parts["BT1"][0] + HOLDER_PIN_TO_CENTRE[0], B.parts["BT1"][1] - HOLDE
 ZB = T + BATT_H + BATT_GAP
 ZT = ZB + PCB_T
 ZC = 0.5 * (T + ZB)
+if (ZB - T) - (SCREW_L - PCB_T) - (SCREW_L - T) < 1.0:
+    raise ValueError("the board bolt and the base screw meet inside the remote standoff: shorten SCREW_L")
 
 
 def ring(x: float, y: float, r: float, w: float) -> BaseGeometry:
@@ -124,7 +129,9 @@ def end_art(zc: float) -> BaseGeometry:
         art += [Polygon(g2.rect_pts(y - 0.8, zc + 5.8, y + 0.8, zc + 7.0)), Polygon(g2.rect_pts(y - 0.8, zc - 7.0, y + 0.8, zc - 5.8))]
     for y, r in ((-6.0, 3.0), (6.0, 3.0), (0.0, 2.0)):
         art.append(ring(y, zc, r, 0.8))
-    return unary_union(art)
+    room = (ZB - T) / 2 - P.V05_ETCH_MARGIN
+    k = min(1.0, room / 7.0)
+    return scale(unary_union(art), k, k, origin=(0.0, zc))
 
 
 def plate(name: str, label: str) -> Flat:
@@ -234,11 +241,11 @@ def emit_board(s: Script, p: str) -> Dict[str, List[str]]:
         cx, cy = HOLDER
         hx, hy = BATT_L / 2, BATT_W / 2
         h = f"{p}_battery_holder"
-        s.box(h, cx - hx, cy - hy, ZB - 1.2, cx + hx, cy + hy, ZB, color=CAP_DARK, group=g)
+        s.box(h, cx - hx, cy - hy, ZB - BATT_FLOOR, cx + hx, cy + hy, ZB, color=CAP_DARK, group=g)
         for sx in (-1, 1):
-            s.box(h, cx + sx * hx, cy - hy, ZB - BATT_H, cx + sx * (hx - 2.0), cy + hy, ZB - 1.19, op="join")
-        for i, dy in enumerate((-7.4, 7.4)):
-            s.cyl_x(f"{p}_cell_{i}", cy + dy, ZB - 1.2 - AA_D / 2, AA_D, cx - AA_L / 2, cx + AA_L / 2, color=CELL, group=g)
+            s.box(h, cx + sx * hx, cy - hy, ZB - BATT_H, cx + sx * (hx - 2.0), cy + hy, ZB - BATT_FLOOR + 0.01, op="join")
+        for i, dy in enumerate((-BATT_CONTACT_DY, BATT_CONTACT_DY)):
+            s.cyl_x(f"{p}_cell_{i}", cy + dy, ZB - BATT_CONTACT_Z, AAA_D, cx - AAA_L / 2, cx + AAA_L / 2, color=CELL, group=g)
 
     return {"board": _added(s, board), "battery": _added(s, battery)}
 

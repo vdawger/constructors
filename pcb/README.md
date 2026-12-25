@@ -49,7 +49,7 @@ JLCPCB fits both modules (Will, 2026-12-23) but stocks neither, so get them into
 3. **Buy spares of both.** JLCPCB asks for extra pieces to cover assembly losses but publishes no number for modules, so use the minimum its site shows.
 4. **On the BOM page,** pick the module from your own parts if it is not matched automatically. C53023852 is JLCPCB's listing for the remote's module; its stock has not been checked.
 
-Not on the order: the motors (they clip in without solder), the remote's 2×AA holder (hand-soldered, listed below), and the four front motor contacts, which a 4WD board needs.
+Not on the order: the motors (they clip in without solder), the remote's 2×AAA holder (hand-soldered, listed below), and the four front motor contacts, which a 4WD board needs.
 
 ## Status (2026-12-24)
 
@@ -81,7 +81,7 @@ These follow the research recommendations; each is a one-line change in `gen.py`
 Open:
 
 1. Power switch: MSS12C02LS-BB2.0 (C3008585, 51 k stock, about $0.07), SMD so JLC places it and nothing is hand-soldered. Footprint `lib/rokenbox.pretty/SW_SPDT_Shouhan_MSS12C02LS` is drawn from the data sheet land pattern; the knob is 3.9 mm above the board, against 8.7 mm for the old C&K part. Check the knob feel on a sample.
-2. Keystone 2462 footprint: `lib/rokenbox.pretty/BatteryHolder_Keystone_2462_2xAA` follows the rev K drawing (terminals 14.50 mm, Ø3.50 locating holes 15.00 mm apart). The holder is hand-soldered, so it is left out of the JLC BOM.
+2. Battery holder: MPD BC2AAAPC, 2×AAA, so every cell in the kit is AAA (Will, 2026-12-24). `lib/rokenbox.pretty/BatteryHolder_MPD_BC2AAAPC_2xAAA` follows MPD's drawing rev L. The drawing marks polarity on the cradle, not on the pins: check with a meter that the square pad is + before soldering. The holder is hand-soldered from DigiKey, so it is left out of the JLC BOM.
 3. Bench checks: LED brightness at 470 Ω on a half-used pack, and the module's GPIO drop at 2–3 mA.
 
 4. BT1's two solder joints come up on the remote's top face and are live with the switch off. Trim them flush and cover them.
@@ -100,6 +100,6 @@ Details: `../docs/v0.4.1-wood.md`.
 Remote changes from v0.3 (2026-12-09):
 - The board is the remote's top face, 100 × 56 mm (still in the cheapest ≤ 100 × 100 price tier), corner radius 8, M3 holes at (±42, ±20).
 - Buttons are C&K PTS645-class 6 × 6 mm SMD tactile switches with a tall round actuator, pressed directly by a finger. They are SMD so that no pins come through under the battery holder.
-- J1 (JST-PH battery jack) is replaced by BT1, a Keystone 2462 2×AA holder with PC pins on the bottom side (`Battery:BatteryHolder_Keystone_2462_2xAA`).
+- J1 (JST-PH battery jack) is replaced by BT1, a Keystone 2462 2×AA holder with PC pins on the bottom side. The MPD BC2AAAPC, a 2×AAA holder, replaced it on 2026-12-24.
 - Eight routed slots (`remote_slots()`) take the shell walls' tabs. The silkscreen (`remote_silk()`) carries the labels, rings, arrows and hazard stripes. Order a yellow mask; JLCPCB's FAQ lists white silkscreen on yellow while its colour guide lists black, so check the order page.
 - Why: no caps, top plate or battery wires to make, and the shell is reduced to a base and four walls. Shell fit: `../docs/v0.5.md` B12.

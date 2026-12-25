@@ -13,7 +13,7 @@ FP = dict(R0603="Resistor_SMD:R_0603_1608Metric", R1206="Resistor_SMD:R_1206_321
           MSK12C02="rokenbox:SW_SPDT_Shouhan_MSK12C02", SLIDE_SMD="rokenbox:SW_SPDT_Shouhan_MSS12C02LS",
           TC2030="Connector:Tag-Connect_TC2030-IDC-NL_2x03_P1.27mm_Vertical", TP="TestPoint:TestPoint_Pad_D1.0mm",
           NORA="rokenbox:NORA-B226", RAYTAC="rokenbox:AN54LQ-P05", L0603="Inductor_SMD:L_0603_1608Metric",
-          BT2462="rokenbox:BatteryHolder_Keystone_2462_2xAA", AAA_CLIP="rokenbox:BatteryClip_MYOUNG_",
+          BT2AAA="rokenbox:BatteryHolder_MPD_BC2AAAPC_2xAAA", AAA_CLIP="rokenbox:BatteryClip_MYOUNG_",
           POGO="rokenbox:Pogo_BWCD-L5.0W2.0H2.5", POGO_TALL="rokenbox:Pogo_YTC1P-8535-01")
 CAT = {
     "10k": ("C25804", "0603WAF1002T5E", True), "100k": ("C25803", "0603WAF1003T5E", True),
@@ -35,13 +35,13 @@ CAT = {
     "YTC1P8535": ("C5221289", "YTC1P-8535-01", True),
     "BWCD": ("C2826549", "BWCD-L5.0W2.0H2.5", True),
     "TC2030": ("", "Tag-Connect TC2030-IDC-NL footprint (no part)", True), "TP": ("", "test pad (no part)", True),
-    "BT2462": ("C3029547", "2462", True)}
+    "BC2AAAPC": ("", "BC2AAAPC", True)}
 DATASHEETS = {"MY-AAA-19-J": "battery/MY-AAA-19-J.pdf", "MY-AAA-20-J": "battery/MY-AAA-20-J.pdf", "NORA-B226-00B": "modules/NORA-B2_DataSheet.pdf",
               "LTST-S270KGKT": "leds/LTST-S270KGKT.pdf", "LTST-S270KSKT": "leds/LTST-S270KSKT.pdf", "EVQP7C01P": "switches/EVQP7C01P.pdf",
               "MSK12C02": "switches/MSK12C02.pdf", "B5819W": "power/B5819W-SL.pdf",
               "220u": "power/RVT1A221M0605.pdf", "DRV8833PWPR": "motor-drivers/DRV8833PWPR.pdf",
               "LED_G": "remote/leds/XL-1608SYGC-06.pdf", "LED_Y": "remote/leds/XL-1608UYC-06.pdf", "TACT7": "remote/buttons/KH-6X6X7H-STM.pdf",
-              "MSS12C02LS": "remote/switches/MSS12C02LS-BB2.0.pdf", "BT2462": "remote/holders/Keystone-2462.pdf"}
+              "MSS12C02LS": "remote/switches/MSS12C02LS-BB2.0.pdf", "BC2AAAPC": "components/datasheets/BC2AAAPC.pdf"}
 LIB = {"R": "Device:R", "C": "Device:C", "CP": "Device:C_Polarized", "D": "Device:D_Schottky", "LED": "Device:LED",
        "Q": "Transistor_FET:AO3401A", "LDO": "Regulator_Linear:LP5907MFX-3.0", "DRV": "Driver_Motor:DRV8833PWP",
        "U": "rokenbox:NORA-B226", "UR": "rokenbox:AN54LQ-P05", "L": "Device:L",
@@ -57,14 +57,15 @@ def mk(ref, kind, value, pins, pos=None, rot=0, side="F", cat=None, dnp=False):
     fp = {"R": FP["R1206"] if value == "0R47" else FP["R0603"], "C": FP["C0805"] if value in ("10u", "22u") else FP["C0603"], "CP": FP["CP"],
           "D": FP["SOD123"], "LED": LED_FP.get(key, FP["LED"]), "Q": FP["SOT23"], "LDO": FP["SOT235"], "DRV": FP["HTSSOP"], "U": FP["NORA"],
           "UR": FP["RAYTAC"], "L": FP["L0603"], "SW": SWITCH_FP.get(key, ""), "SPDTS": SWITCH_FP.get(key, ""),
-          "TC": FP["TC2030"], "TP": FP["TP"], "MH": "MountingHole:MountingHole_3.2mm_M3", "BT": FP["BT2462"], "CLIP": FP["AAA_CLIP"] + key,
+          "TC": FP["TC2030"], "TP": FP["TP"], "MH": "MountingHole:MountingHole_3.2mm_M3", "BT": FP["BT2AAA"], "CLIP": FP["AAA_CLIP"] + key,
           "M": "", "POGO": FP["POGO"], "POGOT": FP["POGO_TALL"]}[kind]
     p = Part(ref, LIB[kind], LED_COLOUR[key] if kind == "LED" else value, fp, pins, lcsc=lc, mpn=mpn,
              note="" if ok else "VERIFY LCSC/MPN", pos=pos, side=side, fp_rot=rot, dnp=dnp)
     p.kind = kind
     p.in_bom = kind not in NOT_ASSEMBLED
     p.on_board = bool(fp)
-    p.datasheet = "${KIPRJMOD}/../../docs/datasheets/" + DATASHEETS[key] if key in DATASHEETS else ""
+    sheet = DATASHEETS.get(key, "")
+    p.datasheet = sheet and "${KIPRJMOD}/../" + ("" if sheet.startswith("components/") else "../docs/datasheets/") + sheet
     return p
 def R(ref, v, a, b, pos=None, rot=0, **k): return mk(ref, "R", v, {"1": a, "2": b}, pos, rot, **k)
 def C(ref, v, a, b, pos=None, rot=0, **k): return mk(ref, "CP" if v == "220u" else "C", v, {"1": a, "2": b}, pos, rot, **k)
@@ -221,12 +222,12 @@ def vehicle_silk():
 # ---------------------------------------------------------------- remote
 def remote():
     P = []
-    P.append(mk("BT1", "BT", "2xAA", {"1": "BAT_IN", "2": "GND"}, (27.165, -1.5), 0, side="B", cat="BT2462"))
+    P.append(mk("BT1", "BT", "2xAAA", {"1": "BAT_IN", "2": "GND"}, (23.2, -4.19), 0, side="B", cat="BC2AAAPC"))
     P.append(mk("SW1", "SPDTS", "POWER", {"2": "BAT_IN", "1": "BAT_SW", "3": None, "SH": "GND"}, (-20, -18.5), 0, cat="MSS12C02LS"))
     P.append(mk("Q1", "Q", "AO3415A", {"1": "GND", "3": "BAT_SW", "2": "VDD"}, (-12.5, -15.5), 0))
     P.append(C("C1", "10u", "VDD", "GND", (-9.4, -17.0), 90))
     P.append(C("C2", "100n", "VDD", "GND", (-7.0, -16.4), 90))
-    P.append(mk("L1", "L", "4.7uH", {"1": "DCC", "2": "DECD"}, (-6.9, -19.6), 90, cat="4u7H"))
+    P.append(mk("L1", "L", "4.7uH", {"1": "DCC", "2": "DECD"}, (-6.3, -19.6), 90, cat="4u7H"))
     P.append(mk("U4", "UR", "AN54LQ-P05", raytac_pins({
         "VDD_NRF": "VDD", "DECD": "DECD", "DCC": "DCC",
         "P1.09": "BTN_UP", "P1.10": "BTN_DN", "P1.11": "BTN_LT", "P1.12": "BTN_RT", "P0.00": "BTN_A", "P0.01": "BTN_B",
@@ -242,7 +243,7 @@ def remote():
         P.append(LED(ref, col, f"{ref}_A", "GND", (x, -6.0)))
         P.append(R(f"R{i+1}", "470", net, f"{ref}_A", (x, -8.2)))
     P.append(mk("J6", "TC", "SWD TC2030", {"1": "VDD", "2": "SWDIO", "3": "RESET_N", "4": "SWDCLK", "5": "GND", "6": "SWO"}, (18, -15), 0, cat="TC2030"))
-    P.append(mk("TP1", "TP", "UART_TX", {"1": "UART_TX"}, (25, -19), 0, cat="TP"))
+    P.append(mk("TP1", "TP", "UART_TX", {"1": "UART_TX"}, (25.3, -19.3), 0, cat="TP"))
     holes = [(-42, -20), (-42, 20), (42, -20), (42, 20)]
     P += [mk(f"H{i + 1}", "MH", "M3", {}, xy) for i, xy in enumerate(holes)]
     return dict(name="remote", title="Remote v0.5", parts=P, rev="v0.5",

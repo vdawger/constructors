@@ -90,14 +90,14 @@ v0.2 switched both devices from ESP32-C3 (Wi-Fi radio used as ESP-NOW)
 to a Nordic nRF54L05 BLE module. The radio became BLE non-connectable
 advertising from the remote with the channel ID in manufacturer data;
 the vehicle is a scanner (observer). There is no connection and no
-pairing. The remote runs 2×AA straight into the module (1.7–3.6 V) and
+pairing. The remote runs 2×AAA straight into the module (1.7–3.6 V) and
 drops the boost converter. Radio current falls to about 3.3–3.6 mA RX
 and 5–8.3 mA TX (about 25× lower than the ESP32). The indicator became
 one power LED plus three binary channel LEDs. Total reduction is
 200–300:1: an N20 100:1 plus a printed 2:1–3:1 stage.
 
 A BLE-only SoC module does the job at a fraction of the radio current
-and runs straight from two AA cells. It costs roughly $1.80 more per
+and runs straight from two AAA cells. It costs roughly $1.80 more per
 module than an ESP32-C3 module, so the case is battery life and
 simplicity, not price.
 
@@ -195,7 +195,7 @@ Four LEDs on each device: one power LED that is on whenever the unit is
 powered, plus three binary channel LEDs. Channel 0 is "power LED on,
 channel LEDs off," which is clearly powered and clearly channel 0. Use
 red, amber or green 0603 LEDs (about 2 V forward) rather than white:
-2×AA is only 1.8–2.4 V under load. Make the power LED a different color
+2×AAA is only 1.8–2.4 V under load. Make the power LED a different color
 from the channel LEDs (for example green versus amber) and keep it on a
 separate corner of the shell. Event flashes use only the three channel
 LEDs; the power LED stays steady.
@@ -230,11 +230,11 @@ stays 4.2 mm.
 
 |  | Vehicle | Remote |
 | --- | --- | --- |
-| Cells | 4×AA alkaline (or NiMH) | 2×AA alkaline (2×AAA possible) |
+| Cells | 4×AA alkaline (or NiMH) | 2×AAA alkaline (or NiMH) |
 | Voltage | 6.0 V nominal, 6.4 V fresh, 4.0 V at 1.0 V/cell; NiMH 4.8 V | 3.0 V fresh, 1.8 V at 0.9 V/cell, inside the module's 1.7–3.6 V range |
 | Motors | Direct from cells; DRV8833 takes 2.7–10.8 V; N20 6 V rated | n/a |
 | MCU rail | 3.3 V LDO (v0.3 board: HT7533-1; earlier BOM listed ME6211C33) | None: module runs from the cells; 10 µF plus 100 nF decoupling and the slide switch only |
-| Life (est.) | Idle 300+ h; play about 10–15 h with high gearing | 500+ h on 2×AA; a 5-minute auto-off is now optional |
+| Life (est.) | Idle 300+ h; play about 10–15 h with high gearing | 250+ h on 2×AAA (about half the capacity of 2×AA); a 5-minute auto-off is now optional |
 
 Alkaline cells have high internal resistance. Three motors stalled is
 1.65 A and can sag the 4-cell pack. Cap the DRV8833 current, ramp
@@ -288,7 +288,7 @@ STLs and `params.py` were recovered (see the root README).
   per side to the front wheels (4WD).
 - Vehicle PCB: 40 × 56 mm, HT7533-1 LDO, 2× DRV8833 (0.33 Ω, about
   0.6 A), AO3401A pair; power nets 0.25 mm. Routed, 0 DRC / 0 unconnected.
-- Remote PCB: 100 × 46 mm, 2×AA direct, 8 tact switches, 4 LEDs,
+- Remote PCB: 100 × 46 mm, 2×AAA direct, 8 tact switches, 4 LEDs,
   Tag-Connect SWD. Routed, 0 DRC / 0 unconnected.
 - Routing was scripted (Freerouting + A* repair + GND stitching), with
   no signal-integrity review; check in KiCad before ordering.
@@ -314,7 +314,7 @@ Superseded for v0.5 by [cost.md](cost.md).
 
 Remote BOM highlights: Raytac AN54LQ-P05, 4.7 µH L1, eight 6×6×4.5 tact
 switches (LCSC C42416252), slide switch SS-12D00-G3 (LCSC C22355741),
-four 0603 LEDs and resistors, 2×AA holder, 2-layer PCB under
+four 0603 LEDs and resistors, 2×AAA holder, 2-layer PCB under
 100 × 100 mm, printed enclosure.
 
 Vehicle BOM highlights: NORA-B226, 2× DRV8833PWPR (LCSC C50506), 3.3 V

@@ -157,7 +157,7 @@ def vehicle(parts: List[Part]) -> Drawing:
     return d
 def remote(parts: List[Part]) -> Drawing:
     d = Drawing("A4", parts)
-    d.frame("Power: 2xAA straight to the module", 11, 11, 112, 49)
+    d.frame("Power: 2xAAA straight to the module", 11, 11, 112, 49)
     d.put("BT1", 22, 33)
     d.put("SW1", 36, 23, ref_at=(0, -5.8, "center"), val_at=(0, -4.2, "center"))
     d.wire("BT1.1", (22, 23), "SW1.2")
@@ -194,7 +194,7 @@ def remote(parts: List[Part]) -> Drawing:
     for i in range(4):
         d.put(f"H{i + 1}", 150 + 20 * i, 104, ref_at=(1.8, -0.9, "left"), val_at=(1.8, 0.9, "left"))
     d.note([
-        "Power: runs straight off 2xAA; the module takes 1.7-3.5 V. Q1 blocks a reversed pack.",
+        "Power: runs straight off 2xAAA; the module takes 1.7-3.5 V. Q1 blocks a reversed pack.",
         "Battery voltage is read inside the chip (VDD channel), so there is no divider.",
         "L1 enables the chip's DC/DC converter. The DECD capacitor is inside the module.",
         "No 32 kHz crystal: firmware must select the internal RC low-frequency clock.",

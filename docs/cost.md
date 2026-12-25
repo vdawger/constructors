@@ -7,7 +7,7 @@ Status 2026-12-10: desk estimates in USD, not quotes. Nothing has been ordered. 
 ## Basis
 
 - **MOQ 1:** the price of building one of each block. JLCPCB assembles at least 2 boards (and makes at least 5 bare PCBs), so one board's MOQ-1 price is the whole order. The "per board, 2 built" column splits that order across both boards.
-- **Builder's own work:** builders cut their own wood and print their own parts, so laser and printer time are free. They buy their own screws and nuts, and bring their own AAA cells (vehicle) and AA cells (remote), so the cells are left out.
+- **Builder's own work:** builders cut their own wood and print their own parts, so laser and printer time are free. They buy their own screws and nuts, and bring their own AAA cells (3×AAA in the vehicle, 2×AAA in the remote), so the cells are left out.
 - **Plywood:** 3 mm birch at $3.00 per 300 × 300 mm sheet, the pack price at the high end (packs of 20 run about $1.80 a sheet, and single sheets about $5). Every kit is laid out on 300 × 300 sheets (`reports/laser.json`, written by [`build.py`](../cad/solidcraft/build.py) `laser`). A vehicle kit is charged its whole sheets even when the last one is only part used.
 - **Printed parts:** solid volume from the STLs at full density. PLA is $25/kg and TPU $35/kg. Real prints use less because of infill.
 - **Hardware, each, at pack prices:**
@@ -48,7 +48,7 @@ Economic PCBA, top side only, 2 boards. The vehicle board must be regenerated fo
 | 5 bare PCBs, 2 layers, 1.6 mm | $12 (111.6 × 54.1 mm, over the 100 × 100 price tier) | $8 (100 × 56 mm, yellow mask, 8 routed slots) |
 | Setup + stencil | $9.50 | $9.50 |
 | Extended-part feeder fees, $3 per part type | $30 (10 types) | $15 (5 types) |
-| Hand soldering (through-hole parts) | $3.50 (cell clips) | $3.50 (2×AA holder) |
+| Hand soldering (through-hole parts) | $3.50 (cell clips) | $3.50 (2×AAA holder) |
 | SMT joints | $0.70 | $0.70 |
 | Parts for 2 boards | $36 | $29 |
 | Global sourcing of the module | $5 | $5 |
@@ -57,7 +57,7 @@ Economic PCBA, top side only, 2 boards. The vehicle board must be regenerated fo
 | **Order total** | **$142** | **$106** |
 
 - **Vehicle parts per board, $18:** NORA-B226 $8, 2× DRV8833 $3, six AAA cell clips $2.40, side-push button and side slide switch $1.50, four side-view LEDs $0.60, LDO, FETs and passives $2.50.
-- **Remote parts per board, $14.50:** Raytac AN54LQ-P05 $7, Keystone 2462 holder $3.50, eight PTS645 tall buttons $2, slide switch $0.50, inductor, LEDs, FET and passives $1.50.
+- **Remote parts per board, $14.50:** Raytac AN54LQ-P05 $7, MPD BC2AAAPC 2×AAA holder $3.50, eight PTS645 tall buttons $2, slide switch $0.50, inductor, LEDs, FET and passives $1.50.
 - **Both boards in one order:** one shipment and one duty line, about $232 for 2 vehicle and 2 remote boards, instead of $248 ordered apart.
 - **The motors are not on the JLCPCB order.** The three bare-lug N20s clip down onto SMD pogo contacts (BWCD-L5.0W2.0H2.5, LCSC C2826549, 2 per motor, 10 per 4WD board: 8 × C2826549 at about $0.04 and 2 × tall YTC1P-8535-01, C5221289, at about $0.10 for the aux motor; two extended part types) that JLCPCB places, so the builder solders nothing on the motors (decision 2026-12-13).
 
@@ -95,7 +95,7 @@ Will to price these, then replace the estimates above.
    - side-actuated slide switch (C&K PCM12SMTR);
    - AAA cell clips (Keystone 92 class, 6 per board, or a 3×AAA holder);
    - 6 × 6 mm tall SMD tact switch (C&K PTS645SL70SMTR92 class);
-   - Keystone 2462 2×AA holder;
+   - MPD BC2AAAPC 2×AAA holder;
    - 4.7 µH 0603 inductor (≥ 300 mA).
 5. Global sourcing price, with JLCPCB's fee, for NORA-B226-00B and AN54LQ-P05, qty 2 each.
 6. Checkout: DHL or cheapest tracked shipping to the US, and the tariff or duty line, for one order holding both boards.
@@ -104,5 +104,5 @@ Will to price these, then replace the estimates above.
 
 1. NORA-B226-00B, qty 1 and 2.
 2. Raytac AN54LQ-P05 (marketplace 3271-AN54LQ-P05-ND), qty 1 and 2.
-3. Keystone 2462, Keystone 92, LTST-S270KGKT, LTST-S270KSKT, EVQ-P7J01P, PCM12SMTR and PTS645SL70SMTR92 LFS, qty 2 each, as a check on the LCSC prices.
+3. MPD BC2AAAPC, Keystone 92, LTST-S270KGKT, LTST-S270KSKT, EVQ-P7J01P, PCM12SMTR and PTS645SL70SMTR92 LFS, qty 2 each, as a check on the LCSC prices.
 4. A 6 V N20 gearmotor at 50:1, qty 1, generic and Pololu, to bound the motor line.

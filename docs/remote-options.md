@@ -2,11 +2,11 @@
 
 Researched 2026-12-11. Live data: JLCPCB parts-library API (stock, tier prices; Basic/Extended), LCSC product pages (params), DigiKey/Octopart (holders). Prices are USD per piece from JLC at the 100 and 1000 breaks. Extended parts add a one-time $3 feeder fee per distinct part. Datasheets are not kept in git: [`datasheets/sources.csv`](datasheets/sources.csv) lists them under `remote/<category>/<MPN>` with their LCSC numbers, and `python3 docs/datasheets/fetch.py` downloads the ones that have a URL.
 
-Context from the repo: remote powered by 2xAA direct (about 3.2 V fresh to about 2.0 V near empty, nRF54L05 module runs 1.7 to 3.5 V). LEDs are driven straight from GPIO through a series resistor (currently 1 k). Shell constants in `cad/solidcraft/gen/remote.py`: TACT_H 7.0, SLIDE_BODY 8.6x4.3x4.7, SLIDE_ACT 2.0, SLIDE_TOP 8.7, holder 59.5x32.9x16.
+Context from the repo: remote powered by 2xAAA direct (about 3.2 V fresh to about 2.0 V near empty, nRF54L05 module runs 1.7 to 3.5 V). LEDs are driven straight from GPIO through a series resistor (currently 1 k). Shell constants in `cad/solidcraft/gen/remote.py`: TACT_H 7.0, SLIDE_BODY 8.6x4.3x4.7, SLIDE_ACT 2.0, SLIDE_TOP 8.7, holder 51.31x24.51x12.8 (MPD BC2AAAPC 2xAAA).
 
 ## 1. Green and amber 0603 LEDs, and resistor
 
-Every Basic 0603 LED at JLC is red (KT-0603R C2286) or out of stock (Everlight C72043 green and C72041 blue show 0 stock), so green and amber are Extended whatever we pick. Use AlInGaP chips (yellow-green 570 nm, yellow-amber 590 nm, orange 605 nm). They have Vf 1.8 to 2.4 V at 20 mA and a knee near 1.9 to 2.0 V (curves in the XL-1608 datasheets), so they still light at about 2.4 V pack voltage. True InGaN "green" (520 to 525 nm, Vf 2.6 to 3.3 V, e.g. KT-0603G C12624, XL-1608UGC-04 C965804) goes dark below about 2.8 V and is not recommended on a direct 2xAA GPIO drive.
+Every Basic 0603 LED at JLC is red (KT-0603R C2286) or out of stock (Everlight C72043 green and C72041 blue show 0 stock), so green and amber are Extended whatever we pick. Use AlInGaP chips (yellow-green 570 nm, yellow-amber 590 nm, orange 605 nm). They have Vf 1.8 to 2.4 V at 20 mA and a knee near 1.9 to 2.0 V (curves in the XL-1608 datasheets), so they still light at about 2.4 V pack voltage. True InGaN "green" (520 to 525 nm, Vf 2.6 to 3.3 V, e.g. KT-0603G C12624, XL-1608UGC-04 C965804) goes dark below about 2.8 V and is not recommended on a direct 2xAAA GPIO drive.
 
 | Colour | MPN | LCSC | Type | Stock | @100 | @1000 | Vf (20 mA) | Iv (20 mA) | Notes |
 |---|---|---|---|---|---|---|---|---|---|
@@ -68,17 +68,17 @@ Recommendation: **KH-6X6X7H-STM**. Eight buttons per remote cost under $0.15, so
 
 Also noted: ZX-QC66-7.5TP (C7470157, 7.5 mm, 229k stock, $0.0267 @100) and KH-6X6X5H-STM (C2837531, 5 mm, 907k stock, $0.0185 @100) if the cap height ever changes.
 
-## 4. Second source for the 2xAA holder
+## 4. Second source for the 2xAAA holder
 
-LCSC carries only 123 Keystone 2462 (C3029547, $0.997). The MYOUNG BH-AA-xxx parts at LCSC are **single-cell** holders, so no stocked 2-cell holder exists at LCSC/JLC.
+The remote now uses the MPD BC2AAAPC 2xAAA holder (DigiKey BC2AAAPC-ND), hand-soldered and not in the JLC BOM (changed 2026-12-24, so every cell in the kit is AAA). No LCSC listing was found for it. The rows below are the earlier 2xAA holder research, kept for reference: LCSC carried only 123 Keystone 2462 (C3029547, $0.997), and the MYOUNG BH-AA-xxx parts at LCSC are **single-cell** holders.
 
 | Option | Source | Stock | Price | Size / footprint | Notes |
 |---|---|---|---|---|---|
-| **Keystone 2462** (current) | DigiKey 36-2462-ND | 50,863 (plus 33,500 at factory) | $1.27 @1, $1.03 @25, $0.726 @1000, $0.637 @5000 | 59.5 x 32.9 x 16.0, PC pins 27.10 mm apart | Same part, so zero footprint change. Not stocked at JLC, so hand-assembly (or buy and ship separately). Recommended second source. |
+| **Keystone 2462** (earlier 2xAA holder) | DigiKey 36-2462-ND | 50,863 (plus 33,500 at factory) | $1.27 @1, $1.03 @25, $0.726 @1000, $0.637 @5000 | 59.5 x 32.9 x 16.0, PC pins 27.10 mm apart | Same part, so zero footprint change. Not stocked at JLC, so hand-assembly (or buy and ship separately). Recommended second source. |
 | MPD BH2AAPC (Memory Protection Devices) | DigiKey BH2AA-PC-ND; Master Electronics | 2,229 DigiKey, 601 Master | $3.45 @1, about $1.73 at the top break | PCB through-hole, PC pin | Near drop-in per the description, but I did not get a drawing, so confirm pin spacing before relying on it. Also BH2AAPC-4 (DigiKey 8,760 in stock, $3.33 @1). |
 | 2 x BH-AA-A1AJ020 (MYOUNG) single-cell | LCSC C5290181 | 2,255 | 0.268 @100 / 0.232 @1000 each | 56.3 x 13.8 x 16.75 each; pins 51.55 apart; 2.5 mm holes | Needs a new layout (two holders side by side, cells wired in series). Only enough stock for about 1,000 remotes. |
 
-Recommendation: keep the Keystone 2462, and add DigiKey 36-2462-ND as the second source (same footprint, 50k+ in stock). Mark the holder as a non-JLC (manually fitted) part.
+Current choice: MPD BC2AAAPC (DigiKey BC2AAAPC-ND), 51.3 x 24.5 x 12.8 mm, PC pins. Fallback: Keystone 2468 (DigiKey 36-2468-ND), a 2xAAA holder that needs its own footprint. Check DigiKey stock before buying. Mark the holder as a non-JLC (manually fitted) part. The earlier recommendation was to keep the Keystone 2462 and add DigiKey 36-2462-ND as its second source.
 
 ## Unverified items
 
@@ -95,4 +95,4 @@ Recommendation: keep the Keystone 2462, and add DigiKey 36-2462-ND as the second
 1. Switch: accept the lower SS-12D00-G3 knob (6.5 mm) and move SW1 clear of the holder (recommended), or go SMD with MSS12C02LS-BB2.0 and a shorter knob?
 2. LED colours: AlInGaP yellow-green plus amber (works down the whole battery range) or true emerald green (dark on a low pack)?
 3. Resistor: 470 ohm (brighter than 1 k, 2.5 mA fresh) or 330 ohm if the pin is set to high drive.
-4. Holder: keep Keystone 2462 and buy from DigiKey, or redesign for two single-cell holders.
+4. Holder: decided 2026-12-24. MPD BC2AAAPC 2xAAA from DigiKey, with Keystone 2468 as the fallback.

@@ -32,7 +32,7 @@ A buyer picks any combination of packs for each component:
 | Make both | Electronics | The plastic and the wood |
 | Board only | Board | Everything else |
 
-- **No cells:** cells are never included. The buyer supplies their own AAA cells for the skateboard and AA cells for the remote.
+- **No cells:** cells are never included. The buyer supplies their own AAA cells: 3×AAA for the base and 2×AAA for the remote.
 - **Components without a board** (add-ons, playground): their bought parts form the electronics pack, called the hardware pack there. Playground pieces have no hardware, only glue.
 - **Dependencies, not copies:** the grabber head needs a forklift. A part belongs to exactly one component, and a component that needs another one names it as a requirement instead of carrying its parts.
 

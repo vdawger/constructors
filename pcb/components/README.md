@@ -3,7 +3,7 @@
 Every component on the v0.5 **vehicle** (controllable base) and **remote** boards, taken from the `MPN`/`LCSC` fields in `pcb/vehicle/vehicle.kicad_pcb` and `pcb/remote/remote.kicad_pcb` on `main` (2026-12-24). JLCPCB stays the primary assembler; the DigiKey column is a second source for each part.
 
 - `digikey-crossref.csv`: the same table, machine-readable, with notes.
-- `datasheets/`: maker datasheet of the part on the board (LCSC-hosted copies, plus u-blox, Raytac and Keystone documents). Series datasheets are shared by several parts.
+- `datasheets/`: maker datasheet of the part on the board (LCSC-hosted copies, plus u-blox, Raytac and MPD documents). Series datasheets are shared by several parts.
 - `datasheets/digikey-equivalents/`: datasheets of DigiKey equivalents that are a different part.
 - `step/`: one STEP model per part, linked from the footprints in `../lib/rokenbox.pretty`; identical package models are shared (for example `C0603_chip.step`).
 - `step/kicad-generic/`: KiCad 10.0.9 library models. The U2/U3 footprint uses the HTSSOP one, because KiCad ships none for TI's land pattern.
@@ -16,7 +16,7 @@ Match types: **exact** = same MPN on DigiKey; **drop-in** = same value and packa
 |---|---|---|---|---|---|---|---|---|---|
 | MY-AAA-19-J (AAA negative (spring) clip) | vehicle | BT1, BT3, BT5 (3) |  | C6937104 | [36-5330-ND (candidate)](https://www.digikey.com/en/products/detail/keystone-electronics/5330) | 5330 | footprint-change | [MY-AAA-19-J.pdf](datasheets/MY-AAA-19-J.pdf) | [MY-AAA-19-J.step](step/MY-AAA-19-J.step) |
 | MY-AAA-20-J (AAA positive clip) | vehicle | BT2, BT4, BT6 (3) |  | C6937107 | - | - | none | [MY-AAA-20-J.pdf](datasheets/MY-AAA-20-J.pdf) | [MY-AAA-20-J.step](step/MY-AAA-20-J.step) |
-| 2462 (2xAA holder) | remote |  | BT1 (hand-soldered, not in JLC BOM) (1) | C3029547 | [36-2462-ND](https://www.digikey.com/en/products/detail/keystone-electronics/2462/303811) | 2462 | exact | [Keystone-2462.pdf](datasheets/Keystone-2462.pdf) | [Keystone-2462.step](step/Keystone-2462.step) |
+| BC2AAAPC (2xAAA holder) | remote |  | BT1 (hand-soldered, not in JLC BOM) (1) | - | [BC2AAAPC-ND](https://www.digikey.com/en/products/detail/mpd-memory-protection-devices/BC2AAAPC/2439242) | BC2AAAPC | exact | [BC2AAAPC.pdf](datasheets/BC2AAAPC.pdf) | [BC2AAAPC.step](step/BC2AAAPC.step) |
 | RVT1A221M0605 (220uF 10V electrolytic) | vehicle | C1, C2, C5 (3) |  | C72494 | [P15084CT-ND](https://www.digikey.com/en/products/detail/panasonic-industry/EEE-FT1A221AP/2796895) | EEE-FT1A221AP | drop-in | [RVT1A221M0605.pdf](datasheets/RVT1A221M0605.pdf) | [RVT1A221M0605_KiCad-CP_Elec_6.3x5.4.step](step/RVT1A221M0605_KiCad-CP_Elec_6.3x5.4.step) |
 | CL21A106KAYNNNE (10uF 25V X5R 0805) | vehicle, remote | C6, C7, C9, C25, C26 (5) | C1 (1) | C15850 | [1276-CL21A106KAYNNNECT-ND](https://www.digikey.com/en/products/detail/samsung-electro-mechanics/CL21A106KAYNNNE/3888549) | CL21A106KAYNNNE | exact | [Samsung_CL_MLCC_series.pdf](datasheets/Samsung_CL_MLCC_series.pdf) | [C0805_chip.step](step/C0805_chip.step) |
 | CC0603KRX7R9BB104 (100nF 50V X7R 0603) | vehicle, remote | C8, C10, C13, C16-C20, C22, C27 (fitted); C23, C24 (DNP, 4WD only) (10) | C2 (1) | C14663 | [311-1344-1-ND](https://www.digikey.com/en/products/detail/yageo/CC0603KRX7R9BB104/2103082) | CC0603KRX7R9BB104 | exact | [Yageo_CC_MLCC_series.pdf](datasheets/Yageo_CC_MLCC_series.pdf) | [C0603_chip.step](step/C0603_chip.step) |
@@ -52,7 +52,7 @@ Match types: **exact** = same MPN on DigiKey; **drop-in** = same value and packa
 
 - **MY-AAA-19-J** (footprint-change): SMT AAA cradle clip, 10.46 mm tall, base 10x5 mm. No SMT AAA cradle clip found on DigiKey. Closest SMT is Keystone 5330 (leaf spring, 9.86 mm above board, different shape); Keystone 5203 is a coil spring for custom mounting. Either needs a new footprint and a CAD check of cell seating.
 - **MY-AAA-20-J** (none): SMT AAA positive (flat) contact. No DigiKey SMT AAA positive contact found; Keystone 5330 is a spring (negative) style. Needs a footprint change and CAD check if replaced.
-- **2462** (exact): Same part; DigiKey is the better source (LCSC had only 123 in stock). STEP is the official Keystone model.
+- **BC2AAAPC** (exact): chosen over Keystone 2468 because MPD's own drawing and model could be checked. LCSC: no listing found. DigiKey stock was only seen in search results, which disagree (1,650 and about 61,800), so check before buying. Fallback: Keystone 2468 (36-2468-ND), which needs its own footprint.
 - **RVT1A221M0605** (drop-in): Same 6.3 mm can and 6.6x6.6 mm base. Panasonic is 5.8 +/-0.3 mm tall vs 5.4 +/-0.5 mm, so check vertical clearance. The LCSC 3D model for C72494 is the 7.7 mm tall can, so the KiCad 6.3x5.4 model is used instead. DigiKey equivalent datasheet: datasheets/digikey-equivalents/Panasonic_EEE-FT_series.pdf
 - **0603B103K500NT** (drop-in): Same 10nF 50V X7R 0603. DigiKey lists 0603B103K500NT under Knowles Novacap (1763-0603B103K500NTCT-ND), a different maker with the same MPN, so the Yageo part is listed instead.
 - **CL21A226MAQNNNE** (exact): DigiKey page listed only the tape & reel number.
@@ -77,8 +77,8 @@ Match types: **exact** = same MPN on DigiKey; **drop-in** = same value and packa
 
 ## Sources
 
-- Datasheets: LCSC datasheet links for each LCSC number (downloaded 2026-12-24); u-blox NORA-B2 datasheet from content.u-blox.com; Raytac AN54LQ-P15/P10/P05 datasheet v1.3; Keystone 2462 drawing rev H.
-- STEP: LCSC/EasyEDA 3D models through easyeda2kicad for LCSC parts; u-blox official NORA-B2x6 from github.com/u-blox/3D-Step-Models-Library; Keystone official 2462 model; Raytac official AN54LQ-P15 model from the AN54LQ footprint & design guide (raytac.com Support); KiCad kicad-packages3D 10.0.9 for the generic models.
+- Datasheets: LCSC datasheet links for each LCSC number (downloaded 2026-12-24); u-blox NORA-B2 datasheet from content.u-blox.com; Raytac AN54LQ-P15/P10/P05 datasheet v1.3; MPD BC2AAAPC drawing rev L.
+- STEP: LCSC/EasyEDA 3D models through easyeda2kicad for LCSC parts; u-blox official NORA-B2x6 from github.com/u-blox/3D-Step-Models-Library; MPD official BC2AAAPC model; Raytac official AN54LQ-P15 model from the AN54LQ footprint & design guide (raytac.com Support); KiCad kicad-packages3D 10.0.9 for the generic models.
 - DigiKey part numbers were read from DigiKey product pages on 2026-12-24. Stock and price change, so recheck before buying.
 
 ## Repo note

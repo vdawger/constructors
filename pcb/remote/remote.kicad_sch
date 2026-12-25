@@ -3311,9 +3311,9 @@
 		(fill
 			(type none)
 		)
-		(uuid "b830d6b7-d497-5f7f-9c5b-24da269238de")
+		(uuid "6f80d8f4-0015-5b53-a244-d44a34f58984")
 	)
-	(text "Power: 2xAA straight to the module"
+	(text "Power: 2xAAA straight to the module"
 		(exclude_from_sim no)
 		(at 15.875 17.78 0)
 		(effects
@@ -3323,7 +3323,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "c664c658-7edc-5ce3-b9b6-aab1e0ca7ea1")
+		(uuid "eff3415e-c29f-5b75-9832-26e5bf7f4547")
 	)
 	(rectangle
 		(start 147.32 13.97)
@@ -3421,7 +3421,7 @@
 		)
 		(uuid "afec641f-51a5-5f8c-a688-aa96887f9145")
 	)
-	(text "Power: runs straight off 2xAA; the module takes 1.7-3.5 V. Q1 blocks a reversed pack."
+	(text "Power: runs straight off 2xAAA; the module takes 1.7-3.5 V. Q1 blocks a reversed pack."
 		(exclude_from_sim no)
 		(at 16.51 162.56 0)
 		(effects
@@ -6528,7 +6528,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "2xAA"
+		(property "Value" "2xAAA"
 			(at 31.496 43.18 0)
 			(effects
 				(font
@@ -6537,7 +6537,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "rokenbox:BatteryHolder_Keystone_2462_2xAA"
+		(property "Footprint" "rokenbox:BatteryHolder_MPD_BC2AAAPC_2xAAA"
 			(at 27.94 41.91 0)
 			(effects
 				(font
@@ -6546,7 +6546,7 @@
 				(hide yes)
 			)
 		)
-		(property "Datasheet" "${KIPRJMOD}/../../docs/datasheets/remote/holders/Keystone-2462.pdf"
+		(property "Datasheet" "${KIPRJMOD}/../components/datasheets/BC2AAAPC.pdf"
 			(at 27.94 41.91 0)
 			(effects
 				(font
@@ -6555,7 +6555,7 @@
 				(hide yes)
 			)
 		)
-		(property "LCSC" "C3029547"
+		(property "LCSC" ""
 			(at 27.94 41.91 0)
 			(effects
 				(font
@@ -6564,7 +6564,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "2462"
+		(property "MPN" "BC2AAAPC"
 			(at 27.94 41.91 0)
 			(effects
 				(font

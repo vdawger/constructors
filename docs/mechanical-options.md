@@ -25,7 +25,7 @@ Format follows [bom-options.md](bom-options.md) and [remote-options.md](remote-o
 | Rubber bands (grabber claws) | 2 per grabber head | v0.5.md B7 |
 | Magnet for a Hall sensor | not needed: the Hall sensor was dropped 2026-12-22 | bom-options.md section 9 |
 
-Not needed, so not sourced: LEGO wheels, axles and pins (v0.4 only; the deck's pegs are printed, and the hitch hole is only pin-sized for a future trailer), heat-set inserts, JST harnesses, microswitches, 4×AA holders. Tyres, sprockets, gears, axles, pulleys and idlers are printed (TPU 95A for tyres and tracks, see below). The AAA clips and the 2×AA holder are on the electronics BOM.
+Not needed, so not sourced: LEGO wheels, axles and pins (v0.4 only; the deck's pegs are printed, and the hitch hole is only pin-sized for a future trailer), heat-set inserts, JST harnesses, microswitches, 4×AA holders. Tyres, sprockets, gears, axles, pulleys and idlers are printed (TPU 95A for tyres and tracks, see below). The AAA clips and the 2×AAA holder are on the electronics BOM.
 
 ## Summary: recommended picks
 
