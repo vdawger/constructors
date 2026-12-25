@@ -109,7 +109,7 @@ export const CATALOG_ITEMS: readonly CatalogItem[] = [
     currency: "usd",
     description:
       "Controllable base PCB with nRF54L05 radio, 3.0 V LDO, 3× N20 50:1 gearmotors and 3× printed motor clips",
-    imagePath: withAssetVersion("/models/skateboard.webp"),
+    imagePath: withAssetVersion("/models/base-board.webp"),
     modelPath: withAssetVersion("/models/skateboard.glb"),
     preorder: PREORDER,
     maxQtyPerOrder: DEFAULT_MAX_QTY_PER_ORDER,
@@ -122,7 +122,7 @@ export const CATALOG_ITEMS: readonly CatalogItem[] = [
     priceCents: 1500,
     currency: "usd",
     description: "TPU tracks that slip over the standard wheels",
-    imagePath: withAssetVersion("/models/skateboard.webp"),
+    imagePath: withAssetVersion("/models/tracks.webp"),
     modelPath: withAssetVersion("/models/tracks.glb"),
     preorder: PREORDER,
     maxQtyPerOrder: DEFAULT_MAX_QTY_PER_ORDER,
@@ -201,7 +201,7 @@ export const CATALOG_ITEMS: readonly CatalogItem[] = [
     currency: "usd",
     description:
       "Build the bridge: 1 platform, 2 glued ramps, 8 short blades, 4 long blades, 8 feet, 8 blocks and a crate, laser-cut from 3 mm birch (3 sheets)",
-    imagePath: withAssetVersion("/models/loader.webp"),
+    imagePath: withAssetVersion("/models/playground.webp"),
     modelPath: null,
     preorder: PREORDER,
     maxQtyPerOrder: DEFAULT_MAX_QTY_PER_ORDER,
@@ -215,7 +215,7 @@ export const CATALOG_ITEMS: readonly CatalogItem[] = [
     currency: "usd",
     description:
       "Build the plateau: 9 platforms (4 on the table, 4 raised one level, 1 approach tile), 1 glued ramp, 22 short blades, 14 long blades and 2 feet, laser-cut from 3 mm birch (9 sheets)",
-    imagePath: withAssetVersion("/models/loader.webp"),
+    imagePath: withAssetVersion("/models/playground-plateau.webp"),
     modelPath: null,
     preorder: PREORDER,
     maxQtyPerOrder: DEFAULT_MAX_QTY_PER_ORDER,

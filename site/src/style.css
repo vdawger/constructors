@@ -221,6 +221,18 @@ h2 {
   max-width: 30ch;
 }
 
+.section-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.section-actions-center {
+  justify-content: center;
+  margin-top: 22px;
+}
+
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
@@ -844,7 +856,7 @@ input[type="range"] {
 
 .build-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
 }
 
@@ -1232,6 +1244,17 @@ input[type="range"] {
 
 .kit-wide .kit-body {
   padding: 0;
+}
+
+.kit-wide .kit-art-side {
+  width: 168px;
+  flex: none;
+  border-radius: 16px;
+}
+
+.kit-wide .kit-art-side img {
+  width: 112%;
+  height: 112%;
 }
 
 .kit-wide .kit-action {
@@ -2434,6 +2457,10 @@ input[type="range"] {
     flex-direction: column;
   }
 
+  .kit-wide .kit-art-side {
+    width: 100%;
+  }
+
   .kit-wide .kit-action {
     width: 100%;
   }
@@ -2969,6 +2996,19 @@ fieldset label:has(:focus-visible) {
   gap: 3px;
 }
 
+.byo-cart-line-main:has(.byo-cart-line-thumb) {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+
+.byo-cart-line-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
 .byo-missing-title {
   display: flex;
   flex-wrap: wrap;
@@ -3022,6 +3062,23 @@ fieldset label:has(:focus-visible) {
   font-weight: 750;
   color: var(--ink);
   text-decoration-thickness: 2px;
+}
+
+.byo-cart-line-thumb {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  overflow: hidden;
+  flex: none;
+  background: radial-gradient(80% 80% at 50% 40%, #fff, #efe6d5);
+  display: grid;
+  place-items: center;
+}
+
+.byo-cart-line-thumb img {
+  width: 118%;
+  height: 118%;
+  object-fit: contain;
 }
 
 .byo-cart-line-name {

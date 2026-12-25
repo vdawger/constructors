@@ -3,7 +3,7 @@
  * Change this one date to make every browser and CDN fetch those files again.
  * vite.config.ts appends it to the HTML pages; TypeScript code uses withAssetVersion().
  */
-export const ASSET_VERSION = "2026-12-25";
+export const ASSET_VERSION = "2026-12-25b";
 
 const VERSIONED_PATH = /^(?:https?:\/\/[^/]+)?\/(?:media|models)\//;
 

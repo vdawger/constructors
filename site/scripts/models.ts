@@ -350,6 +350,141 @@ function buildPoster(spec: PosterSpec, work: string) {
   console.log(`models: ${spec.out}.webp ${(statSync(out).size / 1024).toFixed(0)} KB`);
 }
 
+const BUILD = join(CAD, "build");
+
+// Product posters for the SKUs that are only part of a design (or a composed scene):
+// same 1200x800 transparent SolidCraft snapshot and webp quality as POSTERS.
+type ProductPosterSpec = {
+  out: string;
+  design: string;
+  camera: Camera;
+  // Designs inserted before snapshotting, e.g. the crate with its blocks beside the bridge.
+  insert?: readonly { path: string; translate: [number, number, number] }[];
+  // Keep only bodies whose name starts with one of these prefixes; everything else is hidden.
+  keepPrefixes?: readonly string[];
+  // Keep only these bodies (by name).
+  keepNames?: readonly string[];
+};
+
+const PRODUCT_POSTERS: readonly ProductPosterSpec[] = [
+  {
+    out: "playground",
+    design: join(DESIGNS, "playground_bridge.sc"),
+    camera: { target: [25, 45, -18], yaw: -42 * deg, pitch: 30 * deg, distance: 700 },
+    insert: [{ path: join(BUILD, "forklift_crate.sc"), translate: [-92, 140, -43] }],
+    keepPrefixes: ["pg_", "cargo_"],
+  },
+  {
+    out: "playground-plateau",
+    design: join(BUILD, "playground_plateau.sc"),
+    camera: { target: [-120, 0, 10], yaw: 140 * deg, pitch: 30 * deg, distance: 780 },
+  },
+  {
+    out: "base-board",
+    design: join(DESIGNS, "skateboard.sc"),
+    camera: { target: [0, 0, 10], yaw: 140 * deg, pitch: 40 * deg, distance: 200 },
+    keepNames: [
+      "pcb",
+      "n20_left",
+      "motor_clip_left",
+      "n20_right",
+      "motor_clip_right",
+      "n20_aux",
+      "aux_motor_cradle",
+      "pogo_left_a",
+      "pogo_left_b",
+      "pogo_right_a",
+      "pogo_right_b",
+      "pogo_aux_a",
+      "pogo_aux_b",
+      "cell_clip_0_left",
+      "cell_clip_0_right",
+      "cell_clip_1_left",
+      "cell_clip_1_right",
+      "cell_clip_2_left",
+      "cell_clip_2_right",
+      "led_0",
+      "led_1",
+      "led_2",
+      "led_3",
+      "ch_button",
+      "power_switch",
+      "pcb_ic_0",
+      "pcb_ic_1",
+      "pcb_ic_2",
+      "pcb_ic_3",
+      "pcb_ic_4",
+      "pcb_radio",
+    ],
+  },
+  {
+    out: "tracks",
+    design: join(DESIGNS, "skateboard_tracked.sc"),
+    camera: { target: [0, 0, 22], yaw: 140 * deg, pitch: 26 * deg, distance: 250 },
+    keepPrefixes: ["track_band"],
+  },
+];
+
+function bodyNames(design: string): string[] {
+  const raw: unknown = JSON.parse(
+    cli(["exec", "--in", design, "browser.find", JSON.stringify({ kinds: ["body"], limit: 1000 })]),
+  );
+  if (!isRecord(raw) || !Array.isArray(raw["found"])) return fail(`${basename(design)}: no body list`);
+  return raw["found"].flatMap((f) => (isRecord(f) && typeof f["name"] === "string" ? [f["name"]] : []));
+}
+
+function buildProductPoster(spec: ProductPosterSpec, work: string) {
+  const out = join(OUT_MODELS, `${spec.out}.webp`);
+  const inputs = [spec.design, SELF, ...(spec.insert ?? []).map((i) => i.path)];
+  for (const i of inputs)
+    if (!existsSync(i)) fail(`missing ${i}: run python3 cad/solidcraft/build.py designs`);
+  if (!stale(out, inputs)) return;
+  const steps: unknown[] = (spec.insert ?? []).map((i) => ({
+    command: "component.insert_design",
+    params: { path: i.path, translate: i.translate },
+  }));
+  let design = spec.design;
+  if (steps.length > 0) {
+    design = join(work, `${spec.out}_scene.sc`);
+    const script = join(work, `${spec.out}_insert.json`);
+    writeFileSync(script, JSON.stringify(steps));
+    cli(["run", script, "--in", spec.design, "--save", design]);
+    steps.length = 0;
+  }
+  if (spec.keepPrefixes || spec.keepNames) {
+    const hide = bodyNames(design).filter(
+      (n) => !(spec.keepPrefixes ?? []).some((p) => n.startsWith(p)) && !(spec.keepNames ?? []).includes(n),
+    );
+    if (hide.length > 0)
+      steps.push({ command: "browser.visibility", params: { items: hide, visible: false } });
+  }
+  const png = join(work, `${spec.out}.png`);
+  const args = ["snapshot"];
+  if (steps.length > 0) {
+    const script = join(work, `${spec.out}_hide.json`);
+    writeFileSync(script, JSON.stringify(steps));
+    args.push(script, "--in", design);
+  } else {
+    args.push(design);
+  }
+  cli([
+    ...args,
+    "--out",
+    png,
+    "--width",
+    "1200",
+    "--height",
+    "800",
+    "--camera",
+    JSON.stringify(spec.camera),
+    "--transparent",
+    "--no-grid",
+    "--no-axes",
+  ]);
+  execFileSync("ffmpeg", ["-v", "error", "-y", "-i", png, "-c:v", "libwebp", "-quality", "82", out]);
+  console.log(`models: ${spec.out}.webp ${(statSync(out).size / 1024).toFixed(0)} KB`);
+}
+
 function buildSheet() {
   const src = join(SHEETS, "skateboard_sheet1.svg");
   if (!existsSync(src)) fail(`missing ${src}: run python3 cad/solidcraft/build.py laser`);
@@ -401,6 +536,7 @@ async function main() {
       .registerDependencies({ "meshopt.encoder": MeshoptEncoder });
     for (const spec of MODELS) await buildModel(io, spec, skate, work);
     for (const spec of POSTERS) buildPoster(spec, work);
+    for (const spec of PRODUCT_POSTERS) buildProductPoster(spec, work);
     buildSheet();
   } finally {
     rmSync(work, { recursive: true, force: true });

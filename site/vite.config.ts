@@ -43,6 +43,7 @@ export default defineConfig({
         storeFaq: resolve(import.meta.dirname, "store/faq/index.html"),
         storeSuccess: resolve(import.meta.dirname, "store/success/index.html"),
         storeCancel: resolve(import.meta.dirname, "store/cancel/index.html"),
+        support: resolve(import.meta.dirname, "support/index.html"),
       },
     },
   },

@@ -89,6 +89,12 @@ function svgIcon(id: string): SVGSVGElement {
   return svg;
 }
 
+function itemThumb(id: CartItemId): string | undefined {
+  const kit = KITS.find((k) => k.id === id);
+  if (kit) return kit.thumb;
+  return COMPONENTS.find((c) => c.id === id)?.thumb;
+}
+
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   className?: string,
@@ -650,10 +656,22 @@ class BuildPage {
       const mainBtn = el("button", "byo-cart-line-main");
       mainBtn.type = "button";
       mainBtn.setAttribute("aria-label", `Highlight ${line.name} in 3D room`);
-      mainBtn.append(
+      const thumbSrc = itemThumb(line.itemId);
+      if (thumbSrc) {
+        const thumb = el("span", "byo-cart-line-thumb");
+        const img = document.createElement("img");
+        img.src = thumbSrc;
+        img.alt = "";
+        img.loading = "lazy";
+        thumb.append(img);
+        mainBtn.append(thumb);
+      }
+      const text = el("span", "byo-cart-line-text");
+      text.append(
         el("span", "byo-cart-line-name", line.name),
         el("span", "byo-cart-line-sub", `${line.qty} × ${formatUsdCents(line.unitPriceCents)} · ${line.sku}`),
       );
+      mainBtn.append(text);
       mainBtn.addEventListener("click", () => {
         const same =
           this.pinnedHighlight.kind === "cartLine" && this.pinnedHighlight.cartLineId === line.lineId;

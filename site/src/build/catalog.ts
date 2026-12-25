@@ -295,6 +295,7 @@ const COMPONENT_UI_META: readonly ComponentUiMeta[] = [
     group: "addons",
     makeable: "print",
     icon: "i-tracks",
+    thumb: withAssetVersion("/models/tracks.webp"),
     note: "Slips over wheels",
   },
   {
@@ -303,6 +304,7 @@ const COMPONENT_UI_META: readonly ComponentUiMeta[] = [
     group: "diy",
     makeable: null,
     icon: "i-chip",
+    thumb: withAssetVersion("/models/base-board.webp"),
     note: "DIY chassis needed",
   },
   {
@@ -311,6 +313,7 @@ const COMPONENT_UI_META: readonly ComponentUiMeta[] = [
     group: "playground",
     makeable: null,
     icon: "i-playground",
+    thumb: withAssetVersion("/models/playground.webp"),
   },
   {
     id: "playground-plateau",
@@ -318,6 +321,7 @@ const COMPONENT_UI_META: readonly ComponentUiMeta[] = [
     group: "playground",
     makeable: null,
     icon: "i-playground",
+    thumb: withAssetVersion("/models/playground-plateau.webp"),
   },
 ];
 

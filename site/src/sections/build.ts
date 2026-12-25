@@ -1,5 +1,4 @@
 import { type AnimationClip, AnimationMixer, Group } from "three";
-import { BUILD_VIDEO } from "../config";
 import { ease, reducedMotion } from "../frame";
 import { clip, loadModel } from "../three/models";
 import { Stage } from "../three/stage";
@@ -52,19 +51,7 @@ function stepsOf(c: AnimationClip): Step[] {
   });
 }
 
-function mountVideo(): void {
-  if (!BUILD_VIDEO) return;
-  const slot = $("[data-build-video]");
-  const video = document.createElement("video");
-  video.src = BUILD_VIDEO;
-  video.controls = true;
-  video.playsInline = true;
-  video.preload = "metadata";
-  slot.replaceChildren(video);
-}
-
 export async function mount(host: HTMLElement): Promise<void> {
-  mountVideo();
   const scrub = $("[data-build-scrub]", host);
   const play = $("[data-build-play]", host);
   const list = $("[data-steps]", host);
