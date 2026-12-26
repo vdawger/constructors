@@ -1,7 +1,7 @@
 import math
 from typing import List, Tuple
 
-import g2
+import hw
 import kin
 import params as P
 from flats import Rect
@@ -53,7 +53,7 @@ def _nut(s: Script, body: str, x0: float, group: str) -> None:
 
 class Cartridge:
     def __init__(self, prefix: str, x_lo: float, x_hi: float, peg_z: float, peg_d: float, bar: Tuple[float, float, float],
-                 reach: Tuple[float, float], pegs: Tuple[Tuple[float, float], ...]):
+                 reach: Tuple[float, float], pins: Tuple[Tuple[float, float], ...]):
         self.p = prefix
         self.x_lo = x_lo
         self.x_hi = x_hi
@@ -61,7 +61,7 @@ class Cartridge:
         self.peg_d = peg_d
         self.bar = bar
         self.reach = reach
-        self.pegs = pegs
+        self.pins = pins
         self.tail = (x_hi + CAR_HL + TAIL_GAP, BRG_X[0] + P.V05_SPINDLE_SCREW_L + 0.4)
 
     def check(self) -> None:
@@ -72,13 +72,13 @@ class Cartridge:
             raise SystemExit(f"{self.p} tail is only {self.tail[1] - self.tail[0]:.2f} mm long: use a longer spindle screw")
         if self.bar[2] > ROOF_Z[0] - 0.4:
             raise SystemExit(f"{self.p} peg bar rubs on the housing roof")
-        for x, _ in self.pegs:
+        for x, _ in self.pins:
             if x < self.tail[0] - P.V05_PEG_D / 2:
-                raise SystemExit(f"{self.p} peg at x {x} is not under the tail block")
+                raise SystemExit(f"{self.p} pin at x {x} is not under the tail block")
 
     def gear_slot(self) -> Rect:
         gx, gy = P.V05_SADDLE_GEAR_SLOT
-        return (G - gx, -gy, G + gx, gy)
+        return (G - gx - P.V05_DOCK_SLIDE, -gy, G + gx, gy)
 
     def emit_spindle(self, s: Script, group: str) -> None:
         p = self.p
@@ -86,8 +86,7 @@ class Cartridge:
         s.cyl_x(b, 0, Z, P.BRG_D, *BRG_X, color=STEEL, group=group)
         s.cyl_x(b, 0, Z, 3.0, BRG_X[0] - 0.1, BRG_X[1] + 0.1, op="cut")
         b = f"{p}_gear{P.V05_ADDON_GEAR_T}"
-        prof = [g2.rot(q, (0, 0), kin.addon_rot()) for q in g2.involute_gear(P.G_MOD, P.V05_ADDON_GEAR_T, 0.0)]
-        s.prism(b, _yz(GEAR_X[0]), [[(gy, Z + gz) for gy, gz in prof]], t=P.V05_GEAR_T, color=ACCENT, group=group)
+        hw.lead_gear_x(s, b, P.V05_ADDON_GEAR_T, (0.0, Z), kin.addon_rot(), *GEAR_X, ACCENT, group)
         s.cyl_x(b, 0, Z, 5.2, BRG_X[1], GEAR_X[0] + 0.01, op="join")
         s.cyl_x(b, 0, Z, 3.2, BRG_X[1] - 0.1, GEAR_X[1] + 0.1, op="cut")
         s.cut_prism(b, _yz(GEAR_X[1] - P.NUT_M3_H - 0.1), [_nut_yz(NUT_AF)], t=P.NUT_M3_H + 0.2)
@@ -132,8 +131,16 @@ class Cartridge:
         half = math.sqrt(P.V05_PTO_TIP_R ** 2 - Y0 ** 2)
         gh = P.V05_GEAR_T / 2 + P.V05_COVER_CLR
         s.box(b, G - gh, -Y1 - 0.1, Z0 - 0.1, G + gh, Y1 + 0.1, P.V05_PTO_Z + half + P.V05_COVER_CLR, op="cut")
-        for x, y in self.pegs:
-            s.cyl_z(b, x, y, P.V05_PEG_D, P.V05_DECK_Z0 - P.V05_PEG_BELOW, Z0 + 0.01, op="join")
+        self._feet(s, b, BLOCK_X[0], G - P.V05_GEAR_T / 2 - 1.7, P.V05_DRIVE_FOOT_Y[1])
+        self._feet(s, b, tx0, tx1, P.V05_DRIVE_TAIL_FOOT_Y)
+        s.cyl_x(b, 0, P.V05_PTO_Z, 2 * (P.V05_PTO_TIP_R + P.V05_COVER_CLR), BLOCK_X[0] - 0.1, G - gh + 0.01, op="cut")
+        for x, y in self.pins:
+            s.cyl_z(b, x, y, P.V05_PEG_D, P.V05_SADDLE_Z0 + P.V05_DRIVE_PIN_LIFT, Z0 + 0.01, op="join")
+
+    def _feet(self, s: Script, b: str, x0: float, x1: float, y1: float) -> None:
+        y0, h = P.V05_DRIVE_FOOT_Y[0], P.V05_DRIVE_FOOT_H
+        for sg in (1, -1):
+            s.join_prism(b, _yz(x0), [[(sg * y, z) for y, z in ((y0, Z0), (y1, Z0), (y1, Z0 + h), (y0, Z0 + h + y1 - y0))]], t=x1 - x0)
 
     def _drop_in(self, s: Script, b: str, bore: float, mouth: float, x0: float, x1: float) -> None:
         s.cyl_x(b, 0, Z, bore, x0, x1, op="cut")

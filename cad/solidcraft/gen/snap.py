@@ -25,6 +25,28 @@ def _flat(s: Script, body: str, c: Pt, y0: float, y1: float) -> None:
     s.box(body, c[0] - 6.0, y0, c[1] - 6.0, c[0] + 6.0, y1, c[1] - P.V05_PIVOT_FLAT, op="cut")
 
 
+def lock_pin(s: Script, body: str, at: Pt, top: float, under: float, group: str) -> None:
+    x, y = at
+    d, lip, ramp = P.V05_LOCK_PIN_D, P.V05_LOCK_PIN_LIP, P.V05_LOCK_PIN_RAMP
+    collar_d, collar_h = P.V05_LOCK_PIN_COLLAR
+    outer, inner = P.V05_LOCK_PIN_RING
+    flat = P.V05_LOCK_PIN_FLAT
+    lead = P.V05_PIVOT_LEAD[1]
+    z = under - P.V05_PIVOT_PLAY
+    s.cyl_z(body, x, y, collar_d, top, top + collar_h, color=PRINTED, group=group)
+    s.cyl_z(body, x, y, d, z - 0.01, top + 0.01, op="join")
+    s.cone_z(body, x, y, lip, d, z - ramp, z, op="join")
+    end = z - ramp - lead
+    s.cone_z(body, x, y, d - 2 * lead / 3, lip, end, z - ramp + 0.01, op="join")
+    zc = top + collar_h + outer / 2 - 0.8
+    s.cyl_y(body, x, zc, outer, y - flat, y + flat, op="join")
+    s.cyl_y(body, x, zc, inner, y - flat - 0.1, y + flat + 0.1, op="cut")
+    s.box(body, x - outer, y - collar_d, end - 1.0, x + outer, y - flat, top + collar_h + outer, op="cut")
+    w = P.V05_LOCK_PIN_SLOT / 2
+    s.box(body, x - w, y - d, end - 0.1, x + w, y + d, end + P.V05_LOCK_PIN_FLEX, op="cut")
+    hw.USED["printed lock pin"] += 1
+
+
 def pin(s: Script, body: str, c: Pt, head_face: float, far_face: float, group: str) -> None:
     sgn = 1 if far_face > head_face else -1
     d, h = P.V05_PIVOT_HEAD

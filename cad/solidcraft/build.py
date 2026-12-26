@@ -354,6 +354,8 @@ def checks(t0):
         "grabber head vs wheels and saddle": (gb, ["grab_back", "grab_claw_left", "grab_claw_right", "grab_top"], ["wheel_front_left", "wheel_front_right", "fork_saddle"]),
         "grabber wedge vs top plate and guide (claws shut)": (gb_up, ["grab_wedge"], ["grab_top", "grab_guide", "grab_back"]),
         "grabber claws vs wedge and backplate (claws open)": (gb, ["grab_claw_left", "grab_claw_right"], ["grab_wedge", "grab_back", "grab_top"]),
+        "loader saddle and tower vs side hooks": (ld, ["loader_saddle", "loader_tower_left", "loader_tower_right", "loader_level_link_left"], ["side_wall_left", "side_wall_right"]),
+        "loader lock pin vs saddle and deck": (ld, ["loader_lock_pin"], ["loader_saddle", "deck", "loader_hood_rear"]),
         "PTO gear vs deck and saddles (loader)": (ld, [pto], ["deck", "loader_saddle", "loader_act_housing"]),
         "PTO gear vs deck and strip (dump)": (db, [pto], ["deck", "dump_strip", "dump_act_gear_block"]),
         "dump bed floor vs add-on gear (stowed)": (db, ["dump_floor", "dump_act_link_left"], [f"dump_act_gear{P.V05_ADDON_GEAR_T}", "dump_act_gear_block"]),
@@ -449,7 +451,7 @@ def lasers(t0):
 
 PRINTED_UNIQUE = ["motor_clip_left", "aux_motor_cradle", "axle_block_front_left", "wheel_rear_left",
                   "drive_hub_left", "axle_front_left", f"pto_gear{P.V05_PTO_TEETH}", "pto_clutch_hub", "pto_clutch_cap"]
-LOADER_PRINTED = ["loader_act_housing", f"loader_act_gear{P.V05_ADDON_GEAR_T}", "loader_act_carriage", "loader_snap_apex_left", "loader_beacon"]
+LOADER_PRINTED = ["loader_act_housing", f"loader_act_gear{P.V05_ADDON_GEAR_T}", "loader_act_carriage", "loader_snap_apex_left", "loader_lock_pin", "loader_beacon"]
 DUMP_PRINTED = ["dump_tailgate_clip_left", f"dump_act_gear{P.V05_ADDON_GEAR_T}", "dump_act_carriage", "dump_act_gear_block", "dump_act_tail_block", "dump_act_cover", "dump_exhaust"]
 FORK_PRINTED = ["fork_pinion16", "fork_crown", "fork_gearbox", "fork_top_bushing", "fork_carriage_block", "fork_act_cover", "fork_act_gear_block", "fork_peg_0", "fork_exhaust"]
 COMBO_PRINTED = ["combo_front_carriage", "combo_act_tail_block_front", "combo_act_cover"]

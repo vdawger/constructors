@@ -142,6 +142,11 @@ class Script:
         a, b = min(z0, z1), max(z0, z1)
         self.cyl(body, (x, y, a), (0, 0, 1), d, b - a, op, color, group)
 
+    def cone_z(self, body, x, y, d0, d1, z0, z1, op="new", color=PRINTED, group=None):
+        self.cyl(body, (x, y, z0), (0, 0, 1), d0, z1 - z0, op, color, group)
+        self.cmds[-1]["command"] = "solid.cone"
+        self.cmds[-1]["params"]["top_radius"] = r6(d1 / 2)
+
     def move(self, bodies: List[str], matrix: List[float]) -> None:
         self.cmd("solid.move", bodies=bodies, matrix=[r6(v) for v in matrix])
 

@@ -218,6 +218,29 @@ def loader_rows(add: Callable, slip_nm: float) -> None:
     add("loader arm", "pivot pin pressing on its hole", "stall", BIRCH.name, apex / (d * P.PLY_T), BIRCH.comp, True, note)
 
 
+def dock_rows(add: Callable) -> None:
+    neck, over = P.V05_DOCK_NECK, P.TAB_LEN - P.V05_DOCK_NECK
+    head = P.V05_DOCK_HEAD_H - P.V05_DOCK_GAP[1]
+    far = P.V05_LOADER_BUCKET_X[1] - P.END_X1
+    pull = P.V05_DOCK_PULL_N / 2
+    lean = P.V05_DOCK_LEAN_N * far / (P.END_X1 - P.V05_DOCK_X[0]) / 2
+    hook = max(pull, lean)
+    note = f"{hook:.0f} N on one hook, at its tip: the larger of {P.V05_DOCK_PULL_N:g} N pulling the add-on up on one pair of hooks and {P.V05_DOCK_LEAN_N:g} N leaning on the scoop lip"
+    d, slot, wood = P.V05_LOCK_PIN_D, P.V05_LOCK_PIN_SLOT, P.PLY_T
+    r, flat = d / 2, P.V05_LOCK_PIN_FLAT
+    shank = math.pi * r * r - slot * d - (r * r * math.acos(flat / r) - flat * math.sqrt(r * r - flat * flat))
+    tine, engage = (d - slot) / 2, (P.V05_LOCK_PIN_LIP - P.V05_HITCH_PIN_HOLE) / 2
+    side = P.V05_HITCH_TONGUE_HALF_Y - P.V05_HITCH_PIN_HOLE / 2
+    for m in (PLA, BIRCH):
+        add("base side hook", "bending of the overhang", "abuse", m.name, 6 * hook * over / (wood * head ** 2), m.xy, True, note)
+        add("base side hook", "neck, tension and bending", "abuse", m.name, hook / (wood * neck) + 6 * hook * (over + neck / 2) / (wood * neck ** 2), m.xy, True, note)
+        add("lock pin tongue", "tension beside the hole", "abuse", m.name, P.V05_DOCK_PULL_N / (2 * side * wood), m.xy, True, f"{P.V05_DOCK_PULL_N:g} N pulling the add-on forward")
+        add("lock pin tongue", "pin pressing on its hole", "abuse", m.name, P.V05_DOCK_PULL_N / (d * wood), m.comp, True, f"{P.V05_DOCK_PULL_N:g} N pulling the add-on forward")
+    for m in PRINTED:
+        add("lock pin", "shear between saddle and deck", "abuse", m.name, P.V05_DOCK_PULL_N / shank, SHEAR * m.xy, m is PLA, f"{P.V05_DOCK_PULL_N:g} N pulling the add-on forward; printed lying down")
+        add("lock pin", "tine bending while it clicks in", "assembly", m.name, m.e * 1.5 * tine * engage / P.V05_LOCK_PIN_FLEX ** 2, m.xy, m is PLA, f"{engage:.2f} mm over {P.V05_LOCK_PIN_FLEX:.1f} mm")
+
+
 def run(mass_g: float) -> Dict:
     checks: List[Check] = []
 
@@ -319,6 +342,7 @@ def run(mass_g: float) -> Dict:
         add("motor clip latch barb", "root shear", "stall", m.name, leg_n / 2 / (ln["barb_h"] * P.V05_CLIP_LEG), SHEAR * m.z, req,
             f"square shoulder catching {ln['overlap']:.2f} mm of PCB")
     loader_rows(add, clutch_numbers(PLA)["hi_nm"])
+    dock_rows(add)
     for m in PRINTED:
         c = clutch_numbers(m)
         add("PTO clutch spring arm", "bending and torsion at the slip point", "slip", m.name, c["stress_mpa"], m.xy, m is PLA,

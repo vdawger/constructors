@@ -34,8 +34,8 @@ LD_UP = kin.loader_pose(1.0)
 LD_X_LO = min(LD_DOWN.carriage_x, LD_UP.carriage_x)
 LD_X_HI = max(LD_DOWN.carriage_x, LD_UP.carriage_x)
 LD_DRIVE = Cartridge("loader_act", LD_X_LO, LD_X_HI, kin.PEG_Z, P.V05_LOADER_PEG_D, P.V05_LOADER_PEG_BAR,
-                     (P.V05_LOADER_ARM_Y[0] - P.V05_LOADER_STACK_CLR, P.V05_LOADER_ARM_Y[1]), P.V05_LOADER_DECK_PINS)
-TOWER_TABS_X = (14.0, 40.0)
+                     (P.V05_LOADER_ARM_Y[0] - P.V05_LOADER_STACK_CLR, P.V05_LOADER_ARM_Y[1]), P.V05_LOADER_DRIVE_PINS)
+TOWER_TABS_X = P.V05_LOADER_TOWER_TABS_X
 MOUNT_TABS_Y = (-20.0, 20.0)
 BRACE_SIDE_TAB_Z = (72.0, 82.0)
 BRACE_BASE_TABS_Y = (3.75 - P.V05_LOADER_TOWER_Y[0], P.V05_LOADER_TOWER_Y[0] - 3.75)
@@ -47,7 +47,7 @@ def _slot(x0, y0, x1, y1):
 
 def check_layout() -> None:
     holes = set(skate.lego_holes())
-    for name, pins in (("loader", P.V05_LOADER_DECK_PINS), ("forklift", P.V05_FORK_DECK_PINS), ("dump", P.V05_DUMP_DECK_PINS)):
+    for name, pins in (("forklift", P.V05_FORK_DECK_PINS), ("dump", P.V05_DUMP_DECK_PINS)):
         missing = [p for p in pins if p not in holes]
         if missing:
             raise SystemExit(f"{name} pegs not on a usable deck hole: {missing}")
@@ -67,17 +67,18 @@ def emit_pegs(s: Script, prefix: str, pins, group: str) -> None:
 def ld_saddle() -> Flat:
     f = Flat("loader_saddle", "LD-SADDLE", kit="loader")
     hy = P.V05_LOADER_SADDLE_HALF_Y
-    fx0, fx1 = P.LOADER_SADDLE_FRONT_X
-    f.add_rects += [(fx0, -hy, fx1, hy), (-P.END_X1, -hy, fx0 + 1, hy)]
+    f.add_rects.append((-P.END_X1, -hy, P.END_X1, hy))
+    f.add_hulls.append(skate.lock_tongue())
+    f.cut_rects += skate.dock_notches(hy)
     for s in (1, -1):
         a, b = sorted((s * P.V05_LOADER_TOWER_Y[0], s * P.V05_LOADER_TOWER_Y[1]))
         f.cut_rects += [_slot(x - P.TAB_LEN / 2, a, x + P.TAB_LEN / 2, b) for x in TOWER_TABS_X]
-    f.cut_rects += [(P.END_X1 - C / 2, y - (P.TAB_LEN + C) / 2, P.END_X1 + T + C / 2, y + (P.TAB_LEN + C) / 2) for y in MOUNT_TABS_Y]
     bx = P.V05_LOADER_BRACE_X
     f.cut_rects += [_slot(bx, y - 3.0, bx + T, y + 3.0) for y in BRACE_BASE_TABS_Y]
     f.cut_rects += [LD_DRIVE.gear_slot()] + ld_body_slots()
-    f.holes += [(x, y, P.DECK_PIN_D) for x, y in P.V05_LOADER_DECK_PINS]
-    f.etch += [E.diamond_plate(8.0, s0, 52.0, s0 + 16.0, 5.0, 3.4, 1.1) for s0 in (hy - 21.0, 5.0 - hy)]
+    f.holes += [(x, y, P.DECK_PIN_D) for x, y in P.V05_LOADER_DRIVE_PINS]
+    f.holes.append((P.V05_HITCH_PIN_X, 0.0, P.V05_HITCH_PIN_HOLE))
+    f.etch += [E.diamond_plate(8.0, s0, 46.0, s0 + 16.0, 5.0, 3.4, 1.1) for s0 in (hy - 21.0, 5.0 - hy)]
     f.etch_faces = ("far",)
     return f
 
@@ -176,7 +177,7 @@ def ld_tower() -> Flat:
     z0b, z1b = BRACE_SIDE_TAB_Z
     f.cut_polys.append(g2.rect_pts(*_slot(bx, z0b, bx + T, z1b)))
     f.holes += [(O1[0], O1[1], P.BUSHING_HOLE), (O2[0], O2[1], P.BUSHING_HOLE)]
-    f.etch += [E.bolt_ring(O1[0], O1[1], 5.2, 6, 0.9), E.bolt_ring(O2[0], O2[1], 5.0, 6, 0.9), E.stripes(12.0, 37.5, 42.0, 42.5, 2.5),
+    f.etch += [E.bolt_ring(O1[0], O1[1], 5.2, 6, 0.9), E.bolt_ring(O2[0], O2[1], 5.0, 6, 0.9), E.stripes(12.0, 37.5, 32.0, 42.5, 2.5),
                E.inset_outline(f.solid(), 3.0, 0.6).difference(box(0.0, 0.0, 60.0, 44.0)).difference(Point(*O1).buffer(8.5)).difference(Point(*O2).buffer(8.0))]
     f.etch_faces = ("near", "far")
     return f
@@ -276,7 +277,7 @@ def ld_bucket_ear() -> Flat:
 
 
 def loader_flats() -> List[Flat]:
-    return [ld_saddle(), ld_mount(), ld_tower(), ld_brace(), ld_arm(), ld_level(), ld_bucket_side(), ld_bucket_floor(), ld_bucket_back(), ld_bucket_ear(),
+    return [ld_saddle(), ld_tower(), ld_brace(), ld_arm(), ld_level(), ld_bucket_side(), ld_bucket_floor(), ld_bucket_back(), ld_bucket_ear(),
             ld_body_side(), ld_hood_rear(), ld_hood_roof(), ld_cab_roof()]
 
 
@@ -511,7 +512,7 @@ def emit_loader_frame(s: Script) -> None:
     W, WD = WOOD, WOOD_DARK
     g = "loader_frame"
     emit_flat(s, ld_saddle(), frame_xy(SZ0), "loader_saddle", T, WD, g)
-    emit_flat(s, ld_mount(), frame_yz(P.END_X1), "loader_mount_plate", T, W, g)
+    snap.lock_pin(s, "loader_lock_pin", (P.V05_HITCH_PIN_X, 0.0), SZ1, P.V05_DECK_Z0, g)
     tw = ld_tower()
     for side, fr in pair_frames_xz(*P.V05_LOADER_TOWER_Y):
         emit_flat(s, tw, fr, f"loader_tower_{'left' if side > 0 else 'right'}", T, W, g, copy=0 if side > 0 else 1)

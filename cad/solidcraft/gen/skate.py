@@ -4,6 +4,7 @@ from typing import Callable, List, Optional, Tuple
 import g2
 import params as P
 from flats import Flat, emit_flat
+from hw import lead_gear_x
 from sc import PRINTED, Script, frame_xy, frame_xz, frame_yz
 
 T = P.PLY_T
@@ -152,13 +153,47 @@ def deck() -> Flat:
     f.cut_rects += deck_slots()
     f.cut_rects += cell_openings()
     f.holes += [(x, y, P.TECHNIC_HOLE_PLY) for x, y in lego_holes()]
-    th = P.V05_HITCH_TONGUE_HALF_Y
-    f.add_hulls.append(([(P.V05_HITCH_PIN_X, 0.0, th)], [(-EX1 + 0.5, -th), (-EX1 + 0.5, th)]))
+    f.add_hulls.append(lock_tongue())
     f.holes.append((P.V05_HITCH_PIN_X, 0.0, P.V05_HITCH_PIN_HOLE))
     return f
 
 
-def side_wall(side: int) -> Flat:
+def dock_hook(x: float) -> Tuple[Rect, List[Pt2]]:
+    x0, neck = x - TAB / 2, x - TAB / 2 + P.V05_DOCK_NECK
+    x1 = x + TAB / 2
+    near, tip = (P.V05_SADDLE_Z1 + g for g in P.V05_DOCK_GAP)
+    top, c = P.V05_SADDLE_Z1 + P.V05_DOCK_HEAD_H, P.V05_DOCK_CORNER
+    head = [(x0, near - 0.1), (neck, near), (x1, tip), (x1, top - c), (x1 - c, top), (x0 + c, top), (x0, top - c)]
+    return (x0, DZ1 - 1.0, neck, near), head
+
+
+def dock_notches(half_y: float) -> List[Rect]:
+    out = []
+    for x in P.V05_DOCK_X:
+        x0 = x - TAB / 2 - P.V05_DOCK_SLIDE - P.V05_DOCK_DROP_CLR
+        x1 = x - TAB / 2 + P.V05_DOCK_NECK + C / 2
+        for s in (1, -1):
+            a, b = sorted((s * (WY - P.V05_DOCK_SIDE_CLR), s * (half_y + OUT)))
+            out.append((x0, a, x1, b))
+    return out
+
+
+def lock_tongue() -> Tuple[List[Tuple[float, float, float]], List[Pt2]]:
+    th = P.V05_HITCH_TONGUE_HALF_Y
+    return [(P.V05_HITCH_PIN_X, 0.0, th)], [(-EX1 + 0.5, -th), (-EX1 + 0.5, th)]
+
+
+def check_dock() -> None:
+    x0, x1 = PTO_X - P.V05_GEAR_T / 2, PTO_X + P.V05_GEAR_T / 2
+    if x0 + P.V05_DOCK_SLIDE - x1 < 1.0:
+        raise SystemExit("an add-on's gear lands on the PTO gear as it is set down: raise V05_DOCK_SLIDE")
+    if P.V05_DOCK_SLIDE < TAB - P.V05_DOCK_NECK + 0.5:
+        raise SystemExit("an add-on's notches do not clear the hook heads as it is set down: raise V05_DOCK_SLIDE")
+    if P.V05_SADDLE_Z1 + P.V05_DOCK_HEAD_H > PTO_Z + P.V05_PTO_TIP_R:
+        raise SystemExit("the hooks stand taller than the PTO gear: lower V05_DOCK_HEAD_H")
+
+
+def side_wall(side: int, dock: bool = True) -> Flat:
     f = Flat(f"side_wall_{tag_of(side)}", "SW-" + ("L" if side > 0 else "R"), kit="skateboard")
     f.add_rects.append((-EX0, Z0, EX0, DZ0))
     f.add_rects += [(x - TAB / 2, DZ0 - 1.0, x + TAB / 2, DZ1) for x in P.V05_SIDE_DECK_TABS_X]
@@ -166,6 +201,11 @@ def side_wall(side: int) -> Flat:
     f.add_rects += [(EX0 - 1.0, z0, EX1, z1), (-EX1, z0, -EX0 + 1.0, z1)]
     f.cut_rects += [(x - (TAB + C) / 2, PZ0 - C / 2, x + (TAB + C) / 2, PZ1 + C / 2) for x in P.V05_PCB_SIDE_TABS_X]
     f.holes += [(X_REAR, AX, P.V05_WALL_AXLE_HOLE), (X_FRONT, AX, P.V05_WALL_AXLE_HOLE)]
+    if dock:
+        for x in P.V05_DOCK_X:
+            neck, head = dock_hook(x)
+            f.add_rects.append(neck)
+            f.add_polys.append(head)
     return f
 
 
@@ -201,8 +241,8 @@ def wood_wheel_spacers() -> int:
     return int((P.V05_WHEEL_Y[0] - P.V05_RIM_HUB_Y0) // T)
 
 
-def flats() -> List[Flat]:
-    return [deck(), side_wall(1), side_wall(-1), end_wall(1), end_wall(-1)]
+def flats(dock: bool = True) -> List[Flat]:
+    return [deck(), side_wall(1, dock), side_wall(-1, dock), end_wall(1), end_wall(-1)]
 
 
 def place_frames():
@@ -216,17 +256,11 @@ def place_frames():
     }
 
 
-def emit_wood(s: Script) -> None:
+def emit_wood(s: Script, dock: bool = True) -> None:
     frames = place_frames()
-    for f in flats():
+    for f in flats(dock):
         emit_flat(s, f, frames[f.name], f.name, T, WOOD_DARK if f.name == "deck" else WOOD, None)
     emit_flat(s, pcb(), frames["pcb"], "pcb", P.V05_PCB_T, PCB, None)
-
-
-def gear_yz(s: Script, body: str, teeth: int, y: float, z: float, x0: float, x1: float, rot: float, color: str, group: str) -> None:
-    prof = [g2.rot(p, (0, 0), rot) for p in g2.involute_gear(P.G_MOD, teeth, 0.0)]
-    prof = [(py + y, pz + z) for py, pz in prof]
-    s.prism(body, {"origin": [x0, 0, 0], "x_dir": [0, 1, 0], "y_dir": [0, 0, 1]}, [prof], t=x1 - x0, color=color, group=group)
 
 
 def hex_y(s: Script, body: str, x: float, z: float, af: float, y0: float, y1: float, op: str = "cut", color=None, group=None) -> None:
@@ -558,7 +592,7 @@ def emit_pto_clutch(s: Script, g: str) -> None:
     r_in, r_out = P.V05_CLUTCH_R - P.V05_CLUTCH_ARM_W / 2, P.V05_CLUTCH_R + P.V05_CLUTCH_ARM_W / 2
 
     b = f"pto_gear{P.V05_PTO_TEETH}"
-    gear_yz(s, b, P.V05_PTO_TEETH, AUX_Y, PTO_Z, PTO_X - gt / 2, PTO_X + gt / 2, 0.0, PRINTED, g)
+    lead_gear_x(s, b, P.V05_PTO_TEETH, (AUX_Y, PTO_Z), 0.0, PTO_X + gt / 2, PTO_X - gt / 2, PRINTED, g)
     s.cyl_x(b, AUX_Y, PTO_Z, 2 * P.V05_CLUTCH_RING_IN_R, pto_u(web), pto_u(gt / 2 + 0.1), op="cut")
     s.cyl_x(b, AUX_Y, PTO_Z, 2 * (hub_r + P.V05_CLUTCH_BORE_CLR), pto_u(-gt / 2 - 0.1), pto_u(gt / 2 + 0.1), op="cut")
     top = P.V05_CLUTCH_TIP + 2 * clr
@@ -797,8 +831,8 @@ def emit_ui(s: Script) -> None:
     s.box("pcb_radio", x0, y0, PZ1, x1, y1, PZ1 + h, color=IC, group=g)
 
 
-def build(s: Script, tracked: bool = False, awd: bool = False) -> None:
-    emit_wood(s)
+def build(s: Script, tracked: bool = False, awd: bool = False, dock: bool = True) -> None:
+    emit_wood(s, dock)
     emit_drivetrain(s, tracked, awd)
     emit_battery(s)
     emit_ui(s)

@@ -31,7 +31,7 @@ BUILD_ORDER: List[Tuple[str, Tuple[float, float, float], float, str]] = [
     ("wheels_left", (0, 1, 0), 70, "TPU wheels snap onto the hex ends"),
     ("wheels_right", (0, -1, 0), 70, "TPU wheels snap onto the hex ends"),
     ("battery", (0, 0, 1), 60, "Three AAA cells press into the clips"),
-    ("deck", (0, 0, 1), 60, "The deck tabs in on top; an add-on drops on over it"),
+    ("deck", (0, 0, 1), 60, "The deck goes down over the four side hooks and tabs in; add-ons slide under the hooks"),
 ]
 STEPS_PER_PART = 8
 GROUND = "pcb"
@@ -57,6 +57,7 @@ class GuideStep(NamedTuple):
     hold: Tuple[str, ...] = ()
     fan: float = 0.0
     mirror: bool = False
+    on_car: bool = False
 
     def offset(self, body: str, stage: int) -> Vec3:
         reach = self.dist + stage * self.fan
@@ -72,6 +73,7 @@ class Guide(NamedTuple):
     base: Tuple[str, ...] = ()
     complete: bool = True
     proven: bool = False
+    lock_pin: str = ""
 
 
 def _from_build_order(order) -> List[GuideStep]:
@@ -117,23 +119,24 @@ def _cover(group: str, pre: str) -> GuideStep:
     return GuideStep((f"{group}/{pre}act_cover",), UP, 35.0, "Actuator cover clips over the screw")
 
 
-LD_BASE = ("loader_frame/loader_saddle", "loader_frame/loader_mount_plate")
+LD_SADDLE = ("loader_frame/loader_saddle",)
 LD_SPINDLE = ("loader_frame/loader_act_screw", "loader_frame/loader_act_bearing", "loader_frame/loader_act_gear")
 LD_FRAME = ("loader_frame/loader_brace", "loader_frame/loader_tower_")
+LD_DRIVE = LD_SPINDLE + ("loader_carriage", "loader_frame/loader_act_housing")
 LD_SCOOP = ("loader_bucket/loader_bucket_",)
+LD_ALL = LD_SADDLE + LD_DRIVE + LD_FRAME + LD_SCOOP + (
+    "loader_rotor", "loader_level_links", "loader_frame/loader_snap_", "loader_bucket/loader_snap_", "loader_frame/loader_body_side_",
+    "loader_frame/loader_hood_", "loader_frame/loader_cab_roof", "loader_frame/loader_beacon")
 
 LOADER_STEPS = [
-    GuideStep(LD_BASE[1:], BELOW, 30.0, "Glue the front plate's tabs up into the saddle", hold=LD_BASE[:1]),
-    GuideStep((), UP, 60.0, "Set it on the deck with the plate flat against the front wall", LD_BASE),
     GuideStep(("loader_frame/loader_act_bearing", "loader_frame/loader_act_gear13", "loader_frame/loader_act_gear_nut"), FRONT, 65.0,
               "On the M3 screw: bearing, gear, nut. Tighten the nut into the gear's pocket", hold=LD_SPINDLE[:1], fan=14.0),
     GuideStep(("loader_carriage/loader_act_carriage_nut",), BELOW, 25.0, "Push an M3 nut up into the carriage", hold=("loader_carriage/loader_act_carriage",)),
     GuideStep((), FRONT, 70.0, "Thread the carriage on until it meets the gear, then back off until its open side faces down", ("loader_carriage",)),
     GuideStep(("loader_frame/loader_act_housing",), UP, 45.0, "Press the housing down over the spindle until the bearing snaps in"),
-    GuideStep((), UP, 60.0, "Drop the drive in: the gear goes through the saddle and two pegs go into the deck",
-              LD_SPINDLE + ("loader_carriage", "loader_frame/loader_act_housing")),
+    GuideStep((), UP, 60.0, "Glue the drive's four feet to the saddle, its two pegs in their holes and the gear over the long slot", LD_DRIVE, hold=LD_SADDLE),
     GuideStep(LD_FRAME[1:], LEFT, 40.0, "Glue a tower onto each end of the brace, lettering to the front", hold=LD_FRAME[:1], mirror=True),
-    GuideStep(("loader_rotor/loader_arm_",), LEFT, 50.0, "Hang a lower arm on each drive peg, short leg to the back", mirror=True),
+    GuideStep(("loader_rotor/loader_arm_",), LEFT, 50.0, "Work at a table edge so the arms can hang. Put a lower arm on each drive peg, short leg to the back", mirror=True),
     GuideStep((), UP, 80.0, "Lower the frame over the arms and glue its tabs into the saddle", LD_FRAME),
     GuideStep(("loader_frame/loader_snap_apex_",), LEFT, 35.0, "Line up the holes and push a snap pin through each tower and arm", mirror=True),
     GuideStep(("loader_frame/loader_body_side_", "loader_frame/loader_hood_rear"), UP, 60.0, "Glue the two body sides and the hood grille into the saddle, behind the brace"),
@@ -145,6 +148,9 @@ LOADER_STEPS = [
     GuideStep(("loader_bucket/loader_snap_scoop_",), LEFT, 35.0, "Push a snap pin through each ear and arm", mirror=True),
     GuideStep(("loader_level_links/loader_level_link_", "loader_bucket/loader_snap_level_", "loader_frame/loader_snap_upper_"), LEFT, 25.0,
               "Upper arms go on the outside: one snap pin at each end", fan=15.0, mirror=True),
+    GuideStep((), UP, 70.0, "Set the loader flat on the deck, a little forward, so the four hooks come up through its notches", LD_ALL),
+    GuideStep((), FRONT, P.V05_DOCK_SLIDE, "Slide it back until it stops under the hooks. If the gears meet tooth to tooth, tap an arm button", LD_ALL, on_car=True),
+    GuideStep(("loader_frame/loader_lock_pin",), UP, 40.0, "Push the lock pin through both holes at the back. Pull it out to take the loader off"),
 ]
 
 DUMP_STEPS = [
@@ -203,7 +209,7 @@ GUIDES: Dict[str, Guide] = {
     "pcb": Guide("PCB and motors", "board", "skateboard", PCB_STEPS, complete=False),
     "skateboard": Guide("Skateboard", "chassis", "skateboard", _from_build_order(BUILD_ORDER), (GROUND,)),
     "tracked": Guide("Tracked skateboard", "chassis", "skateboard_tracked", _tracked_order(), (GROUND,)),
-    "loader": Guide("Front loader", "addon", "loader", LOADER_STEPS, SKATE_BASE, proven=True),
+    "loader": Guide("Front loader", "addon", "loader", LOADER_STEPS, SKATE_BASE, proven=True, lock_pin="loader_lock_pin"),
     "dump": Guide("Dump truck", "addon", "dump", DUMP_STEPS, SKATE_BASE),
     "combo": Guide("Garbage truck", "addon", "combo", COMBO_STEPS, SKATE_BASE),
     "forklift": Guide("Forklift", "addon", "forklift", FORKLIFT_STEPS, SKATE_BASE),
@@ -213,6 +219,7 @@ GUIDES: Dict[str, Guide] = {
 SNAP_FITS: Tuple[Tuple[str, str, float], ...] = (
     (r"^loader_snap_", r"^loader_(arm|tower|bucket_ear|level_link)_", 0.35),
     (r"^loader_act_housing$", r"^loader_act_bearing623$", 0.35),
+    (r"^loader_lock_pin$", r"^(deck|loader_saddle)$", 0.35),
 )
 
 

@@ -14,7 +14,7 @@ and belt, which v0.5 replaced with direct drive). The central aux N20 (the
 same 50:1) turns the printed 30T PTO gear whose teeth stand about 6 mm above the deck.
 The add-ons have no motor, port, ID resistor or limit switches. Each
 carries a printed 16T on its M3 leadscrew that meshes with the PTO as
-the add-on drops on. The pack is 3×AAA under an opening in the deck that
+the add-on goes on. The pack is 3×AAA under an opening in the deck that
 the add-on covers, and the controls moved to the rear end wall. This supersedes the add-on
 interface, add-on motor and 4×AA rows below. The PTO gear is a slip
 clutch, so running past an end of travel clicks instead of stalling. The

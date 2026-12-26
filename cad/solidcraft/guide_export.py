@@ -51,7 +51,7 @@ NAMED: List[Tuple[str, str, str]] = [
     (r"^loader_bucket_side_", "Scoop side", "wood"),
     (r"^loader_bucket_floor$", "Scoop floor", "wood"),
     (r"^loader_bucket_back$", "Scoop back", "wood"),
-    (r"^loader_mount_plate$", "Front plate", "wood"),
+    (r"_lock_pin$", "Lock pin", "printed"),
     (r"^loader_act_carriage$", "Carriage", "printed"),
     (r"^loader_act_housing$", "Drive housing", "printed"),
     (r"^loader_act_gear13$", "13T gear", "printed"),
@@ -163,7 +163,7 @@ def guide_doc(gid: str, g: asm.Guide, s: Script, extents: Dict[str, float], mode
         for b in parts + carry:
             off = (0.0, 0.0, 0.0) if b in hold else st.offset(b, stage.get(b, 0))
             moves.setdefault(b, []).append([i] + [round(v, 4) for v in off])
-        steps.append({"caption": st.caption, "parts": parts, "carry": carry})
+        steps.append({"caption": st.caption, "parts": parts, "carry": carry, "onCar": st.on_car})
     if g.complete:
         missing = sorted(set(s.bodies) - set(placed) - set(base))
         if missing:
@@ -182,6 +182,9 @@ def check_paths(gid: str, g: asm.Guide, glb: str, doc: dict) -> None:
     if clashes and g.proven:
         raise SystemExit(f"{gid}: {len(clashes)} parts cannot get to their place. Change the step order or approach in asm.py:\n"
                          + "\n".join(f"  {c.text()}" for c in clashes))
+    loose = paths.check_lock(glb, doc, g.lock_pin, asm.P.V05_DOCK_SLIDE) if g.lock_pin else []
+    if loose:
+        raise SystemExit(f"{gid}: the mount does not lock: " + "; ".join(loose))
     print(f"{gid}: " + (f"{len(clashes)} blocked motions, not proven yet" if clashes else "every part has a clear way in"), flush=True)
 
 

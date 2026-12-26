@@ -29,6 +29,7 @@ def skateboard_script(sliders: bool = True, tracked: bool = False, awd: bool = F
     skate.check_ui()
     skate.check_cells()
     skate.check_latch()
+    skate.check_dock()
     skate.check_clutch()
     skate.check_antenna()
     s = Script()
@@ -41,6 +42,7 @@ def skateboard_script(sliders: bool = True, tracked: bool = False, awd: bool = F
 
 EMIT = {"loader": addons.emit_loader, "dump": addons.emit_dump, "combo": combo.emit, "forklift": fork.emit, "grabber": grab.emit}
 PREFIXES = {"loader": ("loader_",), "dump": ("dump_",), "combo": ("combo_",), "forklift": ("fork_",), "grabber": ("fork_", "grab_")}
+DOCKED = ("loader",)
 JOINTS = {"loader": asm.loader_joints, "dump": asm.dump_joints, "combo": asm.combo_joints, "forklift": asm.forklift_joints,
           "grabber": asm.grabber_joints}
 
@@ -55,9 +57,10 @@ def vehicle_script(which: str, tracked: bool = False, cargo: Optional[Callable[[
     skate.check_ui()
     skate.check_cells()
     skate.check_latch()
+    skate.check_dock()
     skate.check_clutch()
     s = Script()
-    skate.build(s, tracked)
+    skate.build(s, tracked, dock=which in DOCKED)
     EMIT[which](s)
     if cargo:
         cargo(s)

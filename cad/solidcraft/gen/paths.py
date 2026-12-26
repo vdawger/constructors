@@ -64,6 +64,7 @@ def cast(mesh: Mesh, axis: int) -> Rays:
     u, w = [k for k in range(3) if k != axis]
     keys: List[np.ndarray] = []
     depths: List[np.ndarray] = []
+    faces: List[np.ndarray] = []
     pu, pw, pd = ((v[:, u] + ORIGIN) / PITCH)[tris], ((v[:, w] + ORIGIN) / PITCH)[tris], v[:, axis][tris]
     area = (pu[:, 1] - pu[:, 0]) * (pw[:, 2] - pw[:, 0]) - (pu[:, 2] - pu[:, 0]) * (pw[:, 1] - pw[:, 0])
     for a, b, d, det in zip(pu, pw, pd, area):
@@ -80,11 +81,29 @@ def cast(mesh: Mesh, axis: int) -> Rays:
         if hit.any():
             keys.append((gi * SPAN + gj)[hit])
             depths.append((d[0] + l1 * (d[1] - d[0]) + l2 * (d[2] - d[0]))[hit])
+            faces.append(np.full(int(hit.sum()), det > 0))
     if not keys:
         return Rays(np.empty(0, int), np.empty(0))
-    key, depth = np.concatenate(keys), np.concatenate(depths)
-    order = np.argsort(key, kind="stable")
-    return Rays(key[order], depth[order])
+    key, face = np.concatenate(keys), np.concatenate(faces)
+    depth = np.round(np.concatenate(depths), 4)
+    order = np.lexsort((face, depth, key))
+    key, depth, face = key[order], depth[order], face[order]
+    new = np.r_[True, (key[1:] != key[:-1]) | (depth[1:] != depth[:-1]) | (face[1:] != face[:-1])]
+    return Rays(key[new], depth[new])
+
+
+def solid_spans(rays: Rays, sign: float) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    depth = rays.depth * sign
+    order = np.lexsort((depth, rays.key))
+    key, depth = rays.key[order], depth[order]
+    first = np.flatnonzero(np.r_[True, key[1:] != key[:-1]])
+    count = np.diff(np.r_[first, len(key)])
+    place = np.arange(len(key)) - np.repeat(first, count)
+    size = np.repeat(count, count)
+    paired = size % 2 == 0
+    enter = np.where(paired, place % 2 == 0, place == 0)
+    leave = np.where(paired, place % 2 == 1, place == size - 1)
+    return key[enter], depth[enter], depth[leave]
 
 
 def _width(keys: np.ndarray) -> float:
@@ -132,16 +151,16 @@ class PathCheck:
             return 0.0, 0.0
         u, w = [k for k in range(3) if k != axis]
         key = b.key + int(round(rel[u] / PITCH)) * SPAN + int(round(rel[w] / PITCH))
-        first = np.flatnonzero(np.r_[True, a.key[1:] != a.key[:-1]])
-        near = np.minimum.reduceat(a.depth * sign, first)
-        far = np.maximum.reduceat(a.depth * sign, first)
-        ka = a.key[first]
-        at_ray = np.minimum(np.searchsorted(ka, key), len(ka) - 1)
+        ka, near, far = solid_spans(a, sign)
+        rays, rank = np.unique(ka, return_inverse=True)
+        at_ray = np.minimum(np.searchsorted(rays, key), len(rays) - 1)
         depth = (b.depth + rel[axis]) * sign
-        hit = (ka[at_ray] == key) & (depth > near[at_ray] + CONTACT) & (depth < far[at_ray] + run - CONTACT)
+        span = np.searchsorted(rank * 2 * ORIGIN + near, at_ray * 2 * ORIGIN + depth - CONTACT) - 1
+        known = np.maximum(span, 0)
+        hit = (rays[at_ray] == key) & (span >= 0) & (rank[known] == at_ray) & (depth < far[known] + run - CONTACT)
         if not hit.any():
             return 0.0, 0.0
-        return _width(np.unique(key[hit])), float((depth - near[at_ray])[hit].max())
+        return _width(np.unique(key[hit])), float((depth - near[known])[hit].max())
 
 
 def check_guide(glb: str, doc: dict, fits: Sequence[Tuple[str, str, float]] = ()) -> List[Clash]:
@@ -167,9 +186,29 @@ def check_guide(glb: str, doc: dict, fits: Sequence[Tuple[str, str, float]] = ()
             if dist > 0:
                 way = tuple(off / dist)
                 for other in still:
-                    w, deep = pc.blocked(part, at(part, i), other, at(other, i), way, dist if at(part, i).any() else max(dist, RUN_IN))
+                    w, deep = pc.blocked(part, at(part, i), other, at(other, i), way, dist if st["onCar"] or at(part, i).any() else max(dist, RUN_IN))
                     if w >= MIN_WIDTH and not designed(part, other, w):
                         out.append(Clash(i, part, other, w, deep))
             if part not in placed:
                 placed.append(part)
+    return out
+
+
+def check_lock(glb: str, doc: dict, pin: str, slide: float) -> List[str]:
+    pc = PathCheck(glb)
+    home = np.zeros(3)
+    base = list(doc["base"])
+    addon = [b for b in doc["bodies"] if b not in base and b != pin]
+
+    def held(still: Sequence[str], way: Vec3, run: float) -> bool:
+        return any(pc.blocked(a, home, s, home, way, run)[0] >= MIN_WIDTH for a in addon for s in still)
+
+    up, front = (0.0, 0.0, 1.0), (1.0, 0.0, 0.0)
+    out = []
+    if not held(base, up, slide):
+        out.append("nothing on the base stops it lifting off")
+    if not held([pin], front, slide):
+        out.append(f"{pin} does not stop it sliding forward")
+    if held(base, front, slide):
+        out.append("it cannot slide forward with the pin out")
     return out
