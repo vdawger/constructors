@@ -203,6 +203,7 @@ export function buildCheckoutSessionParams(options: {
   shippingCountries: readonly string[];
   automaticTax: boolean;
   siteUrl: string;
+  checkoutRef?: string;
 }): URLSearchParams {
   const { pricing, chargeMode, shippingCountries, automaticTax } = options;
   const siteOrigin = options.siteUrl.replace(/\/+$/, "");
@@ -211,7 +212,12 @@ export function buildCheckoutSessionParams(options: {
 
   params.set("mode", chargeMode === "later" ? "setup" : "payment");
   params.set("success_url", `${siteOrigin}/store/success/?session_id={CHECKOUT_SESSION_ID}`);
-  params.set("cancel_url", `${siteOrigin}/store/cancel/`);
+  params.set(
+    "cancel_url",
+    options.checkoutRef
+      ? `${siteOrigin}/store/cancel/?ref=${encodeURIComponent(options.checkoutRef)}`
+      : `${siteOrigin}/store/cancel/`,
+  );
   params.set("customer_creation", "always");
 
   shippingCountries.forEach((country, idx) => {
@@ -222,6 +228,10 @@ export function buildCheckoutSessionParams(options: {
   params.set("metadata[preorder]", "spring-2027");
   params.set("metadata[charge_mode]", chargeMode);
   params.set("metadata[amount_total_cents]", String(pricing.subtotalCents));
+  if (options.checkoutRef) {
+    params.set("metadata[checkout_ref]", options.checkoutRef);
+    params.set("client_reference_id", options.checkoutRef);
+  }
 
   if (chargeMode === "now") {
     params.set("automatic_tax[enabled]", automaticTax ? "true" : "false");
@@ -280,6 +290,26 @@ export function isAllowedOrigin(originHeader: string | null, siteUrl: string): b
   }
 }
 
+export const CHECKOUT_REF_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+
+export type CheckoutRefResult =
+  | { readonly ok: true; readonly ref: string | null }
+  | { readonly ok: false; readonly error: string };
+
+/** Optional client-supplied funnel correlation id: letters, digits, "_" or "-", max 64 chars. */
+export function parseCheckoutRef(raw: unknown): CheckoutRefResult {
+  if (raw === undefined || raw === null) {
+    return { ok: true, ref: null };
+  }
+  if (typeof raw !== "string" || !CHECKOUT_REF_PATTERN.test(raw)) {
+    return {
+      ok: false,
+      error: "checkout_ref must be 1-64 characters of letters, digits, hyphens, or underscores.",
+    };
+  }
+  return { ok: true, ref: raw };
+}
+
 export async function handleCheckout(
   request: Request,
   env: Env,
@@ -322,6 +352,12 @@ export async function handleCheckout(
     return jsonResponse({ error: pricing.error }, 400);
   }
 
+  const refResult = parseCheckoutRef((parsedBody as Record<string, unknown>)["checkout_ref"]);
+  if (!refResult.ok) {
+    return jsonResponse({ error: refResult.error }, 400);
+  }
+  const checkoutRef = refResult.ref ?? deps.generateId();
+
   const chargeMode = parseChargeMode(env.PREORDER_CHARGE_MODE);
   const shippingCountries = parseShippingCountries(env.SHIPPING_COUNTRIES);
   const automaticTax = env.AUTOMATIC_TAX.trim().toLowerCase() === "true";
@@ -332,6 +368,7 @@ export async function handleCheckout(
     shippingCountries,
     automaticTax,
     siteUrl: env.SITE_URL,
+    checkoutRef,
   });
 
   const stripeRes = await deps.fetchImpl(`${deps.stripeApiBase}/v1/checkout/sessions`, {
@@ -363,5 +400,52 @@ export async function handleCheckout(
     return jsonResponse({ error: "Checkout provider did not return a valid session URL." }, 502);
   }
 
-  return jsonResponse({ url }, 200);
+  const sessionIdRaw =
+    typeof stripeData === "object" && stripeData !== null
+      ? (stripeData as Record<string, unknown>)["id"]
+      : null;
+  const sessionId = typeof sessionIdRaw === "string" && sessionIdRaw.length > 0 ? sessionIdRaw : null;
+
+  if (sessionId) {
+    // Best effort: a logging failure must never block the customer from reaching Stripe.
+    try {
+      const nowIso = new Date(deps.nowMs()).toISOString();
+      await env.DB.prepare(
+        `INSERT INTO checkout_sessions (
+          checkout_ref, stripe_session_id, status, payment_status, items,
+          amount_total_cents, currency, charge_mode, created_at, updated_at
+        ) VALUES (?, ?, 'created', NULL, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(stripe_session_id) DO UPDATE SET
+          checkout_ref = excluded.checkout_ref,
+          status = 'created',
+          payment_status = NULL,
+          items = excluded.items,
+          amount_total_cents = excluded.amount_total_cents,
+          currency = excluded.currency,
+          charge_mode = excluded.charge_mode,
+          created_at = excluded.created_at,
+          updated_at = excluded.updated_at,
+          completed_at = NULL,
+          expired_at = NULL`,
+      )
+        .bind(
+          checkoutRef,
+          sessionId,
+          formatCompactCart(pricing.lines),
+          pricing.subtotalCents,
+          pricing.currency,
+          chargeMode,
+          nowIso,
+          nowIso,
+        )
+        .run();
+    } catch {
+      // Ignore: funnel logging is secondary to checkout itself.
+    }
+  }
+
+  return jsonResponse(
+    sessionId ? { url, checkout_ref: checkoutRef, session_id: sessionId } : { url, checkout_ref: checkoutRef },
+    200,
+  );
 }

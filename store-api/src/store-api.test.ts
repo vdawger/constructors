@@ -6,6 +6,7 @@ import { escapeCsvCell, ordersToCsv } from "./admin.ts";
 import {
   buildCheckoutSessionParams,
   calculatePricing,
+  parseCheckoutRef,
   validateCartPayload,
 } from "./checkout.ts";
 import { computeStripeHmacHex, verifyStripeSignature } from "./crypto.ts";
@@ -20,9 +21,26 @@ import type {
   OrderRecord,
 } from "./types.ts";
 
+type CheckoutSessionRow = {
+  stripe_session_id: string;
+  checkout_ref: string;
+  status: "created" | "completed" | "expired";
+  payment_status: string | null;
+  items: string | null;
+  amount_total_cents: number | null;
+  currency: string | null;
+  charge_mode: string | null;
+  created_at: string;
+  updated_at: string;
+  completed_at: string | null;
+  expired_at: string | null;
+};
+
 class InMemoryD1 implements D1DatabaseLike {
   readonly events = new Map<string, { id: string; type: string; created_at: string }>();
   readonly orders = new Map<string, OrderRecord>();
+  readonly checkoutSessions = new Map<string, CheckoutSessionRow>();
+  failCheckoutSessionWrites = false;
 
   prepare(query: string): D1PreparedStatementLike {
     const db = this;
@@ -89,6 +107,101 @@ class InMemoryD1 implements D1DatabaseLike {
             status,
             created_at: existing?.created_at ?? createdAt,
             updated_at: updatedAt,
+          });
+          return { success: true, meta: { changes: 1 } };
+        }
+
+        if (normalized.startsWith("INSERT INTO checkout_sessions")) {
+          if (db.failCheckoutSessionWrites) throw new Error("D1 unavailable");
+          const [
+            stripeSessionId,
+            checkoutRef,
+            status,
+            paymentStatus,
+            items,
+            amountTotalCents,
+            currency,
+            chargeMode,
+            createdAt,
+            updatedAt,
+            completedAt,
+            expiredAt,
+          ] = bindings as [
+            string,
+            string,
+            CheckoutSessionRow["status"],
+            string | null,
+            string | null,
+            number | null,
+            string | null,
+            string | null,
+            string,
+            string,
+            string | null,
+            string | null,
+          ];
+          const createdByCheckout = normalized.startsWith("INSERT INTO checkout_sessions ( checkout_ref,");
+          if (createdByCheckout) {
+            // Checkout binds (checkout_ref, stripe_session_id, items, amount, currency, charge_mode, created, updated).
+            const [ref, sid, cart, amount, cur, mode, created, updated] = bindings as [
+              string, string, string, number, string, string, string, string,
+            ];
+            const prior = db.checkoutSessions.get(sid);
+            db.checkoutSessions.set(sid, {
+              stripe_session_id: sid,
+              checkout_ref: ref,
+              status: "created",
+              payment_status: null,
+              items: cart,
+              amount_total_cents: amount,
+              currency: cur,
+              charge_mode: mode,
+              created_at: prior?.created_at ?? created,
+              updated_at: updated,
+              completed_at: null,
+              expired_at: null,
+            });
+            return { success: true, meta: { changes: 1 } };
+          }
+          const existing = db.checkoutSessions.get(stripeSessionId);
+          if (!existing) {
+            db.checkoutSessions.set(stripeSessionId, {
+              stripe_session_id: stripeSessionId,
+              checkout_ref: checkoutRef,
+              status,
+              payment_status: paymentStatus,
+              items,
+              amount_total_cents: amountTotalCents,
+              currency,
+              charge_mode: chargeMode,
+              created_at: createdAt,
+              updated_at: updatedAt,
+              completed_at: completedAt,
+              expired_at: expiredAt,
+            });
+            return { success: true, meta: { changes: 1 } };
+          }
+          const fromWebhook = normalized.includes("excluded.status");
+          db.checkoutSessions.set(stripeSessionId, {
+            ...existing,
+            checkout_ref:
+              fromWebhook && checkoutRef === stripeSessionId ? existing.checkout_ref : checkoutRef,
+            status: fromWebhook
+              ? existing.status === "completed" && status === "expired"
+                ? "completed"
+                : status
+              : "created",
+            payment_status: fromWebhook ? (paymentStatus ?? existing.payment_status) : null,
+            items: fromWebhook ? (items ?? existing.items) : items,
+            amount_total_cents: fromWebhook
+              ? (amountTotalCents ?? existing.amount_total_cents)
+              : amountTotalCents,
+            currency: fromWebhook ? (currency ?? existing.currency) : currency,
+            charge_mode: fromWebhook ? (chargeMode ?? existing.charge_mode) : chargeMode,
+            created_at: fromWebhook ? existing.created_at : createdAt,
+            updated_at: updatedAt,
+            completed_at: fromWebhook ? (existing.completed_at ?? completedAt) : null,
+            expired_at: fromWebhook ? (expiredAt ?? existing.expired_at) : null,
           });
           return { success: true, meta: { changes: 1 } };
         }
@@ -351,6 +464,9 @@ describe("POST /api/checkout", () => {
     assert.equal(okRes.status, 200);
     const json = (await okRes.json()) as { url: string };
     assert.equal(json.url, "https://checkout.stripe.com/c/pay/cs_test_123");
+    const generated = json as { url: string; checkout_ref: string; session_id: string };
+    assert.match(generated.checkout_ref, /^[A-Za-z0-9_-]{1,64}$/);
+    assert.equal(generated.session_id, "cs_test_123");
     assert.equal(captured.length, 1);
 
     const sent = captured[0];
@@ -370,7 +486,17 @@ describe("POST /api/checkout", () => {
       sent.body.get("success_url"),
       "https://rockingrigs.com/store/success/?session_id={CHECKOUT_SESSION_ID}",
     );
-    assert.equal(sent.body.get("cancel_url"), "https://rockingrigs.com/store/cancel/");
+    assert.equal(
+      sent.body.get("cancel_url"),
+      "https://rockingrigs.com/store/cancel/?ref=" + generated.checkout_ref,
+    );
+    assert.equal(sent.body.get("metadata[checkout_ref]"), generated.checkout_ref);
+    assert.equal(sent.body.get("client_reference_id"), generated.checkout_ref);
+    const createdRow = db.checkoutSessions.get("cs_test_123");
+    assert.ok(createdRow);
+    assert.equal(createdRow.status, "created");
+    assert.equal(createdRow.checkout_ref, generated.checkout_ref);
+    assert.equal(createdRow.items, "RR-KIT-STARTER:1,RR-ADDON-LOADER:2");
     assert.equal(sent.body.get("metadata[cart]"), "RR-KIT-STARTER:1,RR-ADDON-LOADER:2");
     assert.equal(sent.body.get("metadata[preorder]"), "spring-2027");
     assert.equal(sent.body.get("metadata[amount_total_cents]"), String(18900 + 5800));
@@ -572,6 +698,234 @@ describe("webhook signature verification and idempotent D1 persistence", () => {
     );
     assert.equal(failRes.status, 200);
     assert.equal(db.orders.get("cs_test_paid_1")?.status, "canceled");
+  });
+});
+
+describe("checkout funnel correlation (checkout_ref + checkout_sessions)", () => {
+  type Captured = { body: URLSearchParams };
+
+  function checkoutRequest(body: unknown): Request {
+    return new Request("https://rockingrigs.com/api/checkout", {
+      method: "POST",
+      headers: { Origin: "https://rockingrigs.com", "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  }
+
+  async function signedWebhook(worker: ReturnType<typeof createStoreWorker>, env: Env, event: unknown, nowMs: number) {
+    const payload = JSON.stringify(event);
+    const nowSec = Math.floor(nowMs / 1000);
+    const sig = await computeStripeHmacHex("whsec_test_secret", `${nowSec}.${payload}`);
+    return worker.fetch(
+      new Request("https://rockingrigs.com/api/stripe-webhook", {
+        method: "POST",
+        headers: { "Stripe-Signature": `t=${nowSec},v1=${sig}` },
+        body: payload,
+      }),
+      env,
+    );
+  }
+
+  it("validates checkout_ref format", () => {
+    assert.deepEqual(parseCheckoutRef(undefined), { ok: true, ref: null });
+    assert.deepEqual(parseCheckoutRef(null), { ok: true, ref: null });
+    assert.deepEqual(parseCheckoutRef("3f2b8c1e-6a4d-4e9f-9a1b-0c2d3e4f5a6b"), {
+      ok: true,
+      ref: "3f2b8c1e-6a4d-4e9f-9a1b-0c2d3e4f5a6b",
+    });
+    assert.deepEqual(parseCheckoutRef("Click_42-abc"), { ok: true, ref: "Click_42-abc" });
+    assert.equal(parseCheckoutRef("a".repeat(64)).ok, true);
+    assert.equal(parseCheckoutRef("a".repeat(65)).ok, false);
+    assert.equal(parseCheckoutRef("").ok, false);
+    assert.equal(parseCheckoutRef("has space").ok, false);
+    assert.equal(parseCheckoutRef("ref&x=1").ok, false);
+    assert.equal(parseCheckoutRef("<script>").ok, false);
+    assert.equal(parseCheckoutRef(42).ok, false);
+  });
+
+  it("passes a client checkout_ref to Stripe metadata and the cancel_url, and echoes it back", async () => {
+    const captured: Captured[] = [];
+    const mockFetch: FetchLike = async (_input, init) => {
+      captured.push({ body: new URLSearchParams(typeof init?.body === "string" ? init.body : "") });
+      return new Response(JSON.stringify({ id: "cs_test_ref_1", url: "https://checkout.stripe.com/c/pay/cs_test_ref_1" }), {
+        status: 200,
+      });
+    };
+    const db = new InMemoryD1();
+    const env = makeEnv(db);
+    const worker = createStoreWorker({ fetchImpl: mockFetch, nowMs: () => 1_700_000_000_000 });
+
+    const res = await worker.fetch(
+      checkoutRequest({ items: [{ sku: "RR-KIT-STARTER", qty: 1 }], checkout_ref: "rr-click-0001" }),
+      env,
+    );
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), {
+      url: "https://checkout.stripe.com/c/pay/cs_test_ref_1",
+      checkout_ref: "rr-click-0001",
+      session_id: "cs_test_ref_1",
+    });
+    const sent = captured[0]?.body;
+    assert.ok(sent);
+    assert.equal(sent.get("metadata[checkout_ref]"), "rr-click-0001");
+    assert.equal(sent.get("client_reference_id"), "rr-click-0001");
+    assert.equal(sent.get("cancel_url"), "https://rockingrigs.com/store/cancel/?ref=rr-click-0001");
+
+    const row = db.checkoutSessions.get("cs_test_ref_1");
+    assert.ok(row);
+    assert.equal(row.checkout_ref, "rr-click-0001");
+    assert.equal(row.status, "created");
+    assert.equal(row.amount_total_cents, 18900);
+  });
+
+  it("rejects an invalid checkout_ref with 400 before calling Stripe", async () => {
+    let calls = 0;
+    const mockFetch: FetchLike = async () => {
+      calls++;
+      return new Response("{}", { status: 200 });
+    };
+    const worker = createStoreWorker({ fetchImpl: mockFetch });
+    const res = await worker.fetch(
+      checkoutRequest({ items: [{ sku: "RR-KIT-STARTER", qty: 1 }], checkout_ref: "bad ref!" }),
+      makeEnv(new InMemoryD1()),
+    );
+    assert.equal(res.status, 400);
+    assert.equal(calls, 0);
+  });
+
+  it("still returns the Stripe URL if recording the checkout session fails", async () => {
+    const mockFetch: FetchLike = async () =>
+      new Response(JSON.stringify({ id: "cs_test_dberr", url: "https://checkout.stripe.com/c/pay/cs_test_dberr" }), {
+        status: 200,
+      });
+    const db = new InMemoryD1();
+    db.failCheckoutSessionWrites = true;
+    const worker = createStoreWorker({ fetchImpl: mockFetch });
+    const res = await worker.fetch(checkoutRequest({ items: [{ sku: "RR-KIT-STARTER", qty: 1 }] }), makeEnv(db));
+    assert.equal(res.status, 200);
+  });
+
+  it("records expired (abandoned) checkout sessions, including ones never recorded at creation", async () => {
+    const db = new InMemoryD1();
+    const env = makeEnv(db);
+    const nowMs = 1_700_000_500_000;
+    const worker = createStoreWorker({ nowMs: () => nowMs });
+
+    db.checkoutSessions.set("cs_test_abandoned_1", {
+      stripe_session_id: "cs_test_abandoned_1",
+      checkout_ref: "rr-click-0002",
+      status: "created",
+      payment_status: null,
+      items: "RR-KIT-STARTER:1",
+      amount_total_cents: 18900,
+      currency: "usd",
+      charge_mode: "now",
+      created_at: "2023-11-14T00:00:00.000Z",
+      updated_at: "2023-11-14T00:00:00.000Z",
+      completed_at: null,
+      expired_at: null,
+    });
+
+    const expired = await signedWebhook(
+      worker,
+      env,
+      {
+        id: "evt_expired_1",
+        type: "checkout.session.expired",
+        data: {
+          object: {
+            id: "cs_test_abandoned_1",
+            mode: "payment",
+            payment_status: "unpaid",
+            status: "expired",
+            amount_total: 18900,
+            currency: "usd",
+            metadata: { cart: "RR-KIT-STARTER:1", checkout_ref: "rr-click-0002", charge_mode: "now" },
+          },
+        },
+      },
+      nowMs,
+    );
+    assert.equal(expired.status, 200);
+    const row = db.checkoutSessions.get("cs_test_abandoned_1");
+    assert.ok(row);
+    assert.equal(row.status, "expired");
+    assert.equal(row.checkout_ref, "rr-click-0002");
+    assert.equal(row.created_at, "2023-11-14T00:00:00.000Z");
+    assert.ok(row.expired_at);
+    assert.equal(db.orders.size, 0);
+
+    // Session that was never recorded at creation (e.g. created before this deploy).
+    const unknown = await signedWebhook(
+      worker,
+      env,
+      {
+        id: "evt_expired_2",
+        type: "checkout.session.expired",
+        data: {
+          object: {
+            id: "cs_test_abandoned_2",
+            mode: "payment",
+            payment_status: "unpaid",
+            metadata: { cart: "RR-KIT-REMOTE:1", amount_total_cents: "4900" },
+          },
+        },
+      },
+      nowMs,
+    );
+    assert.equal(unknown.status, 200);
+    const inserted = db.checkoutSessions.get("cs_test_abandoned_2");
+    assert.ok(inserted);
+    assert.equal(inserted.status, "expired");
+    assert.equal(inserted.checkout_ref, "cs_test_abandoned_2");
+    assert.equal(inserted.items, "RR-KIT-REMOTE:1");
+    assert.equal(inserted.amount_total_cents, 4900);
+  });
+
+  it("marks completed sessions and never downgrades them to expired", async () => {
+    const db = new InMemoryD1();
+    const env = makeEnv(db);
+    const nowMs = 1_700_000_500_000;
+    const worker = createStoreWorker({ nowMs: () => nowMs });
+
+    const completed = await signedWebhook(
+      worker,
+      env,
+      {
+        id: "evt_complete_ref_1",
+        type: "checkout.session.completed",
+        data: {
+          object: {
+            id: "cs_test_done_1",
+            mode: "payment",
+            payment_status: "paid",
+            amount_total: 18900,
+            currency: "usd",
+            client_reference_id: "rr-click-0003",
+            metadata: { cart: "RR-KIT-STARTER:1", checkout_ref: "rr-click-0003", charge_mode: "now" },
+          },
+        },
+      },
+      nowMs,
+    );
+    assert.equal(completed.status, 200);
+    assert.equal(db.checkoutSessions.get("cs_test_done_1")?.status, "completed");
+    assert.equal(db.checkoutSessions.get("cs_test_done_1")?.checkout_ref, "rr-click-0003");
+    assert.equal(db.orders.get("cs_test_done_1")?.status, "paid");
+
+    const late = await signedWebhook(
+      worker,
+      env,
+      {
+        id: "evt_expired_late_1",
+        type: "checkout.session.expired",
+        data: { object: { id: "cs_test_done_1", metadata: { checkout_ref: "rr-click-0003" } } },
+      },
+      nowMs,
+    );
+    assert.equal(late.status, 200);
+    assert.equal(db.checkoutSessions.get("cs_test_done_1")?.status, "completed");
+    assert.equal(db.orders.get("cs_test_done_1")?.status, "paid");
   });
 });
 
