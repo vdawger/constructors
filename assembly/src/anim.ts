@@ -11,17 +11,17 @@ export function firstStep(b: Body): number {
   return b.moves.length ? Math.min(...b.moves.map((m) => m.step)) : -1;
 }
 
-function pendingAt(b: Body, step: number): boolean {
-  return b.moves.some((m) => m.step > step);
+function onBenchAt(g: Guide, b: Body, step: number): boolean {
+  return b.moves.some((m) => m.step > step && !g.steps[m.step]?.onCar);
 }
 
 export function visibleAt(g: Guide, b: Body, step: number): boolean {
   if (firstStep(b) > step) return false;
   const bench = [...activeAt(g, step)].every((n) => {
     const a = g.bodies.get(n);
-    return a !== undefined && pendingAt(a, step);
+    return a !== undefined && onBenchAt(g, a, step);
   });
-  return pendingAt(b, step) === bench;
+  return onBenchAt(g, b, step) === bench;
 }
 
 export function offsetAt(b: Body, step: number, u: number): Vec3 {

@@ -118,6 +118,7 @@ type StepSpec = {
   dist: number;
   parts: string[];
   carry?: string[];
+  onCar?: boolean;
 };
 
 function guide(id: string, title: string, kind: string, base: string[], steps: StepSpec[]): object {
@@ -147,7 +148,7 @@ function guide(id: string, title: string, kind: string, base: string[], steps: S
     model: "fixture.glb",
     base,
     bodies,
-    steps: steps.map((s) => ({ caption: s.caption, parts: s.parts, carry: s.carry ?? [] })),
+    steps: steps.map((s) => ({ caption: s.caption, parts: s.parts, carry: s.carry ?? [], onCar: s.onCar ?? false })),
   };
 }
 
@@ -188,7 +189,8 @@ const GUIDES = [
     "addon",
     ["pcb", "n20_left", "n20_right", "side_wall_left", "side_wall_right", "deck"],
     [
-      { caption: "Saddle drops on; pegs locate it", approach: UP, dist: 60, parts: ["loader_saddle"] },
+      { caption: "Saddle drops on, a little forward", approach: UP, dist: 60, parts: ["loader_saddle"] },
+      { caption: "Saddle slides home", approach: [1, 0, 0], dist: 6, parts: [], carry: ["loader_saddle"], onCar: true },
       { caption: "Pivot screw and lock nut", approach: [0, 1, 0], dist: 30, parts: ["loader_p_left_screw"] },
     ],
   ),

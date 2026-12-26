@@ -19,6 +19,7 @@ export type Step = {
   readonly caption: string;
   readonly parts: readonly string[];
   readonly carry: readonly string[];
+  readonly onCar: boolean;
 };
 
 export type Guide = {
@@ -54,6 +55,11 @@ function str(v: unknown, at: string): string {
 
 function num(v: unknown, at: string): number {
   if (typeof v !== "number" || !Number.isFinite(v)) throw new FormatError(`${at}: expected a number`);
+  return v;
+}
+
+function bool(v: unknown, at: string): boolean {
+  if (typeof v !== "boolean") throw new FormatError(`${at}: expected true or false`);
   return v;
 }
 
@@ -110,6 +116,7 @@ export function parseGuide(raw: unknown): Guide {
       caption: str(e["caption"], `${at}.caption`),
       parts: strings(e["parts"], `${at}.parts`),
       carry: strings(e["carry"], `${at}.carry`),
+      onCar: bool(e["onCar"], `${at}.onCar`),
     };
   });
   const bodies = new Map<string, Body>();
