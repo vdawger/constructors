@@ -18,6 +18,7 @@ sys.path.insert(0, CAD)
 import asm  # noqa: E402
 import hw  # noqa: E402
 import make  # noqa: E402
+import paths  # noqa: E402
 import scx  # noqa: E402
 from sc import Script  # noqa: E402
 
@@ -47,6 +48,13 @@ NAMED: List[Tuple[str, str, str]] = [
     (r"^loader_arm_", "Lower arm", "wood"),
     (r"^loader_level_link_", "Upper arm", "wood"),
     (r"^loader_bucket_ear_", "Scoop ear", "wood"),
+    (r"^loader_bucket_side_", "Scoop side", "wood"),
+    (r"^loader_bucket_floor$", "Scoop floor", "wood"),
+    (r"^loader_bucket_back$", "Scoop back", "wood"),
+    (r"^loader_mount_plate$", "Front plate", "wood"),
+    (r"^loader_act_carriage$", "Carriage", "printed"),
+    (r"^loader_act_housing$", "Drive housing", "printed"),
+    (r"^loader_act_gear13$", "13T gear", "printed"),
     (r"^loader_hood_rear$", "Hood grille", "wood"),
     (r"_snap_", "Snap pin", "printed"),
     (r"^n20_", "N20 50:1 motor", "electronics"),
@@ -137,7 +145,9 @@ def guide_doc(gid: str, g: asm.Guide, s: Script, extents: Dict[str, float], mode
     moves: Dict[str, List[list]] = {}
     for i, st in enumerate(g.steps):
         where = f"{gid} step {i + 1}"
-        parts = [b for sel in st.parts for b in resolve(sel, groups, where)]
+        hold = [b for sel in st.hold for b in resolve(sel, groups, where) if not any(b in resolve(p, groups, where) for p in st.parts)]
+        stage = {b: k for k, sel in enumerate(st.parts) for b in resolve(sel, groups, where)}
+        parts = hold + list(stage)
         carry = [b for sel in st.carry for b in resolve(sel, groups, where)]
         if not parts and not carry:
             raise SystemExit(f"{where}: no parts and nothing carried")
@@ -150,10 +160,10 @@ def guide_doc(gid: str, g: asm.Guide, s: Script, extents: Dict[str, float], mode
         for b in carry:
             if placed.get(b, i) >= i:
                 raise SystemExit(f"{where}: carries '{b}' before it is placed")
-        off = [round(v * st.dist, 4) for v in st.approach]
         for b in parts + carry:
-            moves.setdefault(b, []).append([i] + off)
-        steps.append({"caption": st.caption, "approach": list(st.approach), "dist": st.dist, "parts": parts, "carry": carry})
+            off = (0.0, 0.0, 0.0) if b in hold else st.offset(b, stage.get(b, 0))
+            moves.setdefault(b, []).append([i] + [round(v, 4) for v in off])
+        steps.append({"caption": st.caption, "parts": parts, "carry": carry})
     if g.complete:
         missing = sorted(set(s.bodies) - set(placed) - set(base))
         if missing:
@@ -165,6 +175,14 @@ def guide_doc(gid: str, g: asm.Guide, s: Script, extents: Dict[str, float], mode
         text, cat = label(b, s.colors[b], extents[b])
         bodies[b] = {"group": group_of.get(b, b), "color": s.colors[b], "label": text, "category": cat, "moves": moves.get(b, [])}
     return {"format": FORMAT, "id": gid, "title": g.title, "kind": g.kind, "model": model, "base": base, "bodies": bodies, "steps": steps}
+
+
+def check_paths(gid: str, g: asm.Guide, glb: str, doc: dict) -> None:
+    clashes = paths.check_guide(glb, doc, asm.SNAP_FITS)
+    if clashes and g.proven:
+        raise SystemExit(f"{gid}: {len(clashes)} parts cannot get to their place. Change the step order or approach in asm.py:\n"
+                         + "\n".join(f"  {c.text()}" for c in clashes))
+    print(f"{gid}: " + (f"{len(clashes)} blocked motions, not proven yet" if clashes else "every part has a clear way in"), flush=True)
 
 
 def git_rev() -> str:
@@ -201,6 +219,7 @@ def main(argv: Optional[List[str]] = None) -> None:
                 print(f"[{time.time() - t0:6.1f}s] built {g.design}", flush=True)
             s, ext, model = built[g.design]
             doc = guide_doc(gid, g, s, ext, model)
+            check_paths(gid, g, os.path.join(a.out, model), doc)
             with open(os.path.join(a.out, f"{gid}.json"), "w") as fh:
                 json.dump(doc, fh, separators=(",", ":"))
             index.append({"id": gid, "title": g.title, "kind": g.kind, "steps": len(doc["steps"])})

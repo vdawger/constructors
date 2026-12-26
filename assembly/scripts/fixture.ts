@@ -147,7 +147,7 @@ function guide(id: string, title: string, kind: string, base: string[], steps: S
     model: "fixture.glb",
     base,
     bodies,
-    steps: steps.map((s) => ({ ...s, carry: s.carry ?? [] })),
+    steps: steps.map((s) => ({ caption: s.caption, parts: s.parts, carry: s.carry ?? [] })),
   };
 }
 

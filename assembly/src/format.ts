@@ -17,8 +17,6 @@ export type Body = {
 
 export type Step = {
   readonly caption: string;
-  readonly approach: Vec3;
-  readonly dist: number;
   readonly parts: readonly string[];
   readonly carry: readonly string[];
 };
@@ -110,8 +108,6 @@ export function parseGuide(raw: unknown): Guide {
     const e = obj(s, at);
     return {
       caption: str(e["caption"], `${at}.caption`),
-      approach: vec3(e["approach"], `${at}.approach`),
-      dist: num(e["dist"], `${at}.dist`),
       parts: strings(e["parts"], `${at}.parts`),
       carry: strings(e["carry"], `${at}.carry`),
     };

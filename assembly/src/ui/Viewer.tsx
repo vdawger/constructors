@@ -14,7 +14,7 @@ import {
   Vector3,
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { activeAt, ease, explodedOffsets, offsetAt, STEP_SECONDS, visibleAt } from "../anim.ts";
+import { activeAt, ease, explodedOffsets, meanWay, offsetAt, STEP_SECONDS, visibleAt, waysAt } from "../anim.ts";
 import type { Body, Guide, Vec3 } from "../format.ts";
 import { useDisposable } from "../lib/events.ts";
 
@@ -33,7 +33,7 @@ type Rig = {
   readonly root: Group;
   readonly cad: Object3D;
   readonly parts: ReadonlyMap<string, Part>;
-  readonly arrow: ArrowHelper;
+  readonly arrows: readonly ArrowHelper[];
   readonly exploded: ReadonlyMap<string, Vec3>;
 };
 
@@ -72,16 +72,20 @@ function buildRig(guide: Guide, model: Group): Rig {
   root.traverse((o) => {
     if (o instanceof Mesh && o.userData["body"] === undefined) o.visible = false;
   });
-  const arrow = new ArrowHelper(new Vector3(0, 0, -1), new Vector3(), 10, ACCENT.getHex(), 6, 4);
-  arrow.visible = false;
-  cad.add(arrow);
+  const most = Math.max(0, ...guide.steps.map((_, i) => waysAt(guide, i).length));
+  const arrows = Array.from({ length: most }, () => {
+    const arrow = new ArrowHelper(new Vector3(0, 0, -1), new Vector3(), 10, ACCENT.getHex(), 6, 4);
+    arrow.visible = false;
+    cad.add(arrow);
+    return arrow;
+  });
   const extents = new Map(
     [...parts].map(([name, p]) => {
       const b = p.box.clone().translate(p.home);
       return [name, { min: b.min.toArray(), max: b.max.toArray() }] as const;
     }),
   );
-  return { root, cad, parts, arrow, exploded: explodedOffsets(guide, extents) };
+  return { root, cad, parts, arrows, exploded: explodedOffsets(guide, extents) };
 }
 
 function worldBox(p: Part, off: Vec3): Box3 {
@@ -120,35 +124,40 @@ function frameStep(rig: Rig, guide: Guide, step: number, camera: PerspectiveCame
   const active = activeAt(guide, step);
   const box = new Box3();
   for (const p of rig.parts.values()) {
-    if (!visibleAt(p.body, step)) continue;
+    if (!visibleAt(guide, p.body, step)) continue;
     box.union(worldBox(p, offsetAt(p.body, step, 1)));
     if (active.has(p.body.name)) box.union(worldBox(p, offsetAt(p.body, step, 0)));
   }
-  const a = guide.steps[step]?.approach ?? [0, 0, 1];
+  const a = meanWay(waysAt(guide, step));
   return lookAt(box, [VIEW[0] + 0.9 * a[0], VIEW[1] + 0.9 * a[1], VIEW[2] + 0.9 * a[2]], camera);
 }
 
-function placeArrow(rig: Rig, guide: Guide, step: number, u: number): void {
-  const s = guide.steps[step];
-  const ids = s ? [...s.parts, ...s.carry] : [];
-  if (!s || s.dist <= 0 || !ids.length || u >= 1) {
-    rig.arrow.visible = false;
-    return;
-  }
-  const box = new Box3();
-  for (const n of ids) {
-    const p = rig.parts.get(n);
-    if (p) box.union(p.box.clone().translate(p.home));
-  }
-  const c = box.getCenter(new Vector3());
-  const size = box.getSize(new Vector3());
-  const ap = new Vector3(...s.approach);
-  const reach = Math.abs(ap.x) * size.x + Math.abs(ap.y) * size.y + Math.abs(ap.z) * size.z;
-  rig.arrow.position.copy(c).addScaledVector(ap, s.dist + reach / 2 + 6);
-  rig.arrow.setDirection(ap.clone().negate());
-  const len = Math.max(8, s.dist * 0.6);
-  rig.arrow.setLength(len, Math.min(8, len * 0.35), Math.min(5, len * 0.22));
-  rig.arrow.visible = true;
+function placeArrows(rig: Rig, guide: Guide, step: number, u: number): void {
+  const ways = u < 1 ? waysAt(guide, step) : [];
+  rig.arrows.forEach((arrow, i) => {
+    const way = ways[i];
+    arrow.visible = way !== undefined;
+    if (!way) return;
+    const box = new Box3();
+    for (const n of way.names) {
+      const p = rig.parts.get(n);
+      if (p)
+        box.union(
+          p.box
+            .clone()
+            .translate(p.home)
+            .translate(new Vector3(...offsetAt(p.body, step, 1))),
+        );
+    }
+    const c = box.getCenter(new Vector3());
+    const size = box.getSize(new Vector3());
+    const dir = new Vector3(...way.dir);
+    const reach = Math.abs(dir.x) * size.x + Math.abs(dir.y) * size.y + Math.abs(dir.z) * size.z;
+    arrow.position.copy(c).addScaledVector(dir, way.dist + reach / 2 + 6);
+    arrow.setDirection(dir.clone().negate());
+    const len = Math.max(8, way.dist * 0.6);
+    arrow.setLength(len, Math.min(8, len * 0.35), Math.min(5, len * 0.22));
+  });
 }
 
 export type ViewProps = {
@@ -215,7 +224,7 @@ function Scene(props: ViewProps): ReactElement {
     for (const p of rig.parts.values()) {
       const mode = modes.get(p.body.name) ?? "show";
       const far = rig.exploded.get(p.body.name);
-      p.obj.visible = mode !== "hide" && (exploded ? far !== undefined : visibleAt(p.body, step));
+      p.obj.visible = mode !== "hide" && (exploded ? far !== undefined : visibleAt(guide, p.body, step));
       const off: Vec3 = exploded
         ? [(far?.[0] ?? 0) * spread, (far?.[1] ?? 0) * spread, (far?.[2] ?? 0) * spread]
         : offsetAt(p.body, step, u);
@@ -237,9 +246,9 @@ function Scene(props: ViewProps): ReactElement {
       }
       p.ghost = ghost;
     }
-    grid.visible = !exploded;
-    if (exploded) rig.arrow.visible = false;
-    else placeArrow(rig, guide, step, u);
+    grid.visible = !exploded && guide.base.every((n) => rig.parts.get(n)?.obj.visible);
+    if (exploded) for (const arrow of rig.arrows) arrow.visible = false;
+    else placeArrows(rig, guide, step, u);
     if (fly.current && controls) {
       const k = 1 - Math.exp(-dt * 5);
       camera.position.lerp(fly.current.pos, k);

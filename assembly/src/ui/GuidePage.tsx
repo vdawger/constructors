@@ -1,5 +1,6 @@
 import { type ReactElement, use, useState } from "react";
 import { CATEGORY, stepActions } from "../actions.ts";
+import { waysAt } from "../anim.ts";
 import { type BomRow, bom, guideParts } from "../bom.ts";
 import type { Guide } from "../format.ts";
 import { useWindowEvent } from "../lib/events.ts";
@@ -291,7 +292,9 @@ export function GuidePage(props: {
           <div className="step-text">
             <div className="step-icons">
               {exploded ? <Icon name="explode" size={22} /> : <span className="num">{step + 1}</span>}
-              {cur && !exploded && cur.dist > 0 ? <Arrow approach={cur.approach} /> : null}
+              {(exploded ? [] : waysAt(guide, step)).map((w) => (
+                <Arrow key={w.dir.join()} approach={w.dir} />
+              ))}
               {(exploded ? [] : actions).map((a) => (
                 <span key={a.icon} className="act" title={a.label}>
                   <Icon name={a.icon} size={22} title={a.label} />

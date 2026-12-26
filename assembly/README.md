@@ -12,7 +12,8 @@ npm run dev
 
 - **Vite, React and react-three-fiber, not Expo web.** The guide is a static three.js page served from the VPS. Expo web would add the React Native web layer and a bigger bundle for no gain here, and the marketing site in [`../site`](../site) already uses Vite with three.js. It uses three's own `OrbitControls` and `GLTFLoader` rather than drei, to keep dependencies down.
 - **The CAD is the only source.** The step lists are `GUIDES` in [`cad/solidcraft/gen/asm.py`](../cad/solidcraft/gen/asm.py). The skateboard guide reuses `BUILD_ORDER`, the same list that drives the assembly video. [`cad/solidcraft/guide_export.py`](../cad/solidcraft/guide_export.py) builds each design with `make.py`, exports it to GLB with SolidCraft and writes the step JSON. To change a step, edit `asm.py` and run `npm run data`.
-- **The exporter fails instead of guessing.** It stops when a selector matches no body, when a body is placed twice, or when a complete guide leaves a body out.
+- **The exporter fails instead of guessing.** It stops when a selector matches no body, when a body is placed twice, when a complete guide leaves a body out, or when a part in a `proven` guide can't reach its place without passing through one already fitted ([`gen/paths.py`](../cad/solidcraft/gen/paths.py)).
+- **Sub-assemblies are shown alone.** Parts that a later step carries onto the vehicle are built in their own steps, and the vehicle is hidden until then.
 - **Generated content is not committed.** `npm run data` writes to `public/guides/`, which is gitignored. A full export takes about 3 minutes on an idle MacBook and much longer when the machine is busy.
 - **Visual first.** Each step shows an approach arrow in 3D, icons for the action (snap, peg, glue, screw, slide) and one short caption. The parts list uses colour swatches and material icons.
 
