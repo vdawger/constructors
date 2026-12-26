@@ -1,4 +1,5 @@
 import { StrictMode } from "react";
+import "../../site/src/telemetry.ts";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
 import "./style.css";

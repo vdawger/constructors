@@ -1,3 +1,4 @@
+import "../telemetry.ts";
 import "../style.css";
 import { clearStoredCart, initHeaderCartBadgeSync } from "./cart.ts";
 

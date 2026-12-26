@@ -1,3 +1,4 @@
+import "./telemetry.ts";
 import "./style.css";
 import { addToStoredCart, initHeaderCartBadgeSync } from "./store/cart.ts";
 import { isCatalogItemId } from "./store/catalog.ts";
