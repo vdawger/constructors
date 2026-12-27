@@ -49,8 +49,12 @@ class Flat:
     def etch_geom(self, face: str) -> BaseGeometry:
         if face not in ("near", "far"):
             raise ValueError(f"{self.name}: etch face must be near or far, not {face}")
-        g = unary_union(self.etch + [etch.text(s, x, y, h, mirror=face == "near") for s, x, y, h in self.etch_text])
-        return g.intersection(self.solid().buffer(-P.V05_ETCH_MARGIN))
+        room = self.solid().buffer(-P.V05_ETCH_MARGIN)
+        words = [etch.text(s, x, y, h, mirror=face == "near") for s, x, y, h in self.etch_text]
+        for word, (s, *_) in zip(words, self.etch_text):
+            if word.intersection(room).area < 0.98 * word.area:
+                raise SystemExit(f"{self.name}: the lettering {s!r} runs off the part: move, shrink or turn it")
+        return unary_union(self.etch + words).intersection(room)
 
     def mirrored(self, name: str, qty: int) -> "Flat":
         def mx(pts):

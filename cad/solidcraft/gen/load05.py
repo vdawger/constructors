@@ -4,6 +4,7 @@ import os
 import subprocess
 from typing import Callable, Dict, List, Tuple
 
+import kin
 import params as P
 import scx
 
@@ -101,4 +102,13 @@ def loader_payload_point() -> Tuple[float, float, float]:
 
 
 def dump_payload_point() -> Tuple[float, float, float]:
-    return (sum(P.V05_DUMP_BED_X) / 2, 0.0, P.V05_DUMP_BED_Z[0] + P.PLY_T + 10.0 + P.V05_LIFT)
+    return ((P.V05_DUMP_BED_X0 + P.V05_DUMP_BED_X1) / 2, 0.0, P.V05_DUMP_BED_Z0 + P.PLY_T + 10.0 + P.V05_LIFT)
+
+
+def scoop_payload_point() -> Tuple[float, float, float]:
+    foot = kin.scoop_foot()
+    return (foot[0] + P.V05_COMBO_SCOOP_FLOOR_L / 2, 0.0, foot[1] + P.PLY_T + 8.0 + P.V05_LIFT)
+
+
+def fork_payload_point() -> Tuple[float, float, float]:
+    return ((P.V05_FORK_BAR_X1 + P.V05_FORK_TIP_X) / 2, 0.0, 10.0 + P.V05_LIFT)

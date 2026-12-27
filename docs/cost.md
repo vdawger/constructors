@@ -11,11 +11,10 @@ Status 2026-12-10: desk estimates in USD, not quotes. Nothing has been ordered. 
 - **Plywood:** 3 mm birch at $3.00 per 300 × 300 mm sheet, the pack price at the high end (packs of 20 run about $1.80 a sheet, and single sheets about $5). Every kit is laid out on 300 × 300 sheets (`reports/laser.json`, written by [`build.py`](../cad/solidcraft/build.py) `laser`). A vehicle kit is charged its whole sheets even when the last one is only part used.
 - **Printed parts:** solid volume from the STLs at full density. PLA is $25/kg and TPU $35/kg. Real prints use less because of infill.
 - **Hardware, each, at pack prices:**
-  - M3 pan-head screw $0.12; M3 nylon-insert lock nut $0.10; M3 hex nut $0.06.
-  - A cut length of M3 threaded rod $1.00.
+  - M3 pan-head screw $0.12; M3 hex nut $0.06.
   - 623ZZ bearing $0.90.
   - N20 6 V gearmotor $7.00 (generic metal-gear; a Pololu micro metal gearmotor is about $24).
-- **Counts** come from the models: pivot hardware from `reports/hardware.json`, and leadscrews, bearings, motors and cell clips from the bodies in each design.
+- **Counts** come from the models: printed pins from `reports/hardware.json`, and drive screws, bearings, motors and cell clips from the bodies in each design.
 - **Not included:** tools, the printer and laser, the SWD programmer, and the one-time FCC testing ([architecture](architecture.md#cost-per-set-v03-estimates-aluminum-chassis-still-in-the-vehicle-total)).
 
 ## Summary
@@ -27,10 +26,10 @@ Status 2026-12-10: desk estimates in USD, not quotes. Nothing has been ordered. 
 | Remote, with assembled PCB | **$110** | $57 | JLCPCB order $106 (2 boards) |
 | Loader | **$5** | | 1 sheet, one M3 × 60 screw, two M3 nuts, 623 bearing, printed snap pins |
 | Dump truck | **$9** | | 1 sheet, one M3 screw, 2 nuts, bearing |
-| Garbage truck | **$8** | | 1 sheet, 2 rod lengths, bearing |
-| Forklift | **$7** | | 1 sheet, 2 rod lengths (upright screw, PTO screw), bearing |
-| Grabber head (on a forklift) | **$4** | | 1 sheet, 4 screws, 2 lock nuts, 2 rubber bands. Bolts to the forklift's carriage |
-| Grabber, without a forklift | **$11** | | Forklift base plus the head |
+| Garbage truck | **$5** | | 1 sheet, one M3 × 70 screw, two M3 nuts, 623 bearing, printed snap pins |
+| Forklift | **$5** | | 1 sheet, one M3 × 60 screw, two M3 nuts, 623 bearing, printed snap pins |
+| Grabber head (on a forklift) | **$3.25** | | 1 sheet, printed pins, 1 rubber band. Pins into the forklift's mast |
+| Grabber, without a forklift | **$8** | | Forklift base plus the head |
 | Platform | **$3** | | 1 sheet: a 160 mm square leaves only offcuts |
 | Ramp | **$3.25** | | 1 sheet plus glue |
 | Pylon (2 short blades + foot) | **$0.50** | | 4 % of a sheet |

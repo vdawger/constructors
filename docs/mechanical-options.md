@@ -14,14 +14,12 @@ Format follows [bom-options.md](bom-options.md) and [remote-options.md](remote-o
 | --- | --- | --- |
 | N20 gearmotor 6 V, 50:1, 3 mm D shaft (drive, aux and optional front motors; one motor everywhere) | 3 per skateboard (5 for 4WD) | v0.5.md B2; params.py N20_* (12 × 10 mm gearbox, 15 mm can, 10 mm shaft); N20_RPM_100 = 120, N20_STALL_KGCM_100 = 1.75, N20_STALL_A = 0.55 |
 | Tracks (printed TPU band, 42 × 7.5 mm pitch, 20 mm wide, 315 mm loop) | 2 per tracked skateboard | v0.5.md B9 |
-| M3 pan-head screws, 6–25 mm | about 10 per loader, 2–4 per other add-on, 4 per remote | v0.5.md B13, gen/hw.py (lengths 6, 8, 10, 12, 14, 16, 18, 20, 25, 30, 35, 40, 45, 50) |
-| M3 nylon-insert lock nuts (DIN 985) | 8 per loader, about 4–8 per other add-on | v0.5.md B13 |
-| M3 hex nuts (nut pockets in the 16T, carriage, forklift gears) | about 4 per add-on (assumed) | gen/fork.py, gen/sc_actuator.py |
-| M3 threaded rod, cut to length (leadscrews, hinges) | 1 (loader), 3 (dump), 2 (garbage truck), 2 (forklift) | v0.5.md B13, cost.md |
-| 623ZZ bearing, 3 × 10 × 4 | 1 per add-on | v0.5.md B3, gen/sc_actuator.py |
+| M3 pan-head screws | 1 long drive screw per add-on, 4 per remote | gen/cartridge.py, gen/remote.py |
+| M3 hex nuts (gear and carriage) | 2 per add-on | gen/cartridge.py |
+| 623ZZ bearing, 3 × 10 × 4 | 1 per add-on | v0.5.md B3, gen/cartridge.py |
 | M3 × 8 countersunk screws (remote standoffs) and M3 × 20 pan-head (remote board) | 4 + 4 | v0.5.md B12 |
 | Epoxy for the two drive hubs | a drop | v0.5.md B2 and B8 |
-| Rubber bands (grabber claws) | 2 per grabber head | v0.5.md B7 |
+| Rubber bands (grabber claws) | 1 per grabber head | v0.5.md B7 |
 | Magnet for a Hall sensor | not needed: the Hall sensor was dropped 2026-12-22 | bom-options.md section 9 |
 
 Not needed, so not sourced: LEGO wheels, axles and pins (v0.4 only; the deck's pegs are printed, and the hitch hole is only pin-sized for a future trailer), heat-set inserts, JST harnesses, microswitches, 4×AA holders. Wheels, drive hubs, gears and axles are printed (TPU 95A for tyres and tracks, see below). The AAA clips and the 2×AAA holder are on the electronics BOM.
@@ -202,7 +200,7 @@ A 3 × 1 mm disc may be too weak for a 10 mm-plus air gap (my estimate; not test
 | Item | Note |
 | --- | --- |
 | Epoxy for the two pinions | Any 5-minute epoxy; a drop per pinion. Not sourced |
-| Rubber bands (grabber) | Two small bands per grabber head; any size 16–19 office band. Not sourced |
+| Rubber bands (grabber) | One small band per grabber head; try a light office band first (v0.5.md B7). Not sourced |
 | TPU 95A filament | Polymaker PolyFlex TPU95 [shop.polymaker.com](https://shop.polymaker.com/products/polyflex-tpu95): US$29.99 per kg, some colours InStock and some sold out. SUNLU TPU 95A (EU) €18.24 [3dpartnershop.com](https://3dpartnershop.com/product/sunlu-tpu-95a-3d-printer-filament-black-1-75-mm-1-kg/). Used for tyres (wheeled) and tracks (tracked) |
 
 ---

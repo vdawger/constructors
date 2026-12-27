@@ -45,17 +45,17 @@ FFMPEG = "/opt/homebrew/bin/ffmpeg"
 SKATE_COMPS = list(asm.skate_groups(make.skateboard_script(False)).keys())
 MOVING = {"loader": ["loader_rotor", "loader_bucket", "loader_level_links", "loader_carriage"],
           "dump": ["dump_bed", "dump_carriage"],
-          "combo": ["combo_scoop", "combo_bed", "combo_bed_links", "combo_front_carriage", "combo_rear_carriage"],
-          "forklift": ["fork_carriage"],
-          "grabber": [grab.CARRIAGE, "grab_rod", "grab_claw_left", "grab_claw_right"]}
+          "combo": ["combo_scoop", "combo_bed", "combo_carriage"],
+          "forklift": [fork.HEAD, fork.ARMS, fork.CARRIAGE],
+          "grabber": [grab.HEAD, fork.ARMS, fork.CARRIAGE, "grab_rod", "grab_claw_left", "grab_claw_right"]}
 PAYLOAD_G = {"loader": P.LOADER_PAYLOAD_G, "dump": P.DUMP_PAYLOAD_G, "combo": P.DUMP_PAYLOAD_G, "forklift": P.LOADER_PAYLOAD_G, "grabber": P.LOADER_PAYLOAD_G}
 FRAME = {"loader": "loader_frame", "dump": "dump_frame", "combo": "combo_frame", "forklift": fork.FRAME, "grabber": fork.FRAME}
-CB_SCOOP_UP = {"Front carriage": combo.STROKE_A, "Rear carriage": combo.STROKE_A, "Scoop pivot": math.degrees(combo.TH)}
-CB_TIPPED = {"Front carriage": combo.STROKE, "Rear carriage": combo.STROKE, "Scoop pivot": math.degrees(combo.TH),
-             "Bed hinge": math.degrees(combo.pose(combo.STROKE).bed), "Bed link pivot": math.degrees(combo.pose(combo.STROKE).link)}
+CB_SCOOP_UP = {"Combo carriage": kin.COMBO_X1 - kin.dump_carriage_x(0.0), "Scoop pivot": math.degrees(kin.SCOOP_UP)}
+CB_TIPPED = {"Combo carriage": kin.dump_carriage_x(1.0) - kin.dump_carriage_x(0.0), "Bed hinge": P.DUMP_BETA_UP_DEG}
 LD_TRAVEL = math.degrees(kin.TRAVEL)
 DB_TRAVEL = P.DUMP_BETA_UP_DEG
-FORK_SEE_THROUGH = ("fork_mast_left", "fork_mast_right", "fork_act_cover", "fork_carriage_block", "fork_back", "fork_gearbox")
+POSES = {"loader": {"raised": {"Loader arm": LD_TRAVEL}}, "dump": {"tipped": {"Bed hinge": DB_TRAVEL}}, "combo": {"scoop up": CB_SCOOP_UP, "bed tipped": CB_TIPPED},
+         "forklift": {"raised": fork.lift_drives(fork.LIFT_MAX)}, "grabber": {"claws shut": grab.head_drives(grab.RISE), "raised": grab.head_drives(fork.LIFT_MAX)}}
 ADDONS = ("loader", "dump", "combo", "forklift", "grabber")
 TRACKS = ["track_left:1", "track_right:1", "wheels_left:1", "wheels_right:1"]
 
@@ -89,6 +89,17 @@ def fresh_videos(prefix):
             os.remove(os.path.join(VIDEO, name))
 
 
+def add_travel(s, which):
+    if which == "combo":
+        steps, keys = combo.keys(20)
+    elif which in ("forklift", "grabber"):
+        steps, keys = 40, {"forklift": fork, "grabber": grab}[which].study_keys([[0, 0], [40, fork.LIFT_MAX]])
+    else:
+        joint, end = {"loader": ("Loader arm", round(LD_TRAVEL, 4)), "dump": ("Bed hinge", DB_TRAVEL)}[which]
+        steps, keys = 20, [{"joint": joint, "points": [[0, 0], [20, end]]}]
+    s.cmd("motion.study", name="Travel", steps=steps, keys=keys)
+
+
 def build_designs(t0):
     fresh(SCRIPTS, DESIGNS, BUILD)
     jobs = [("skateboard", make.skateboard_script(True)), ("skateboard_tracked", make.skateboard_script(False, True)),
@@ -100,17 +111,8 @@ def build_designs(t0):
             asm.build_study(s)
         elif base.startswith("skateboard"):
             pass
-        elif base == "vehicle_loader":
-            s.cmd("motion.study", name="Travel", steps=20, keys=[{"joint": "Loader arm", "points": [[0, 0], [20, round(LD_TRAVEL, 4)]]}])
-        elif base == "vehicle_forklift":
-            s.cmd("motion.study", name="Travel", steps=20, keys=[{"joint": "Fork lift", "points": [[0, 0], [20, fork.LIFT_MAX]]}])
-        elif base == "vehicle_grabber":
-            s.cmd("motion.study", name="Travel", steps=40, keys=grab.study_keys([[0, 0], [40, fork.LIFT_MAX]], 40))
-        elif base == "vehicle_combo":
-            steps, keys = combo.keys(30)
-            s.cmd("motion.study", name="Travel", steps=steps, keys=keys)
         else:
-            s.cmd("motion.study", name="Travel", steps=20, keys=[{"joint": "Bed hinge", "points": [[0, 0], [20, DB_TRAVEL]]}])
+            add_travel(s, base[len("vehicle_"):])
         path = os.path.join(SCRIPTS, f"{name}.json")
         s.dump(path)
         scx.run_script(path, save=os.path.join(DESIGNS, f"{name}.sc"), results=False)
@@ -215,21 +217,20 @@ def checks(t0):
     drive_many(cb, CB_TIPPED, cb_up)
     fk = os.path.join(DESIGNS, "vehicle_forklift.sc")
     fk_up = os.path.join(BUILD, "vehicle_forklift_up.sc")
-    drive(fk, "Fork lift", fork.LIFT_MAX, fk_up)
-    res["pose"] = {"forklift raised, fork tilt": pose_check(fk_up, "fork_carriage", 0.0)}
+    drive_many(fk, POSES["forklift"]["raised"], fk_up)
+    res["pose"] = {"forklift raised, fork tilt": pose_check(fk_up, fork.HEAD, 0.0)}
     log(t0, f"pose forklift raised: {res['pose']['forklift raised, fork tilt']}")
-    res["lift"] = {"forklift raised, fork rise": lift_check(fk_up, "fork_carriage", fork.LIFT_MAX)}
+    res["lift"] = {"forklift raised, fork rise": lift_check(fk_up, fork.HEAD, fork.LIFT_MAX)}
     log(t0, f"lift forklift raised: {res['lift']['forklift raised, fork rise']}")
     gb = os.path.join(DESIGNS, "vehicle_grabber.sc")
     gb_up = os.path.join(BUILD, "vehicle_grabber_up.sc")
-    drive_many(gb, {"Grab rod": -grab.RISE, "Claw left": -grab.OPEN_DEG, "Claw right": grab.OPEN_DEG, grab.LIFT_JOINT: fork.LIFT_MAX}, gb_up)
-    res["pose"]["grabber raised, head tilt"] = pose_check(gb_up, grab.CARRIAGE, 0.0)
-    res["lift"]["grabber raised, head rise"] = lift_check(gb_up, grab.CARRIAGE, fork.LIFT_MAX)
+    drive_many(gb, POSES["grabber"]["raised"], gb_up)
+    res["pose"]["grabber raised, head tilt"] = pose_check(gb_up, grab.HEAD, 0.0)
+    res["lift"]["grabber raised, head rise"] = lift_check(gb_up, grab.HEAD, fork.LIFT_MAX)
     log(t0, f"pose and lift grabber raised: {res['pose']['grabber raised, head tilt']} {res['lift']['grabber raised, head rise']}")
-    tip = CB_TIPPED["Bed hinge"]
     states = [("skateboard", sk), ("4WD skateboard", os.path.join(DESIGNS, "skateboard_4wd.sc")), ("loader lowered", ld),
               ("loader raised", ld_up), ("dump stowed", db), ("dump tipped 50 deg", db_up), ("combo stowed", cb),
-              ("combo scoop up", cb_scoop), (f"combo bed tipped {tip:.0f} deg", cb_up), ("forklift lowered", fk), ("forklift raised", fk_up),
+              ("combo scoop up", cb_scoop), ("combo bed tipped 50 deg", cb_up), ("forklift lowered", fk), ("forklift raised", fk_up),
               ("grabber lowered, claws open", gb), ("grabber raised, claws shut", gb_up),
               ("tracked skateboard", skt)] + [(f"tracked {w}", os.path.join(DESIGNS, f"vehicle_{w}_tracked.sc")) for w in ADDONS]
     for label, d in states:
@@ -323,14 +324,20 @@ def checks(t0):
         "PTO mesh: PTO gear vs dump gear": (db, [pto], [f"dump_act_gear{P.V05_ADDON_GEAR_T}"]),
         "PTO mesh: PTO gear vs combo gear": (cb, [pto], [f"combo_act_gear{P.V05_ADDON_GEAR_T}"]),
         "PTO mesh: PTO gear vs forklift gear": (fk, [pto], [f"fork_act_gear{P.V05_ADDON_GEAR_T}"]),
-        "forklift crown mesh: 16T pinion vs 16T crown": (fk, ["fork_pinion16"], ["fork_crown"]),
         "PTO mesh: PTO gear vs grabber gear": (gb, [pto], [f"fork_act_gear{P.V05_ADDON_GEAR_T}"]),
-        "combo carriages vs gear block": (cb, ["combo_front_carriage", "combo_act_carriage"], ["combo_act_gear_block", f"combo_act_gear{P.V05_ADDON_GEAR_T}"]),
-        "combo cam pin vs cam ear (scoop up)": (cb_scoop, ["combo_drive_pin_left", "combo_drive_pin_right"], ["combo_cam_ear_left", "combo_cam_ear_right"]),
-        "combo bed rim vs dumped scoop (bed tipped)": (cb_up, ["combo_front_wall", "combo_side_left", "combo_side_right"],
-                                                      ["combo_scoop_back", "combo_scoop_side_left", "combo_scoop_side_right"]),
-        "combo bed rim vs dumped scoop (bed down)": (cb_scoop, ["combo_front_wall", "combo_side_left", "combo_side_right"],
-                                                    ["combo_scoop_back", "combo_scoop_side_left", "combo_scoop_side_right"]),
+        "combo housing vs gears, carriage and floor (stowed)": (cb, ["combo_act_housing"], [pto, f"combo_act_gear{P.V05_ADDON_GEAR_T}", "combo_act_carriage", "combo_floor"]),
+        "combo housing vs carriage (scoop up)": (cb_scoop, ["combo_act_housing"], ["combo_act_carriage"]),
+        "combo housing vs carriage (bed tipped)": (cb_up, ["combo_act_housing"], ["combo_act_carriage"]),
+        "combo carriage vs sides, cab front, hinge pins and saddle (scoop up)": (cb_scoop, ["combo_act_carriage"], ["combo_body_side_left", "combo_body_side_right", "combo_cab_front",
+                                                                                                                 "combo_snap_scoop_left", "combo_hinge_bracket", "combo_saddle"]),
+        "combo carriage vs bracket, sides, floor and pins (bed tipped)": (cb_up, ["combo_act_carriage"], ["combo_hinge_bracket", "combo_body_side_left", "combo_body_side_right", "combo_floor",
+                                                                                                        "combo_snap_hinge_left"]),
+        "combo bed vs dumped scoop": (cb_scoop, ["combo_front_wall", "combo_side_left", "combo_side_right"], ["combo_scoop_back", "combo_scoop_side_left", "combo_scoop_side_right"]),
+        "combo scoop vs wheels and bumper (down)": (cb, ["combo_scoop_side_left", "combo_scoop_side_right", "combo_scoop_back"], ["wheel_front_left", "wheel_front_right", "combo_saddle"]),
+        "combo body and scoop vs tracks (tracked build)": (os.path.join(DESIGNS, "vehicle_combo_tracked.sc"), ["combo_body_side_left", "combo_saddle", "combo_side_left", "combo_scoop_side_left"],
+                                                          ["track_band_left", "wheel_front_left", "wheel_rear_left"]),
+        "combo saddle and sides vs side hooks": (cb, ["combo_saddle", "combo_body_side_left", "combo_body_side_right"], ["side_wall_left", "side_wall_right"]),
+        "combo lock pin vs saddle and deck": (cb, ["combo_lock_pin"], ["combo_saddle", "deck"]),
         "loader housing vs gears and carriage (lowered)": (ld, ["loader_act_housing"], [pto, f"loader_act_gear{P.V05_ADDON_GEAR_T}", "loader_act_carriage"]),
         "loader housing vs carriage (raised)": (ld_up, ["loader_act_housing"], ["loader_act_carriage"]),
         "loader arm vs pegs, tower, brace and saddle (lowered)": (ld, ["loader_arm_left"], ["loader_act_carriage", "loader_tower_left", "loader_brace", "loader_saddle", "loader_body_side_left"]),
@@ -343,8 +350,6 @@ def checks(t0):
         "dump push bars vs bracket, sides and saddle (stowed)": (db, ["dump_act_carriage"], ["dump_hinge_bracket", "dump_body_side_left", "dump_body_side_right", "dump_saddle", "dump_floor"]),
         "dump push bars vs bracket, sides and floor (tipped)": (db_up, ["dump_act_carriage"], ["dump_hinge_bracket", "dump_body_side_left", "dump_body_side_right", "dump_floor", "dump_snap_hinge_left"]),
         "dump bracket and floor vs lock pin, tongue and deck (tipped)": (db_up, ["dump_hinge_bracket", "dump_floor"], ["dump_lock_pin", "dump_saddle", "deck"]),
-        "combo gear cover vs gears, carriages, links and floor": (cb, ["combo_act_cover"], [pto, f"combo_act_gear{P.V05_ADDON_GEAR_T}", "combo_act_carriage", "combo_front_carriage",
-                                                                                          "combo_bed_link_left", "combo_bed_link_right", "combo_floor"]),
         "loader body vs wheels, arms and links": (ld, ["loader_body_side_left", "loader_brace", "loader_cab_roof"],
                                                  ["wheel_rear_left", "wheel_front_left", "loader_arm_left", "loader_level_link_left", "loader_act_carriage", "loader_act_housing"]),
         "loader body vs tracks (tracked build)": (ldt, ["loader_body_side_left", "loader_saddle"], ["track_band_left", "wheel_front_left", "wheel_rear_left"]),
@@ -353,15 +358,24 @@ def checks(t0):
         "dump body vs tracks (tracked build)": (dbt, ["dump_body_side_left", "dump_saddle", "dump_side_left"], ["track_band_left", "wheel_front_left", "wheel_rear_left"]),
         "dump saddle and sides vs side hooks": (db, ["dump_saddle", "dump_body_side_left", "dump_body_side_right"], ["side_wall_left", "side_wall_right"]),
         "dump lock pin vs saddle and deck": (db, ["dump_lock_pin"], ["dump_saddle", "deck"]),
-        "garbage truck cab vs scoop, arms, carriage and bed (stowed)": (cb, ["combo_cab_front", "combo_cab_side_left", "combo_cab_roof", "combo_beacon"],
-                                                                         ["combo_scoop_back", "combo_arm_left", "combo_front_carriage", "combo_front_wall"]),
-        "garbage truck cab vs scoop and arms (scoop up)": (cb_scoop, ["combo_cab_front", "combo_cab_side_left", "combo_cab_roof", "combo_beacon"],
-                                                           ["combo_scoop_back", "combo_scoop_side_left", "combo_arm_left"]),
-        "forklift carriage vs crown, mast and tie (raised)": (fk_up, ["fork_carriage_block"], ["fork_crown", "fork_mast_left", "fork_mast_tie", "fork_top_bushing"]),
-        "forklift backplate vs wheels and saddle": (fk, ["fork_back"], ["wheel_front_left", "wheel_front_right", "fork_saddle"]),
-        "grabber head vs wheels and saddle": (gb, ["grab_back", "grab_claw_left", "grab_claw_right", "grab_top"], ["wheel_front_left", "wheel_front_right", "fork_saddle"]),
-        "grabber wedge vs top plate and guide (claws shut)": (gb_up, ["grab_wedge"], ["grab_top", "grab_guide", "grab_back"]),
-        "grabber claws vs wedge and backplate (claws open)": (gb, ["grab_claw_left", "grab_claw_right"], ["grab_wedge", "grab_back", "grab_top"]),
+        "garbage truck cab vs scoop and bed (down)": (cb, ["combo_cab_front", "combo_cab_roof", "combo_beacon"], ["combo_scoop_back", "combo_scoop_side_left", "combo_front_wall"]),
+        "garbage truck cab vs scoop (up)": (cb_scoop, ["combo_cab_front", "combo_cab_roof", "combo_beacon"], ["combo_scoop_back", "combo_scoop_side_left", "combo_scoop_floor"]),
+        "forklift housing vs gears and carriage (lowered)": (fk, ["fork_act_housing"], [pto, f"fork_act_gear{P.V05_ADDON_GEAR_T}", "fork_act_carriage"]),
+        "forklift housing vs carriage (raised)": (fk_up, ["fork_act_housing"], ["fork_act_carriage"]),
+        "forklift arms vs pegs, sides, forks and saddle (lowered)": (fk, ["fork_arm_left", "fork_arm_right"], ["fork_act_carriage", "fork_body_side_left", "fork_head_side_left", "fork_saddle", "fork_snap_lift_left",
+                                                                                                                   "fork_plate", "fork_act_housing"]),
+        "forklift arms vs pegs, sides, forks and tie (raised)": (fk_up, ["fork_arm_left", "fork_arm_right"], ["fork_act_carriage", "fork_body_side_left", "fork_head_side_left", "fork_mast_tie", "fork_snap_lift_left",
+                                                                                                                "fork_saddle", "fork_cab_roof"]),
+        "forks vs base, saddle and masts (lowered)": (fk, ["fork_head_side_left", "fork_back", "fork_plate"], ["end_wall_front", "fork_saddle", "fork_body_side_left", "wheel_front_left", "wheel_front_right", "fork_act_screw_m3"]),
+        "forks vs masts and tie (raised)": (fk_up, ["fork_head_side_left", "fork_back", "fork_plate"], ["fork_body_side_left", "fork_mast_tie", "fork_act_housing"]),
+        "forklift saddle and sides vs side hooks": (fk, ["fork_saddle", "fork_body_side_left", "fork_body_side_right"], ["side_wall_left", "side_wall_right"]),
+        "forklift lock pin vs saddle, deck and grille": (fk, ["fork_lock_pin"], ["fork_saddle", "deck", "fork_hood_rear"]),
+        "forklift body and forks vs tracks (tracked build)": (os.path.join(DESIGNS, "vehicle_forklift_tracked.sc"), ["fork_body_side_left", "fork_saddle", "fork_plate"], ["track_band_left", "wheel_front_left", "wheel_rear_left"]),
+        "grabber claws vs base, wheels and masts (open)": (gb, ["grab_claw_left", "grab_claw_right"], ["end_wall_front", "wheel_front_left", "wheel_front_right", "fork_body_side_left", "grab_side_left"]),
+        "grabber claws vs wedge and shelf (open)": (gb, ["grab_claw_left", "grab_claw_right"], ["grab_wedge", "grab_shelf"]),
+        "grabber wedge vs shelves (shut)": (gb_up, ["grab_wedge"], ["grab_shelf", "grab_guide"]),
+        "grabber claw pins vs shelves, sides and saddle": (gb, ["grab_snap_claw_left", "grab_snap_claw_right"], ["grab_shelf", "grab_guide", "grab_side_left", "grab_side_right", "end_wall_front"]),
+        "grabber arms vs head (raised)": (gb_up, ["fork_arm_left", "fork_arm_right"], ["grab_side_left", "grab_guide", "grab_wedge", "fork_snap_lift_left"]),
         "loader saddle and tower vs side hooks": (ld, ["loader_saddle", "loader_tower_left", "loader_tower_right", "loader_level_link_left"], ["side_wall_left", "side_wall_right"]),
         "loader lock pin vs saddle and deck": (ld, ["loader_lock_pin"], ["loader_saddle", "deck", "loader_hood_rear"]),
         "PTO gear vs deck and saddles (loader)": (ld, [pto], ["deck", "loader_saddle", "loader_act_housing"]),
@@ -460,8 +474,9 @@ PRINTED_UNIQUE = ["motor_clip_left", "aux_motor_cradle", "axle_block_front_left"
                   "drive_hub_left", "axle_front_left", f"pto_gear{P.V05_PTO_TEETH}", "pto_clutch_hub", "pto_clutch_cap"]
 LOADER_PRINTED = ["loader_act_housing", f"loader_act_gear{P.V05_ADDON_GEAR_T}", "loader_act_carriage", "loader_snap_apex_left", "loader_lock_pin", "loader_beacon"]
 DUMP_PRINTED = ["dump_act_housing", f"dump_act_gear{P.V05_ADDON_GEAR_T}", "dump_act_carriage", "dump_hinge_bracket", "dump_snap_hinge_left", "dump_lock_pin", "dump_beacon"]
-FORK_PRINTED = ["fork_pinion16", "fork_crown", "fork_gearbox", "fork_top_bushing", "fork_carriage_block", "fork_act_cover", "fork_act_gear_block", "fork_peg_0", "fork_exhaust"]
-COMBO_PRINTED = ["combo_front_carriage", "combo_act_tail_block_front", "combo_act_cover"]
+FORK_PRINTED = ["fork_act_housing", "fork_act_carriage", "fork_snap_lift_left"]
+GRAB_PRINTED = ["grab_snap_claw_left"]
+COMBO_PRINTED = ["combo_act_housing", "combo_act_carriage"]
 REMOTE_PRINTED = ["remote_standoff_0"]
 
 
@@ -471,6 +486,7 @@ def stls(t0):
     os.makedirs(os.path.join(STL, "assemblies"))
     jobs = [(os.path.join(DESIGNS, "skateboard.sc"), PRINTED_UNIQUE), (os.path.join(DESIGNS, "vehicle_loader.sc"), LOADER_PRINTED),
             (os.path.join(DESIGNS, "vehicle_dump.sc"), DUMP_PRINTED), (os.path.join(DESIGNS, "vehicle_combo.sc"), COMBO_PRINTED), (os.path.join(DESIGNS, "vehicle_forklift.sc"), FORK_PRINTED),
+            (os.path.join(DESIGNS, "vehicle_grabber.sc"), GRAB_PRINTED),
             (os.path.join(DESIGNS, "remote.sc"), REMOTE_PRINTED)]
     written = []
     for design, bodies in jobs:
@@ -573,11 +589,10 @@ def renders(t0):
         ("combo_side_stowed.png", cb, cam([10, 0, 55], 180, 0, 600, 0.0), []),
         ("combo_side_scoop_up.png", cb_scoop, cam([10, 0, 55], 180, 0, 600, 0.0), []),
         ("combo_side_tipped.png", cb_up, cam([10, 0, 55], 180, 0, 600, 0.0), []),
-        ("combo_cam_closeup.png", cb_scoop, cam([38, 0, 45], 150, 15, 200), ["--body", "combo_bed_link_left:opacity=0.3", "--body", "combo_side_left:opacity=0.3",
-                                                                            "--body", "combo_floor:opacity=0.3", "--body", "combo_rail_left:opacity=0.15"]),
+        ("combo_pegs_closeup.png", cb, cam([45, 30, 60], 110, 20, 230), []),
         ("forklift_lowered.png", fk, cam([30, 0, 70], 140, 22, 560), []),
         ("forklift_raised.png", os.path.join(BUILD, "vehicle_forklift_up.sc"), cam([30, 0, 80], 140, 22, 580), []),
-        ("forklift_gear.png", fk, cam([54, 0, 58], 235, 22, 95), sum([["--body", f"{b}:opacity=0.12"] for b in FORK_SEE_THROUGH], [])),
+        ("forklift_arms_closeup.png", fk, cam([45, 30, 60], 110, 20, 260), []),
         ("forklift_side_lowered.png", fk, cam([25, 0, 70], 180, 0, 520, 0.0), []),
         ("forklift_side_raised.png", os.path.join(BUILD, "vehicle_forklift_up.sc"), cam([25, 0, 70], 180, 0, 520, 0.0), []),
         ("tracked_skateboard_iso.png", skt, cam([0, 0, 18], 35, 28, 380), []),
@@ -705,14 +720,12 @@ def video(t0, width=1280, height=800, fps=20):
     db_study = {"name": "Attach and tip", "steps": 120, "keys": [
         {"joint": "Dump attach", "points": [[0, 90], [30, 0], [120, 0]]},
         {"joint": "Bed hinge", "points": [[0, 0], [40, 0], [75, DB_TRAVEL], [85, DB_TRAVEL], [120, 0]]}]}
-    cb_steps, cb_keys = combo.keys(50, hold=10, attach=30, back=True)
+    cb_steps, cb_keys = combo.keys(35, hold=10, attach=30, back=True)
     cb_study = {"name": "Attach and work", "steps": cb_steps, "keys": cb_keys}
-    cb_tip = math.degrees(combo.pose(combo.STROKE).bed)
-    fk_study = {"name": "Attach and lift", "steps": 120, "keys": [
-        {"joint": "Forklift attach", "points": [[0, 90], [30, 0], [120, 0]]},
-        {"joint": "Fork lift", "points": [[0, 0], [40, 0], [75, fork.LIFT_MAX], [85, fork.LIFT_MAX], [120, 0]]}]}
+    fk_study = {"name": "Attach and lift", "steps": 120, "keys": [{"joint": "Forklift attach", "points": [[0, 90], [30, 0], [120, 0]]}] + fork.study_keys(
+        [[0, 0], [40, 0], [75, fork.LIFT_MAX], [85, fork.LIFT_MAX], [120, 0]])}
     gb_study = {"name": "Attach and grab", "steps": 120, "keys": [{"joint": "Grabber attach", "points": [[0, 90], [30, 0], [120, 0]]}] + grab.study_keys(
-        [[0, 0], [40, 0], [70, grab.CARRY], [90, grab.CARRY], [120, 0]], 120)}
+        [[0, 0], [40, 0], [70, grab.CARRY], [90, grab.CARRY], [120, 0]])}
     build_caps = [(i * asm.STEPS_PER_PART * 3, text) for i, (_, _, _, text) in enumerate(asm.BUILD_ORDER)]
     plan = [
         ("1_skateboard_assembly", sk, None, "Build skateboard", total * 3 + 1, cam([0, 0, 20], 35, 30, 460),
@@ -722,13 +735,13 @@ def video(t0, width=1280, height=800, fps=20):
         ("3_dump_bed", db, db_study, "Attach and tip", 201, cam([-15, 0, 50], 215, 20, 620),
          "3 - Dump bed: no motor, driven by the same PTO gear; tips 50 degrees"),
         ("4_garbage_truck", cb, cb_study, "Attach and work", 2 * cb_steps + 1, cam([5, 0, 55], 140, 18, 660),
-         f"4 - Garbage truck: one screw lifts the scoop, then tips the bed {cb_tip:.0f} degrees"),
+         f"4 - Garbage truck: one screw, two jobs; forward lifts the scoop, backward tips the bed {DB_TRAVEL:.0f} degrees"),
         ("5_forklift", fk, fk_study, "Attach and lift", 201, cam([30, 0, 45], 140, 20, 600),
-         f"5 - Forklift: a crown gear turns one upright screw; the forks rise straight up {fork.LIFT_MAX:.0f} mm"),
+         f"5 - Forklift: the loader's drive swings two arms; pins in the masts keep the forks level as they rise {fork.LIFT_MAX:.0f} mm"),
         ("6_tracked_loader", os.path.join(DESIGNS, "vehicle_loader_tracked.sc"), ld_study, "Attach and lift", 201, cam([30, 0, 40], 140, 20, 600),
          "6 - Tracked: same skateboard; printed TPU tracks replace the wheels"),
         ("7_grabber", os.path.join(DESIGNS, "vehicle_grabber.sc"), gb_study, "Attach and grab", 201, cam([92, 0, 10], 150, 35, 300),
-         "7 - Grabber: a claw head on the forklift screw; setting down opens the claws, lifting lets bands pinch them shut"),
+         "7 - Grabber: a claw head on the forklift's mast; setting down opens the claws, lifting lets a rubber band pinch them shut"),
     ]
     for name, design, study, study_name, samples, camera, title in plan:
         d = design
@@ -764,14 +777,22 @@ def video(t0, width=1280, height=800, fps=20):
 def loads(t0):
     import load05
     out = {}
-    for which, study_comp, payload_comp, pt, g, slide_eff in (
-            ("loader", "loader_carriage", "loader_bucket", load05.loader_payload_point(), P.LOADER_PAYLOAD_G, kin.peg_efficiency),
-            ("dump", "dump_carriage", "dump_bed", load05.dump_payload_point(), P.DUMP_PAYLOAD_G, kin.nose_efficiency)):
+    lift = [(i, kin.scoop_carriage_x(i / 20) - kin.dump_carriage_x(0.0), math.degrees(kin.SCOOP_UP) * i / 20) for i in range(21)]
+    scoop = [{"joint": "Combo carriage", "points": [[i, round(x, 4)] for i, x, _ in lift]}, {"joint": "Scoop pivot", "points": [[i, round(a, 4)] for i, _, a in lift]}]
+    for which, study, carriage, payload_comp, pt, g, slide_eff in (
+            ("loader", None, "loader_carriage", "loader_bucket", load05.loader_payload_point(), P.LOADER_PAYLOAD_G, kin.peg_efficiency),
+            ("dump", None, "dump_carriage", "dump_bed", load05.dump_payload_point(), P.DUMP_PAYLOAD_G, kin.nose_efficiency),
+            ("combo", scoop, "combo_carriage", "combo_scoop", load05.scoop_payload_point(), P.V05_COMBO_PAYLOAD_G, kin.scoop_efficiency),
+            ("forklift", None, fork.CARRIAGE, fork.HEAD, load05.fork_payload_point(), P.LOADER_PAYLOAD_G, fork.lift_efficiency),
+            ("grabber", None, fork.CARRIAGE, grab.HEAD, load05.fork_payload_point(), P.LOADER_PAYLOAD_G, fork.lift_efficiency)):
         s = make.vehicle_script(which)
         design = os.path.join(DESIGNS, f"vehicle_{which}.sc")
+        if study:
+            source, design = design, os.path.join(BUILD, f"load_{which}.sc")
+            scx.exec_cmd(source, "motion.study", {"name": "Load", "steps": 20, "keys": study}, save=design)
         out[which] = {}
         for scale in (1.0, 2.0):
-            out[which][f"payload x{scale:g}"] = load05.curve(design, "Travel", s.groups, MOVING[which], study_comp, payload_comp, pt, g * scale, BUILD, slide_eff)
+            out[which][f"payload x{scale:g}"] = load05.curve(design, "Load" if study else "Travel", s.groups, MOVING[which], carriage, payload_comp, pt, g * scale, BUILD, slide_eff)
         log(t0, f"load {which}: {out[which]['payload x1']['imax_a']:.3f} A, {out[which]['payload x1']['moving_mass_g']:.1f} g moving")
     out["clutch"] = clutch_band(out, t0)
     with open(os.path.join(REPORTS, "loads.json"), "w") as fh:

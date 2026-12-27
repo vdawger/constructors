@@ -1,377 +1,311 @@
-import functools
 import math
-from typing import Dict, List, Tuple
+from typing import Callable, Dict, List, Tuple
 
-from shapely import affinity
-from shapely.geometry import Point, Polygon, box
-from shapely.ops import unary_union
+from shapely.affinity import rotate
 
 import addons as A
 import body as B
 import etch as E
 import g2
-import hw
+import kin
 import params as P
+import skate
+import snap
+from cartridge import Cartridge
 from flats import Flat, emit_flat
 from sc import Script, frame_xy, frame_yz
-from sc_actuator import Drive
 
 T = P.PLY_T
 C = P.SLOT_CLR
+OUT = A.OUT
+TAB = P.TAB_LEN
 SZ0, SZ1 = P.V05_SADDLE_Z0, P.V05_SADDLE_Z1
-Z = P.V05_ACT_Z
-GW = P.V05_GEAR_T
-TEETH = P.V05_FORK_CROWN_T
-SX = P.V05_FORK_SCREW_X
-PITCH_R = P.G_MOD * TEETH / 2
-TIP_R = PITCH_R + P.G_MOD
-ROOT_R = PITCH_R - 1.25 * P.G_MOD
-CR0, CR1 = P.V05_FORK_CROWN_R
-PINION_X = SX - 0.5 * (CR0 + CR1)
-ZC = Z + PITCH_R
-TOOTH_Z = (ZC - P.G_MOD, ZC + 1.25 * P.G_MOD)
-DISC_Z = (TOOTH_Z[1], TOOTH_Z[1] + P.V05_FORK_CROWN_DISC_T)
-HUB_D, HUB_H = P.V05_FORK_CROWN_HUB
-HUB_TOP = DISC_Z[1] + HUB_H
-STEP = 2 * math.pi / TEETH
+PIVOT = P.V05_FORK_PIVOT
 LIFT_MAX = P.V05_FORK_LIFT
-CAR_Z0 = HUB_TOP + P.V05_FORK_CAR_CLR
-CAR_H = P.V05_FORK_CAR_H
-CAR_X0 = P.V05_FORK_CAR_X0
-CAR_HY = P.V05_FORK_CAR_HALF_Y
-PEG_R = P.V05_FORK_PEG_D / 2
-SLOT_R = P.V05_FORK_SLOT_W / 2
-SLOT_TOP = CAR_Z0 + LIFT_MAX + P.V05_FORK_PEG_DZ[1] + SLOT_R + 0.3
+PEG_Z = P.V05_LOADER_PEG_Z
+DRIVE_X0, DRIVE_X1 = P.V05_FORK_DRIVE_X
+LEG_H = PIVOT[1] - PEG_Z
+RATIO = LIFT_MAX / (DRIVE_X1 - DRIVE_X0)
+ARM_D = LEG_H * RATIO
+SWING = math.atan(LIFT_MAX / 2 / ARM_D)
+PIN = (PIVOT[0] + ARM_D, PIVOT[1] - LIFT_MAX / 2)
+GUIDE = (PIN[0], PIN[1] - P.V05_FORK_GUIDE_DOWN)
+SLOT_R = P.V05_LOADER_PEG_SLOT / 2
+SIDE_Y0, SIDE_Y1 = P.V05_FORK_SIDE_Y
+ARM_Y0, ARM_Y1 = P.V05_FORK_ARM_Y
+CAR_Y0, CAR_Y1 = P.V05_FORK_HEAD_Y
+CX0, CX1 = P.V05_FORK_HEAD_X
 MX0, MX1 = P.V05_FORK_MAST_X
-MY0, MY1 = P.V05_FORK_MAST_Y
-TAB = P.V05_FORK_TAB_HALF
-TIE_Z0 = SLOT_TOP + P.V05_FORK_BRIDGE
-TIE_Z1 = TIE_Z0 + T
-BX = SX + CR1 + P.V05_FORK_BACK_GAP
-BZ0 = P.V05_FORK_BACK_Z0
-BZ1 = CAR_Z0 + CAR_H
-BHY = P.V05_FORK_BACK_HALF_Y
-TINE_TAB_Z = (BZ0 + 12.0, BZ0 + 30.0)
+MZ0, MZ1 = P.V05_FORK_MAST_Z
+MAST_TOP = MZ1 - T
+BODY = P.V05_FORK_BODY
+BZ0 = P.V05_FORK_Z0
+SHANK_X1 = P.V05_FORK_BAR_X1
+TIP_X = P.V05_FORK_TIP_X
 TINE_PAIRS = (P.V05_FORK_TINE_Y, P.V05_FORK_TINE_Y_OUTER)
-SHANK_X1 = BX + T + P.V05_FORK_SHANK_L
-TIP_X = BX + P.V05_FORK_TINE_L
-BOLT_Y, BOLT_DZ = P.V05_FORK_BACK_BOLT
-NUT_FACE = BX - 6.0
-NUT_AF = P.NUT_M3_AF + 0.15
-FRAME, CARRIAGE = "fork_frame", "fork_carriage"
+SIDE_TABS_X = (-28.0, -4.0, 22.0)
+REAR_TAB_X1 = -53.5
+HOOD_TABS_X = (-46.0, -34.0)
+CAB_TABS_X = (-14.0, 22.0)
+MAST_TAB = (MX0 + 4.0, MX1 - 4.0)
+TOP_TAB = 6.0
+BACK_TABS_Z = ((-2.0, 8.0), (24.0, 32.0))
+BACK_TOP = 40.0
+FORK_TAB_X = (CX0 + 2.0, CX1 - 3.5)
+BEACON = (-12.0, 0.0)
+GUSSET_H = 22.0
+ARM_NOTCH_X = 55.5
+FRAME, ARMS, CARRIAGE, HEAD = "fork_frame", "fork_arms", "fork_carriage", "fork_head"
+LIFT_JOINT = "Fork lift"
+DRIVE = Cartridge("fork_act", DRIVE_X0, DRIVE_X1, PEG_Z, P.V05_LOADER_PEG_D, P.V05_LOADER_PEG_BAR,
+                  (ARM_Y0 - P.V05_LOADER_STACK_CLR, ARM_Y1), P.V05_FORK_DRIVE_PINS)
 
 
-class ForkDrive(Drive):
-    def tails(self):
-        return []
-
-    def cover_slots(self):
-        return []
-
-    def cover_xs(self):
-        c = P.V05_COVER_CLR / 3
-        bx0, _ = self.block_xs()
-        return bx0 - c - P.V05_COVER_WALL, self.g + GW / 2 + 1.0 + c + P.V05_COVER_WALL
-
-    def screw_span(self):
-        bx0, _ = self.block_xs()
-        return bx0, PINION_X + GW / 2 + 1.0
-
-    def emit_cover(self, s: Script, group: str) -> None:
-        super().emit_cover(s, group)
-        _, x1 = self.cover_xs()
-        s.cyl_x(f"{self.p}_cover", 0, Z, 4.0, x1 - P.V05_COVER_WALL - 0.1, x1 + 0.1, op="cut")
+def arm_angle(lift: float) -> float:
+    return math.atan((lift - LIFT_MAX / 2) / ARM_D)
 
 
-DRIVE = ForkDrive(1, 0.0, 0.0, "fork_act", Z, P.V05_FORK_COVER_TOP_Z)
+def drive_x(lift: float) -> float:
+    return DRIVE_X0 + lift / RATIO
 
 
-def _pinion_shadow(r: float, phi: float) -> Polygon:
-    cx, cy = SX + r * math.cos(phi), r * math.sin(phi)
-    et = (-math.sin(phi), math.cos(phi))
-    x0, x1 = PINION_X - GW / 2, PINION_X + GW / 2
-    prof = Polygon(g2.involute_gear(P.G_MOD, TEETH, 0.0))
-    n = int(P.V05_FORK_CROWN_SWEEP_DEG / P.V05_FORK_CROWN_STEP_DEG)
-    out = []
-    for i in range(-n, n + 1):
-        a = math.radians(i * P.V05_FORK_CROWN_STEP_DEG)
-        ca, sa = math.cos(a), math.sin(a)
-        ax, ay = SX + ca * (cx - SX) - sa * cy, sa * (cx - SX) + ca * cy
-        bx, by = ca * et[0] - sa * et[1], sa * et[0] + ca * et[1]
-        q = affinity.affine_transform(affinity.rotate(prof, a, origin=(0, 0), use_radians=True), [1 / by, 0, 0, 1, -ay / by, Z])
-        if abs(bx) < 1e-9:
-            if x0 <= ax <= x1:
-                out.append(q)
-            continue
-        u0, u1 = sorted(((x0 - ax) / bx, (x1 - ax) / bx))
-        out.append(q.intersection(box(max(u0, -50.0), 0.0, min(u1, 50.0), 100.0)))
-    return unary_union([g for g in out if not g.is_empty])
+def lift_drives(lift: float, joint: str = LIFT_JOINT) -> Dict[str, float]:
+    return {"Fork carriage": round(lift / RATIO, 4), "Fork arms": round(math.degrees(arm_angle(lift) + SWING), 4), joint: round(lift, 4)}
 
 
-@functools.lru_cache(maxsize=None)
-def crown_slices() -> Tuple[Tuple[float, float, Tuple[Tuple[float, float], ...]], ...]:
-    phi = math.pi + STEP / 2
-    n = P.V05_FORK_CROWN_SLICES
-    rs = [CR0 + (CR1 - CR0) * i / n for i in range(n + 1)]
-    out = []
-    for r0, r1 in zip(rs, rs[1:]):
-        shadow = unary_union([_pinion_shadow(r, phi) for r in (r0, 0.5 * (r0 + r1), r1)]).buffer(P.V05_FORK_GEAR_CLR)
-        w = r1 * math.sin(STEP / 2) + 0.5
-        free = box(-w, TOOTH_Z[0], w, TOOTH_Z[1] + 0.01).difference(shadow)
-        tooth = next(g for g in getattr(free, "geoms", [free]) if g.contains(Point(0.0, ZC)))
-        tooth = tooth.simplify(0.01)
-        out.append((r0, r1, tuple(tooth.exterior.coords[:-1])))
-    return tuple(out)
+def joint_keys(points: List[List[float]], drives: Callable[[float], Dict[str, float]]) -> List[dict]:
+    out: Dict[str, List[List[float]]] = {}
+    for i in range(int(points[-1][0]) + 1):
+        for name, v in drives(lift_at(points, i)).items():
+            out.setdefault(name, []).append([i, v])
+    return [{"joint": n, "points": p} for n, p in out.items()]
 
 
-def crown_min_width() -> float:
-    return min(Polygon(pts).intersection(box(-5.0, ZC - 0.01, 5.0, ZC + 0.01)).bounds[2] * 2 for _, _, pts in crown_slices())
+def study_keys(points: List[List[float]]) -> List[dict]:
+    return joint_keys(points, lift_drives)
+
+
+def lift_at(points: List[List[float]], i: float) -> float:
+    for (s0, v0), (s1, v1) in zip(points, points[1:]):
+        if s0 <= i <= s1:
+            return v0 + (v1 - v0) * (i - s0) / (s1 - s0) if s1 > s0 else v1
+    return points[-1][1]
+
+
+def lift_efficiency(t: float) -> float:
+    return kin.slide_efficiency(arm_angle(LIFT_MAX * t)) ** 2
+
+
+def mast_rails() -> Tuple[Tuple[float, float], Tuple[float, float]]:
+    low, high = GUIDE[1] - SLOT_R, PIN[1] + LIFT_MAX + SLOT_R
+    free = max(SZ1 - low, high - BODY["nose_z"] - GUSSET_H / 2)
+    return (MX1 - PIN[0] - SLOT_R, high - low), (PIN[0] - SLOT_R - MX0, free)
 
 
 def check_layout() -> None:
-    if TIP_R + Z > DISC_Z[0] - P.V05_FORK_MESH_CLR + 1e-6:
-        raise SystemExit("fork pinion tips reach the crown disc")
-    if TOOTH_Z[0] < Z + ROOT_R + P.V05_FORK_MESH_CLR - 1e-6:
-        raise SystemExit("crown teeth reach the pinion roots")
-    if PINION_X - GW / 2 < P.V05_FORK_TAIL_X[1] + 1.0:
-        raise SystemExit("fork pinion runs into the shaft tail block")
-    if SX - P.V05_FORK_FOOT_D / 2 < PINION_X + GW / 2 + 1.0:
-        raise SystemExit("fork pinion runs into the screw foot")
-    if CR1 > MY0 - 1.0 or CAR_HY > MY0 - 0.5:
-        raise SystemExit("crown or carriage reaches the mast plates")
-    if crown_min_width() < 0.8:
-        raise SystemExit(f"crown teeth only {crown_min_width():.2f} mm thick at the pitch line")
-    wheel_x = P.V05_X_FRONT + P.V05_WHEEL_D / 2
-    if BX < wheel_x + P.V05_FORK_WHEEL_CLR:
-        raise SystemExit(f"fork backplate at x {BX:.1f} is within {P.V05_FORK_WHEEL_CLR} mm of the front tyres at {wheel_x:.1f}")
-    if CAR_Z0 + LIFT_MAX + CAR_H + P.V05_FORK_TIE_CLR > TIE_Z0:
-        raise SystemExit("raised fork carriage reaches the mast tie")
-    if any(abs(x - SX) < SLOT_R + TAB + 1.0 for x in P.V05_FORK_MAST_TABS_X):
-        raise SystemExit("mast tab runs into the carriage slot")
+    DRIVE.check()
+    skate.check_dock_tabs("forklift", [(x - TAB / 2, x + TAB / 2) for x in SIDE_TABS_X] + [(-P.END_X1, REAR_TAB_X1)])
+    if min(CX0, MX0) < P.END_X1 + 0.9:
+        raise SystemExit("the forklift's mast or fork carriage rubs on the base's front wall: move V05_FORK_MAST_X forward")
+    tip = PIVOT[0] + arm_reach()
+    if tip > SHANK_X1 - 0.5:
+        raise SystemExit(f"the lift arms reach x {tip:.1f}, past the forks' stop at {SHANK_X1}: move V05_FORK_PIVOT back")
+    if SZ1 + 1.0 > PIVOT[1] - LEG_H / math.cos(SWING) - P.V05_LOADER_LEG_R:
+        raise SystemExit("the lift arms' short legs scrape the saddle: raise V05_FORK_PIVOT")
+    high = PIN[1] + LIFT_MAX
+    if MAST_TOP < max(high + P.V05_PIVOT_HEAD[0] / 2, PIVOT[1] + arm_reach() * math.sin(SWING) + prong_half() * math.cos(SWING)) + 0.8:
+        raise SystemExit("the raised arms reach the mast's tie: raise V05_FORK_MAST_Z")
+    if BZ0 + LIFT_MAX > MAST_TOP or SHANK_X1 - MX1 < 5.0:
+        raise SystemExit("the fork plate is under 5 mm wide in front of the mast")
 
 
-def _tab_slots() -> List[Tuple[float, float, float, float]]:
-    out = []
-    for sg in (1, -1):
-        a, b = sorted((sg * MY0, sg * MY1))
-        out += [A._slot(x - TAB, a, x + TAB, b) for x in P.V05_FORK_MAST_TABS_X]
-    return out
+def prong_half() -> float:
+    return SLOT_R + P.V05_FORK_PRONG_W
 
 
-def fk_saddle() -> Flat:
+def arm_reach() -> float:
+    return ARM_D / math.cos(SWING) + 0.8
+
+
+def saddle() -> Flat:
     f = Flat("fork_saddle", "FK-SADDLE", kit="forklift")
-    hy = P.V05_LOADER_SADDLE_HALF_Y
-    f.add_rects.append((-P.END_X1, -hy, MX1, hy))
-    f.cut_rects += [(P.END_X1 - C / 2, y - (P.TAB_LEN + C) / 2, P.END_X1 + T + C / 2, y + (P.TAB_LEN + C) / 2) for y in A.MOUNT_TABS_Y]
-    f.cut_rects += _tab_slots()
+    hy = SIDE_Y1
+    f.add_rects.append((-P.END_X1, -hy, P.END_X1, hy))
+    f.add_hulls.append(skate.lock_tongue())
+    f.cut_rects += skate.dock_notches(hy)
+    for s in (1, -1):
+        a, b = sorted((s * (SIDE_Y0 - C / 2), s * (hy + OUT)))
+        f.cut_rects += [(x - (TAB + C) / 2, a, x + (TAB + C) / 2, b) for x in SIDE_TABS_X]
+        f.cut_rects.append((-P.END_X1 - OUT, a, REAR_TAB_X1 + C / 2, b))
+        y0, y1 = sorted((s * (ARM_Y0 - 0.5), s * (hy + OUT)))
+        f.cut_rects.append((ARM_NOTCH_X, y0, P.END_X1 + OUT, y1))
+    f.cut_rects += [A._slot(BODY["x0"], y - TAB / 2, BODY["x0"] + T, y + TAB / 2) for y in A.LD_REAR_TABS_Y]
     f.cut_rects.append(DRIVE.gear_slot())
-    f.holes += [(x, y, P.DECK_PIN_D) for x, y in P.V05_FORK_DECK_PINS]
-    f.holes += DRIVE.saddle_holes() + [(0.5 * sum(P.V05_FORK_TAIL_X), 0.0, P.HOLE_M3)]
-    f.etch.append(E.diamond_plate(12.5, -26.0, 40.0, 26.0, 5.0, 3.4, 1.1))
-    f.etch_faces = ("far",)
+    f.holes += [(x, y, P.DECK_PIN_D) for x, y in P.V05_FORK_DRIVE_PINS]
+    f.holes.append((P.V05_HITCH_PIN_X, 0.0, P.V05_HITCH_PIN_HOLE))
     return f
 
 
-BODY_Z = SZ1 + T
-HOOD = B.Shell("fork_hood", "FK-HOOD", "forklift", -62.0, -25.2, 27.0, BODY_Z, 60.0, front=False, roof_x=(-63.0, -25.2))
-CAB = B.Shell("fork_cab", "FK-CAB", "forklift", -25.0, 1.0, 24.0, BODY_Z, 88.0, roof_ov=1.5, end_tab_y=16.5, tab=6.0,
-                 windows={"side": [(-20.5, 59.0, -4.5, 81.0)], "front": [(-17.0, 59.0, 17.0, 81.0), (-11.8, SZ0, 11.8, P.V05_FORK_COVER_TOP_Z + P.V05_COVER_WALL + 0.6)],
-                          "rear": [(-15.0, 62.0, 15.0, 81.0)]})
-STACK = (-33.0, -16.0)
-BEACON = (-12.0, 0.0)
-
-
-def fk_body_floor() -> Flat:
-    f = Flat("fork_body_floor", "FK-FLOOR", kit="forklift")
-    hy = P.V05_BODY_HALF_W
-    f.add_rects.append((-63.0, -hy, 4.0, hy))
-    f.cut_rects.append((-11.4, -11.8, 4.0 + A.OUT, 11.8))
-    f.cut_rects += HOOD.base_slots() + CAB.base_slots()
-    f.etch += [E.stripes(-24.0, s0, 0.0, s0 + 7.5, 2.5) for s0 in (25.0, -32.5)]
-    f.etch_faces = ("far",)
-    return f
-
-
-def fk_body() -> Dict[str, Flat]:
-    hood = HOOD.flats()
-    hood["side"].etch += [E.grille(-56.0, 42.0, -36.0, 53.0, 4, 1.2), E.frame(-60.0, 38.5, -27.5, 55.0, 0.6)]
-    hood["rear"].etch += [E.grille(-17.0, 41.0, 17.0, 54.0, 6, 1.2), E.bolts([(-20.5, 51.0), (20.5, 51.0)], 3.5), E.stripes(-21.0, 37.5, 21.0, 39.8, 1.6)]
-    hood["roof"].etch += [E.grille(-58.0, -10.0, -42.0, 10.0, 5, 1.2)]
-    hood["roof"].holes.append((STACK[0], STACK[1], P.V05_BODY_PEG_HOLE))
-    cab = CAB.flats()
-    cab["side"].etch += [E.frame(-22.0, 38.5, -3.0, 83.0, 0.6), E.line((-8.0, 55.0), (-4.5, 55.0), 0.9), E.stripes(-21.0, 39.5, -4.0, 43.5, 2.0)]
-    cab["roof"].etch.append(E.frame(-24.5, -23.5, 0.5, 23.5, 0.6))
-    cab["roof"].holes.append((BEACON[0], BEACON[1], P.V05_BODY_PEG_HOLE))
-    return {**{f"hood_{k}": v for k, v in hood.items()}, **{f"cab_{k}": v for k, v in cab.items()}}
-
-
-def emit_body(s: Script, g: str) -> None:
-    emit_flat(s, fk_body_floor(), frame_xy(SZ1), "fork_body_floor", T, A.WOOD_DARK, g)
-    parts = fk_body()
-    HOOD.emit(s, {k[5:]: v for k, v in parts.items() if k.startswith("hood_")}, g)
-    CAB.emit(s, {k[4:]: v for k, v in parts.items() if k.startswith("cab_")}, g)
-    B.emit_stack(s, "fork_exhaust", STACK[0], STACK[1], HOOD.z1, 20.0, g)
-    B.emit_beacon(s, "fork_beacon", BEACON[0], BEACON[1], CAB.z1, g)
-
-
-def fk_mast() -> Flat:
-    f = Flat("fork_mast", "FK-MAST", qty=2, kit="forklift")
-    f.add_rects.append((MX0, SZ1, MX1, TIE_Z0))
-    f.add_rects += [(x - TAB, SZ0, x + TAB, SZ1 + 1.0) for x in P.V05_FORK_MAST_TABS_X]
-    f.add_rects += [(x - TAB, TIE_Z0 - 1.0, x + TAB, TIE_Z1) for x in P.V05_FORK_MAST_TABS_X]
-    f.cut_rects.append((SX - SLOT_R, SZ1 - 1.0, SX + SLOT_R, SLOT_TOP))
-    f.etch.append(E.stripes(MX0 + 2.0, SZ1 + 26.0, SX - SLOT_R - 2.0, SZ1 + 38.0, 2.5))
-    f.etch_text.append(("F4", 0.5 * (MX0 + SX - SLOT_R), SZ1 + 50.0, 4.0))
+def side() -> Flat:
+    f = Flat("fork_body_side", "FK-BODY", qty=2, kit="forklift")
+    x0, xs, x1, hz, cz, nz = BODY["x0"], BODY["split"], BODY["cab_x1"], BODY["hood_z"], BODY["cab_z"], BODY["nose_z"]
+    f.add_rects += [(x0, SZ1, xs + 1.0, hz - T), (xs, SZ1, x1, cz - T), (x1 - 1.0, SZ1, MX1, nz), (MX0, MZ0, MX1, MAST_TOP)]
+    f.add_rects += [(x - TAB / 2, SZ0, x + TAB / 2, SZ1 + 1.0) for x in SIDE_TABS_X] + [(-P.END_X1, SZ0, REAR_TAB_X1, SZ1 + 1.0)]
+    f.add_rects += [(x - TOP_TAB / 2, z - T - 1.0, x + TOP_TAB / 2, z) for xx, z in ((HOOD_TABS_X, hz), (CAB_TABS_X, cz)) for x in xx]
+    f.add_rects.append((MAST_TAB[0], MAST_TOP - 1.0, MAST_TAB[1], MZ1))
+    f.add_hulls.append(([], [(MX0 - 16.0, nz - 1.0), (MX0 + 1.0, nz - 1.0), (MX0 + 1.0, nz + GUSSET_H)]))
+    f.cut_rects += skate.dock_arches() + [(-19.0, 59.0, 16.0, 80.5)]
+    f.cut_each.append(([(PIN[0], z, SLOT_R) for z in (GUIDE[1], PIN[1] + LIFT_MAX)], ()))
+    f.holes.append((PIVOT[0], PIVOT[1], P.BUSHING_HOLE))
+    f.etch += [E.grille(x0 + 4.0, 42.5, xs - 5.0, 52.5, 4, 1.2), E.frame(xs + 2.5, 36.5, 16.0, 55.0, 0.6), E.stripes(xs + 5.0, 39.0, -4.0, 44.0, 2.2), E.line((9.0, 51.0), (13.0, 51.0), 0.9),
+               E.bolt_ring(PIVOT[0], PIVOT[1], 5.2, 6, 0.9), E.stripes(44.0, 42.0, 60.0, 47.0, 2.2)]
+    f.etch_text.append(("F4", 51.0, 53.5, 6.0))
     f.etch_faces = ("near", "far")
     return f
 
 
-def fk_tie() -> Flat:
-    f = Flat("fork_mast_tie", "FK-TIE", kit="forklift")
-    f.add_rects.append((MX0, -MY1 - 1.0, MX1, MY1 + 1.0))
-    f.cut_rects += _tab_slots()
-    f.holes.append((SX, 0.0, P.BUSHING_HOLE))
+def hood_rear() -> Flat:
+    f = Flat("fork_hood_rear", "FK-REAR", kit="forklift")
+    w, z1 = SIDE_Y0 - C / 2, BODY["hood_z"]
+    f.add_rects.append((-w, SZ1, w, z1 - T))
+    f.add_rects += [(y - TAB / 2, SZ0, y + TAB / 2, SZ1 + 1.0) for y in A.LD_REAR_TABS_Y]
+    f.add_rects.append((-TAB / 2, z1 - T - 1.0, TAB / 2, z1))
+    f.etch += [E.grille(-16.0, 41.0, 16.0, 54.0, 6, 1.2), E.bolts([(-20.5, 51.0), (20.5, 51.0)], 3.5), E.stripes(-21.0, 36.5, 21.0, 38.8, 1.6)]
+    f.etch_faces = ("near",)
     return f
 
 
-def fk_back() -> Flat:
-    f = Flat("fork_back", "FK-BACK", kit="forklift")
-    f.add_rects.append((-BHY, BZ0, BHY, BZ1))
-    for sg, (t0, t1) in ((sg, p) for sg in (1, -1) for p in TINE_PAIRS):
-        a, b = sorted((sg * t0, sg * t1))
-        f.cut_rects.append((a - C / 2, TINE_TAB_Z[0] - C / 2, b + C / 2, TINE_TAB_Z[1] + C / 2))
-    f.holes += [(sg * BOLT_Y, CAR_Z0 + BOLT_DZ, P.HOLE_M3) for sg in (1, -1)]
-    f.etch.append(E.stripes(-BHY + 3.0, BZ1 - 6.0, BHY - 3.0, BZ1 - 2.0, 3.0))
-    f.etch_text.append((f"MAX {P.LOADER_PAYLOAD_G:.0f}G", 0.0, P.V05_FORK_SHANK_Z1 + 6.0, 2.6))
+def _roof_slots(xs: Tuple[float, ...]) -> List[Tuple[float, float, float, float]]:
+    return [A._slot(x - TOP_TAB / 2, y, x + TOP_TAB / 2, y + T) for x in xs for y in (SIDE_Y0, -SIDE_Y1)]
+
+
+def hood_roof() -> Flat:
+    f = Flat("fork_hood_roof", "FK-HOOD", kit="forklift")
+    x0, hy = BODY["x0"], SIDE_Y1 + A.LD_ROOF_OV
+    f.add_rects.append((x0 - A.LD_ROOF_OV, -hy, BODY["split"] - C, hy))
+    f.cut_rects += _roof_slots(HOOD_TABS_X) + [A._slot(x0, -TAB / 2, x0 + T, TAB / 2)]
+    f.etch.append(E.grille(-45.0, -11.0, -31.0, 11.0, 5, 1.2))
     f.etch_faces = ("far",)
     return f
 
 
-def fk_tine() -> Flat:
-    f = Flat("fork_tine", "FK-TINE", qty=4, kit="forklift")
-    x1 = BX + T
-    f.add_rects += [(x1, BZ0, SHANK_X1, P.V05_FORK_SHANK_Z1), (x1, BZ0, TIP_X, BZ0 + P.V05_FORK_TINE_T),
-                    (BX, TINE_TAB_Z[0], x1 + 1.0, TINE_TAB_Z[1])]
+def cab_roof() -> Flat:
+    f = Flat("fork_cab_roof", "FK-ROOF", kit="forklift")
+    x0, x1, hy = BODY["split"] - A.LD_ROOF_OV, BODY["cab_x1"] + A.LD_ROOF_OV, SIDE_Y1 + A.LD_ROOF_OV
+    f.add_rects.append((x0, -hy, x1, hy))
+    f.cut_rects += _roof_slots(CAB_TABS_X)
+    f.holes.append((BEACON[0], BEACON[1], P.V05_BODY_PEG_HOLE))
+    f.etch.append(E.frame(x0 + 1.5, 1.5 - hy, x1 - 1.5, hy - 1.5, 0.6))
+    f.etch_faces = ("far",)
+    return f
+
+
+def mast_tie() -> Flat:
+    f = Flat("fork_mast_tie", "FK-TIE", kit="forklift")
+    hy = SIDE_Y1 + A.LD_ROOF_OV
+    f.add_rects.append((MX0, -hy, MX1, hy))
+    f.cut_rects += [A._slot(MAST_TAB[0], y, MAST_TAB[1], y + T) for y in (SIDE_Y0, -SIDE_Y1)]
+    f.etch.append(rotate(E.text(E.BRAND, 0.5 * (MX0 + MX1), 0.0, 4.0), 90.0, origin=(0.5 * (MX0 + MX1), 0.0)))
+    f.etch_faces = ("far",)
+    return f
+
+
+def arm() -> Flat:
+    f = Flat("fork_arm", "FK-ARM", qty=2, kit="forklift")
+    hub, leg = P.V05_LOADER_HUB_R, P.V05_LOADER_LEG_R
+    u, n = (math.cos(SWING), -math.sin(SWING)), (math.sin(SWING), math.cos(SWING))
+
+    def at(along: float, across: float) -> g2.Pt:
+        return (PIVOT[0] + along * u[0] + across * n[0], PIVOT[1] + along * u[1] + across * n[1])
+    w, reach = prong_half(), arm_reach()
+    near, far = at(0.0, -LEG_H), at(0.0, -LEG_H / math.cos(SWING))
+    f.add_hulls += [([(PIVOT[0], PIVOT[1], hub)], [at(reach, w), at(reach, -w)]), ([(PIVOT[0], PIVOT[1], hub), (far[0], far[1], leg)], ())]
+    f.holes.append((PIVOT[0], PIVOT[1], P.BUSHING_HOLE))
+    a = at(ARM_D, 0.0)
+    f.cut_each += [([(near[0], near[1], SLOT_R), (far[0], far[1], SLOT_R)], ()), ([(a[0], a[1], SLOT_R)], [at(reach + OUT, SLOT_R), at(reach + OUT, -SLOT_R)])]
+    f.etch.append(E.stripes(*_box(at(16.0, 0.0), 6.0, 4.0), 1.8))
+    f.etch_faces = ("near", "far")
+    return f
+
+
+def _box(c: g2.Pt, hx: float, hz: float) -> Tuple[float, float, float, float]:
+    return (c[0] - hx, c[1] - hz, c[0] + hx, c[1] + hz)
+
+
+def head_side(name: str, code: str, kit: str, z0: float) -> Flat:
+    f = Flat(name, code, qty=2, kit=kit)
+    f.add_rects.append((CX0, z0, CX1, P.V05_FORK_HEAD_TOP))
+    f.holes += [(c[0], c[1], P.BUSHING_HOLE) for c in (PIN, GUIDE)]
+    return f
+
+
+def fork_side() -> Flat:
+    f = head_side("fork_head_side", "FK-SIDE", "forklift", BZ0)
+    f.cut_rects.append((FORK_TAB_X[0] - C / 2, BZ0 - OUT, FORK_TAB_X[1] + C / 2, BZ0 + T + C / 2))
+    f.cut_rects += [(CX1 - T - C / 2, a - C / 2, CX1 + OUT, b + C / 2) for a, b in BACK_TABS_Z]
+    return f
+
+
+def fork_back() -> Flat:
+    f = Flat("fork_back", "FK-BACK", kit="forklift")
+    w = CAR_Y0 - C / 2
+    f.add_rects.append((-w, BZ0 + T, w, BACK_TOP))
+    f.add_rects += [(-CAR_Y1, a, CAR_Y1, b) for a, b in BACK_TABS_Z]
+    f.etch.append(E.stripes(-w + 2.0, BACK_TOP - 7.0, w - 2.0, BACK_TOP - 2.5, 2.6))
+    f.etch_text.append((f"MAX {P.LOADER_PAYLOAD_G:.0f}G", 0.0, 16.0, 4.0))
+    f.etch_faces = ("far",)
+    return f
+
+
+def fork_plate() -> Flat:
+    f = Flat("fork_plate", "FK-FORKS", kit="forklift")
+    w = CAR_Y0 - C / 2
+    f.add_rects += [(CX0, -w, MX1 + 1.3, w), (FORK_TAB_X[0], -CAR_Y1, FORK_TAB_X[1], CAR_Y1), (MX1 + 0.3, -TINE_PAIRS[1][1], SHANK_X1, TINE_PAIRS[1][1])]
+    f.add_rects += [(SHANK_X1 - 1.0, min(s * a, s * b), TIP_X, max(s * a, s * b)) for s in (1, -1) for a, b in TINE_PAIRS]
     return f
 
 
 def base_flats() -> List[Flat]:
-    return [fk_saddle(), A.ld_mount(), fk_body_floor(), *fk_body().values(), fk_mast(), fk_tie()]
+    return [saddle(), side(), hood_rear(), hood_roof(), cab_roof(), mast_tie(), arm()]
 
 
 def flats() -> List[Flat]:
-    return base_flats() + [fk_back(), fk_tine()]
+    return base_flats() + [fork_side(), fork_back(), fork_plate()]
 
 
-def _tag(side: int) -> str:
-    return "left" if side > 0 else "right"
-
-
-def _pinion(s: Script, g: str) -> None:
-    b = "fork_pinion16"
-    x0 = PINION_X - GW / 2
-    fr = {"origin": [x0, 0, 0], "x_dir": [0, 1, 0], "y_dir": [0, 0, 1]}
-    s.prism(b, fr, [[(gy, Z + gz) for gy, gz in g2.involute_gear(P.G_MOD, TEETH, 0.0)]], t=GW, color=A.ACCENT, group=g)
-    s.cyl_x(b, 0, Z, 3.2, x0 - 0.1, x0 + GW + 0.1, op="cut")
-    s.cut_prism(b, {"origin": [x0 + GW - P.NUT_M3_H - 0.1, 0, 0], "x_dir": [0, 1, 0], "y_dir": [0, 0, 1]}, [g2.hexagon(0, Z, NUT_AF)], t=P.NUT_M3_H + 0.2)
-
-
-def _crown(s: Script, g: str) -> None:
-    b = "fork_crown"
-    s.cyl_z(b, SX, 0, 2 * CR1, *DISC_Z, color=A.ACCENT, group=g)
-    s.cyl_z(b, SX, 0, HUB_D, DISC_Z[1] - 0.01, HUB_TOP, op="join")
-    for k in range(TEETH):
-        phi = math.pi + STEP / 2 + k * STEP
-        er, et = (math.cos(phi), math.sin(phi)), (-math.sin(phi), math.cos(phi))
-        for r0, r1, pts in crown_slices():
-            fr = {"origin": [SX + r0 * er[0], r0 * er[1], 0], "x_dir": [et[0], et[1], 0], "y_dir": [0, 0, 1]}
-            s.join_prism(b, fr, [list(pts)], t=r1 - r0 + 0.01)
-    s.cyl_z(b, SX, 0, 3.2, TOOTH_Z[0] - 0.1, HUB_TOP + 0.1, op="cut")
-    s.cut_prism(b, frame_xy(HUB_TOP - P.NUT_M3_H - 0.1), [g2.hexagon(SX, 0, NUT_AF)], t=P.NUT_M3_H + 0.2)
-
-
-def _gearbox(s: Script, g: str) -> None:
-    b = "fork_gearbox"
-    tx0, tx1 = P.V05_FORK_TAIL_X
-    ry0, ry1 = P.V05_FORK_RAIL_Y
-    fr = P.V05_FORK_FOOT_D / 2
-    s.box(b, tx0, -6.0, SZ1, tx1, 6.0, Z + 5.0, color=A.PRINTED, group=g)
-    s.box(b, tx0, -ry1, SZ1, tx1, ry1, SZ1 + 4.0, op="join")
-    s.cyl_z(b, SX, 0, 2 * fr, SZ1, DISC_Z[0] - 0.3, op="join")
-    s.box(b, SX - fr, -ry1, SZ1, SX + fr, ry1, SZ1 + 4.0, op="join")
-    for sg in (1, -1):
-        a, c = sorted((sg * ry0, sg * ry1))
-        s.box(b, tx0, a, SZ1, SX, c, SZ1 + 4.0, op="join")
-    s.cyl_x(b, 0, Z, 3.4, tx0 - 0.1, tx1 + 0.1, op="cut")
-    s.cyl_z(b, SX, 0, 3.3, SZ1 + 1.0, DISC_Z[0], op="cut")
-    s.cyl_z(b, 0.5 * (tx0 + tx1), 0, P.HOLE_M3, SZ1 - 0.1, Z - 3.0, op="cut")
-
-
-def _screw(s: Script, g: str) -> None:
-    s.cyl_z("fork_screw_m3", SX, 0, 2.9, SZ1 + 1.0, TIE_Z1 + 1.5, color=A.STEEL, group=g)
-    n = "fork_pinion_nut"
-    a1 = PINION_X + GW / 2 - 0.1
-    s.prism(n, {"origin": [a1 - P.NUT_M3_H, 0, 0], "x_dir": [0, 1, 0], "y_dir": [0, 0, 1]}, [g2.hexagon(0, Z, P.NUT_M3_AF)], t=P.NUT_M3_H, color=A.STEEL, group=g)
-    s.cyl_x(n, 0, Z, 3.0, a1 - P.NUT_M3_H - 0.1, a1 + 0.1, op="cut")
-    n = "fork_crown_nut"
-    z1 = HUB_TOP - 0.1
-    s.prism(n, frame_xy(z1 - P.NUT_M3_H), [g2.hexagon(SX, 0, P.NUT_M3_AF)], t=P.NUT_M3_H, color=A.STEEL, group=g)
-    s.cyl_z(n, SX, 0, 3.0, z1 - P.NUT_M3_H - 0.1, z1 + 0.1, op="cut")
-    b = "fork_top_bushing"
-    s.cyl_z(b, SX, 0, P.BUSHING_OD, TIE_Z0, TIE_Z1, color=A.PRINTED, group=g)
-    s.cyl_z(b, SX, 0, P.BUSHING_FLANGE_D, TIE_Z1, TIE_Z1 + P.BUSHING_FLANGE_T, op="join")
-    s.cyl_z(b, SX, 0, 3.2, TIE_Z0 - 0.1, TIE_Z1 + P.BUSHING_FLANGE_T + 0.1, op="cut")
-
-
-def _carriage(s: Script, g: str) -> None:
-    b = "fork_carriage_block"
-    z0, z1 = CAR_Z0, CAR_Z0 + CAR_H
-    s.box(b, CAR_X0, -CAR_HY, z0, BX, CAR_HY, z1, color=A.PRINTED, group=g)
-    for dz in P.V05_FORK_PEG_DZ:
-        s.cyl_y(b, SX, z0 + dz, P.V05_FORK_PEG_D, -MY1 + 0.3, MY1 - 0.3, op="join")
-    s.cyl_z(b, SX, 0, 3.4, z0 - 0.1, z1 + 0.1, op="cut")
-    nz = z0 + 0.5 * CAR_H - 6.0
-    s.cut_prism(b, frame_xy(nz), [g2.hexagon(SX, 0, NUT_AF)], t=P.NUT_M3_H + 0.2)
-    s.box(b, CAR_X0 - 0.1, -NUT_AF / 2, nz, SX, NUT_AF / 2, nz + P.NUT_M3_H + 0.2, op="cut")
-    n = "fork_lift_nut"
-    s.prism(n, frame_xy(nz + 0.1), [g2.hexagon(SX, 0, P.NUT_M3_AF)], t=P.NUT_M3_H, color=A.STEEL, group=g)
-    s.cyl_z(n, SX, 0, 3.0, nz, nz + P.NUT_M3_H + 0.2, op="cut")
-    bz = CAR_Z0 + BOLT_DZ
-    for sg in (1, -1):
-        y = sg * BOLT_Y
-        s.cyl_x(b, y, bz, P.HOLE_M3, BX + T - hw.screw_length(BX + T - NUT_FACE) - 0.5, BX + 0.1, op="cut")
-        w = NUT_AF / math.sqrt(3) + 0.2
-        s.box(b, NUT_FACE - hw.NUT_H - 0.2, y - w, bz - NUT_AF / 2 - 0.1, NUT_FACE + 0.2, y + w, z1 + 0.1, op="cut")
-        hw.bolt(s, f"fork_back_bolt_{_tag(sg)}", "x", (y, bz), BX + T, NUT_FACE, g)
-
-
-def emit_base(s: Script, carriage: str) -> None:
+def emit_base(s: Script) -> None:
     W, WD = A.WOOD, A.WOOD_DARK
     g = FRAME
-    emit_flat(s, fk_saddle(), frame_xy(SZ0), "fork_saddle", T, WD, g)
-    emit_flat(s, A.ld_mount(), frame_yz(P.END_X1), "fork_mount_plate", T, W, g)
-    emit_body(s, g)
-    A.emit_pegs(s, "fork", P.V05_FORK_DECK_PINS, g)
-    DRIVE.emit_fixed(s, g)
-    DRIVE.emit_cover(s, g)
-    _pinion(s, g)
-    _crown(s, g)
-    _gearbox(s, g)
-    _screw(s, g)
-    mast = fk_mast()
-    for side, fr in A.pair_frames_xz(MY0, MY1):
-        emit_flat(s, mast, fr, f"fork_mast_{_tag(side)}", T, W, g, copy=0 if side > 0 else 1)
-    emit_flat(s, fk_tie(), frame_xy(TIE_Z0), "fork_mast_tie", T, W, g)
-    _carriage(s, carriage)
+    emit_flat(s, saddle(), frame_xy(SZ0), "fork_saddle", T, WD, g)
+    snap.lock_pin(s, "fork_lock_pin", (P.V05_HITCH_PIN_X, 0.0), SZ1, P.V05_DECK_Z0, g)
+    DRIVE.emit_spindle(s, g)
+    DRIVE.emit_housing(s, g)
+    emit_pair(s, side(), SIDE_Y0, SIDE_Y1, W, g)
+    emit_flat(s, hood_rear(), frame_yz(BODY["x0"]), "fork_hood_rear", T, W, g)
+    emit_flat(s, hood_roof(), frame_xy(BODY["hood_z"] - T), "fork_hood_roof", T, WD, g)
+    emit_flat(s, cab_roof(), frame_xy(BODY["cab_z"] - T), "fork_cab_roof", T, WD, g)
+    emit_flat(s, mast_tie(), frame_xy(MAST_TOP), "fork_mast_tie", T, WD, g)
+    B.emit_beacon(s, "fork_beacon", BEACON[0], BEACON[1], BODY["cab_z"], g)
+    A.pivot_pins(s, "fork", "pivot", PIVOT, SIDE_Y1, ARM_Y0, g)
+    emit_pair(s, arm(), ARM_Y0, ARM_Y1, W, ARMS)
+    DRIVE.emit_carriage(s, DRIVE_X0, CARRIAGE)
+
+
+def emit_pair(s: Script, f: Flat, y0: float, y1: float, color: str, g: str) -> None:
+    for sg, fr in A.pair_frames_xz(y0, y1):
+        emit_flat(s, f, fr, f"{f.name}_{'left' if sg > 0 else 'right'}", T, color, g, copy=0 if sg > 0 else 1)
+
+
+def emit_lift_pins(s: Script, g: str) -> None:
+    A.pivot_pins(s, "fork", "lift", PIN, SIDE_Y1, CAR_Y0, g)
+    A.pivot_pins(s, "fork", "guide", GUIDE, SIDE_Y1, CAR_Y0, g)
 
 
 def emit(s: Script) -> Dict[str, List[str]]:
-    W, WD = A.WOOD, A.WOOD_DARK
-    emit_base(s, CARRIAGE)
-    g = CARRIAGE
-    emit_flat(s, fk_back(), frame_yz(BX), "fork_back", T, WD, g)
-    tn = fk_tine()
-    for (t0, t1), pos in zip(TINE_PAIRS, ("", "_outer")):
-        for side, fr in A.pair_frames_xz(t0, t1):
-            emit_flat(s, tn, fr, f"fork_tine{pos}_{_tag(side)}", T, W, g)
+    emit_base(s)
+    g = HEAD
+    emit_pair(s, fork_side(), CAR_Y0, CAR_Y1, A.WOOD, g)
+    emit_flat(s, fork_back(), frame_yz(CX1 - T), "fork_back", T, A.WOOD_DARK, g)
+    emit_flat(s, fork_plate(), frame_xy(BZ0), "fork_plate", T, A.WOOD_DARK, g)
+    emit_lift_pins(s, g)
     return s.groups

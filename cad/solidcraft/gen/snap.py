@@ -55,3 +55,15 @@ def pin(s: Script, body: str, c: Pt, head_face: float, far_face: float, group: s
     _tip(s, body, c, far_face, sgn)
     _flat(s, body, c, head_face - sgn * (h + 1.0), far_face + sgn * (tip_length() + 1.0))
     hw.USED[f"printed snap pin, {abs(far_face - head_face):g} mm grip"] += 1
+
+
+def shoulder_pin_z(s: Script, body: str, at: Pt, head_z: float, shoulder_z: float, far_z: float, group: str) -> None:
+    c = (at[0], 0.0)
+    d, h = P.V05_SHOULDER_PIN_HEAD
+    s.cyl_y(body, *c, d, head_z, head_z + h, color=PRINTED, group=group)
+    s.cyl_y(body, *c, P.V05_SHOULDER_PIN_D, shoulder_z, head_z + 0.01, op="join")
+    s.cyl_y(body, *c, P.V05_PIVOT_D, far_z - P.V05_PIVOT_PLAY - 0.01, shoulder_z + 0.01, op="join")
+    _tip(s, body, c, far_z, -1)
+    _flat(s, body, c, far_z - tip_length() - 1.0, head_z + h + 1.0)
+    s.move([body], [1, 0, 0, 0, 0, 0, -1, at[1], 0, 1, 0, 0])
+    hw.USED["printed shoulder pin"] += 1

@@ -431,10 +431,12 @@ function classifyRemoteMesh(mesh: Mesh): SceneRemotePartId | "battery" {
   return "remote-shell";
 }
 
-function isForkFrameMesh(mesh: Mesh): boolean {
+const FORKLIFT_BASE = /fork_(frame|arms|carriage)/i;
+
+function isForkliftBaseMesh(mesh: Mesh): boolean {
   let cur: Object3D | null = mesh;
   while (cur) {
-    if (cur.name.toLowerCase().includes("fork_frame")) return true;
+    if (FORKLIFT_BASE.test(cur.name)) return true;
     cur = cur.parent;
   }
   return false;
@@ -720,7 +722,7 @@ export class BuildRoomScene {
 
     model.root.traverse((obj) => {
       if (!(obj instanceof Mesh) || !(obj.material instanceof MeshStandardMaterial)) return;
-      if (addon.addonId === "grabber" && addon.withForklift && isForkFrameMesh(obj)) {
+      if (addon.addonId === "grabber" && addon.withForklift && isForkliftBaseMesh(obj)) {
         this.registerMesh(obj, {
           objectId: addon.withForklift.objectId,
           componentId: "forklift",

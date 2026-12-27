@@ -69,7 +69,7 @@ An open crate for the forklift: 72 × 72 mm, 34 mm tall, holding four blocks (`f
   - Portals cross both seams. Pylons stand at three corners and at two mid-platform nodes.
   - Long-blade fences run along two outer edges, crossing at the corner.
   - A ramp leads up from an approach tile, joined by two portals.
-- **Parking garage:** floors two levels apart give 77 mm of headroom; three levels give 117 mm, enough for the loader. The forklift's mast (155 mm) needs four (157 mm). Chain ramps nose to tail to climb more than one level. Not modelled yet.
+- **Parking garage:** floors two levels apart give 77 mm of headroom; three levels give 117 mm, enough for the loader. The forklift's mast (120 mm) needs four (157 mm). Chain ramps nose to tail to climb more than one level. Not modelled yet.
 
 ## Not done yet
 

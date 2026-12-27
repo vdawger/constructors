@@ -1,7 +1,7 @@
 import math
 import os
 import sys
-from typing import Callable, List, Optional
+from typing import Callable, Dict, List, Optional
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SC = os.path.dirname(HERE)
@@ -20,6 +20,7 @@ import params as P  # noqa: E402
 import playground  # noqa: E402
 import remote  # noqa: E402
 import skate  # noqa: E402
+import tipper  # noqa: E402
 from sc import Script  # noqa: E402
 
 SCRIPTS = os.path.join(SC, "scripts")
@@ -43,7 +44,6 @@ def skateboard_script(sliders: bool = True, tracked: bool = False, awd: bool = F
 
 EMIT = {"loader": addons.emit_loader, "dump": dump.emit, "combo": combo.emit, "forklift": fork.emit, "grabber": grab.emit}
 PREFIXES = {"loader": ("loader_",), "dump": ("dump_",), "combo": ("combo_",), "forklift": ("fork_",), "grabber": ("fork_", "grab_")}
-DOCKED = ("loader", "dump")
 JOINTS = {"loader": asm.loader_joints, "dump": asm.dump_joints, "combo": asm.combo_joints, "forklift": asm.forklift_joints,
           "grabber": asm.grabber_joints}
 
@@ -51,7 +51,7 @@ JOINTS = {"loader": asm.loader_joints, "dump": asm.dump_joints, "combo": asm.com
 def vehicle_script(which: str, tracked: bool = False, cargo: Optional[Callable[[Script], None]] = None) -> Script:
     addons.check_layout()
     dump.check_layout()
-    combo.check_layout(set(skate.lego_holes()))
+    combo.check_layout()
     fork.check_layout()
     grab.check_layout()
     playground.check_print_fit()
@@ -62,7 +62,7 @@ def vehicle_script(which: str, tracked: bool = False, cargo: Optional[Callable[[
     skate.check_dock()
     skate.check_clutch()
     s = Script()
-    skate.build(s, tracked, dock=which in DOCKED)
+    skate.build(s, tracked)
     EMIT[which](s)
     if cargo:
         cargo(s)
@@ -81,8 +81,8 @@ def bridge_site_script() -> Script:
 
 
 BUCKET_FLOOR_Z, BUCKET_BLOCK_X = 4.0, 111.0
-BED_FLOOR_Z = round(dump.FLOOR_Z1 + P.V05_LIFT, 1) + 0.1
-BED_X0, BED_PITCH = dump.BED_X0 + playground.BLOCK_HW + 0.3, 29.0
+BED_FLOOR_Z = round(tipper.FLOOR_Z1 + P.V05_LIFT, 1) + 0.1
+BED_X0, BED_PITCH = tipper.BED_X0 + playground.BLOCK_HW + 0.3, 29.0
 BLOCK_Y = 15.5
 
 
@@ -110,6 +110,15 @@ PLATFORM_TINE_GAP = 2.0
 
 def tine_lift(world_z: float) -> float:
     return world_z - (fork.BZ0 + P.V05_LIFT)
+
+
+def drive_joints(s: Script, values: Dict[str, float]) -> None:
+    for joint, value in values.items():
+        s.cmd("joint.drive", joint=joint, value=value)
+
+
+def lift_forks(s: Script, lift: float) -> None:
+    drive_joints(s, fork.lift_drives(lift))
 
 
 def crate_cargo(b: "playground.Builder", z: float) -> List[str]:
@@ -144,7 +153,7 @@ def forklift_platform_script() -> Script:
         out += b.portal(x, 0.0, "y", playground.T)
     out += crate_cargo(b, PLATFORM_TOP)
     s.finish(out)
-    s.cmd("joint.drive", joint="Fork lift", value=platform_place_lift())
+    lift_forks(s, platform_place_lift())
     return s
 
 
@@ -157,7 +166,7 @@ def forklift_pylon_script(fence: bool = False) -> Script:
     else:
         out = b.foot(POCKET_PYLON_X, 0.0) + b.pylon(POCKET_PYLON_X, 0.0, playground.T)
     s.finish(out)
-    s.cmd("joint.drive", joint="Fork lift", value=tine_lift(POCKET_TINE_Z))
+    lift_forks(s, tine_lift(POCKET_TINE_Z))
     return s
 
 
@@ -175,7 +184,7 @@ def grabber_script(kind: str, carry: bool) -> Script:
     def cargo(s: Script) -> None:
         out = place(s, dz - P.V05_LIFT)
         s.groups.pop("playground")
-        s.groups[grab.CARRIAGE] += out
+        s.groups[grab.HEAD] += out
 
     if not carry:
         s = vehicle_script("grabber")
@@ -183,10 +192,7 @@ def grabber_script(kind: str, carry: bool) -> Script:
         return s
     s = vehicle_script("grabber", cargo=cargo)
     claw = round(math.degrees(a - grab.open_a()), 4)
-    s.cmd("joint.drive", joint="Grab rod", value=-grab.RISE)
-    s.cmd("joint.drive", joint="Claw left", value=claw)
-    s.cmd("joint.drive", joint="Claw right", value=-claw)
-    s.cmd("joint.drive", joint=grab.LIFT_JOINT, value=grab.CARRY)
+    drive_joints(s, {**grab.head_drives(grab.CARRY), "Claw left": claw, "Claw right": -claw})
     return s
 
 

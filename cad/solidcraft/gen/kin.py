@@ -86,6 +86,47 @@ def dump_carriage_x(t: float) -> float:
     return P.V05_DUMP_RAISED_X + nose_x(t) - nose_x(1.0)
 
 
+def bed_angle(carriage_x: float) -> float:
+    if carriage_x >= dump_carriage_x(0.0):
+        return 0.0
+    nose = carriage_x - P.V05_DUMP_RAISED_X + nose_x(1.0) - HINGE[0]
+    return math.radians(P.V05_DUMP_LEAN_DEG) - math.atan(nose / P.V05_DUMP_NOSE_UP)
+
+
+COMBO_X0 = dump_carriage_x(0.0) + P.V05_COMBO_DWELL
+COMBO_HALF = math.radians(P.V05_COMBO_LEG_HALF_DEG)
+COMBO_O = (COMBO_X0 + P.V05_COMBO_PIVOT_UP * math.tan(COMBO_HALF), P.V05_COMBO_PEG_Z + P.V05_COMBO_PIVOT_UP)
+COMBO_X1 = 2 * COMBO_O[0] - COMBO_X0
+SCOOP_UP = 2 * COMBO_HALF
+
+
+def scoop_lip() -> Pt:
+    return L.rot_about(P.V05_COMBO_POUR, COMBO_O, -SCOOP_UP)
+
+
+def scoop_foot() -> Pt:
+    x, z = scoop_lip()
+    return (x + (z - P.V05_COMBO_SCOOP_Z0) * math.tan(math.radians(P.V05_COMBO_SCOOP_LEAN_DEG)), P.V05_COMBO_SCOOP_Z0)
+
+
+def scoop_angle(carriage_x: float) -> float:
+    if carriage_x <= COMBO_X0:
+        return 0.0
+    return min(SCOOP_UP, COMBO_HALF + math.atan((carriage_x - COMBO_O[0]) / P.V05_COMBO_PIVOT_UP))
+
+
+def scoop_carriage_x(t: float) -> float:
+    return COMBO_O[0] + P.V05_COMBO_PIVOT_UP * math.tan(scoop_pressure(t))
+
+
+def scoop_pressure(t: float) -> float:
+    return SCOOP_UP * t - COMBO_HALF
+
+
+def scoop_efficiency(t: float) -> float:
+    return slide_efficiency(scoop_pressure(t))
+
+
 def addon_rot() -> float:
     za, zb = P.V05_PTO_TEETH, P.V05_ADDON_GEAR_T
     pitch_a = 2 * math.pi / za

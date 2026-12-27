@@ -10,7 +10,7 @@ import skate
 import snap
 from cartridge import Cartridge
 from flats import Flat, emit_flat
-from sc import PRINTED, Script, frame_xy, frame_xz, frame_yz
+from sc import Script, frame_xy, frame_xz, frame_yz
 from shapely.geometry import Point, box
 from shapely.ops import unary_union
 
@@ -32,7 +32,6 @@ LD_X_HI = max(LD_DOWN.carriage_x, LD_UP.carriage_x)
 LD_DRIVE = Cartridge("loader_act", LD_X_LO, LD_X_HI, kin.PEG_Z, P.V05_LOADER_PEG_D, P.V05_LOADER_PEG_BAR,
                      (P.V05_LOADER_ARM_Y[0] - P.V05_LOADER_STACK_CLR, P.V05_LOADER_ARM_Y[1]), P.V05_LOADER_DRIVE_PINS)
 TOWER_TABS_X = P.V05_LOADER_TOWER_TABS_X
-MOUNT_TABS_Y = (-20.0, 20.0)
 BRACE_SIDE_TAB_Z = (72.0, 82.0)
 BRACE_BASE_TABS_Y = (3.75 - P.V05_LOADER_TOWER_Y[0], P.V05_LOADER_TOWER_Y[0] - 3.75)
 
@@ -42,19 +41,10 @@ def _slot(x0, y0, x1, y1):
 
 
 def check_layout() -> None:
-    holes = set(skate.lego_holes())
-    missing = [p for p in P.V05_FORK_DECK_PINS if p not in holes]
-    if missing:
-        raise SystemExit(f"forklift pegs not on a usable deck hole: {missing}")
     LD_DRIVE.check()
     tr = kin.loader_transmission_deg()
     if tr < P.V05_LOADER_MIN_TRANSMISSION_DEG:
         raise SystemExit(f"loader level link nears toggle: worst transmission angle {tr:.1f} deg")
-
-
-def emit_pegs(s: Script, prefix: str, pins, group: str) -> None:
-    for i, (x, y) in enumerate(pins):
-        s.cyl_z(f"{prefix}_peg_{i}", x, y, P.V05_PEG_D, P.V05_DECK_Z0 - P.V05_PEG_BELOW, SZ1, color=PRINTED, group=group)
 
 
 def ld_saddle() -> Flat:
@@ -150,14 +140,6 @@ def emit_loader_body(s: Script, g: str) -> None:
     emit_flat(s, ld_hood_roof(), frame_xy(LD_BODY["hood_z"] - T), "loader_hood_roof", T, WOOD_DARK, g)
     emit_flat(s, ld_cab_roof(), frame_xy(LD_BODY["cab_z"] - T), "loader_cab_roof", T, WOOD_DARK, g)
     B.emit_beacon(s, "loader_beacon", LD_BEACON[0], LD_BEACON[1], LD_BODY["cab_z"], g)
-
-
-def ld_mount() -> Flat:
-    f = Flat("loader_mount_plate", "LD-MOUNT", kit="loader")
-    hy = P.LOADER_MOUNT_HALF_Y
-    f.add_rects.append((-hy, P.V05_WALL_Z0, hy, SZ0))
-    f.add_rects += [(y - P.TAB_LEN / 2, SZ0 - 1, y + P.TAB_LEN / 2, SZ1) for y in MOUNT_TABS_Y]
-    return f
 
 
 def ld_tower() -> Flat:

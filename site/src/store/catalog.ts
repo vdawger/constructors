@@ -160,7 +160,7 @@ export const CATALOG_ITEMS: readonly CatalogItem[] = [
     name: "Garbage truck",
     priceCents: 2500,
     currency: "usd",
-    description: "Rear-loader compactor add-on",
+    description: "Front scoop and tipping bed add-on",
     imagePath: withAssetVersion("/models/combo.webp"),
     modelPath: withAssetVersion("/models/combo.glb"),
     preorder: PREORDER,

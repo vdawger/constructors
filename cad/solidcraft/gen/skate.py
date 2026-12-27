@@ -1,5 +1,5 @@
 import math
-from typing import Callable, List, Optional, Tuple
+from typing import Callable, List, Optional, Sequence, Tuple
 
 import g2
 import params as P
@@ -178,6 +178,19 @@ def dock_notches(half_y: float) -> List[Rect]:
     return out
 
 
+DOCK_ARCH_TOP = P.V05_SADDLE_Z1 + P.V05_DOCK_HEAD_H + 0.5
+
+
+def dock_arches() -> List[Rect]:
+    return [(x - TAB / 2 - P.V05_DOCK_SLIDE - P.V05_DOCK_DROP_CLR, P.V05_SADDLE_Z1 - OUT, x + TAB / 2 + P.V05_DOCK_DROP_CLR, DOCK_ARCH_TOP) for x in P.V05_DOCK_X]
+
+
+def check_dock_tabs(name: str, tabs: Sequence[Tuple[float, float]]) -> None:
+    for x in P.V05_DOCK_X:
+        if any(a + P.V05_DOCK_SLIDE < x + TAB / 2 + 0.3 and x - TAB / 2 - 0.3 < b + P.V05_DOCK_SLIDE for a, b in tabs):
+            raise SystemExit(f"{name}: a tab of the side comes down on the base's hook at x {x:.0f}: move the side tabs")
+
+
 def lock_tongue() -> Tuple[List[Tuple[float, float, float]], List[Pt2]]:
     th = P.V05_HITCH_TONGUE_HALF_Y
     return [(P.V05_HITCH_PIN_X, 0.0, th)], [(-EX1 + 0.5, -th), (-EX1 + 0.5, th)]
@@ -193,7 +206,7 @@ def check_dock() -> None:
         raise SystemExit("the hooks stand taller than the PTO gear: lower V05_DOCK_HEAD_H")
 
 
-def side_wall(side: int, dock: bool = True) -> Flat:
+def side_wall(side: int) -> Flat:
     f = Flat(f"side_wall_{tag_of(side)}", "SW-" + ("L" if side > 0 else "R"), kit="skateboard")
     f.add_rects.append((-EX0, Z0, EX0, DZ0))
     f.add_rects += [(x - TAB / 2, DZ0 - 1.0, x + TAB / 2, DZ1) for x in P.V05_SIDE_DECK_TABS_X]
@@ -201,11 +214,10 @@ def side_wall(side: int, dock: bool = True) -> Flat:
     f.add_rects += [(EX0 - 1.0, z0, EX1, z1), (-EX1, z0, -EX0 + 1.0, z1)]
     f.cut_rects += [(x - (TAB + C) / 2, PZ0 - C / 2, x + (TAB + C) / 2, PZ1 + C / 2) for x in P.V05_PCB_SIDE_TABS_X]
     f.holes += [(X_REAR, AX, P.V05_WALL_AXLE_HOLE), (X_FRONT, AX, P.V05_WALL_AXLE_HOLE)]
-    if dock:
-        for x in P.V05_DOCK_X:
-            neck, head = dock_hook(x)
-            f.add_rects.append(neck)
-            f.add_polys.append(head)
+    for x in P.V05_DOCK_X:
+        neck, head = dock_hook(x)
+        f.add_rects.append(neck)
+        f.add_polys.append(head)
     return f
 
 
@@ -241,8 +253,8 @@ def wood_wheel_spacers() -> int:
     return int((P.V05_WHEEL_Y[0] - P.V05_RIM_HUB_Y0) // T)
 
 
-def flats(dock: bool = True) -> List[Flat]:
-    return [deck(), side_wall(1, dock), side_wall(-1, dock), end_wall(1), end_wall(-1)]
+def flats() -> List[Flat]:
+    return [deck(), side_wall(1), side_wall(-1), end_wall(1), end_wall(-1)]
 
 
 def place_frames():
@@ -256,9 +268,9 @@ def place_frames():
     }
 
 
-def emit_wood(s: Script, dock: bool = True) -> None:
+def emit_wood(s: Script) -> None:
     frames = place_frames()
-    for f in flats(dock):
+    for f in flats():
         emit_flat(s, f, frames[f.name], f.name, T, WOOD_DARK if f.name == "deck" else WOOD, None)
     emit_flat(s, pcb(), frames["pcb"], "pcb", P.V05_PCB_T, PCB, None)
 
@@ -831,8 +843,8 @@ def emit_ui(s: Script) -> None:
     s.box("pcb_radio", x0, y0, PZ1, x1, y1, PZ1 + h, color=IC, group=g)
 
 
-def build(s: Script, tracked: bool = False, awd: bool = False, dock: bool = True) -> None:
-    emit_wood(s, dock)
+def build(s: Script, tracked: bool = False, awd: bool = False) -> None:
+    emit_wood(s)
     emit_drivetrain(s, tracked, awd)
     emit_battery(s)
     emit_ui(s)

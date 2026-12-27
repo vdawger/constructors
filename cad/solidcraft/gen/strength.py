@@ -4,6 +4,7 @@ from dataclasses import asdict, dataclass
 from typing import Callable, Dict, List, Optional, Tuple
 
 import cartridge
+import fork
 import kin
 import load05
 import params as P
@@ -238,8 +239,8 @@ def dump_rows(add: Callable, slip_nm: float) -> None:
     d, slot = P.V05_PIVOT_D, P.V05_PIVOT_SLOT
     area = math.pi * d * d / 4 - slot * d
     glued = P.V05_DUMP_LEG_Y[1] - P.V05_DUMP_PLATE_NOTCH[1]
-    long = P.V05_DUMP_PLATE_X1 - P.V05_DUMP_BED_X[0]
-    hip = push + torque / (P.V05_DUMP_BED_Z[0] - P.V05_DUMP_HINGE[1])
+    long = P.V05_DUMP_PLATE_X1 - P.V05_DUMP_BED_X0
+    hip = push + torque / (P.V05_DUMP_BED_Z0 - P.V05_DUMP_HINGE[1])
     for m in PRINTED:
         req = m is PLA
         add("dump carriage", "push bar bending", "stall", m.name, 6 * beam / (w * h * h) + jam / (w * h), m.xy, req, note)
@@ -251,6 +252,68 @@ def dump_rows(add: Callable, slip_nm: float) -> None:
     add("dump hinge bracket", "epoxy under the bed floor, peel at the edge", "stall", "epoxy", 6 * torque / (glued * long ** 2), EPOXY_BOND_SHEAR, True, note)
     add("dump side plate", "hinge pin pressing on its hole", "stall", BIRCH.name, hip / (d * P.PLY_T), BIRCH.comp, True, note)
     add("dump side plate", "wood beside the hinge hole", "stall", BIRCH.name, hip / (2 * (P.V05_DUMP_HUB_R - P.BUSHING_HOLE / 2) * P.PLY_T), BIRCH.xy, True, note)
+
+
+def combo_rows(add: Callable, slip_nm: float) -> None:
+    jam = carriage_jam_n(slip_nm)
+    poses = [i / 100 for i in range(101)]
+    push = max(jam / math.cos(kin.scoop_pressure(t)) for t in poses)
+    side = max(jam * abs(math.tan(kin.scoop_pressure(t))) for t in poses)
+    radius = P.V05_COMBO_PIVOT_UP / math.cos(kin.COMBO_HALF)
+    torque = push * radius
+    note = f"{jam:.0f} N on the carriage: the PTO clutch slipping at its highest torque against a jammed scoop, one side carrying it all"
+    d, slot = P.V05_PIVOT_D, P.V05_PIVOT_SLOT
+    w, z0, z1 = P.V05_COMBO_PEG_BAR
+    h = z1 - z0
+    arm_mid = sum(P.V05_COMBO_ARM_Y) / 2
+    stub = arm_mid - P.V05_DUMP_SIDE_Y[0] + 0.3
+    reach = arm_mid - P.V05_SPINDLE_CAR_HALF_W
+    far = math.hypot(P.V05_COMBO_REST_X[0] - kin.COMBO_O[0], P.V05_SADDLE_Z1 - kin.COMBO_O[1])
+    hub = push + torque / far
+    for m in PRINTED:
+        req = m is PLA
+        add("garbage truck carriage", "peg bar bending beside the carriage", "stall", m.name, 6 * reach * (jam / (h * w * w) + side / (w * h * h)), m.xy, req, note)
+        add("garbage truck carriage", "peg bending beside the bar", "stall", m.name, round_bending(push * stub, P.V05_LOADER_PEG_D), m.xy, req, note)
+        add("garbage truck snap pin", "shear at the scoop pivot", "stall", m.name, hub / (math.pi * d * d / 4 - slot * d), SHEAR * m.xy, req, note + "; printed lying down")
+    add("garbage truck scoop arm", "short leg bending beside the pivot", "stall", BIRCH.name, 6 * push * (radius - 6.0) / (P.PLY_T * P.V05_COMBO_LEG_W ** 2), BIRCH.xy, True, note)
+    add("garbage truck scoop arm", "peg pressing on the leg's edge", "stall", BIRCH.name, push / (P.V05_LOADER_PEG_D / 2 * P.PLY_T), BIRCH.comp, True, note)
+    add("garbage truck scoop arm", "pivot pin pressing on its hole", "stall", BIRCH.name, hub / (d * P.PLY_T), BIRCH.comp, True, note)
+
+
+def fork_rows(add: Callable, slip_nm: float) -> None:
+    jam = carriage_jam_n(slip_nm)
+    swings = [fork.arm_angle(fork.LIFT_MAX * i / 100) for i in range(101)]
+    push = max(jam / math.cos(a) for a in swings)
+    side = max(jam * abs(math.tan(a)) for a in swings)
+    torque = max(jam * fork.LEG_H / math.cos(a) ** 2 for a in swings)
+    tip = max(jam * fork.LEG_H / fork.ARM_D / math.cos(a) for a in swings)
+    note = f"{jam:.0f} N on the carriage: the PTO clutch slipping at its highest torque against jammed forks, one side carrying it all"
+    d, slot = P.V05_PIVOT_D, P.V05_PIVOT_SLOT
+    w, z0, z1 = P.V05_LOADER_PEG_BAR
+    h = z1 - z0
+    reach = sum(P.V05_FORK_ARM_Y) / 2 - P.V05_SPINDLE_CAR_HALF_W
+    prong, over = P.V05_FORK_PRONG_W, fork.ARM_D / math.cos(fork.SWING) - fork.ARM_D + fork.SLOT_R
+    limb = 2 * P.V05_LOADER_HUB_R
+    wall = P.V05_LOADER_LEG_R - P.V05_LOADER_PEG_SLOT / 2
+    slot_len = fork.LEG_H / math.cos(fork.SWING) - fork.LEG_H + P.V05_LOADER_PEG_SLOT
+    hub = push + tip
+    grip = P.PLY_T + 2 * P.V05_LOADER_STACK_CLR + P.PLY_T
+    front, rear = fork.mast_rails()
+    sway = tip * math.sin(fork.SWING)
+    tine_w = 2 * (P.V05_FORK_TINE_Y[1] - P.V05_FORK_TINE_Y[0])
+    for m in PRINTED:
+        req = m is PLA
+        add("forklift carriage", "peg bar bending beside the carriage", "stall", m.name, 6 * reach * (jam / (h * w * w) + side / (w * h * h)), m.xy, req, note)
+        add("forklift snap pin", "shear at the arm pivot", "stall", m.name, hub / (math.pi * d * d / 4 - slot * d), SHEAR * m.xy, req, note + "; printed lying down")
+        add("forklift lift pin", "bending between mast and forks", "stall", m.name, split_round_bending(tip * grip / 4, d, slot), m.xy, req, note)
+    add("forklift arm", "open slot's prong bending", "stall", BIRCH.name, 6 * tip * over / (P.PLY_T * prong ** 2), BIRCH.xy, True, note)
+    add("forklift arm", "slot wall bending at the drive peg", "stall", BIRCH.name, 6 * push * slot_len / 8 / (P.PLY_T * wall ** 2), BIRCH.xy, True, note)
+    add("forklift arm", "bending beside the pivot", "stall", BIRCH.name, 6 * torque / (P.PLY_T * limb ** 2), BIRCH.xy, True, note)
+    add("forklift arm", "pivot pin pressing on its hole", "stall", BIRCH.name, hub / (d * P.PLY_T), BIRCH.comp, True, note)
+    for name, (rail, span) in (("front", front), ("rear", rear)):
+        add("forklift mast", f"{name} rail beside the slot bending", "stall", BIRCH.name, 6 * sway * span / 8 / (P.PLY_T * rail ** 2), BIRCH.xy, True, note)
+    add("forklift forks", "two tines bending at the root", "abuse", BIRCH.name,
+        6 * 2 * P.LOADER_PAYLOAD_G / 1000 * GRAV * (P.V05_FORK_TIP_X - P.V05_FORK_BAR_X1) / (tine_w * P.V05_FORK_TINE_T ** 2), BIRCH.xy, True, "twice the payload at the tips of the inner pair")
 
 
 def dock_rows(add: Callable) -> None:
@@ -378,6 +441,8 @@ def run(mass_g: float) -> Dict:
             f"square shoulder catching {ln['overlap']:.2f} mm of PCB")
     loader_rows(add, clutch_numbers(PLA)["hi_nm"])
     dump_rows(add, clutch_numbers(PLA)["hi_nm"])
+    combo_rows(add, clutch_numbers(PLA)["hi_nm"])
+    fork_rows(add, clutch_numbers(PLA)["hi_nm"])
     dock_rows(add)
     for m in PRINTED:
         c = clutch_numbers(m)

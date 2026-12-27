@@ -36,17 +36,13 @@ DESIGNS: Dict[str, Callable[[], Script]] = {
 
 WOOD = {"#e3c99a", "#cfae78"}
 TPU = {"#2b2b2b"}
-WORDS = {"pto": "PTO", "gear30": "30T gear", "gear13": "13T gear", "pinion16": "16T pinion", "act": "actuator", "o2": "O2", "9l": "9L", "n20": "N20"}
-HEADLESS = 3.5
+WORDS = {"pto": "PTO", "gear30": "30T gear", "gear13": "13T gear", "act": "actuator", "n20": "N20"}
 SIDE = {"left", "right", "a", "b"}
 END = {"front", "rear"}
 NAMED: List[Tuple[str, str, str]] = [
-    (r"_nylock(_[ab])?$", "M3 nylon lock nut", "hardware"),
     (r"bearing623$", "623 bearing", "hardware"),
-    (r"_bushing(_\d+)?$", "Printed bushing", "printed"),
     (r"(_screw|_screw_m3)$", "M3 screw", "hardware"),
-    (r"_rod$", "M3 threaded rod", "hardware"),
-    (r"_lift_nut$|_pinion_nut$|_crown_nut$|_gear_nut$|_carriage_nut$", "M3 nut", "hardware"),
+    (r"_gear_nut$|_carriage_nut$", "M3 nut", "hardware"),
     (r"^loader_arm_", "Lower arm", "wood"),
     (r"^loader_level_link_", "Upper arm", "wood"),
     (r"^loader_bucket_ear_", "Scoop ear", "wood"),
@@ -54,20 +50,35 @@ NAMED: List[Tuple[str, str, str]] = [
     (r"^loader_bucket_floor$", "Scoop floor", "wood"),
     (r"^loader_bucket_back$", "Scoop back", "wood"),
     (r"_lock_pin$", "Lock pin", "printed"),
-    (r"^(loader|dump)_act_carriage$", "Carriage", "printed"),
-    (r"^(loader|dump)_act_housing$", "Drive housing", "printed"),
-    (r"^dump_body_side_", "Frame and cab side", "wood"),
-    (r"^dump_cab_front$", "Cab front", "wood"),
-    (r"^dump_floor$", "Bed floor", "wood"),
-    (r"^dump_side_", "Bed side", "wood"),
-    (r"^dump_front_wall$", "Bed front wall", "wood"),
-    (r"^dump_hinge_bracket$", "Hinge bracket", "printed"),
+    (r"^(loader|dump|combo|fork)_act_carriage$", "Carriage", "printed"),
+    (r"^(loader|dump|combo|fork)_act_housing$", "Drive housing", "printed"),
+    (r"^(dump|combo)_body_side_", "Frame and cab side", "wood"),
+    (r"^(dump|combo)_cab_front$", "Cab front", "wood"),
+    (r"^(dump|combo)_floor$", "Bed floor", "wood"),
+    (r"^(dump|combo)_side_", "Bed side", "wood"),
+    (r"^(dump|combo)_front_wall$", "Bed front wall", "wood"),
+    (r"^combo_scoop_side_", "Scoop side and arm", "wood"),
+    (r"^combo_scoop_floor$", "Scoop floor", "wood"),
+    (r"^combo_scoop_back$", "Scoop back", "wood"),
+    (r"^fork_arm_", "Lift arm", "wood"),
+    (r"^fork_body_side_", "Cab and mast side", "wood"),
+    (r"^fork_mast_tie$", "Mast tie", "wood"),
+    (r"^fork_head_side_", "Fork side", "wood"),
+    (r"^fork_back$", "Fork back plate", "wood"),
+    (r"^fork_plate$", "Fork plate", "wood"),
+    (r"^grab_side_", "Claw head side", "wood"),
+    (r"^grab_shelf$", "Lower shelf", "wood"),
+    (r"^grab_guide$", "Upper shelf", "wood"),
+    (r"^grab_snap_claw_", "Fat pin", "printed"),
+    (r"_hinge_bracket$", "Hinge bracket", "printed"),
     (r"_act_gear13$", "Small gear", "printed"),
     (r"^pto_gear30$", "Big gear", "printed"),
     (r"^pto_clutch_hub$", "Clutch hub", "printed"),
     (r"^pto_clutch_cap$", "Clutch cap", "printed"),
     (r"^aux_motor_cradle$", "Motor cradle", "printed"),
-    (r"^loader_hood_rear$", "Hood grille", "wood"),
+    (r"^(loader|fork)_hood_rear$", "Hood grille", "wood"),
+    (r"^fork_snap_pivot_", "Short snap pin", "printed"),
+    (r"^fork_snap_", "Long snap pin", "printed"),
     (r"_snap_", "Snap pin", "printed"),
     (r"^n20_", "Motor", "electronics"),
     (r"^cell_", "AAA cell", "electronics"),
@@ -78,10 +89,8 @@ NAMED: List[Tuple[str, str, str]] = [
 def label(name: str, color: str, size: Tuple[float, float, float]) -> Tuple[str, str]:
     for pat, text, cat in NAMED:
         if re.search(pat, name):
-            if text == "M3 screw" and sorted(size)[1] < HEADLESS:
-                text = "M3 threaded rod"
-            if text in ("M3 screw", "M3 threaded rod"):
-                text = f"{text} × {screw_len(text, max(size))} mm"
+            if text == "M3 screw":
+                text = f"{text} × {screw_len(max(size))} mm"
             return text, cat
     base = name
     for p in asm.ADDON_PREFIXES:
@@ -97,9 +106,7 @@ def label(name: str, color: str, size: Tuple[float, float, float]) -> Tuple[str,
     return text, cat
 
 
-def screw_len(text: str, length: float) -> int:
-    if text == "M3 threaded rod":
-        return int(length + 0.5)
+def screw_len(length: float) -> int:
     shank = length - hw.HEAD_H
     best = min(hw.LENGTHS, key=lambda n: abs(n - shank))
     if abs(best - shank) > 1.0:
@@ -111,7 +118,7 @@ def pieces_of(names: List[str], groups: Dict[str, List[str]]) -> Dict[str, List[
     board = {asm.GROUND, *groups.get("pcb_parts", [])}
     out: Dict[str, List[str]] = {}
     for n in names:
-        out.setdefault(asm.GROUND if n in board else re.sub(r"_ring$", "", n) if "_nylock" in n else n, []).append(n)
+        out.setdefault(asm.GROUND if n in board else n, []).append(n)
     return {main: sorted(bodies, key=lambda b: b != main) for main, bodies in out.items()}
 
 
@@ -126,7 +133,7 @@ def kit_parts(gid: str, placed: List[str], s: Script, meshes: Dict[str, paths.Me
     out = []
     for n, k in enumerate(kit.kinds(pieces, meshes, labels, s.colors, gid), 1):
         sided = {re.sub(r"_(left|right)(?=_|$)", "", b[0]) for b in k.pieces}
-        measured = k.label.startswith(("M3 screw", "M3 threaded rod"))
+        measured = k.label.startswith("M3 screw")
         out.append({"n": n, "label": k.label, "category": k.category, "color": k.color, "size": [] if measured else [round(v, 1) for v in k.shape.size],
                     "round": k.shape.round, "face": k.shape.face, "pair": any(f"{b}_mirrored" in cut for b in sided), "pieces": k.pieces})
     return out
