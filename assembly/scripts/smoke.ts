@@ -24,7 +24,7 @@ const TYPES: Readonly<Record<string, string>> = {
 };
 
 type Entry = { id: string; title: string; steps: number };
-type Steps = { steps: { glue: { kind: string }[] }[] };
+type Steps = { steps: { glue: { kind: string }[]; extra: string[] }[] };
 
 const errors: string[] = [];
 
@@ -112,7 +112,7 @@ async function checkPhoneWidth(page: Page, id: string): Promise<void> {
 
 async function checkPictures(page: Page, id: string): Promise<number[]> {
   await page.getByRole("tab", { name: "All parts" }).click();
-  const tiles = await page.locator(".panel .tile").evaluateAll(async (els) =>
+  const tiles = await page.locator(".panel a.tile").evaluateAll(async (els) =>
     Promise.all(
       els.map(async (e) => {
         const img = e.querySelector("img");
@@ -206,6 +206,8 @@ async function checkGuide(page: Page, content: string, base: string, g: Entry): 
     const glues = new Set(guide.steps[k - 1]?.glue.map((j) => j.kind));
     const keys = await page.locator(".glue").count();
     if (keys !== glues.size) fail(`${g.id} step ${k}: ${keys} glue labels, expected ${glues.size}`);
+    const extras = (await page.locator(".panel div.tile .tile-label").allTextContents()).join();
+    if (extras !== (guide.steps[k - 1]?.extra.join() ?? "")) fail(`${g.id} step ${k}: shows extra parts '${extras}'`);
     const drawn = await drawnFraction(page);
     if (drawn < 0.005) fail(`${g.id} step ${k}: the 3D view looks empty (${(drawn * 100).toFixed(2)} % drawn)`);
     if (glues.size) await checkGlue(page, g.id, k);

@@ -4,7 +4,7 @@ import { waysAt } from "../anim.ts";
 import type { Part } from "../format.ts";
 import { useWindowEvent } from "../lib/events.ts";
 import { loadGuide, loadModel, loadThumbs } from "../lib/load.ts";
-import { allParts, sizeText, stepParts, stepsUsing } from "../parts.ts";
+import { allExtras, allParts, sizeText, stepParts, stepsUsing } from "../parts.ts";
 import { explodedHref, guideHref, partHref, SITE } from "../route.ts";
 import { Arrow, Icon } from "./icons.tsx";
 import { ModeButtons, PartBox, PartStrip } from "./Parts.tsx";
@@ -98,7 +98,10 @@ export function GuidePage(props: {
   });
 
   const actions = stepActions(guide, step);
-  const rows = tab === "step" && !exploded ? stepParts(guide, step) : allParts(guide);
+  const stepExtras = guide.steps[step]?.extra ?? [];
+  const inStep = tab === "step" && !exploded;
+  const rows = inStep ? stepParts(guide, step) : allParts(guide);
+  const extras = inStep ? stepExtras : allExtras(guide);
   const hovered = new Set<string>([...hoverRows, ...(hoverPick ? [hoverPick] : [])]);
   const card = focus ?? (selected ? (guide.partOf.get(selected) ?? null) : null);
   const onBase = selected !== null && guide.base.includes(selected);
@@ -223,12 +226,12 @@ export function GuidePage(props: {
               All parts
             </button>
           </div>
-          <PartBox {...tiles} rows={rows} />
+          <PartBox {...tiles} rows={rows} extras={extras} />
         </aside>
       ) : null}
 
       <footer className="stepbar">
-        {panel || exploded ? null : <PartStrip {...tiles} rows={stepParts(guide, step)} />}
+        {panel || exploded ? null : <PartStrip {...tiles} rows={stepParts(guide, step)} extras={stepExtras} />}
         <div className="step-main">
           <button
             type="button"

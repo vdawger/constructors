@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = resolve(HERE, "..", "fixture", "guides");
-const FORMAT = "rocking-rigs.guide/3";
+const FORMAT = "rocking-rigs.guide/4";
 
 type Box = { name: string; min: [number, number, number]; max: [number, number, number]; color: string };
 
@@ -124,6 +124,7 @@ type StepSpec = {
   demo?: string[];
   view?: { at: Vec; r: number; look: Vec; solid: string[]; ghost: string[]; glow: string[] };
   notes?: { text: string; at: Vec }[];
+  extra?: string[];
   glue?: { on: string; to: string; kind: "wood" | "epoxy"; films: number[][] }[];
 };
 
@@ -191,6 +192,7 @@ function guide(id: string, title: string, kind: string, base: string[], steps: S
       view: s.view ?? null,
       notes: s.notes ?? [],
       glue: s.glue ?? [],
+      extra: s.extra ?? [],
     })),
   };
 }
@@ -259,6 +261,7 @@ const GUIDES = [
           glow: ["deck"],
         },
         notes: [{ text: "Edge", at: [30, 30, 38] }],
+        extra: ["Rubber band"],
       },
       { caption: "Pivot screw and lock nut", approach: [0, 1, 0], dist: 30, parts: ["loader_p_left_screw"] },
     ],

@@ -74,6 +74,7 @@ class GuideStep(NamedTuple):
     demo_out: bool = False
     view: Optional[View] = None
     notes: Tuple[Note, ...] = ()
+    extra: Tuple[str, ...] = ()
 
     def offset(self, body: str, stage: int) -> Vec3:
         reach = self.dist + stage * self.fan
@@ -283,6 +284,9 @@ FK_PIN_VIEW = View((FK_AT[0] - 4.0, FK_AT[1], FK_AT[2] - 6.0), 26.0, (0.45, 1.0,
 FK_PIN_NOTES = (Note("Lift pin", FK_AT), Note("Guide pin", (FK_AT[0], FK_AT[1], FK_AT[2] - P.V05_FORK_GUIDE_DOWN)))
 
 
+HEAD_OUT = 80.0
+
+
 def mast_steps() -> List[GuideStep]:
     return drive_steps("fork", "fork_frame", 65.0, "Thread the carriage on until it meets the gear, then back off until its open side faces down") + [
         GuideStep(("fork_arms/fork_arm_",), LEFT, 50.0, "Hang an arm on each drive peg by its closed slot, the open slot pointing forward and down", mirror=True),
@@ -297,10 +301,10 @@ def mast_steps() -> List[GuideStep]:
 
 def head_steps(head: str, noun: str, parts: Tuple[str, ...]) -> List[GuideStep]:
     return [
-        GuideStep((), FRONT, 80.0, f"Slide the {noun} in from the front, between the two arms, until its holes line up with the slots in the masts", parts),
+        GuideStep((), FRONT, HEAD_OUT, f"Slide the {noun} in from the front, between the two arms, until the holes line up with the slots in the masts", parts),
         GuideStep((f"{head}/fork_snap_lift_",), LEFT, 35.0, "Push a long snap pin through each mast, the arm's open slot and the top hole. No glue: this pin rides up the mast",
                   mirror=True, view=FK_PIN_VIEW, notes=FK_PIN_NOTES[:1]),
-        GuideStep((f"{head}/fork_snap_guide_",), LEFT, 35.0, f"One more long pin on each side, through the mast and the lower hole. It keeps the {noun} upright", mirror=True, view=FK_PIN_VIEW, notes=FK_PIN_NOTES),
+        GuideStep((f"{head}/fork_snap_guide_",), LEFT, 35.0, f"Push one more long snap pin through each mast and the lower hole. No glue: it keeps the {noun} upright as it rises", mirror=True, view=FK_PIN_VIEW, notes=FK_PIN_NOTES),
     ]
 
 
@@ -314,23 +318,25 @@ GB_AT = (P.V05_DOCK_SLIDE, P.V05_LIFT + DOCK_HOLD)
 
 def knob(sg: int) -> Vec3:
     x, y = G.knob_at(sg)
-    return (x + GB_AT[0], y, G.pre(G.CLAW_Z) + GB_AT[1])
+    return (x + GB_AT[0] + HEAD_OUT, y, G.pre(G.CLAW_Z) + GB_AT[1])
 
 
-GB_BAND_VIEW = View((G.PIVOT[0] + 8.0 + GB_AT[0], 0.0, G.pre(G.CLAW_Z) + GB_AT[1]), 30.0, (0.5, 0.25, -1.0))
+GB_BAND_VIEW = View((G.PIVOT[0] + 14.0 + GB_AT[0] + HEAD_OUT, 0.0, G.pre(G.CLAW_Z) + GB_AT[1]), 30.0, (0.5, 0.25, -1.0))
+GB_SHELF_VIEW = View((G.PIVOT[0] - 10.0 + GB_AT[0] + HEAD_OUT, 0.0, G.pre(G.GUIDE_Z) + GB_AT[1]), 38.0, (0.5, -1.0, 0.8))
 GB_WEDGE_VIEW = View((G.WEDGE_X + GB_AT[0], 0.0, G.pre(14.0) + GB_AT[1]), 38.0, (1.0, 0.35, 0.3))
+GB_WEDGE_FOOT = (G.WEDGE_X + P.PLY_T + GB_AT[0], 0.0, G.pre(4.0) + GB_AT[1])
 
 GRABBER_STEPS = mast_steps() + [
     GuideStep(("grab_rod",), BELOW, 60.0, "Claw head: push the wedge's narrow end up through the slot in the lower shelf. No glue: the wedge has to slide", hold=("grab_head/grab_shelf",)),
     GuideStep(("grab_claw_left", "grab_claw_right"), LEFT, 40.0, "Set a claw under each hole, teeth facing in, one on each side of the wedge", mirror=True),
     GuideStep(("grab_head/grab_snap_claw_",), UP, 35.0, "Push a fat pin down through the shelf into each claw until it clicks. No glue: the claws have to swing"),
     GuideStep((), UP, 0.0, "Turn it over and loop a rubber band round the knobs on both claws. It pulls them shut", ("grab_head/grab_shelf", "grab_head/grab_snap_claw_", "grab_rod", "grab_claw_left", "grab_claw_right"),
-              view=GB_BAND_VIEW, notes=(Note("Knob", knob(1)), Note("Knob", knob(-1)))),
-    GuideStep(("grab_head/grab_guide",), REAR, 60.0, "Slide the upper shelf onto the wedge's neck from behind, lettering up, below the wide top"),
+              view=GB_BAND_VIEW, notes=(Note("Knob", knob(1)), Note("Knob", knob(-1))), extra=("Rubber band",)),
+    GuideStep(("grab_head/grab_guide",), REAR, 60.0, "Slide the upper shelf onto the wedge's neck from behind, lettering up, below the wide top", view=GB_SHELF_VIEW),
     GuideStep(("grab_head/grab_side_",), LEFT, 40.0, "Glue a side onto both shelves at each end", mirror=True),
 ] + head_steps("grab_head", "claw head", ("grab_head/grab_", "grab_rod", "grab_claw_left", "grab_claw_right")) + [
     GuideStep((), UP, 0.0, "How it grabs: on the ground the wedge stands on its foot and holds the claws open. Lift, and the claws ride up onto its narrow part, so the band closes them",
-              GB_ALL, view=GB_WEDGE_VIEW, notes=(Note("Wedge", "grab_rod/grab_wedge"),)),
+              GB_ALL, view=GB_WEDGE_VIEW, notes=(Note("Wedge", GB_WEDGE_FOOT),)),
 ] + dock_steps("fork", "fork_frame", "grabber", "Grabber gear", "claws", "cab", GB_ALL, HOOK_VIEW)
 
 GUIDES: Dict[str, Guide] = {

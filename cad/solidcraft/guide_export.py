@@ -8,6 +8,8 @@ import sys
 import time
 from typing import Callable, Dict, List, Optional, Set, Tuple
 
+import numpy as np
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 CAD = os.path.dirname(HERE)
 ROOT = os.path.dirname(CAD)
@@ -24,7 +26,10 @@ import paths  # noqa: E402
 import scx  # noqa: E402
 from sc import Script  # noqa: E402
 
-FORMAT = "rocking-rigs.guide/3"
+FORMAT = "rocking-rigs.guide/4"
+NOTE_NEAR = 2.0
+NOTE_DEEP = 4.0
+CAMERA_BACK = 4.0
 OUT = os.path.join(ROOT, "assembly", "public", "guides")
 CHORD = 0.05
 
@@ -162,12 +167,63 @@ def view_doc(v: asm.View, groups: Dict[str, List[str]], where: str) -> dict:
     return {"at": [round(c, 3) for c in v.at], "r": v.r, "look": list(v.look), "solid": named(v.solid), "ghost": named(v.ghost), "glow": named(v.glow)}
 
 
-def note_doc(n: asm.Note, groups: Dict[str, List[str]], meshes: Dict[str, paths.Mesh], where: str) -> dict:
+def rest_at(moves: List[list], step: int) -> np.ndarray:
+    return np.array([sum(m[k] for m in moves if m[0] > step) for k in (1, 2, 3)], dtype=float)
+
+
+def note_doc(n: asm.Note, groups: Dict[str, List[str]], meshes: Dict[str, paths.Mesh], moves: Dict[str, List[list]], step: int, where: str) -> dict:
     if not isinstance(n.on, str):
         return {"text": n.text, "at": [round(c, 3) for c in n.on]}
-    v = meshes[resolve(n.on, groups, where)[0]][0]
+    body = resolve(n.on, groups, where)[0]
+    v = meshes[body][0] + rest_at(moves.get(body, []), step)
     lo, hi = v.min(axis=0), v.max(axis=0)
     return {"text": n.text, "at": [round(float(c), 3) for c in ((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, hi[2])]}
+
+
+def shown_at(doc: dict, step: int) -> List[str]:
+    def benched(body: str) -> bool:
+        return any(m[0] > step and not doc["steps"][m[0]]["onCar"] for m in doc["bodies"][body]["moves"])
+    st = doc["steps"][step]
+    built = st["parts"] + st["carry"]
+    bench = bool(built) and all(benched(b) for b in built)
+    return [b for b, v in doc["bodies"].items() if b in st["demo"] or (min((m[0] for m in v["moves"]), default=-1) <= step and benched(b) == bench)]
+
+
+def first_hit(at: np.ndarray, way: np.ndarray, mesh: paths.Mesh) -> float:
+    v, t = mesh
+    a, e1, e2 = v[t[:, 0]], v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]
+    p = np.cross(way, e2)
+    det = (e1 * p).sum(axis=1)
+    flat = np.abs(det) < 1e-12
+    inv = 1.0 / np.where(flat, 1.0, det)
+    q = np.cross(at - a, e1)
+    u, w, far = ((at - a) * p).sum(axis=1) * inv, (way * q).sum(axis=1) * inv, (e2 * q).sum(axis=1) * inv
+    hit = far[~flat & (u >= 0) & (w >= 0) & (u + w <= 1) & (far > 0)]
+    return float(hit.max()) if len(hit) else 0.0
+
+
+def check_notes(gid: str, doc: dict, meshes: Dict[str, paths.Mesh]) -> None:
+    wrong = []
+    for i, st in enumerate(doc["steps"]):
+        view = st["view"]
+        shown = {b: (meshes[b][0] + rest_at(doc["bodies"][b]["moves"], i), meshes[b][1]) for b in (shown_at(doc, i) if st["notes"] else [])}
+        for n in st["notes"]:
+            at = np.array(n["at"])
+            where = f"step {i + 1}: the label '{n['text']}'"
+            if not any((at > v.min(axis=0) - NOTE_NEAR).all() and (at < v.max(axis=0) + NOTE_NEAR).all() for v, _ in shown.values()):
+                wrong.append(f"{where} points at nothing")
+            if not view:
+                continue
+            centre, look = np.array(view["at"]), np.array(view["look"])
+            if (np.abs(at - centre) > view["r"]).any():
+                wrong.append(f"{where} is outside the step's view")
+            way = centre + look / np.linalg.norm(look) * view["r"] * CAMERA_BACK - at
+            solid = [b for b in shown if b not in view["ghost"] and (not view["solid"] or b in view["solid"])]
+            hides = [b for b in solid if first_hit(at, way / np.linalg.norm(way), shown[b]) > NOTE_DEEP]
+            if hides:
+                wrong.append(f"{where} is hidden behind {', '.join(hides)}")
+    if wrong:
+        raise SystemExit(f"{gid}: labels a builder can't use. Fix the View and Note in asm.py:\n" + "\n".join(f"  {w}" for w in wrong))
 
 
 def guide_doc(gid: str, g: asm.Guide, s: Script, meshes: Dict[str, paths.Mesh], model: str) -> dict:
@@ -201,7 +257,9 @@ def guide_doc(gid: str, g: asm.Guide, s: Script, meshes: Dict[str, paths.Mesh], 
         for b in demo:
             demos.setdefault(b, []).append([i] + [round(v, 4) for v in st.offset(b, 0)] + [st.demo_out])
         steps.append({"caption": st.caption, "parts": parts, "carry": carry, "onCar": st.on_car, "demo": demo,
-                      "view": view_doc(st.view, groups, where) if st.view else None, "notes": [note_doc(n, groups, meshes, where) for n in st.notes]})
+                      "view": view_doc(st.view, groups, where) if st.view else None, "extra": list(st.extra)})
+    for i, st in enumerate(g.steps):
+        steps[i]["notes"] = [note_doc(n, groups, meshes, moves, i, f"{gid} step {i + 1}") for n in st.notes]
     if g.complete:
         missing = sorted(set(s.bodies) - set(placed) - set(base))
         if missing:
@@ -291,6 +349,7 @@ def main(argv: Optional[List[str]] = None) -> None:
             s, meshes, model = built[g.design]
             doc = guide_doc(gid, g, s, meshes, model)
             pc = paths.PathCheck(os.path.join(a.out, model))
+            check_notes(gid, doc, meshes)
             check_paths(gid, g, pc, doc)
             add_glue(gid, pc, s, doc)
             with open(os.path.join(a.out, f"{gid}.json"), "w") as fh:

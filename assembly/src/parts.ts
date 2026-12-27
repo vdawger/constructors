@@ -19,6 +19,10 @@ export function allParts(g: Guide): readonly PartRow[] {
   return g.parts.map((part) => ({ part, count: part.pieces.length }));
 }
 
+export function allExtras(g: Guide): readonly string[] {
+  return [...new Set(g.steps.flatMap((s) => s.extra))];
+}
+
 export function stepsUsing(g: Guide, part: Part): readonly number[] {
   const own = new Set(part.pieces.flat());
   return g.steps.flatMap((s, i) => ([...s.parts, ...s.demo].some((n) => own.has(n)) ? [i] : []));

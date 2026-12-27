@@ -362,6 +362,12 @@ button {
   object-fit: contain;
 }
 
+.tile-pic.drawn {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+}
+
 .tile-n {
   display: inline-grid;
   place-items: center;

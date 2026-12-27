@@ -66,19 +66,36 @@ function Tile({ row, thumbs, href, current, onHover }: TileProps & { readonly ro
   );
 }
 
-export function PartStrip(props: TileProps & { readonly rows: readonly PartRow[] }): ReactElement | null {
-  if (!props.rows.length) return null;
+type BoxProps = TileProps & { readonly rows: readonly PartRow[]; readonly extras: readonly string[] };
+
+function Extra({ name }: { readonly name: string }): ReactElement {
+  return (
+    <div className="tile">
+      <span className="tile-pic drawn">
+        <Icon name="band" size={64} />
+        <b className="qty">×1</b>
+      </span>
+      <span className="tile-label">{name}</span>
+    </div>
+  );
+}
+
+export function PartStrip(props: BoxProps): ReactElement | null {
+  if (!props.rows.length && !props.extras.length) return null;
   return (
     <section className="strip" aria-label="Parts for this step">
       {props.rows.map((row) => (
         <Tile key={row.part.n} {...props} row={row} />
       ))}
+      {props.extras.map((name) => (
+        <Extra key={name} name={name} />
+      ))}
     </section>
   );
 }
 
-export function PartBox(props: TileProps & { readonly rows: readonly PartRow[] }): ReactElement {
-  if (!props.rows.length) {
+export function PartBox(props: BoxProps): ReactElement {
+  if (!props.rows.length && !props.extras.length) {
     return (
       <p className="empty">
         <Icon name="check" /> No new parts
@@ -89,7 +106,8 @@ export function PartBox(props: TileProps & { readonly rows: readonly PartRow[] }
     <>
       {CATEGORIES.map((c) => {
         const rows = props.rows.filter((r) => r.part.category === c);
-        return rows.length ? (
+        const extras = c === "hardware" ? props.extras : [];
+        return rows.length || extras.length ? (
           <section key={c} className="box">
             <h2>
               <Icon name={CATEGORY[c].icon} size={16} /> {CATEGORY[c].label}
@@ -97,6 +115,9 @@ export function PartBox(props: TileProps & { readonly rows: readonly PartRow[] }
             <div className="tiles">
               {rows.map((row) => (
                 <Tile key={row.part.n} {...props} row={row} />
+              ))}
+              {extras.map((name) => (
+                <Extra key={name} name={name} />
               ))}
             </div>
           </section>

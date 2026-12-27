@@ -1,3 +1,4 @@
+import { waysAt } from "./anim.ts";
 import { type Category, GLUES, type GlueKind, type Guide } from "./format.ts";
 import type { IconName } from "./ui/icons.tsx";
 
@@ -7,7 +8,7 @@ const RULES: readonly [RegExp, Action][] = [
   [/\bsnaps?\b|\bclicks?\b/i, { icon: "snap", label: "Snaps in" }],
   [/\bpeg/i, { icon: "peg", label: "Pegs locate it" }],
   [/\bscrew|\bbolt|lock nut/i, { icon: "screw", label: "Screw and lock nut" }],
-  [/\bslide|\bslip|\bthread/i, { icon: "slide", label: "Slide on" }],
+  [/\bslide(?! the switch)|\bthread/i, { icon: "slide", label: "Slide on" }],
 ];
 
 export const GLUE: Readonly<Record<GlueKind, { color: string; label: string; hint: string }>> = {
@@ -21,7 +22,7 @@ export function stepGlue(g: Guide, step: number): GlueKind[] {
 
 export function stepActions(g: Guide, step: number): Action[] {
   const s = g.steps[step];
-  if (!s) return [];
+  if (!s || !waysAt(g, step).length) return [];
   const out = RULES.filter(([re]) => re.test(s.caption)).map(([, a]) => a);
   const hasScrew = s.parts.some((n) => g.partOf.get(n)?.label.startsWith("M3 screw"));
   if (hasScrew && !out.some((a) => a.icon === "screw")) out.push({ icon: "screw", label: "Screw and lock nut" });

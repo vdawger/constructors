@@ -1,4 +1,4 @@
-export const FORMAT = "rocking-rigs.guide/3";
+export const FORMAT = "rocking-rigs.guide/4";
 
 export type Vec3 = readonly [number, number, number];
 type Pair = readonly [number, number];
@@ -55,6 +55,7 @@ export type Step = {
   readonly view: View | null;
   readonly notes: readonly Note[];
   readonly glue: readonly Glue[];
+  readonly extra: readonly string[];
 };
 
 export type Guide = {
@@ -191,6 +192,7 @@ function parseStep(v: unknown, at: string): Step {
       return { text: str(o["text"], `${at}.notes[${i}].text`), at: vec3(o["at"], `${at}.notes[${i}].at`) };
     }),
     glue: arr(e["glue"], `${at}.glue`).map((g, i) => parseGlue(g, `${at}.glue[${i}]`)),
+    extra: strings(e["extra"], `${at}.extra`),
   };
 }
 
