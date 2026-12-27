@@ -16,16 +16,25 @@ function onBenchAt(g: Guide, b: Body, step: number): boolean {
 }
 
 export function visibleAt(g: Guide, b: Body, step: number): boolean {
+  if (b.demos.some((d) => d.step === step)) return true;
   if (firstStep(b) > step) return false;
-  const bench = [...activeAt(g, step)].every((n) => {
-    const a = g.bodies.get(n);
-    return a !== undefined && onBenchAt(g, a, step);
-  });
+  const built = builtAt(g, step);
+  const bench =
+    built.length > 0 &&
+    built.every((n) => {
+      const a = g.bodies.get(n);
+      return a !== undefined && onBenchAt(g, a, step);
+    });
   return onBenchAt(g, b, step) === bench;
 }
 
 export function offsetAt(b: Body, step: number, u: number): Vec3 {
   const k = 1 - ease(u);
+  const demo = b.demos.find((d) => d.step === step);
+  if (demo) {
+    const w = demo.out ? 1 - k : k;
+    return [demo.offset[0] * w, demo.offset[1] * w, demo.offset[2] * w];
+  }
   let x = 0;
   let y = 0;
   let z = 0;
@@ -38,9 +47,13 @@ export function offsetAt(b: Body, step: number, u: number): Vec3 {
   return [x, y, z];
 }
 
-export function activeAt(g: Guide, step: number): ReadonlySet<string> {
+function builtAt(g: Guide, step: number): readonly string[] {
   const s = g.steps[step];
-  return new Set(s ? [...s.parts, ...s.carry] : []);
+  return s ? [...s.parts, ...s.carry] : [];
+}
+
+export function activeAt(g: Guide, step: number): ReadonlySet<string> {
+  return new Set([...builtAt(g, step), ...(g.steps[step]?.demo ?? [])]);
 }
 
 export type Way = { readonly dir: Vec3; readonly dist: number; readonly names: readonly string[] };
@@ -48,7 +61,8 @@ export type Way = { readonly dir: Vec3; readonly dist: number; readonly names: r
 export function waysAt(g: Guide, step: number): readonly Way[] {
   const ways = new Map<string, { dir: Vec3; dist: number; names: string[] }>();
   for (const name of activeAt(g, step)) {
-    const m = g.bodies.get(name)?.moves.find((v) => v.step === step);
+    const b = g.bodies.get(name);
+    const m = b?.demos.find((v) => v.step === step && !v.out) ?? b?.moves.find((v) => v.step === step);
     if (!m) continue;
     const [x, y, z] = m.offset;
     const dist = Math.hypot(x, y, z);
@@ -170,7 +184,7 @@ function unitsOf(g: Guide, boxes: ReadonlyMap<string, Extent>): readonly Unit[] 
   const units: Unit[] = [];
   g.steps.forEach((_, step) => {
     const groups = new Map<string, { dir: Vec3; reach: number; before: number; names: string[] }>();
-    for (const name of activeAt(g, step)) {
+    for (const name of builtAt(g, step)) {
       const b = g.bodies.get(name);
       const o = b?.moves.find((m) => m.step === step)?.offset;
       if (!o || !boxes.has(name)) continue;
@@ -202,7 +216,23 @@ function unitsOf(g: Guide, boxes: ReadonlyMap<string, Extent>): readonly Unit[] 
   return units;
 }
 
-export function explodedOffsets(g: Guide, boxes: ReadonlyMap<string, Extent>): ReadonlyMap<string, Vec3> {
+export function explodedOffsets(g: Guide, bodies: ReadonlyMap<string, Extent>): ReadonlyMap<string, Vec3> {
+  const pieces = g.parts.flatMap((p) => p.pieces);
+  const boxes = new Map(
+    pieces.flatMap((names) =>
+      names[0] ? [[names[0], union(names.flatMap((n) => bodies.get(n) ?? []))] as const] : [],
+    ),
+  );
+  const moved = pieceOffsets(g, boxes);
+  return new Map(
+    pieces.flatMap((names) => {
+      const off = names[0] ? moved.get(names[0]) : undefined;
+      return off ? names.map((n) => [n, off] as const) : [];
+    }),
+  );
+}
+
+function pieceOffsets(g: Guide, boxes: ReadonlyMap<string, Extent>): ReadonlyMap<string, Vec3> {
   const units = unitsOf(g, boxes);
   const spans = new Map<number, number>();
   for (const before of new Set(units.map((u) => u.before))) {

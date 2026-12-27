@@ -22,7 +22,7 @@ export function App(): ReactElement {
         {route.page === "home" ? (
           <Home />
         ) : (
-          <GuidePage id={route.id} step={route.step} at={route.at} exploded={route.exploded} />
+          <GuidePage id={route.id} step={route.step} at={route.at} exploded={route.exploded} part={route.part} />
         )}
       </Suspense>
     </Boundary>

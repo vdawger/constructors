@@ -1,32 +1,35 @@
-import { Canvas, type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
-import { type ReactElement, useMemo, useRef } from "react";
+import { Canvas, type Size, type ThreeEvent, useFrame, useThree } from "@react-three/fiber";
+import { type ReactElement, type RefObject, useMemo, useRef } from "react";
 import {
   ArrowHelper,
   Box3,
   Color,
   GridHelper,
   type Group,
+  type LineSegments,
   Mesh,
   MeshStandardMaterial,
   type Object3D,
   type PerspectiveCamera,
-  Sphere,
   Vector3,
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { activeAt, ease, explodedOffsets, meanWay, offsetAt, STEP_SECONDS, visibleAt, waysAt } from "../anim.ts";
-import type { Body, Guide, Vec3 } from "../format.ts";
+import type { Body, Guide, Part as KitPart, Step, Vec3 } from "../format.ts";
 import { useDisposable } from "../lib/events.ts";
+import { cornersOf, type Fly, fitPoints, outline, pointsOf, studioColor } from "../lib/frame.ts";
+import { lookAtPart } from "../parts.ts";
 
 export type Mode = "show" | "ghost" | "hide";
 
 type Part = {
   readonly body: Body;
   readonly obj: Object3D;
-  readonly mats: MeshStandardMaterial[];
+  readonly mats: { readonly mat: MeshStandardMaterial; readonly color: Color }[];
   readonly home: Vector3;
   readonly box: Box3;
-  ghost: boolean;
+  readonly lines: LineSegments[];
+  opacity: number;
 };
 
 type Rig = {
@@ -41,6 +44,8 @@ const ACCENT = new Color("#f2b705");
 const HOT = new Color("#2f7cf6");
 const VIEW: Vec3 = [0.9, -1.0, 0.8];
 const FOV = 35;
+const GHOST = 0.15;
+const FAINT = 0.05;
 
 export class ModelError extends Error {}
 
@@ -51,7 +56,7 @@ function buildRig(guide: Guide, model: Group): Rig {
   root.traverse((o) => {
     const body = guide.bodies.get(o.name);
     if (!body || parts.has(o.name)) return;
-    const mats: MeshStandardMaterial[] = [];
+    const mats: Part["mats"] = [];
     const box = new Box3();
     o.traverse((m) => {
       if (!(m instanceof Mesh)) return;
@@ -61,11 +66,11 @@ function buildRig(guide: Guide, model: Group): Rig {
       mat.emissiveIntensity = 0;
       m.material = mat;
       m.userData["body"] = body.name;
-      mats.push(mat);
+      mats.push({ mat, color: mat.color.clone() });
       m.geometry.computeBoundingBox();
       if (m.geometry.boundingBox) box.union(m.geometry.boundingBox);
     });
-    parts.set(o.name, { body, obj: o, mats, home: o.position.clone(), box, ghost: false });
+    parts.set(o.name, { body, obj: o, mats, home: o.position.clone(), box, lines: [], opacity: 1 });
   });
   const missing = [...guide.bodies.keys()].filter((n) => !parts.has(n));
   if (missing.length) throw new ModelError(`${guide.model} has no ${missing.slice(0, 5).join(", ")}`);
@@ -93,43 +98,82 @@ function worldBox(p: Part, off: Vec3): Box3 {
   return p.obj.parent ? b.applyMatrix4(p.obj.parent.matrixWorld) : b;
 }
 
-function toWorld(v: Vec3): Vector3 {
-  return new Vector3(v[0], v[2], -v[1]);
-}
-
-type Fly = { readonly pos: Vector3; readonly target: Vector3 };
+const CLOSE = 1.7;
+const CLOSEST = 0.02;
+const RUN_UP = 0.6;
+const CARD_BESIDE = 1.1;
+const CARD_SHIFT = 0.18;
 
 function frameExploded(rig: Rig, camera: PerspectiveCamera): Fly {
   rig.root.updateMatrixWorld(true);
-  const box = new Box3();
-  for (const [name, off] of rig.exploded) {
+  const boxes = [...rig.exploded].flatMap(([name, off]) => {
     const p = rig.parts.get(name);
-    if (p) box.union(worldBox(p, off));
+    return p ? [worldBox(p, off)] : [];
+  });
+  return fitPoints(boxes.flatMap(cornersOf), VIEW, camera);
+}
+
+function showOutline(rig: Rig, part: KitPart): void {
+  for (const name of part.pieces[0] ?? []) {
+    const p = rig.parts.get(name);
+    if (p && !p.lines.length) p.lines.push(...outline(p.obj));
   }
-  return lookAt(box, VIEW, camera);
 }
 
-function lookAt(box: Box3, from: Vec3, camera: PerspectiveCamera): Fly {
-  const sphere = box.getBoundingSphere(new Sphere());
-  const fit = Math.min(camera.fov, (camera.fov * Math.max(camera.aspect, 0.6)) / 1) * (Math.PI / 360);
-  const dist = (Math.max(sphere.radius, 0.01) / Math.sin(fit)) * 1.05;
-  return {
-    pos: sphere.center.clone().addScaledVector(toWorld(from).normalize(), dist),
-    target: sphere.center.clone(),
-  };
-}
-
-function frameStep(rig: Rig, guide: Guide, step: number, camera: PerspectiveCamera): Fly {
+function framePart(rig: Rig, part: KitPart, camera: PerspectiveCamera): Fly {
+  for (const name of part.pieces[0] ?? []) {
+    const p = rig.parts.get(name);
+    p?.obj.position.copy(p.home);
+  }
   rig.root.updateMatrixWorld(true);
+  const points = (part.pieces[0] ?? []).flatMap((name) => {
+    const p = rig.parts.get(name);
+    return p ? pointsOf(p.obj) : [];
+  });
+  const fly = fitPoints(points, lookAtPart(part), camera, 1.35);
+  if (camera.aspect > CARD_BESIDE) return fly;
+  const back = fly.pos.clone().sub(fly.target);
+  const up = new Vector3(0, 1, 0).projectOnPlane(back.clone().normalize()).normalize();
+  const lift = up.multiplyScalar(back.length() * 2 * Math.tan((camera.fov * Math.PI) / 360) * CARD_SHIFT);
+  return { pos: fly.pos.add(lift), target: fly.target.add(lift) };
+}
+
+function frameStep(rig: Rig, guide: Guide, step: number, wide: boolean, camera: PerspectiveCamera): Fly {
+  rig.root.updateMatrixWorld(true);
+  const view = guide.steps[step]?.view;
+  if (view && !wide) {
+    const at = new Vector3(...view.at);
+    const reach = new Vector3(view.r, view.r, view.r);
+    const box = new Box3(at.clone().sub(reach), at.clone().add(reach)).applyMatrix4(rig.cad.matrixWorld);
+    return fitPoints(cornersOf(box), view.look, camera, 0.8);
+  }
   const active = activeAt(guide, step);
-  const box = new Box3();
+  const whole = new Box3();
+  const moving = new Box3();
   for (const p of rig.parts.values()) {
     if (!visibleAt(guide, p.body, step)) continue;
-    box.union(worldBox(p, offsetAt(p.body, step, 1)));
-    if (active.has(p.body.name)) box.union(worldBox(p, offsetAt(p.body, step, 0)));
+    const spots = [worldBox(p, offsetAt(p.body, step, 1))];
+    if (active.has(p.body.name)) {
+      const from = offsetAt(p.body, step, 0);
+      const to = offsetAt(p.body, step, 1);
+      const part = (i: 0 | 1 | 2): number => to[i] + (from[i] - to[i]) * RUN_UP;
+      spots.push(worldBox(p, [part(0), part(1), part(2)]));
+    }
+    for (const b of spots) {
+      whole.union(b);
+      if (active.has(p.body.name)) moving.union(b);
+    }
   }
   const a = meanWay(waysAt(guide, step));
-  return lookAt(box, [VIEW[0] + 0.9 * a[0], VIEW[1] + 0.9 * a[1], VIEW[2] + 0.9 * a[2]], camera);
+  const facing = (i: 0 | 1): number => VIEW[i] * (VIEW[i] * a[i] < 0 ? 1 - 2 * Math.abs(a[i]) : 1) + 0.9 * a[i];
+  const look: Vec3 = [facing(0), facing(1), VIEW[2] + 0.9 * a[2]];
+  if (!wide && !moving.isEmpty()) {
+    const half = moving.getSize(new Vector3()).multiplyScalar(CLOSE / 2);
+    const c = moving.getCenter(new Vector3());
+    half.clampScalar(CLOSEST, Number.POSITIVE_INFINITY);
+    whole.intersect(new Box3(c.clone().sub(half), c.clone().add(half)));
+  }
+  return fitPoints(cornersOf(whole), look, camera);
 }
 
 function placeArrows(rig: Rig, guide: Guide, step: number, u: number): void {
@@ -170,12 +214,90 @@ export type ViewProps = {
   readonly modes: ReadonlyMap<string, Mode>;
   readonly selected: string | null;
   readonly hovered: ReadonlySet<string>;
+  readonly focus: KitPart | null;
+  readonly wide: boolean;
   readonly onPick: (name: string | null) => void;
   readonly onHover: (name: string | null) => void;
+  readonly onPart: (n: number) => void;
 };
 
-function Scene(props: ViewProps): ReactElement {
-  const { guide, model, step, at, exploded, replay, modes, selected, hovered, onPick, onHover } = props;
+type Tag = { readonly key: string; readonly text: string; readonly part: number | null; readonly at: string | Vec3 };
+
+function balloons(parts: readonly KitPart[], shown: (name: string) => boolean): Tag[] {
+  return parts.flatMap((p) =>
+    p.pieces.flatMap((names) => {
+      const at = names[0];
+      return at && shown(at) ? [{ key: at, text: String(p.n), part: p.n, at }] : [];
+    }),
+  );
+}
+
+function tagsFor(guide: Guide, cur: Step | undefined, exploded: boolean, focus: KitPart | null): readonly Tag[] {
+  if (exploded) return balloons(focus ? [focus] : guide.parts, () => true);
+  if (focus || !cur) return [];
+  if (cur.notes.length)
+    return cur.notes.map((n, i) => ({ key: `${i}${n.text}${n.at.join()}`, text: n.text, part: null, at: n.at }));
+  const here = new Set([...cur.parts, ...cur.demo]);
+  return balloons(guide.parts, (name) => here.has(name));
+}
+
+const TAG_DX = 11;
+const TAG_LIFT = 14;
+const TAG_H = 22;
+const TAG_GAP = 3;
+const TAG_TRIES = 6;
+
+type Rect = { readonly x0: number; readonly x1: number; readonly top: number };
+
+function liftClear(x0: number, x1: number, y: number, taken: readonly Rect[]): number {
+  const step = TAG_H + TAG_GAP;
+  for (let i = 0; i < TAG_TRIES; i++) {
+    const top = y - TAG_LIFT - TAG_H - i * step;
+    if (!taken.some((r) => x0 < r.x1 + TAG_GAP && r.x0 < x1 + TAG_GAP && Math.abs(r.top - top) < step))
+      return TAG_LIFT + i * step;
+  }
+  return TAG_LIFT;
+}
+
+function placeTags(
+  rig: Rig,
+  tags: readonly Tag[],
+  nodes: ReadonlyMap<string, HTMLElement>,
+  camera: PerspectiveCamera,
+  size: Size,
+): void {
+  const spots = tags.flatMap((tag) => {
+    const node = nodes.get(tag.key);
+    if (!node) return [];
+    const spot = new Vector3();
+    const p = typeof tag.at === "string" ? rig.parts.get(tag.at) : undefined;
+    if (p) p.box.getCenter(spot).add(p.obj.position);
+    else if (typeof tag.at !== "string") spot.set(...tag.at);
+    rig.cad.localToWorld(spot).project(camera);
+    const inside = Math.abs(spot.x) < 1 && Math.abs(spot.y) < 1 && spot.z < 1 && (p?.obj.visible ?? true);
+    node.style.visibility = inside ? "visible" : "hidden";
+    return inside ? [{ node, x: ((spot.x + 1) / 2) * size.width, y: ((1 - spot.y) / 2) * size.height }] : [];
+  });
+  const taken: Rect[] = [];
+  for (const { node, x, y } of spots.sort((a, b) => b.y - a.y || a.x - b.x)) {
+    const width = node.firstElementChild instanceof HTMLElement ? node.firstElementChild.offsetWidth : TAG_H;
+    const lift = liftClear(x + TAG_DX, x + TAG_DX + width, y, taken);
+    taken.push({ x0: x + TAG_DX, x1: x + TAG_DX + width, top: y - lift - TAG_H });
+    node.style.transform = `translate(${x}px, ${y}px)`;
+    node.style.setProperty("--lift", `${lift}px`);
+    node.style.setProperty("--len", `${Math.hypot(TAG_DX, lift)}px`);
+    node.style.setProperty("--tilt", `${Math.atan2(TAG_DX, lift)}rad`);
+  }
+}
+
+type SceneProps = ViewProps & {
+  readonly tags: readonly Tag[];
+  readonly nodes: RefObject<Map<string, HTMLElement>>;
+};
+
+function Scene(props: SceneProps): ReactElement {
+  const { guide, model, step, at, exploded, replay, modes, selected, hovered, focus, wide, onPick, onHover } = props;
+  const alone = focus !== null && !exploded;
   const rig = useMemo(() => buildRig(guide, model), [guide, model]);
   const grid = useMemo(() => {
     rig.root.updateMatrixWorld(true);
@@ -205,11 +327,17 @@ function Scene(props: ViewProps): ReactElement {
   invalidate();
 
   useFrame((state, dt) => {
-    const key = `${guide.id}|${exploded ? "x" : step}|${replay}`;
+    const place = `${exploded ? "x" : step}${focus ? `/p${focus.n}` : ""}`;
+    const key = `${guide.id}|${place}|${wide}|${replay}`;
     if (timing.current.key !== key) {
       const first = timing.current.key === "" || !timing.current.key.startsWith(`${guide.id}|`);
       timing.current = { key, t0: state.clock.elapsedTime };
-      const goal = exploded ? frameExploded(rig, camera) : frameStep(rig, guide, step, camera);
+      if (alone) showOutline(rig, focus);
+      const goal = exploded
+        ? frameExploded(rig, camera)
+        : alone
+          ? framePart(rig, focus, camera)
+          : frameStep(rig, guide, step, wide, camera);
       if (first && controls) {
         camera.position.copy(goal.pos);
         controls.target.copy(goal.target);
@@ -218,36 +346,64 @@ function Scene(props: ViewProps): ReactElement {
         fly.current = goal;
       }
     }
-    const u = at ?? Math.min(1, (state.clock.elapsedTime - timing.current.t0) / STEP_SECONDS);
-    const active = exploded ? new Set<string>() : activeAt(guide, step);
+    const u = alone ? 1 : (at ?? Math.min(1, (state.clock.elapsedTime - timing.current.t0) / STEP_SECONDS));
+    const active = exploded || alone ? new Set<string>() : activeAt(guide, step);
     const spread = ease(u);
+    const own = new Set(focus?.pieces.flat());
+    const single = new Set(alone ? focus.pieces[0] : []);
+    const cur = guide.steps[step];
+    const placed = new Set(cur?.parts);
+    const view = exploded || alone || wide ? null : cur?.view;
+    const solid = new Set(view?.solid);
+    const seeThrough = new Set(view?.ghost);
+    const tinted = new Set(view?.glow);
     for (const p of rig.parts.values()) {
       const mode = modes.get(p.body.name) ?? "show";
       const far = rig.exploded.get(p.body.name);
-      p.obj.visible = mode !== "hide" && (exploded ? far !== undefined : visibleAt(guide, p.body, step));
-      const off: Vec3 = exploded
-        ? [(far?.[0] ?? 0) * spread, (far?.[1] ?? 0) * spread, (far?.[2] ?? 0) * spread]
-        : offsetAt(p.body, step, u);
+      p.obj.visible = alone
+        ? single.has(p.body.name)
+        : mode !== "hide" && (exploded ? far !== undefined : visibleAt(guide, p.body, step));
+      for (const l of p.lines) l.visible = alone;
+      const off: Vec3 = alone
+        ? [0, 0, 0]
+        : exploded
+          ? [(far?.[0] ?? 0) * spread, (far?.[1] ?? 0) * spread, (far?.[2] ?? 0) * spread]
+          : offsetAt(p.body, step, u);
       p.obj.position.set(p.home.x + off[0], p.home.y + off[1], p.home.z + off[2]);
-      const hot = selected === p.body.name || hovered.has(p.body.name);
-      const moving = active.has(p.body.name) && u < 1;
-      const fresh = active.has(p.body.name) && !moving;
+      const hot =
+        !alone &&
+        (tinted.has(p.body.name) ||
+          selected === p.body.name ||
+          hovered.has(p.body.name) ||
+          (exploded && own.has(p.body.name)));
+      const travels =
+        active.has(p.body.name) &&
+        p.body[cur?.demo.includes(p.body.name) ? "demos" : "moves"].some(
+          (m) => m.step === step && m.offset.some(Boolean),
+        );
+      const moving = travels && u < 1;
+      const fresh = placed.has(p.body.name) && active.has(p.body.name) && !moving;
       const glow = hot ? 0.55 : moving ? 0.35 : fresh ? 0.3 : 0;
-      const ghost = mode === "ghost";
-      for (const m of p.mats) {
+      const faded =
+        (exploded && focus !== null && !own.has(p.body.name)) ||
+        seeThrough.has(p.body.name) ||
+        (solid.size > 0 && !solid.has(p.body.name));
+      const opacity = alone || !(mode === "ghost" || faded) ? 1 : view ? FAINT : GHOST;
+      for (const { mat: m, color } of p.mats) {
+        m.color.copy(alone ? studioColor(color) : color);
         m.emissive.copy(hot ? HOT : moving ? ACCENT : m.color);
         m.emissiveIntensity = glow;
-        if (ghost !== p.ghost) {
-          m.transparent = ghost;
-          m.opacity = ghost ? 0.15 : 1;
-          m.depthWrite = !ghost;
+        if (opacity !== p.opacity) {
+          m.transparent = opacity < 1;
+          m.opacity = opacity;
+          m.depthWrite = opacity === 1;
           m.needsUpdate = true;
         }
       }
-      p.ghost = ghost;
+      p.opacity = opacity;
     }
-    grid.visible = !exploded && guide.base.every((n) => rig.parts.get(n)?.obj.visible);
-    if (exploded) for (const arrow of rig.arrows) arrow.visible = false;
+    grid.visible = !exploded && !alone && guide.base.every((n) => rig.parts.get(n)?.obj.visible);
+    if (exploded || alone) for (const arrow of rig.arrows) arrow.visible = false;
     else placeArrows(rig, guide, step, u);
     if (fly.current && controls) {
       const k = 1 - Math.exp(-dt * 5);
@@ -256,8 +412,11 @@ function Scene(props: ViewProps): ReactElement {
       if (camera.position.distanceTo(fly.current.pos) < 1e-4) fly.current = null;
     }
     const damping = controls?.update() ?? false;
+    camera.updateMatrixWorld();
+    rig.root.updateMatrixWorld(true);
+    placeTags(rig, props.tags, props.nodes.current, camera, state.size);
     if ((at === null && u < 1) || fly.current || damping) invalidate();
-    const flag = u >= 1 ? `${guide.id}/${exploded ? "x" : step + 1}` : "";
+    const flag = u >= 1 ? `${guide.id}/${exploded ? "x" : step + 1}${focus ? `/p${focus.n}` : ""}` : "";
     if (flag !== ready.current) {
       ready.current = flag;
       document.body.dataset["ready"] = flag;
@@ -269,7 +428,7 @@ function Scene(props: ViewProps): ReactElement {
       const name = hit.object.userData["body"];
       if (typeof name !== "string") continue;
       const p = rig.parts.get(name);
-      if (p?.obj.visible && (modes.get(name) ?? "show") === "show") return name;
+      if (p?.obj.visible && p.opacity === 1) return name;
     }
     return null;
   };
@@ -286,7 +445,7 @@ function Scene(props: ViewProps): ReactElement {
         onClick={(e: ThreeEvent<MouseEvent>) => {
           if (e.delta > 4) return;
           e.stopPropagation();
-          onPick(bodyAt(e));
+          if (!alone) onPick(bodyAt(e));
         }}
         onPointerMove={(e: ThreeEvent<PointerEvent>) => {
           e.stopPropagation();
@@ -299,23 +458,53 @@ function Scene(props: ViewProps): ReactElement {
 }
 
 export function Viewer(props: ViewProps): ReactElement {
+  const nodes = useRef(new Map<string, HTMLElement>());
+  const { guide, step, exploded, focus } = props;
+  const tags = useMemo(() => tagsFor(guide, guide.steps[step], exploded, focus), [guide, step, exploded, focus]);
+  const keep = (key: string) => (el: HTMLElement | null) => {
+    if (el) nodes.current.set(key, el);
+    else nodes.current.delete(key);
+  };
   return (
-    <Canvas
-      className="viewer"
-      style={{ position: "absolute", inset: 0 }}
-      camera={{ fov: FOV, near: 0.002, far: 30, position: [0.3, 0.25, 0.3] }}
-      dpr={[1, 2]}
-      frameloop="demand"
-      gl={{ antialias: true, preserveDrawingBuffer: true }}
-      onPointerMissed={() => props.onPick(null)}
-      onCreated={(state) => {
-        const canvas = state.gl.domElement;
-        canvas.addEventListener("webglcontextlost", () => {
-          if (canvas.isConnected) document.body.dataset["error"] = "WebGL context lost: reload the page";
-        });
-      }}
-    >
-      <Scene {...props} />
-    </Canvas>
+    <>
+      <Canvas
+        className="viewer"
+        style={{ position: "absolute", inset: 0 }}
+        camera={{ fov: FOV, near: 0.002, far: 30, position: [0.3, 0.25, 0.3] }}
+        dpr={[1, 2]}
+        frameloop="demand"
+        gl={{ antialias: true, preserveDrawingBuffer: true }}
+        onPointerMissed={() => props.onPick(null)}
+        onCreated={(state) => {
+          const canvas = state.gl.domElement;
+          canvas.addEventListener("webglcontextlost", () => {
+            if (canvas.isConnected) document.body.dataset["error"] = "WebGL context lost: reload the page";
+          });
+        }}
+      >
+        <Scene {...props} tags={tags} nodes={nodes} />
+      </Canvas>
+      <div className="tags">
+        {tags.map((t) => {
+          const n = t.part;
+          return n === null ? (
+            <span key={t.key} className="tag note-tag" ref={keep(t.key)}>
+              <b>{t.text}</b>
+            </span>
+          ) : (
+            <button
+              key={t.key}
+              type="button"
+              className="tag"
+              ref={keep(t.key)}
+              aria-label={`Part ${n}`}
+              onClick={() => props.onPart(n)}
+            >
+              <b>{n}</b>
+            </button>
+          );
+        })}
+      </div>
+    </>
   );
 }

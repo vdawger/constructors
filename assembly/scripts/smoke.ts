@@ -3,7 +3,7 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { dirname, extname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium, type Page } from "playwright-core";
+import { type Browser, chromium, type Page } from "playwright-core";
 
 const APP = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DIST = join(APP, "dist");
@@ -11,6 +11,7 @@ const REAL = join(APP, "public", "guides");
 const FIXTURE = join(APP, "fixture", "guides");
 const SHOTS = process.env["SHOTS"] ? resolve(process.env["SHOTS"]) : null;
 const TIMEOUT = 240_000;
+const WORKERS = 3;
 const DESKTOP = { width: 1280, height: 800 };
 const PHONE = { width: 375, height: 812 };
 const TYPES: Readonly<Record<string, string>> = {
@@ -100,11 +101,99 @@ async function checkPhoneWidth(page: Page, id: string): Promise<void> {
   await page.setViewportSize(PHONE);
   const cut = await page.evaluate(() =>
     [...document.querySelectorAll(".guide button, .guide a")]
+      .filter((e) => !e.closest(".tags, .strip"))
       .filter((e) => e.getBoundingClientRect().right > window.innerWidth + 0.5)
       .map((e) => e.getAttribute("title") ?? e.tagName.toLowerCase()),
   );
   if (cut.length) fail(`${id}: past the right edge of a ${PHONE.width} px screen: ${cut.slice(0, 5).join(", ")}`);
   await page.setViewportSize(DESKTOP);
+}
+
+async function checkPictures(page: Page, id: string): Promise<number[]> {
+  await page.getByRole("tab", { name: "All parts" }).click();
+  const tiles = await page.locator(".panel .tile").evaluateAll(async (els) =>
+    Promise.all(
+      els.map(async (e) => {
+        const img = e.querySelector("img");
+        if (!img) return { n: Number(e.getAttribute("data-part")), drawn: 0 };
+        await img.decode().catch(() => undefined);
+        const c = document.createElement("canvas");
+        c.width = 48;
+        c.height = 48;
+        const g = c.getContext("2d");
+        g?.drawImage(img, 0, 0, 48, 48);
+        const px = g?.getImageData(0, 0, 48, 48).data ?? [];
+        let hit = 0;
+        for (let i = 3; i < px.length; i += 4) if ((px[i] ?? 0) > 40) hit++;
+        return { n: Number(e.getAttribute("data-part")), drawn: hit / (48 * 48) };
+      }),
+    ),
+  );
+  if (!tiles.length) fail(`${id}: the parts list is empty`);
+  const blank = tiles.filter((t) => t.drawn < 0.008).map((t) => t.n);
+  if (blank.length) fail(`${id}: blank pictures for parts ${blank.join(", ")}`);
+  await page.getByRole("tab", { name: /^Step/ }).click();
+  return tiles.map((t) => t.n);
+}
+
+async function checkPart(page: Page, id: string, n: number): Promise<void> {
+  await page.evaluate((h) => window.location.replace(h), `#/${id}/1/p${n}`);
+  await waitReady(page, `${id}/1/p${n}`);
+  if ((await page.locator(".info").count()) !== 1) fail(`${id} part ${n}: no part card`);
+  const drawn = await drawnFraction(page);
+  if (drawn < 0.01) fail(`${id} part ${n}: nothing to see (${(drawn * 100).toFixed(2)} % drawn)`);
+  const kit = page.locator(".views a", { hasText: "In the kit" });
+  if (n === 1) await kit.click();
+  else await page.evaluate((h) => window.location.replace(h), `${await kit.getAttribute("href")}@1`);
+  await waitReady(page, `${id}/x/p${n}`);
+  if ((await page.locator(".tag").count()) === 0) fail(`${id} part ${n}: not marked in the kit`);
+}
+
+async function openPage(browser: Browser): Promise<Page> {
+  const page = await browser.newPage({ viewport: DESKTOP });
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+  return page;
+}
+
+async function checkGuide(page: Page, base: string, g: Entry): Promise<void> {
+  const t0 = Date.now();
+  await page.goto(`${base}#/${g.id}/1`);
+  await waitReady(page, `${g.id}/1`);
+  if ((await page.locator('.bar a[href="/"]').count()) !== 1) fail(`${g.id}: no link to the home page`);
+  await checkPhoneWidth(page, g.id);
+  const parts = await checkPictures(page, g.id);
+  for (const n of parts) await checkPart(page, g.id, n);
+  await page.evaluate((h) => window.location.replace(h), `#/${g.id}/1`);
+  await waitReady(page, `${g.id}/1`);
+  await page.keyboard.press("ArrowRight");
+  if (g.steps > 1) await waitReady(page, `${g.id}/2`);
+  for (let k = 1; k <= g.steps; k++) {
+    await page.evaluate((h) => window.location.replace(h), `#/${g.id}/${k}@1`);
+    await waitReady(page, `${g.id}/${k}`);
+    const caption = (await page.locator(".caption").textContent()) ?? "";
+    if (!caption.trim()) fail(`${g.id} step ${k} has no caption`);
+    const drawn = await drawnFraction(page);
+    if (drawn < 0.005) fail(`${g.id} step ${k}: the 3D view looks empty (${(drawn * 100).toFixed(2)} % drawn)`);
+    if (SHOTS && (k === 1 || k === g.steps || k === Math.ceil(g.steps / 2))) {
+      await page.evaluate((h) => window.location.replace(h), `#/${g.id}/${k}@0.45`);
+      await page.waitForTimeout(400);
+      await page.screenshot({ timeout: TIMEOUT, path: join(SHOTS, `${g.id}-${String(k).padStart(2, "0")}.png`) });
+    }
+  }
+  await page.evaluate((h) => window.location.replace(h), `#/${g.id}/x@1`);
+  await waitReady(page, `${g.id}/x`);
+  const spread = await drawnFraction(page);
+  if (spread < 0.005) fail(`${g.id} exploded: the 3D view looks empty (${(spread * 100).toFixed(2)} % drawn)`);
+  if (SHOTS) {
+    await page.waitForTimeout(1500);
+    await page.screenshot({ timeout: TIMEOUT, path: join(SHOTS, `${g.id}-x.png`) });
+  }
+  console.log(
+    `smoke: ${g.id} ok, ${g.steps} steps and ${parts.length} parts in ${((Date.now() - t0) / 1000).toFixed(1)} s`,
+  );
 }
 
 async function run(content: string): Promise<void> {
@@ -117,58 +206,25 @@ async function run(content: string): Promise<void> {
     headless: true,
     args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
   });
-  const page = await browser.newPage({ viewport: DESKTOP });
-  page.on("pageerror", (e) => errors.push(e.message));
-  page.on("console", (m) => {
-    if (m.type() === "error") errors.push(m.text());
-  });
+  const page = await openPage(browser);
   await page.goto(base);
   await waitReady(page, "home");
   const cards = await page.locator("a.card").count();
   if (cards !== index.guides.length) fail(`home shows ${cards} guides, expected ${index.guides.length}`);
+  const homes = await page.locator('a[href="/"]').count();
+  if (homes !== 1) fail(`the guide list has ${homes} links to the home page, expected 1`);
   if (SHOTS) {
     mkdirSync(SHOTS, { recursive: true });
     await page.screenshot({ timeout: TIMEOUT, path: join(SHOTS, "home.png") });
   }
-  for (const g of index.guides) {
-    const t0 = Date.now();
-    await page.goto(`${base}#/${g.id}/1`);
-    await waitReady(page, `${g.id}/1`);
-    await checkPhoneWidth(page, g.id);
-    await page.keyboard.press("ArrowRight");
-    if (g.steps > 1) await waitReady(page, `${g.id}/2`);
-    for (let k = 1; k <= g.steps; k++) {
-      await page.evaluate((h) => window.location.replace(h), `#/${g.id}/${k}@1`);
-      await waitReady(page, `${g.id}/${k}`);
-      const caption = (await page.locator(".caption").textContent()) ?? "";
-      if (!caption.trim()) fail(`${g.id} step ${k} has no caption`);
-      const drawn = await drawnFraction(page);
-      if (drawn < 0.005) fail(`${g.id} step ${k}: the 3D view looks empty (${(drawn * 100).toFixed(2)} % drawn)`);
-      if (SHOTS && (k === 1 || k === g.steps || k === Math.ceil(g.steps / 2))) {
-        await page.evaluate((h) => window.location.replace(h), `#/${g.id}/${k}@0.45`);
-        await page.waitForTimeout(400);
-        await page.screenshot({ timeout: TIMEOUT, path: join(SHOTS, `${g.id}-${String(k).padStart(2, "0")}.png`) });
-      }
-    }
-    await page.evaluate((h) => window.location.replace(h), `#/${g.id}/x@1`);
-    await waitReady(page, `${g.id}/x`);
-    const spread = await drawnFraction(page);
-    if (spread < 0.005) fail(`${g.id} exploded: the 3D view looks empty (${(spread * 100).toFixed(2)} % drawn)`);
-    if (SHOTS) {
-      await page.waitForTimeout(1500);
-      await page.screenshot({ timeout: TIMEOUT, path: join(SHOTS, `${g.id}-x.png`) });
-    }
-    await page.evaluate((h) => window.location.replace(h), `#/${g.id}/${g.steps}@1`);
-    await waitReady(page, `${g.id}/${g.steps}`);
-    await page.locator("button[title^='Parts']").click();
-    await page.locator("button[title^='Parts']").click();
-    const rows = await page.locator(".bom li").count();
-    if (rows === 0 && g.steps > 0) {
-      await page.getByRole("tab", { name: "All parts" }).click();
-      if ((await page.locator(".bom li").count()) === 0) fail(`${g.id}: the parts list is empty`);
-    }
-    console.log(`smoke: ${g.id} ok, ${g.steps} steps in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
-  }
+  await page.close();
+  const queue = [...index.guides];
+  const worker = async (): Promise<void> => {
+    const own = await openPage(browser);
+    for (let g = queue.shift(); g; g = queue.shift()) await checkGuide(own, base, g);
+    await own.close();
+  };
+  await Promise.all(Array.from({ length: WORKERS }, worker));
   await browser.close();
   server.close();
   if (errors.length) fail(`page errors:\n${errors.join("\n")}`);

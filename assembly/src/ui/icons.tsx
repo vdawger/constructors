@@ -1,7 +1,11 @@
 import type { ReactElement } from "react";
 
 const PATHS = {
-  home: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+  house: "M3 11l9-8 9 8M6 9v11h12V9M10 20v-6h4v6",
+  zoomIn: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l5 5M11 8v6M8 11h6",
+  zoomOut: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l5 5M8 11h6",
+  pin: "M12 21s7-6.5 7-11.5a7 7 0 0 0-14 0C5 14.5 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
+  grid: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
   prev: "M15 5l-7 7 7 7",
   next: "M9 5l7 7-7 7",
   replay: "M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4",
@@ -19,13 +23,11 @@ const PATHS = {
   screw: "M8 3h8l-1 4H9zM10 7v12l2 2 2-2V7M10 10l4 2M10 14l4 2",
   peg: "M9 3h6v4H9zM10 7h4v10l-2 3-2-3z",
   slide: "M3 12h14M13 7l5 5-5 5M21 5v14",
-  solder: "M3 21l6-6M9 15l8-8 3 3-8 8zM15 5l2-2",
   electronics: "M7 7h10v10H7zM9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4",
   printed: "M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9",
   wood: "M3 8h18v8H3zM7 8v8M3 12h4M11 11c2 0 3 .5 6 1",
   hardware: "M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z",
   tpu: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 3v3M12 18v3M3 12h3M18 12h3",
-  board: "M4 5h16v14H4zM8 9h3v3H8zM14 9h2M14 13h2M8 15h8",
   chassis:
     "M3 13h18v3H3zM6.5 20a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM17.5 20a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM6 13V9h12v4",
   addon: "M4 13h10v4H4zM14 15h3l3-6h-4M7 13V8h5v5M6 20a2 2 0 1 0 0-4M12 20a2 2 0 1 0 0-4",

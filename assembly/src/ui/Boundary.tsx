@@ -22,7 +22,7 @@ export class Boundary extends Component<{ readonly children: ReactNode }, State>
         <Icon name="close" size={40} />
         <p>{error.message}</p>
         <a className="btn" href="#/">
-          <Icon name="home" /> Guides
+          <Icon name="grid" /> All guides
         </a>
       </div>
     );

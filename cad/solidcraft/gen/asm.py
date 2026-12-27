@@ -1,5 +1,5 @@
 import math
-from typing import Dict, List, NamedTuple, Tuple
+from typing import Dict, List, NamedTuple, Optional, Tuple, Union
 
 import addons as A
 import combo as K
@@ -48,6 +48,20 @@ CLUTCH_IN = (-float(P.V05_AUX_DIR), 0.0, 0.0)
 SHAFT_IN = (float(P.V05_AUX_DIR), 0.0, 0.0)
 
 
+class View(NamedTuple):
+    at: Vec3
+    r: float
+    look: Vec3
+    solid: Tuple[str, ...] = ()
+    ghost: Tuple[str, ...] = ()
+    glow: Tuple[str, ...] = ()
+
+
+class Note(NamedTuple):
+    text: str
+    on: Union[str, Vec3]
+
+
 class GuideStep(NamedTuple):
     parts: Tuple[str, ...]
     approach: Vec3
@@ -58,6 +72,10 @@ class GuideStep(NamedTuple):
     fan: float = 0.0
     mirror: bool = False
     on_car: bool = False
+    demo: Tuple[str, ...] = ()
+    demo_out: bool = False
+    view: Optional[View] = None
+    notes: Tuple[Note, ...] = ()
 
     def offset(self, body: str, stage: int) -> Vec3:
         reach = self.dist + stage * self.fan
@@ -76,38 +94,50 @@ class Guide(NamedTuple):
     lock_pin: str = ""
 
 
-def _from_build_order(order) -> List[GuideStep]:
-    return [GuideStep((comp,), tuple(float(v) for v in d), float(dist), text) for comp, d, dist, text in order]
-
-
 SKATE_BASE = (GROUND,) + tuple(comp for comp, _, _, _ in BUILD_ORDER)
 
-PCB_STEPS = [
-    GuideStep(("pcb", "pcb_parts/pcb_ic_", "pcb_parts/pcb_radio"), UP, 0.0, "The board is the floor: radio module, motor drivers and capacitors come soldered on"),
-    GuideStep(("pcb_parts/pogo_",), UP, 25.0, "Pogo contacts, two per motor, come placed: the motor lugs rest on them, so no motor solder"),
-    GuideStep(("pcb_parts/power_switch", "pcb_parts/ch_button", "pcb_parts/led_"), UP, 25.0, "Rear edge: power switch, CH button, power and channel LEDs"),
-    GuideStep(("pcb_parts/cell_clip_",), UP, 25.0, "Cell clips for three AAA cells"),
-    GuideStep(("drive_left",), UP, 50.0, "Left drive motor: lugs on the pogos, the clip snaps through the PCB slots"),
-    GuideStep(("drive_right",), UP, 50.0, "Right drive motor and clip snap in the same way"),
-    GuideStep(("aux_drive/aux_motor_cradle",), UP, 50.0, "Aux motor cradle pegs into the PCB"),
-    GuideStep(("aux_drive/pto_clutch_hub",), CLUTCH_IN, 25.0, "Clutch hub: three spring arms with a bump each"),
-    GuideStep(("aux_drive/pto_gear30",), CLUTCH_IN, 25.0, "30T gear ring drops over the hub, grooves toward the arms"),
-    GuideStep(("aux_drive/pto_clutch_cap",), CLUTCH_IN, 20.0, "Cap pushes onto the hub's thin end; glue it, keep glue off the ring"),
-    GuideStep(("aux_drive/n20_aux",), SHAFT_IN, 30.0, "Glue the hub onto the aux motor's D shaft"),
-    GuideStep((), UP, 60.0, "Motor and gear drop into the cradle together; the gear passes down through the PCB slot",
-              ("aux_drive/n20_aux", "aux_drive/pto_clutch_hub", "aux_drive/pto_gear30", "aux_drive/pto_clutch_cap")),
+CELL_MARKS = tuple(Note(t, (x, y, P.V05_PCB_Z1 + P.V05_LIFT)) for i, x in enumerate(P.V05_CELL_X)
+                   for t, y in (("+", 28.0 if i != 1 else -28.0), ("−", -28.0 if i != 1 else 28.0)))
+BACK_EDGE = View((-P.END_X0 + 12.0, 5.0, P.V05_PCB_Z1 + P.V05_LIFT), 20.0, (-1.0, 0.0, 1.0))
+PTO_BAY = View((P.V05_PTO_X + 12.0, 0.0, 12.0 + P.V05_LIFT), 42.0, (0.7, -1.0, 0.8))
+
+BOARD_STEPS = [
+    GuideStep(("pcb", "pcb_parts"), UP, 0.0, "Take the circuit board out of its bag. It comes fully assembled, so there is nothing to solder"),
+    GuideStep((), UP, 0.0, "Lay it with the parts facing up. The edge with the switch and lights is the back of the car", carry=("pcb", "pcb_parts"), view=BACK_EDGE,
+              notes=(Note("Power switch", "pcb_parts/power_switch"), Note("Channel button", "pcb_parts/ch_button"), Note("Channel lights", "pcb_parts/led_2"),
+                     Note("Power light", "pcb_parts/led_0"))),
+    GuideStep((), UP, 0.0, "Look it over: six battery clips and six gold motor contacts, all standing straight. The motors rest on the contacts, so they need no wires",
+              carry=("pcb", "pcb_parts"),
+              notes=(Note("Four motor contacts", "pcb_parts/pogo_left_"), Note("Two tall motor contacts", "pcb_parts/pogo_aux_"),
+                     Note("Battery clips", "pcb_parts/cell_clip_1_left"), Note("Radio", "pcb_parts/pcb_radio"))),
+    GuideStep((), UP, 40.0, "Test it before you build. Press in three AAA cells to match the + and − on the board: the middle one faces the other way. "
+              "Slide the switch across and the green light comes on", demo=("battery",), notes=CELL_MARKS + (Note("Green light", "pcb_parts/led_0"),)),
+    GuideStep((), UP, 40.0, "Switch it off and take the cells out again. No light? Turn every cell to match its marks and try once more", demo=("battery",), demo_out=True),
 ]
 
-TRACK_STEPS = [
-    GuideStep(("track_left",), LEFT, 60.0, "TPU band slips over the left wheels: the tread lugs are the sprocket teeth"),
-    GuideStep(("track_right",), RIGHT, 60.0, "TPU band slips over the right wheels"),
+BASE_STEPS = [
+    GuideStep(("drive_left/n20_left", "drive_left/motor_clip_left"), UP, 40.0,
+              "Left drive motor: rest its two metal tabs on the contacts, then push the clip down over it until both legs click through the board", fan=18.0),
+    GuideStep(("drive_right/n20_right", "drive_right/motor_clip_right"), UP, 40.0, "Right drive motor and clip, the same way", fan=18.0),
+    GuideStep(("aux_drive/aux_motor_cradle",), UP, 40.0, "Press the pegs of the add-on motor's cradle into the board"),
+    GuideStep(("aux_drive/pto_gear30",), CLUTCH_IN, 25.0, "Drop the big gear over the clutch hub, with its grooves toward the hub's three spring arms", hold=("aux_drive/pto_clutch_hub",)),
+    GuideStep(("aux_drive/pto_clutch_cap",), CLUTCH_IN, 20.0, "Glue the cap onto the hub's thin end. Keep glue off the gear: it has to slip"),
+    GuideStep(("aux_drive/n20_aux",), SHAFT_IN, 30.0, "Glue the hub onto the last motor's shaft"),
+    GuideStep((), UP, 50.0, "Lower the motor and gear into the cradle together. The gear goes down through the slot and the motor's tabs land on the two tall contacts",
+              ("aux_drive/n20_aux", "aux_drive/pto_clutch_hub", "aux_drive/pto_gear30", "aux_drive/pto_clutch_cap"), view=PTO_BAY),
+    GuideStep(("axle_blocks_left", "axle_blocks_right"), UP, 40.0, "Press the two front axle blocks into the board"),
+    GuideStep(("end_wall_front",), FRONT, 50.0, "Front end wall: the board's tabs go into its slots"),
+    GuideStep(("end_wall_rear",), REAR, 50.0, "Rear end wall, the one with the big opening: the switch, button and lights show through it"),
+    GuideStep(("side_wall_left", "side_wall_right"), LEFT, 50.0, "Side walls close the box, hooks up", mirror=True),
+    GuideStep(("hubs_left", "hubs_right"), LEFT, 50.0, "Glue a drive hub onto each drive motor's shaft, through the rear holes", mirror=True),
+    GuideStep(("front_axle_left", "front_axle_right"), LEFT, 50.0, "Slide the front axles through the walls into their blocks", mirror=True),
+    GuideStep(("wheels_left", "wheels_right"), LEFT, 60.0, "Push the four wheels on until they snap", mirror=True),
 ]
-
-
-def _tracked_order() -> List[GuideStep]:
-    steps = _from_build_order(BUILD_ORDER)
-    i = next(k for k, st in enumerate(steps) if st.parts == ("wheels_right",)) + 1
-    return steps[:i] + TRACK_STEPS + steps[i:]
+TRACK_STEP = GuideStep(("track_left", "track_right"), LEFT, 60.0, "Stretch a track over the wheels on each side", mirror=True)
+CLOSE_STEPS = [
+    GuideStep(("battery",), UP, 50.0, "Three AAA cells: match the + and − on the board. The middle one faces the other way", notes=CELL_MARKS),
+    GuideStep(("deck",), UP, 50.0, "Lower the deck over the four side hooks until its tabs seat. The hooks are what hold an add-on down"),
+]
 
 
 def _actuator(group: str, pre: str, extra: Tuple[str, ...] = ()) -> GuideStep:
@@ -127,6 +157,12 @@ LD_SCOOP = ("loader_bucket/loader_bucket_",)
 LD_ALL = LD_SADDLE + LD_DRIVE + LD_FRAME + LD_SCOOP + (
     "loader_rotor", "loader_level_links", "loader_frame/loader_snap_", "loader_bucket/loader_snap_", "loader_frame/loader_body_side_",
     "loader_frame/loader_hood_", "loader_frame/loader_cab_roof", "loader_frame/loader_beacon")
+
+HOOK_TOP = (P.V05_DOCK_X[0], P.V05_WALL_Y0 + P.PLY_T / 2, P.V05_SADDLE_Z1 + P.V05_DOCK_HEAD_H + P.V05_LIFT)
+HOOK_NOTCH = (P.V05_DOCK_X[0] - 6.0, P.V05_WALL_Y0, P.V05_SADDLE_Z1 + P.V05_LIFT)
+HOOK_VIEW = View((P.V05_DOCK_X[0] - 1.0, P.V05_WALL_Y0, P.V05_SADDLE_Z1 + P.V05_LIFT), 9.0, (-0.45, 1.0, 0.7), ghost=("wheels_left", "hubs_left"), glow=("side_wall_left",))
+GEAR_VIEW = View((P.V05_PTO_X, 0.0, P.V05_SADDLE_Z0 + P.V05_LIFT), 24.0, (0.55, 1.0, 0.35), ("loader_frame/loader_act_gear13", "loader_frame/loader_act_screw", "aux_drive"))
+PIN_VIEW = View((P.V05_HITCH_PIN_X, 0.0, P.V05_SADDLE_Z1 + P.V05_LIFT + 4.0), 20.0, (-1.0, 0.7, 0.7))
 
 LOADER_STEPS = [
     GuideStep(("loader_frame/loader_act_bearing", "loader_frame/loader_act_gear13", "loader_frame/loader_act_gear_nut"), FRONT, 65.0,
@@ -148,9 +184,15 @@ LOADER_STEPS = [
     GuideStep(("loader_bucket/loader_snap_scoop_",), LEFT, 35.0, "Push a snap pin through each ear and arm", mirror=True),
     GuideStep(("loader_level_links/loader_level_link_", "loader_bucket/loader_snap_level_", "loader_frame/loader_snap_upper_"), LEFT, 25.0,
               "Upper arms go on the outside: one snap pin at each end", fan=15.0, mirror=True),
-    GuideStep((), UP, 70.0, "Set the loader flat on the deck, a little forward, so the four hooks come up through its notches", LD_ALL),
-    GuideStep((), FRONT, P.V05_DOCK_SLIDE, "Slide it back until it stops under the hooks. If the gears meet tooth to tooth, tap an arm button", LD_ALL, on_car=True),
-    GuideStep(("loader_frame/loader_lock_pin",), UP, 40.0, "Push the lock pin through both holes at the back. Pull it out to take the loader off"),
+    GuideStep((), UP, 70.0, "Hold the loader over the base with its scoop at the front, about 6 mm forward of where it will end up, and set it flat on the deck", LD_ALL),
+    GuideStep((), UP, 0.0, "Close up: every hook must stand up through its notch, with the plate lying flat on the deck", LD_ALL, on_car=True, view=HOOK_VIEW,
+              notes=(Note("Hook", HOOK_TOP), Note("Notch", HOOK_NOTCH))),
+    GuideStep((), FRONT, P.V05_DOCK_SLIDE, "Slide the loader back until it stops. The plate is now under all four hooks and can't lift", LD_ALL, on_car=True, view=HOOK_VIEW,
+              notes=(Note("Hook", HOOK_TOP),)),
+    GuideStep((), UP, 0.0, "Check the gears, seen here through the walls: the loader's small gear sits in the base's big one. If they stopped tooth to tooth, tap an arm button and push again",
+              LD_ALL, on_car=True, view=GEAR_VIEW, notes=(Note("Loader gear", "loader_frame/loader_act_gear13"), Note("Base gear", "aux_drive/pto_gear30"))),
+    GuideStep(("loader_frame/loader_lock_pin",), UP, 25.0, "Lock it: push the pin down through the plate and the deck behind it until it clicks", view=PIN_VIEW),
+    GuideStep((), UP, 0.0, "Lift the scoop end: the base must come up with it. To take the loader off, pull the pin out by its ring and slide the loader forward", LD_ALL + ("loader_frame/loader_lock_pin",), on_car=True),
 ]
 
 DUMP_STEPS = [
@@ -206,9 +248,8 @@ GRABBER_STEPS = FORK_FRAME_STEPS + [
 ] + FORK_BODY_STEPS
 
 GUIDES: Dict[str, Guide] = {
-    "pcb": Guide("PCB and motors", "board", "skateboard", PCB_STEPS, complete=False),
-    "skateboard": Guide("Skateboard", "chassis", "skateboard", _from_build_order(BUILD_ORDER), (GROUND,)),
-    "tracked": Guide("Tracked skateboard", "chassis", "skateboard_tracked", _tracked_order(), (GROUND,)),
+    "base": Guide("Controllable base", "chassis", "skateboard", BOARD_STEPS + BASE_STEPS + CLOSE_STEPS, proven=True),
+    "tracked": Guide("Controllable base with tracks", "chassis", "skateboard_tracked", BOARD_STEPS + BASE_STEPS + [TRACK_STEP] + CLOSE_STEPS, proven=True),
     "loader": Guide("Front loader", "addon", "loader", LOADER_STEPS, SKATE_BASE, proven=True, lock_pin="loader_lock_pin"),
     "dump": Guide("Dump truck", "addon", "dump", DUMP_STEPS, SKATE_BASE),
     "combo": Guide("Garbage truck", "addon", "combo", COMBO_STEPS, SKATE_BASE),
@@ -217,6 +258,9 @@ GUIDES: Dict[str, Guide] = {
 }
 
 SNAP_FITS: Tuple[Tuple[str, str, float], ...] = (
+    (r"^motor_clip_", r"^pcb$", 0.35),
+    (r"^track_band_", r"^wheel_", 3.15),
+    (r"^wheel_", r"^(drive_hub|axle_front)_", 1.15),
     (r"^loader_snap_", r"^loader_(arm|tower|bucket_ear|level_link)_", 0.35),
     (r"^loader_act_housing$", r"^loader_act_bearing623$", 0.35),
     (r"^loader_lock_pin$", r"^(deck|loader_saddle)$", 0.35),

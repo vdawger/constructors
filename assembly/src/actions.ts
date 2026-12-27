@@ -4,8 +4,7 @@ import type { IconName } from "./ui/icons.tsx";
 export type Action = { readonly icon: IconName; readonly label: string };
 
 const RULES: readonly [RegExp, Action][] = [
-  [/\bsolder/i, { icon: "solder", label: "Solder" }],
-  [/\bsnap|\bclip/i, { icon: "snap", label: "Snap or clip in" }],
+  [/\bsnaps?\b|\bclicks?\b/i, { icon: "snap", label: "Snaps in" }],
   [/\bpeg/i, { icon: "peg", label: "Pegs locate it" }],
   [/\bglue/i, { icon: "glue", label: "Glue" }],
   [/\bscrew|\bbolt|lock nut/i, { icon: "screw", label: "Screw and lock nut" }],
@@ -16,7 +15,7 @@ export function stepActions(g: Guide, step: number): Action[] {
   const s = g.steps[step];
   if (!s) return [];
   const out = RULES.filter(([re]) => re.test(s.caption)).map(([, a]) => a);
-  const hasScrew = s.parts.some((n) => g.bodies.get(n)?.label.startsWith("M3 screw"));
+  const hasScrew = s.parts.some((n) => g.partOf.get(n)?.label.startsWith("M3 screw"));
   if (hasScrew && !out.some((a) => a.icon === "screw")) out.push({ icon: "screw", label: "Screw and lock nut" });
   return out;
 }

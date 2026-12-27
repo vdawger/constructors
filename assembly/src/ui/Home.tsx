@@ -1,13 +1,12 @@
 import { type ReactElement, use } from "react";
 import type { Kind } from "../format.ts";
 import { loadIndex } from "../lib/load.ts";
-import { guideHref } from "../route.ts";
+import { guideHref, SITE } from "../route.ts";
 import { Icon } from "./icons.tsx";
 
 const SECTIONS: readonly { kind: Kind; title: string }[] = [
-  { kind: "board", title: "1 · Board" },
-  { kind: "chassis", title: "2 · Skateboard" },
-  { kind: "addon", title: "3 · Add-ons" },
+  { kind: "chassis", title: "1 · Controllable base" },
+  { kind: "addon", title: "2 · Add-ons" },
 ];
 
 export function Home(): ReactElement {
@@ -20,8 +19,10 @@ export function Home(): ReactElement {
       }}
     >
       <header className="home-head">
-        <h1>Rocking Rigs</h1>
-        <span className="sub">Assembly</span>
+        <a className="btn brand" href={SITE}>
+          <Icon name="house" /> Rocking Rigs
+        </a>
+        <h1>Assembly guides</h1>
       </header>
       {SECTIONS.map((s) => (
         <section key={s.kind}>

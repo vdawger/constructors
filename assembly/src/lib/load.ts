@@ -2,6 +2,7 @@ import type { Group } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { ASSET_VERSION } from "../../../site/src/assetVersion.ts";
 import { type Guide, type Index, parseGuide, parseIndex } from "../format.ts";
+import { drawThumbs, type Thumbs } from "./thumbs.ts";
 
 export const CONTENT = "guides/";
 
@@ -35,4 +36,11 @@ export function loadModel(file: string): Promise<Group> {
     `model:${file}`,
     async () => (await new GLTFLoader().loadAsync(`${CONTENT}${file}?v=${ASSET_VERSION}`)).scene,
   );
+}
+
+export function loadThumbs(id: string): Promise<Thumbs> {
+  return once(`thumbs:${id}`, async () => {
+    const guide = await loadGuide(id);
+    return drawThumbs(guide, await loadModel(guide.model));
+  });
 }

@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = resolve(HERE, "..", "fixture", "guides");
-const FORMAT = "rocking-rigs.guide/1";
+const FORMAT = "rocking-rigs.guide/2";
 
 type Box = { name: string; min: [number, number, number]; max: [number, number, number]; color: string };
 
@@ -112,34 +112,66 @@ function glb(boxes: readonly Box[]): Buffer {
   return Buffer.concat([head, jh, j, dh, d]);
 }
 
+type Vec = [number, number, number];
+
 type StepSpec = {
   caption: string;
-  approach: [number, number, number];
+  approach: Vec;
   dist: number;
   parts: string[];
   carry?: string[];
   onCar?: boolean;
+  demo?: string[];
+  view?: { at: Vec; r: number; look: Vec; solid: string[]; ghost: string[]; glow: string[] };
+  notes?: { text: string; at: Vec }[];
 };
+
+function sizeOf(b: Box): number[] {
+  return b.max.map((v, i) => v - (b.min[i] ?? 0)).sort((p, q) => q - p);
+}
+
+function kitParts(names: string[]): object[] {
+  const kinds = new Map<string, string[][]>();
+  for (const n of names) {
+    const label = n.endsWith("_screw") ? "M3 screw × 16 mm" : n.replace(/_(left|right)$/, "").replace(/_/g, " ");
+    kinds.set(label, [...(kinds.get(label) ?? []), [n]]);
+  }
+  return [...kinds].map(([label, pieces], i) => {
+    const box = BOXES.find((b) => b.name === pieces[0]?.[0]);
+    if (!box) throw new Error(`no box for ${label}`);
+    const screw = label.startsWith("M3 screw");
+    return {
+      n: i + 1,
+      label,
+      category: screw ? "hardware" : "printed",
+      color: box.color,
+      size: screw ? [] : sizeOf(box),
+      round: false,
+      face: label === "side wall" ? [0, 1, 0] : [0, 0, 0],
+      pair: label === "side wall",
+      pieces,
+    };
+  });
+}
 
 function guide(id: string, title: string, kind: string, base: string[], steps: StepSpec[]): object {
   const color = new Map(BOXES.map((b) => [b.name, b.color]));
-  const bodies: Record<string, object> = {};
-  const moves = new Map<string, number[][]>();
-  steps.forEach((s, i) => {
-    for (const n of [...s.parts, ...(s.carry ?? [])]) {
-      moves.set(n, [...(moves.get(n) ?? []), [i, ...s.approach.map((v) => v * s.dist)]]);
-    }
-  });
-  for (const n of [...base, ...steps.flatMap((s) => s.parts)]) {
-    const label = n.endsWith("_screw") ? "M3 screw × 16 mm" : n.replace(/_/g, " ");
-    bodies[n] = {
-      group: n,
-      color: color.get(n) ?? "#888888",
-      label,
-      category: n.endsWith("_screw") ? "hardware" : "printed",
-      moves: moves.get(n) ?? [],
-    };
-  }
+  const collect = (pick: (s: StepSpec) => string[], tail: boolean[]): Map<string, unknown[][]> => {
+    const out = new Map<string, unknown[][]>();
+    steps.forEach((s, i) => {
+      for (const n of pick(s)) out.set(n, [...(out.get(n) ?? []), [i, ...s.approach.map((v) => v * s.dist), ...tail]]);
+    });
+    return out;
+  };
+  const moves = collect((s) => [...s.parts, ...(s.carry ?? [])], []);
+  const demos = collect((s) => s.demo ?? [], [false]);
+  const placed = steps.flatMap((s) => s.parts);
+  const bodies = Object.fromEntries(
+    [...base, ...placed].map((n) => [
+      n,
+      { color: color.get(n) ?? "#888888", moves: moves.get(n) ?? [], demos: demos.get(n) ?? [] },
+    ]),
+  );
   return {
     format: FORMAT,
     id,
@@ -147,8 +179,17 @@ function guide(id: string, title: string, kind: string, base: string[], steps: S
     kind,
     model: "fixture.glb",
     base,
+    parts: kitParts(placed),
     bodies,
-    steps: steps.map((s) => ({ caption: s.caption, parts: s.parts, carry: s.carry ?? [], onCar: s.onCar ?? false })),
+    steps: steps.map((s) => ({
+      caption: s.caption,
+      parts: s.parts,
+      carry: s.carry ?? [],
+      onCar: s.onCar ?? false,
+      demo: s.demo ?? [],
+      view: s.view ?? null,
+      notes: s.notes ?? [],
+    })),
   };
 }
 
@@ -157,10 +198,11 @@ const GUIDES = [
   guide(
     "fx-board",
     "Fixture board",
-    "board",
+    "chassis",
     [],
     [
       { caption: "Board", approach: UP, dist: 0, parts: ["pcb"] },
+      { caption: "Try the motors on the board", approach: UP, dist: 40, parts: [], demo: ["n20_left", "n20_right"] },
       { caption: "Left motor snaps in", approach: UP, dist: 40, parts: ["n20_left"] },
       { caption: "Right motor snaps in", approach: UP, dist: 40, parts: ["n20_right"] },
       {
@@ -190,7 +232,23 @@ const GUIDES = [
     ["pcb", "n20_left", "n20_right", "side_wall_left", "side_wall_right", "deck"],
     [
       { caption: "Saddle drops on, a little forward", approach: UP, dist: 60, parts: ["loader_saddle"] },
-      { caption: "Saddle slides home", approach: [1, 0, 0], dist: 6, parts: [], carry: ["loader_saddle"], onCar: true },
+      {
+        caption: "Saddle slides home",
+        approach: [1, 0, 0],
+        dist: 6,
+        parts: [],
+        carry: ["loader_saddle"],
+        onCar: true,
+        view: {
+          at: [30, 30, 35],
+          r: 15,
+          look: [0.5, 1, 0.6],
+          solid: [],
+          ghost: ["side_wall_left"],
+          glow: ["deck"],
+        },
+        notes: [{ text: "Edge", at: [30, 30, 38] }],
+      },
       { caption: "Pivot screw and lock nut", approach: [0, 1, 0], dist: 30, parts: ["loader_p_left_screw"] },
     ],
   ),

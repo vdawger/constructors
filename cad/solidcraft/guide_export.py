@@ -3,7 +3,6 @@ import json
 import os
 import re
 import shutil
-import struct
 import subprocess
 import sys
 import time
@@ -17,12 +16,14 @@ sys.path.insert(0, CAD)
 
 import asm  # noqa: E402
 import hw  # noqa: E402
+import kit  # noqa: E402
+import laser  # noqa: E402
 import make  # noqa: E402
 import paths  # noqa: E402
 import scx  # noqa: E402
 from sc import Script  # noqa: E402
 
-FORMAT = "rocking-rigs.guide/1"
+FORMAT = "rocking-rigs.guide/2"
 OUT = os.path.join(ROOT, "assembly", "public", "guides")
 CHORD = 0.05
 
@@ -35,10 +36,10 @@ DESIGNS: Dict[str, Callable[[], Script]] = {
 WOOD = {"#e3c99a", "#cfae78"}
 TPU = {"#2b2b2b"}
 WORDS = {"pto": "PTO", "gear30": "30T gear", "gear13": "13T gear", "pinion16": "16T pinion", "act": "actuator", "o2": "O2", "9l": "9L", "n20": "N20"}
+HEADLESS = 3.5
 SIDE = {"left", "right", "a", "b"}
 END = {"front", "rear"}
 NAMED: List[Tuple[str, str, str]] = [
-    (r"_nylock(_[ab])?_ring$", "", "hardware"),
     (r"_nylock(_[ab])?$", "M3 nylon lock nut", "hardware"),
     (r"bearing623$", "623 bearing", "hardware"),
     (r"_bushing(_\d+)?$", "Printed bushing", "printed"),
@@ -54,28 +55,26 @@ NAMED: List[Tuple[str, str, str]] = [
     (r"_lock_pin$", "Lock pin", "printed"),
     (r"^loader_act_carriage$", "Carriage", "printed"),
     (r"^loader_act_housing$", "Drive housing", "printed"),
-    (r"^loader_act_gear13$", "13T gear", "printed"),
+    (r"_act_gear13$", "Small gear", "printed"),
+    (r"^pto_gear30$", "Big gear", "printed"),
+    (r"^pto_clutch_hub$", "Clutch hub", "printed"),
+    (r"^pto_clutch_cap$", "Clutch cap", "printed"),
+    (r"^aux_motor_cradle$", "Motor cradle", "printed"),
     (r"^loader_hood_rear$", "Hood grille", "wood"),
     (r"_snap_", "Snap pin", "printed"),
-    (r"^n20_", "N20 50:1 motor", "electronics"),
-    (r"^pogo_", "Pogo contact", "electronics"),
-    (r"^cell_clip_", "AAA cell clip", "electronics"),
+    (r"^n20_", "Motor", "electronics"),
     (r"^cell_", "AAA cell", "electronics"),
-    (r"^led_", "LED", "electronics"),
-    (r"^power_switch$", "Slide switch", "electronics"),
-    (r"^ch_button$", "Tact button", "electronics"),
-    (r"^pcb_ic_[01]$", "Motor driver", "electronics"),
-    (r"^pcb_ic_[234]$", "Capacitor", "electronics"),
-    (r"^pcb_radio$", "Radio module", "electronics"),
-    (r"^pcb$", "Vehicle PCB", "electronics"),
+    (r"^pcb$", "Circuit board", "electronics"),
 ]
 
 
-def label(name: str, color: str, length: float) -> Tuple[str, str]:
+def label(name: str, color: str, size: Tuple[float, float, float]) -> Tuple[str, str]:
     for pat, text, cat in NAMED:
         if re.search(pat, name):
+            if text == "M3 screw" and sorted(size)[1] < HEADLESS:
+                text = "M3 threaded rod"
             if text in ("M3 screw", "M3 threaded rod"):
-                text = f"{text} × {screw_len(name, length)} mm"
+                text = f"{text} × {screw_len(text, max(size))} mm"
             return text, cat
     base = name
     for p in asm.ADDON_PREFIXES:
@@ -91,31 +90,38 @@ def label(name: str, color: str, length: float) -> Tuple[str, str]:
     return text, cat
 
 
-def screw_len(name: str, length: float) -> int:
-    if name.endswith("_rod"):
-        return int(round(length))
+def screw_len(text: str, length: float) -> int:
+    if text == "M3 threaded rod":
+        return int(length + 0.5)
     shank = length - hw.HEAD_H
-    return min(hw.LENGTHS, key=lambda n: abs(n - shank))
+    best = min(hw.LENGTHS, key=lambda n: abs(n - shank))
+    if abs(best - shank) > 1.0:
+        raise SystemExit(f"no stock M3 screw is {shank:.1f} mm long")
+    return best
 
 
-def glb_json(path: str) -> dict:
-    with open(path, "rb") as fh:
-        head = fh.read(20)
-        n = struct.unpack("<I", head[12:16])[0]
-        return json.loads(fh.read(n))
+def pieces_of(names: List[str], groups: Dict[str, List[str]]) -> Dict[str, List[str]]:
+    board = {asm.GROUND, *groups.get("pcb_parts", [])}
+    out: Dict[str, List[str]] = {}
+    for n in names:
+        out.setdefault(asm.GROUND if n in board else re.sub(r"_ring$", "", n) if "_nylock" in n else n, []).append(n)
+    return {main: sorted(bodies, key=lambda b: b != main) for main, bodies in out.items()}
 
 
-def body_extents(doc: dict) -> Dict[str, float]:
-    out: Dict[str, float] = {}
-    for node in doc["nodes"]:
-        if "mesh" not in node:
-            continue
-        lo, hi = [1e18] * 3, [-1e18] * 3
-        for prim in doc["meshes"][node["mesh"]]["primitives"]:
-            acc = doc["accessors"][prim["attributes"]["POSITION"]]
-            lo = [min(a, b) for a, b in zip(lo, acc["min"])]
-            hi = [max(a, b) for a, b in zip(hi, acc["max"])]
-        out[node["name"]] = max(b - a for a, b in zip(lo, hi))
+def kit_parts(gid: str, placed: List[str], s: Script, meshes: Dict[str, paths.Mesh]) -> List[dict]:
+    pieces = pieces_of(placed, groups_of(s))
+    labels = {}
+    for main, bodies in pieces.items():
+        v = meshes[main][0]
+        x, y, z = v.max(axis=0) - v.min(axis=0)
+        labels[main] = label(main, s.colors[main], (float(x), float(y), float(z)))
+    cut = {f.name for flats in laser.kits().values() for f in flats}
+    out = []
+    for n, k in enumerate(kit.kinds(pieces, meshes, labels, s.colors, gid), 1):
+        sided = {re.sub(r"_(left|right)(?=_|$)", "", b[0]) for b in k.pieces}
+        measured = k.label.startswith(("M3 screw", "M3 threaded rod"))
+        out.append({"n": n, "label": k.label, "category": k.category, "color": k.color, "size": [] if measured else [round(v, 1) for v in k.shape.size],
+                    "round": k.shape.round, "face": k.shape.face, "pair": any(f"{b}_mirrored" in cut for b in sided), "pieces": k.pieces})
     return out
 
 
@@ -136,21 +142,36 @@ def resolve(sel: str, groups: Dict[str, List[str]], where: str) -> List[str]:
     return out
 
 
-def guide_doc(gid: str, g: asm.Guide, s: Script, extents: Dict[str, float], model: str) -> dict:
+def view_doc(v: asm.View, groups: Dict[str, List[str]], where: str) -> dict:
+    def named(sels: Tuple[str, ...]) -> List[str]:
+        return [b for sel in sels for b in resolve(sel, groups, where)]
+    return {"at": [round(c, 3) for c in v.at], "r": v.r, "look": list(v.look), "solid": named(v.solid), "ghost": named(v.ghost), "glow": named(v.glow)}
+
+
+def note_doc(n: asm.Note, groups: Dict[str, List[str]], meshes: Dict[str, paths.Mesh], where: str) -> dict:
+    if not isinstance(n.on, str):
+        return {"text": n.text, "at": [round(c, 3) for c in n.on]}
+    v = meshes[resolve(n.on, groups, where)[0]][0]
+    lo, hi = v.min(axis=0), v.max(axis=0)
+    return {"text": n.text, "at": [round(float(c), 3) for c in ((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, hi[2])]}
+
+
+def guide_doc(gid: str, g: asm.Guide, s: Script, meshes: Dict[str, paths.Mesh], model: str) -> dict:
     groups = groups_of(s)
-    group_of = {b: k for k, v in groups.items() for b in v}
     base: List[str] = [b for sel in g.base for b in resolve(sel, groups, f"{gid} base")]
     placed: Dict[str, int] = {}
     steps = []
     moves: Dict[str, List[list]] = {}
+    demos: Dict[str, List[list]] = {}
     for i, st in enumerate(g.steps):
         where = f"{gid} step {i + 1}"
         hold = [b for sel in st.hold for b in resolve(sel, groups, where) if not any(b in resolve(p, groups, where) for p in st.parts)]
         stage = {b: k for k, sel in enumerate(st.parts) for b in resolve(sel, groups, where)}
         parts = hold + list(stage)
         carry = [b for sel in st.carry for b in resolve(sel, groups, where)]
-        if not parts and not carry:
-            raise SystemExit(f"{where}: no parts and nothing carried")
+        demo = [b for sel in st.demo for b in resolve(sel, groups, where)]
+        if not parts and not carry and not demo:
+            raise SystemExit(f"{where}: no parts, nothing carried and nothing shown")
         for b in parts:
             if b in placed:
                 raise SystemExit(f"{where}: '{b}' is already placed in step {placed[b] + 1}")
@@ -163,18 +184,21 @@ def guide_doc(gid: str, g: asm.Guide, s: Script, extents: Dict[str, float], mode
         for b in parts + carry:
             off = (0.0, 0.0, 0.0) if b in hold else st.offset(b, stage.get(b, 0))
             moves.setdefault(b, []).append([i] + [round(v, 4) for v in off])
-        steps.append({"caption": st.caption, "parts": parts, "carry": carry, "onCar": st.on_car})
+        for b in demo:
+            demos.setdefault(b, []).append([i] + [round(v, 4) for v in st.offset(b, 0)] + [st.demo_out])
+        steps.append({"caption": st.caption, "parts": parts, "carry": carry, "onCar": st.on_car, "demo": demo,
+                      "view": view_doc(st.view, groups, where) if st.view else None, "notes": [note_doc(n, groups, meshes, where) for n in st.notes]})
     if g.complete:
         missing = sorted(set(s.bodies) - set(placed) - set(base))
         if missing:
             raise SystemExit(f"{gid}: bodies in no step: {missing}")
     bodies = {}
     for b in base + list(placed):
-        if b not in extents:
+        if b not in meshes:
             raise SystemExit(f"{gid}: '{b}' is missing from {model}")
-        text, cat = label(b, s.colors[b], extents[b])
-        bodies[b] = {"group": group_of.get(b, b), "color": s.colors[b], "label": text, "category": cat, "moves": moves.get(b, [])}
-    return {"format": FORMAT, "id": gid, "title": g.title, "kind": g.kind, "model": model, "base": base, "bodies": bodies, "steps": steps}
+        bodies[b] = {"color": s.colors[b], "moves": moves.get(b, []), "demos": demos.get(b, [])}
+    return {"format": FORMAT, "id": gid, "title": g.title, "kind": g.kind, "model": model, "base": base, "parts": kit_parts(gid, list(placed), s, meshes),
+            "bodies": bodies, "steps": steps}
 
 
 def check_paths(gid: str, g: asm.Guide, glb: str, doc: dict) -> None:
@@ -194,13 +218,15 @@ def git_rev() -> str:
     return r.stdout.strip() + ("+dirty" if d.stdout.strip() else "")
 
 
-def build_design(name: str, work: str, out: str) -> Tuple[Script, Dict[str, float], str]:
+def build_design(name: str, work: str, out: str) -> Tuple[Script, Dict[str, paths.Mesh], str]:
     s = DESIGNS[name]()
     js, sc, glb = os.path.join(work, f"{name}.json"), os.path.join(work, f"{name}.sc"), os.path.join(out, f"{name}.glb")
     s.dump(js)
     scx.run_script(js, save=sc, results=False)
     scx.exec_cmd(sc, "file.export", {"path": glb, "format": "glb", "chord": CHORD})
-    return s, body_extents(glb_json(glb)), os.path.basename(glb)
+    meshes = paths.load_meshes(glb)
+    kit.burn_etching(glb, [b for b, c in s.colors.items() if c in WOOD], meshes)
+    return s, meshes, os.path.basename(glb)
 
 
 def main(argv: Optional[List[str]] = None) -> None:
@@ -212,7 +238,7 @@ def main(argv: Optional[List[str]] = None) -> None:
     os.makedirs(a.out, exist_ok=True)
     work = os.path.join(a.out, "_work")
     os.makedirs(work, exist_ok=True)
-    built: Dict[str, Tuple[Script, Dict[str, float], str]] = {}
+    built: Dict[str, Tuple[Script, Dict[str, paths.Mesh], str]] = {}
     index = []
     try:
         for gid in a.guides:
@@ -220,8 +246,8 @@ def main(argv: Optional[List[str]] = None) -> None:
             if g.design not in built:
                 built[g.design] = build_design(g.design, work, a.out)
                 print(f"[{time.time() - t0:6.1f}s] built {g.design}", flush=True)
-            s, ext, model = built[g.design]
-            doc = guide_doc(gid, g, s, ext, model)
+            s, meshes, model = built[g.design]
+            doc = guide_doc(gid, g, s, meshes, model)
             check_paths(gid, g, os.path.join(a.out, model), doc)
             with open(os.path.join(a.out, f"{gid}.json"), "w") as fh:
                 json.dump(doc, fh, separators=(",", ":"))

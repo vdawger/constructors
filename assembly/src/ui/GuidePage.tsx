@@ -1,104 +1,33 @@
-import { type ReactElement, use, useState } from "react";
+import { type ReactElement, use, useRef, useState } from "react";
 import { CATEGORY, stepActions } from "../actions.ts";
 import { waysAt } from "../anim.ts";
-import { type BomRow, bom, guideParts } from "../bom.ts";
-import type { Guide } from "../format.ts";
+import type { Part } from "../format.ts";
 import { useWindowEvent } from "../lib/events.ts";
-import { loadGuide, loadIndex, loadModel } from "../lib/load.ts";
-import { explodedHref, guideHref } from "../route.ts";
+import { loadGuide, loadModel, loadThumbs } from "../lib/load.ts";
+import { allParts, sizeText, stepParts, stepsUsing } from "../parts.ts";
+import { explodedHref, guideHref, partHref, SITE } from "../route.ts";
 import { Arrow, Icon } from "./icons.tsx";
+import { ModeButtons, PartBox, PartStrip } from "./Parts.tsx";
 import { type Mode, Viewer } from "./Viewer.tsx";
 
 type Tab = "step" | "all";
-
-const MODES: readonly { mode: Mode; icon: "eye" | "ghost" | "hide"; label: string }[] = [
-  { mode: "show", icon: "eye", label: "Show" },
-  { mode: "ghost", icon: "ghost", label: "See through" },
-  { mode: "hide", icon: "hide", label: "Hide" },
-];
-
-function stepsWith(g: Guide, name: string): number[] {
-  return g.steps.flatMap((s, i) => (s.parts.includes(name) || s.carry.includes(name) ? [i] : []));
-}
-
-function ModeButtons(props: {
-  readonly names: readonly string[];
-  readonly modes: ReadonlyMap<string, Mode>;
-  readonly set: (names: readonly string[], m: Mode) => void;
-}): ReactElement {
-  const cur = props.names.map((n) => props.modes.get(n) ?? "show");
-  const same = cur.every((m) => m === cur[0]) ? cur[0] : null;
-  return (
-    <span className="modes">
-      {MODES.map((m) => (
-        <button
-          key={m.mode}
-          type="button"
-          className={`mini${same === m.mode ? " on" : ""}`}
-          title={m.label}
-          aria-label={m.label}
-          onClick={(e) => {
-            e.stopPropagation();
-            props.set(props.names, m.mode);
-          }}
-        >
-          <Icon name={m.icon} size={16} />
-        </button>
-      ))}
-    </span>
-  );
-}
-
-function BomList(props: {
-  readonly rows: readonly BomRow[];
-  readonly modes: ReadonlyMap<string, Mode>;
-  readonly selected: string | null;
-  readonly setModes: (names: readonly string[], m: Mode) => void;
-  readonly onHover: (names: readonly string[]) => void;
-  readonly onSelect: (name: string) => void;
-}): ReactElement {
-  if (!props.rows.length) {
-    return (
-      <p className="empty">
-        <Icon name="check" /> Nothing new
-      </p>
-    );
-  }
-  return (
-    <ul className="bom">
-      {props.rows.map((r) => (
-        <li
-          key={`${r.category}|${r.label}`}
-          className={props.selected && r.names.includes(props.selected) ? "sel" : ""}
-          onPointerEnter={() => props.onHover(r.names)}
-          onPointerLeave={() => props.onHover([])}
-        >
-          <button type="button" className="bom-row" onClick={() => r.names[0] && props.onSelect(r.names[0])}>
-            <i className="swatch" style={{ background: r.color }} />
-            <span className="cat" title={CATEGORY[r.category].label}>
-              <Icon name={CATEGORY[r.category].icon} size={16} title={CATEGORY[r.category].label} />
-            </span>
-            <span className="bom-label">{r.label}</span>
-            <b className="qty">×{r.count}</b>
-          </button>
-          <ModeButtons names={r.names} modes={props.modes} set={props.setModes} />
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 export function GuidePage(props: {
   readonly id: string;
   readonly step: number;
   readonly at: number | null;
   readonly exploded: boolean;
+  readonly part: number | null;
 }): ReactElement {
   const guide = use(loadGuide(props.id));
   const model = use(loadModel(guide.model));
-  const index = use(loadIndex());
+  const thumbs = use(loadThumbs(props.id));
   const n = guide.steps.length;
-  const step = Math.min(Math.max(props.step, 1), n) - 1;
+  const { exploded } = props;
+  const lastStep = useRef(0);
+  if (!exploded) lastStep.current = Math.min(Math.max(props.step, 1), n) - 1;
+  const step = lastStep.current;
+  const focus = guide.parts.find((p) => p.n === props.part) ?? null;
   const cur = guide.steps[step];
   const [replay, setReplay] = useState(0);
   const [modes, setModesState] = useState<ReadonlyMap<string, Mode>>(new Map());
@@ -110,15 +39,25 @@ export function GuidePage(props: {
   const [toast, setToast] = useState(false);
   const [help, setHelp] = useState(false);
 
-  const { exploded } = props;
-  const pieces = bom(guide, guideParts(guide)).reduce((sum, r) => sum + r.count, 0);
+  const [wide, setWide] = useState(false);
+
+  const pieces = guide.parts.reduce((sum, p) => sum + p.pieces.length, 0);
   const toggleExploded = (): void => {
-    window.location.hash = exploded ? guideHref(guide.id) : explodedHref(guide.id);
+    window.location.hash = exploded ? guideHref(guide.id, step + 1) : explodedHref(guide.id);
+  };
+  const openPart = (k: number): void => {
+    setSelected(null);
+    window.location.hash = partHref(guide.id, step + 1, k);
+  };
+  const closePart = (): void => {
+    setSelected(null);
+    if (focus) window.location.hash = guideHref(guide.id, step + 1);
   };
 
   const go = (k: number): void => {
     const s = Math.min(Math.max(k, 1), n);
-    if (s === step + 1 && props.at === null && !exploded) setReplay((r) => r + 1);
+    setSelected(null);
+    if (s === step + 1 && props.at === null && !exploded && !focus) setReplay((r) => r + 1);
     else window.location.hash = guideHref(guide.id, s);
   };
   const setModes = (names: readonly string[], m: Mode): void =>
@@ -130,7 +69,11 @@ export function GuidePage(props: {
   const copyLink = (): void => {
     const url =
       window.location.href.split("#")[0] +
-      (exploded ? explodedHref(guide.id, props.at) : guideHref(guide.id, step + 1, props.at));
+      (exploded
+        ? explodedHref(guide.id, props.at, focus?.n ?? null)
+        : focus
+          ? partHref(guide.id, step + 1, focus.n)
+          : guideHref(guide.id, step + 1, props.at));
     void navigator.clipboard.writeText(url).then(
       () => setToast(true),
       () => setToast(true),
@@ -139,7 +82,7 @@ export function GuidePage(props: {
 
   useWindowEvent("keydown", (e) => {
     if (e.target instanceof HTMLInputElement || e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") go(exploded ? 1 : step + 2);
+    if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") go(exploded ? step + 1 : step + 2);
     else if (e.key === "ArrowLeft" || e.key === "PageUp") go(step);
     else if (e.key === "Home") go(1);
     else if (e.key === "End") go(n);
@@ -148,28 +91,28 @@ export function GuidePage(props: {
     else if (e.key === "b") setPanel((p) => !p);
     else if (e.key === "?") setHelp((h) => !h);
     else if (e.key === "Escape") {
-      setSelected(null);
+      closePart();
       setHelp(false);
     } else return;
     e.preventDefault();
   });
 
-  const pos = index.guides.findIndex((g) => g.id === guide.id);
-  const nextGuide = index.guides[pos + 1];
   const actions = stepActions(guide, step);
-  const rows = bom(
-    guide,
-    tab === "step" && !exploded ? [...(cur?.parts ?? []), ...(cur?.carry ?? [])] : guideParts(guide),
-  );
+  const rows = tab === "step" && !exploded ? stepParts(guide, step) : allParts(guide);
   const hovered = new Set<string>([...hoverRows, ...(hoverPick ? [hoverPick] : [])]);
-  const info = selected ? guide.bodies.get(selected) : undefined;
+  const card = focus ?? (selected ? (guide.partOf.get(selected) ?? null) : null);
+  const onBase = selected !== null && guide.base.includes(selected);
+  const tiles = { thumbs, href: (p: Part) => partHref(guide.id, step + 1, p.n), current: card, onHover: setHoverRows };
   const last = !exploded && step === n - 1;
 
   return (
     <div className={`guide${panel ? " with-panel" : ""}`} data-guide={guide.id} data-step={exploded ? "x" : step + 1}>
       <header className="bar">
+        <a className="btn brand" href={SITE} title="Rocking Rigs home">
+          <Icon name="house" /> <span>Rocking Rigs</span>
+        </a>
         <a className="btn icon-btn" href="#/" title="All guides" aria-label="All guides">
-          <Icon name="home" />
+          <Icon name="grid" />
         </a>
         <h1 className="title">{guide.title}</h1>
         <span className="counter">
@@ -203,7 +146,7 @@ export function GuidePage(props: {
         >
           <Icon name="list" />
         </button>
-        <button type="button" className="btn icon-btn" title="Keys (?)" onClick={() => setHelp((h) => !h)}>
+        <button type="button" className="btn icon-btn keys" title="Keys (?)" onClick={() => setHelp((h) => !h)}>
           <Icon name="help" />
         </button>
       </header>
@@ -219,32 +162,46 @@ export function GuidePage(props: {
           modes={modes}
           selected={selected}
           hovered={hovered}
+          focus={focus}
+          wide={wide}
           onPick={setSelected}
           onHover={setHoverPick}
+          onPart={openPart}
         />
-        {info && selected ? (
-          <div className="info" role="dialog" aria-label={info.label}>
+        {exploded || focus ? null : (
+          <button
+            type="button"
+            className="btn icon-btn zoom"
+            title={wide ? "Zoom in on this step" : "Show the whole model"}
+            aria-label={wide ? "Zoom in on this step" : "Show the whole model"}
+            onClick={() => setWide((w) => !w)}
+          >
+            <Icon name={wide ? "zoomIn" : "zoomOut"} />
+          </button>
+        )}
+        {card ? (
+          <PartCard
+            part={card}
+            picture={thumbs.get(card.n)}
+            view={exploded ? "kit" : focus ? "alone" : "step"}
+            guideId={guide.id}
+            step={step}
+            uses={stepsUsing(guide, card)}
+            modes={<ModeButtons names={card.pieces.flat()} modes={modes} set={setModes} />}
+            onClose={closePart}
+          />
+        ) : onBase ? (
+          <div className="info" role="dialog" aria-label="Controllable base">
             <div className="info-head">
-              <i className="swatch" style={{ background: info.color }} />
+              <Icon name="chassis" size={28} />
               <div>
-                <b>{info.label || "Lock nut insert"}</b>
-                <div className="note">
-                  <Icon name={CATEGORY[info.category].icon} size={14} /> {CATEGORY[info.category].label}
-                </div>
+                <b>Controllable base</b>
               </div>
-              <button type="button" className="mini" title="Close (Esc)" onClick={() => setSelected(null)}>
+              <ModeButtons names={guide.base} modes={modes} set={setModes} />
+              <button type="button" className="mini" title="Close (Esc)" aria-label="Close" onClick={closePart}>
                 <Icon name="close" size={16} />
               </button>
             </div>
-            <div className="chips">
-              {stepsWith(guide, selected).map((i) => (
-                <a key={i} className={`chip${i === step ? " on" : ""}`} href={guideHref(guide.id, i + 1)}>
-                  {i + 1}
-                </a>
-              ))}
-            </div>
-            <ModeButtons names={[selected]} modes={modes} set={setModes} />
-            <code className="body-id">{selected}</code>
           </div>
         ) : null}
         {toast ? (
@@ -266,18 +223,12 @@ export function GuidePage(props: {
               All parts
             </button>
           </div>
-          <BomList
-            rows={rows}
-            modes={modes}
-            selected={selected}
-            setModes={setModes}
-            onHover={setHoverRows}
-            onSelect={setSelected}
-          />
+          <PartBox {...tiles} rows={rows} />
         </aside>
       ) : null}
 
       <footer className="stepbar">
+        {panel || exploded ? null : <PartStrip {...tiles} rows={stepParts(guide, step)} />}
         <div className="step-main">
           <button
             type="button"
@@ -307,11 +258,7 @@ export function GuidePage(props: {
             <Icon name="replay" size={22} />
           </button>
           {last ? (
-            <a
-              className="btn round primary"
-              href={nextGuide ? guideHref(nextGuide.id) : "#/"}
-              title={nextGuide ? `Next: ${nextGuide.title}` : "All guides"}
-            >
+            <a className="btn round primary" href="#/" title="Done: all guides" aria-label="Done: all guides">
               <Icon name="check" size={24} />
             </a>
           ) : (
@@ -320,7 +267,7 @@ export function GuidePage(props: {
               className="btn round primary"
               title="Next (→)"
               aria-label="Next"
-              onClick={() => go(exploded ? 1 : step + 2)}
+              onClick={() => go(exploded ? step + 1 : step + 2)}
             >
               <Icon name="next" size={24} />
             </button>
@@ -341,6 +288,7 @@ export function GuidePage(props: {
         </nav>
         <input
           className="scrub"
+          disabled={focus !== null && !exploded}
           type="range"
           min={0}
           max={1}
@@ -349,7 +297,9 @@ export function GuidePage(props: {
           value={props.at ?? 1}
           onChange={(e) => {
             const v = Number(e.currentTarget.valueAsNumber.toFixed(2));
-            window.location.replace(exploded ? explodedHref(guide.id, v) : guideHref(guide.id, step + 1, v));
+            window.location.replace(
+              exploded ? explodedHref(guide.id, v, focus?.n ?? null) : guideHref(guide.id, step + 1, v),
+            );
           }}
         />
       </footer>
@@ -363,11 +313,78 @@ export function GuidePage(props: {
             <span>
               <kbd>R</kbd> replay · <kbd>X</kbd> exploded · <kbd>B</kbd> parts · <kbd>Esc</kbd> deselect
             </span>
-            <span>Drag to orbit · scroll to zoom · right-drag to pan · click a part</span>
+            <span>Drag to orbit · scroll to zoom · right-drag to pan · click a part or its number to see it alone</span>
             <span>
-              Links: <code>#/{guide.id}/3</code> step 3 · <code>#/{guide.id}/3@0.5</code> halfway
+              Links: <code>#/{guide.id}/3</code> step 3 · <code>#/{guide.id}/3/p2</code> part 2
             </span>
           </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+type PartView = "step" | "alone" | "kit";
+
+function PartCard(props: {
+  readonly part: Part;
+  readonly picture: string | undefined;
+  readonly view: PartView;
+  readonly guideId: string;
+  readonly step: number;
+  readonly uses: readonly number[];
+  readonly modes: ReactElement;
+  readonly onClose: () => void;
+}): ReactElement {
+  const { part, view, guideId, step, uses } = props;
+  const home = uses.includes(step) ? step : (uses[0] ?? step);
+  const views = [
+    { id: "alone", icon: "zoomIn", label: "Part", href: partHref(guideId, step + 1, part.n) },
+    { id: "kit", icon: "explode", label: "In the kit", href: explodedHref(guideId, null, part.n) },
+    { id: "step", icon: "pin", label: `Step ${home + 1}`, href: guideHref(guideId, home + 1) },
+  ] as const;
+  return (
+    <div className="info" role="dialog" aria-label={part.label}>
+      <div className="info-head">
+        {view === "alone" ? null : <img className="info-pic" src={props.picture} alt="" />}
+        <div>
+          <b>
+            <span className="tile-n">{part.n}</span> {part.label}
+          </b>
+          <div className="note">
+            <Icon name={CATEGORY[part.category].icon} size={14} /> {CATEGORY[part.category].label}
+          </div>
+          <div className="note">
+            {sizeText(part)} <b>×{part.pieces.length}</b>
+          </div>
+          {part.pair ? <div className="note">One left, one right: the marked side faces out</div> : null}
+        </div>
+        <button type="button" className="mini" title="Close (Esc)" aria-label="Close" onClick={props.onClose}>
+          <Icon name="close" size={16} />
+        </button>
+      </div>
+      <nav className="views" aria-label="Look at this part">
+        {views.map((v) => (
+          <a key={v.id} href={v.href} aria-current={view === v.id ? "true" : undefined}>
+            <Icon name={v.icon} size={18} /> {v.label}
+          </a>
+        ))}
+      </nav>
+      {uses.length > 1 || view !== "alone" ? (
+        <div className="info-foot">
+          <span className="chips">
+            {(uses.length > 1 ? uses : []).map((i) => (
+              <a
+                key={i}
+                className={`chip${i === step ? " on" : ""}`}
+                href={guideHref(guideId, i + 1)}
+                title={`Used in step ${i + 1}`}
+              >
+                {i + 1}
+              </a>
+            ))}
+          </span>
+          {view === "alone" ? null : props.modes}
         </div>
       ) : null}
     </div>
