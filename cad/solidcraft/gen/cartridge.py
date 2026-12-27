@@ -120,9 +120,11 @@ class Cartridge:
         s.box(b, BLOCK_X[0], -Y1, Z0, tx1, Y1, zt, color=HOUSING, group=group)
         s.box(b, BLOCK_X[1], -Y0, Z0 - 0.1, tx0, Y0, zi, op="cut")
         w, bz0, _ = self.bar
-        half = w / 2 + SLOT_CLR
-        s.box(b, self.x_lo - half, -Y1 - 0.1, bz0 - SLOT_CLR, self.x_hi + half, Y1 + 0.1, zi, op="cut")
-        s.box(b, GEAR_X[1], -Y1 - 0.1, Z0 - 0.1, self.x_lo + half, Y1 + 0.1, bz0, op="cut")
+        open_x0 = self.x_lo - w / 2 - SLOT_CLR
+        window = Y1 - P.V05_SPINDLE_RAIL_W
+        s.box(b, open_x0, -Y1 - 0.1, bz0 - SLOT_CLR, tx0, Y1 + 0.1, zi, op="cut")
+        s.box(b, GEAR_X[1], -Y1 - 0.1, Z0 - 0.1, tx0, Y1 + 0.1, bz0, op="cut")
+        s.box(b, open_x0, -window, zi - 0.1, tx0, window, zt + 0.1, op="cut")
         for sg in (1, -1):
             s.box(b, tx0 - 2.4, sg * PAD_Y, Z0, tx0 + 0.01, sg * (Y0 + 0.01), PAD_TOP, op="join")
         self._drop_in(s, b, BORE, BORE, BLOCK_X[0] - 0.1, BLOCK_X[1] + 0.1)

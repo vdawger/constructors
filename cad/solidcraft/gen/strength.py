@@ -201,11 +201,11 @@ def loader_rows(add: Callable, slip_nm: float) -> None:
     wall = P.V05_LOADER_LEG_R - P.V05_LOADER_PEG_SLOT / 2
     slot_len = max(kin.peg_radius(0.0), kin.peg_radius(1.0)) - (kin.O1[1] - kin.PEG_Z) + P.V05_LOADER_PEG_SLOT
     limb = 2 * P.V05_LOADER_ARM_R
-    roof_w, roof_t = 2 * cartridge.Y1, P.V05_SPINDLE_ROOF_T
-    roof_arm = sum(cartridge.ROOF_Z) / 2 - cartridge.Z
+    rails_w, rail_t = 2 * P.V05_SPINDLE_RAIL_W, P.V05_SPINDLE_ROOF_T
+    rail_arm = sum(cartridge.ROOF_Z) / 2 - cartridge.Z
     for m in PRINTED:
         req = m is PLA
-        add("loader housing", "roof bending beside the peg slots", "stall", m.name, jam * (6 * roof_arm / roof_t + 1) / (roof_w * roof_t), m.xy, req, note + "; printed roof down")
+        add("loader housing", "rails bending beside the opening", "stall", m.name, jam * (6 * rail_arm / rail_t + 1) / (rails_w * rail_t), m.xy, req, note + "; printed rails down")
         add("loader carriage", "peg bar bending beside the carriage", "stall", m.name, 6 * reach * (jam / (h * w * w) + side / (w * h * h)), m.xy, req, note)
         add("loader carriage", "peg bending beside the bar", "stall", m.name, round_bending(push * stub, P.V05_LOADER_PEG_D), m.xy, req, note)
         add("loader snap pin", "shear at the arm pivot", "stall", m.name, apex / area, SHEAR * m.xy, req, note + "; printed lying down")
