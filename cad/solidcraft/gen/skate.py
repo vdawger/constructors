@@ -243,14 +243,7 @@ def wood_wheel_flats() -> List[Flat]:
     flange = Flat("wood_wheel_flange", "WH-FLANGE", qty=8, kit="wood_wheels")
     flange.add_hulls.append(([(0.0, 0.0, P.V05_WOOD_WHEEL_FLANGE_D / 2)], ()))
     flange.cut_polys.append(bore)
-    spacer = Flat("wood_wheel_spacer", "WH-SPACER", qty=4 * wood_wheel_spacers(), kit="wood_wheels")
-    spacer.add_hulls.append(([(0.0, 0.0, P.V05_RIM_HUB_D / 2)], ()))
-    spacer.cut_polys.append(bore)
-    return [core, flange, spacer]
-
-
-def wood_wheel_spacers() -> int:
-    return int((P.V05_WHEEL_Y[0] - P.V05_RIM_HUB_Y0) // T)
+    return [core, flange]
 
 
 def flats() -> List[Flat]:
@@ -464,14 +457,31 @@ def emit_wheels(s: Script, side: int, awd: bool) -> None:
         s.cyl_y(b, x, AX, P.V05_WHEEL_D - 2 * (P.V05_TREAD_H + P.V05_TREAD_ROOT_CLR), side * w0, side * w1, color=TPU, group=g)
         y0, y1 = ys(side, wm - P.V05_TREAD_LUG_W / 2, wm + P.V05_TREAD_LUG_W / 2)
         s.join_prism(b, {"origin": [0, y1, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, [tread_outline(x, AX, -math.pi / 2)], t=y1 - y0)
-        s.cyl_y(b, x, AX, inner, side * (w0 - 0.1), side * P.V05_RIM_WEB[0], op="cut")
-        s.cyl_y(b, x, AX, inner, side * P.V05_RIM_WEB[1], side * (w1 + 0.1), op="cut")
+        s.cyl_y(b, x, AX, inner, side * (w0 - 0.1), side * (w1 - P.V05_WHEEL_FACE_T), op="cut")
         s.cyl_y(b, x, AX, P.V05_RIM_HUB_D, side * hy0, side * hy1, op="join")
+        wheel_ribs(s, b, side, x, inner / 2)
         y0, y1 = ys(side, hy0 - 0.1, hy1 + 0.1)
         hex_y(s, b, x, AX, P.V05_HEX_BORE, y0, y1)
         y0, y1 = snap_span(side, P.V05_SNAP_RIDGE_CLR)
         s.cyl_y(b, x, AX, P.V05_RIM_HUB_D, y0, y1, op="join")
         s.cyl_y(b, x, AX, P.V05_SNAP_CORE_D + 2 * P.V05_SNAP_RIDGE_CLR, y0, y1, op="cut")
+
+
+def wheel_ribs(s: Script, body: str, side: int, x: float, r1: float) -> None:
+    n, h = P.V05_WHEEL_RIBS, P.V05_WHEEL_RIB_T / 2
+    r0 = P.V05_RIM_HUB_D / 2 - 1.0
+    r1 += 1.0
+    y0, y1 = ys(side, P.V05_WHEEL_Y[0], P.V05_WHEEL_Y[1] - P.V05_WHEEL_FACE_T + 0.1)
+    ribs = []
+    for k in range(n):
+        c, q = math.cos(2 * math.pi * k / n), math.sin(2 * math.pi * k / n)
+        ribs.append([(x + r * c - w * q, AX + r * q + w * c) for r, w in ((r0, -h), (r1, -h), (r1, h), (r0, h))])
+    s.join_prism(body, {"origin": [0, y1, 0], "x_dir": [1, 0, 0], "y_dir": [0, 0, 1]}, ribs, t=y1 - y0)
+    r, d = P.V05_WHEEL_FACE_HOLE
+    y0, y1 = ys(side, P.V05_WHEEL_Y[1] - P.V05_WHEEL_FACE_T - 0.1, P.V05_WHEEL_Y[1] + 0.1)
+    for k in range(n):
+        a = 2 * math.pi * (k + 0.5) / n
+        s.cyl_y(body, x + r * math.cos(a), AX + r * math.sin(a), d, y0, y1, op="cut")
 
 
 def tread_outline(cx: float, cz: float, phase: float) -> List[Tuple[float, float]]:

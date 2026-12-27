@@ -31,7 +31,11 @@ FLOOR_X0 = BACK_FOOT[0] - T * math.tan(LEAN)
 FLOOR_X1 = BACK_FOOT[0] + P.V05_COMBO_SCOOP_FLOOR_L
 BACK_TABS = (18.0, 52.0)
 FLOOR_TABS_X = (BACK_FOOT[0] + 9.0, FLOOR_X1 - 8.0)
-FRONT_TAB_Z = (54.0, 64.0)
+FRONT_TAB_Z = (55.0, 67.0)
+SIDE_WINDOW_Z = (69.5, 79.5)
+SIDE_WINDOW_X0 = 37.5
+WINDOW_ABOVE_SCOOP = 8.0
+WINDSHIELD_Z = (62.0, 81.0)
 
 
 class CollectDrive(PushDrive):
@@ -47,9 +51,9 @@ DRIVE = CollectDrive("combo_act", CAR_HIGH, kin.COMBO_X1, NOSE_Z, 2 * P.V05_DUMP
                      screw_l=P.V05_COMBO_SCREW_L, foot_y=P.V05_DUMP_BAR_Y[0] - 0.4)
 PEG_WINDOW = (CAR_HIGH - PEG_R - 0.7, P.V05_COMBO_PEG_Z - PEG_R - 0.6, kin.COMBO_X1 + PEG_R + 0.6, P.V05_COMBO_PEG_Z + PEG_R + 0.6)
 TRUCK = Tipper(name="combo", code="CB", drive=DRIVE, bed_x1=P.V05_COMBO_BED_X1, side_top=P.V05_COMBO_BED_TOP, head_top=P.V05_COMBO_BED_TOP,
-               bed_tabs_x=(-46.0, -16.5, 13.0), head_tab_z=(63.0, 73.0), brand=(-15.5, 4.2), cab=CAB, frame_tabs_x=(-22.0, 8.0, 59.0), roof_tabs_x=(42.0, 56.0),
+               bed_tabs_x=(-46.0, -16.5, 13.0), head_tab_z=(63.0, 73.0), brand=(-15.5, 4.2), cab=CAB, frame_tabs_x=(-22.0, 8.0, 59.0), roof_tabs_x=(38.0, 47.0),
                front_tabs_z=(FRONT_TAB_Z,), beacon=(44.0, 0.0), roof_ov=0.0,
-               windows=((-45.0, 42.5, -5.0, 50.5), PEG_WINDOW, (50.0, 57.5, 58.5, 66.0)))
+               windows=((-45.0, 42.5, -5.0, 50.5), PEG_WINDOW), rake=math.radians(P.V05_COMBO_CAB_RAKE_DEG))
 
 
 def leg_face(up: float) -> g2.Pt:
@@ -91,7 +95,8 @@ def saddle() -> Flat:
 
 def side() -> Flat:
     f = TRUCK.side()
-    f.add_rects.append((CAB["x0"], SZ1, CAB["x1"], FRAME_TOP))
+    a, b = SIDE_WINDOW_Z
+    f.cut_each.append(((), [(SIDE_WINDOW_X0, a), (TRUCK.front_x(a) - 7.5, a), (TRUCK.front_x(b) - 7.5, b), (SIDE_WINDOW_X0, b)]))
     f.holes.append((O[0], O[1], P.BUSHING_HOLE))
     f.etch += [E.bolts([(x, FRAME_TOP - 3.2) for x in range(-46, 0, 8)], 1.2), E.bolt_ring(O[0], O[1], 4.8, 6, 0.8), E.stripes(-18.0, 34.5, 4.0, 40.0, 2.2)]
     f.etch_text.append(("G3", 21.0, 38.5, 6.0))
@@ -100,7 +105,8 @@ def side() -> Flat:
 
 def cab_front() -> Flat:
     f = TRUCK.cab_front()
-    f.cut_rects += [(-13.0, CAB["z0"] - OUT, 13.0, 57.4), (-19.0, 60.0, 19.0, 66.5)]
+    a, b = WINDSHIELD_Z
+    f.cut_rects += [(-13.0, CAB["z0"] - OUT, 13.0, TRUCK.front_v(58.4)), (-20.0, TRUCK.front_v(a), 20.0, TRUCK.front_v(b))]
     return f
 
 
@@ -136,8 +142,11 @@ def scoop_back() -> Flat:
 
 def check_layout() -> None:
     TRUCK.check()
-    if CAB["x1"] - T < kin.COMBO_X1 + max(P.V05_COMBO_PEG_BAR[0] / 2, CAR_HL) + 0.4:
+    bar = P.V05_COMBO_PEG_BAR[2]
+    if TRUCK.front_point(TRUCK.front_v(bar), 0.0)[0] < kin.COMBO_X1 + max(P.V05_COMBO_PEG_BAR[0] / 2, CAR_HL) + 0.4:
         raise SystemExit("the garbage truck's carriage runs into the cab front: move V05_COMBO_CAB forward")
+    if min(WINDSHIELD_Z[1], SIDE_WINDOW_Z[1]) - LIP[1] < WINDOW_ABOVE_SCOOP:
+        raise SystemExit("the garbage truck's scoop hides the cab windows: raise V05_COMBO_CAB or lower the scoop's lip")
     if REST_HY > P.V05_TRACK_BAND_Y[0] - 0.2 or ARM_Y1 > P.V05_WHEEL_Y[0] - 0.15:
         raise SystemExit("the garbage truck's scoop rubs on the wheels: narrow V05_COMBO_ARM_Y or V05_COMBO_REST_HALF_Y")
 

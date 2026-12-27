@@ -2,7 +2,7 @@ from dataclasses import dataclass, field, replace
 from typing import List, Optional, Sequence, Tuple
 
 from shapely.affinity import scale
-from shapely.geometry import Point, Polygon
+from shapely.geometry import Point, Polygon, box
 from shapely.geometry.base import BaseGeometry
 from shapely.ops import unary_union
 
@@ -92,6 +92,14 @@ class Flat:
             sets.append(g2.rect_loops(adds, cuts))
         return sets
 
+    def check_cuts(self) -> None:
+        if not self.add_rects:
+            return
+        others = [Polygon(p) for p in self.add_polys] + [Polygon(g2.hull_shape(discs, pts)) for discs, pts in self.add_hulls]
+        for rect in self.cut_rects:
+            if any(box(*rect).intersection(g).area > 0.05 for g in others):
+                raise SystemExit(f"{self.name}: the cut {tuple(round(v, 1) for v in rect)} is filled back in by a polygon or hull, because cut_rects only cuts add_rects: use cut_each")
+
     def inner(self, k: float = 0.0):
         loops = []
         if not self.add_rects:
@@ -145,6 +153,7 @@ def emit_etch(s, f: Flat, frame, body: str, t: float, copy: int) -> None:
 
 def emit_flat(s, f: Flat, frame, body: str, t: float, color: str, group: Optional[str], k: float = 0.0, copy: int = 0,
               with_etch: bool = True) -> None:
+    f.check_cuts()
     sets = f.outline_sets(k)
     loops, circles = f.inner(k)
     if len(sets) == 1:

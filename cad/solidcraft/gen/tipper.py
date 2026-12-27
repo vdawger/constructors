@@ -12,7 +12,7 @@ import skate
 import snap
 from cartridge import CAR_HL, HOUSING, Cartridge
 from flats import Flat, Rect, emit_flat
-from sc import Script, frame_xy, frame_xz, frame_yz
+from sc import Script, frame_custom, frame_xy, frame_xz, frame_yz
 
 T = P.PLY_T
 C = P.SLOT_CLR
@@ -93,6 +93,7 @@ class Tipper:
     beacon: Tuple[float, float]
     roof_ov: float
     windows: Tuple[Rect, ...] = field(default=())
+    rake: float = 0.0
 
     @property
     def head_x0(self) -> float:
@@ -102,9 +103,23 @@ class Tipper:
     def wall_top(self) -> float:
         return self.cab["z1"] - T
 
-    @property
-    def front_x0(self) -> float:
-        return self.cab["x1"] - T
+    def front_v(self, z: float) -> float:
+        return self.cab["z0"] + (z - self.cab["z0"]) / math.cos(self.rake)
+
+    def front_x(self, z: float) -> float:
+        return self.cab["x1"] - max(0.0, z - self.cab["z0"]) * math.tan(self.rake)
+
+    def front_point(self, v: float, out: float) -> g2.Pt:
+        up, sn, cs = v - self.cab["z0"], math.sin(self.rake), math.cos(self.rake)
+        return (self.cab["x1"] - up * sn + (out - T) * cs, self.cab["z0"] + up * cs + (out - T) * sn)
+
+    def front_slot(self, v0: float, v1: float) -> List[g2.Pt]:
+        c = C / 2
+        return [self.front_point(v, out) for v, out in ((v0 - c, -c), (v0 - c, T + OUT), (v1 + c, T + OUT), (v1 + c, -c))]
+
+    def front_frame(self) -> Dict[str, List[float]]:
+        x, z = self.front_point(0.0, 0.0)
+        return frame_custom((x, 0.0, z), (0.0, 1.0, 0.0), (-math.sin(self.rake), 0.0, math.cos(self.rake)))
 
     @property
     def group(self) -> str:
@@ -154,14 +169,15 @@ class Tipper:
 
     def side(self) -> Flat:
         f = self.flat("body_side", "BODY", qty=2)
-        x0, x1 = self.cab["x0"], self.cab["x1"]
+        x0, x1, z0 = self.cab["x0"], self.cab["x1"], max(SZ1, self.cab["z0"])
         f.add_hulls.append(([(HX, HZ, P.V05_DUMP_HUB_R)], [(HX, SZ1), (-51.7, SZ1), (-51.7, FRAME_TOP), (HX, FRAME_TOP)]))
-        f.add_rects += [(-52.5, SZ1, x0 + 1.0, FRAME_TOP), (x0, SZ1, x1, self.wall_top)]
+        f.add_rects += [(-52.5, SZ1, x0 + 1.0, FRAME_TOP), (x0, SZ1, x1, z0 + 0.01)]
+        f.add_polys.append([(x0, z0), (x1, z0), (self.front_x(self.wall_top), self.wall_top), (x0, self.wall_top)])
         f.add_rects += [(x - TAB / 2, SZ0, x + TAB / 2, SZ1 + 1.0) for x in self.frame_tabs_x] + [(-P.END_X1, SZ0, REAR_TAB_X1, SZ1 + 1.0)]
         f.add_rects += [(x - TOP_TAB / 2, self.wall_top - 1.0, x + TOP_TAB / 2, self.cab["z1"]) for x in self.roof_tabs_x]
         f.cut_rects += skate.dock_arches()
-        f.cut_rects += self.windows
-        f.cut_rects += [(self.front_x0 - C / 2, a - C / 2, x1 + OUT, b + C / 2) for a, b in self.front_tabs_z]
+        f.cut_each += [((), g2.rect_pts(*w)) for w in self.windows]
+        f.cut_each += [((), self.front_slot(self.front_v(a), self.front_v(b))) for a, b in self.front_tabs_z]
         f.holes.append((HX, HZ, P.BUSHING_HOLE))
         f.etch.append(E.bolt_ring(HX, HZ, 4.8, 6, 0.8))
         f.etch_faces = ("near", "far")
@@ -170,18 +186,20 @@ class Tipper:
     def cab_front(self) -> Flat:
         f = self.flat("cab_front", "FRONT")
         w = SIDE_Y0 - C
-        f.add_rects.append((-w, self.cab["z0"], w, self.wall_top))
-        f.add_rects += [(-SIDE_Y1, a, SIDE_Y1, b) for a, b in self.front_tabs_z]
-        f.add_rects.append((-TAB / 2, self.wall_top - 1.0, TAB / 2, self.cab["z1"]))
+        f.add_rects.append((-w, self.cab["z0"], w, self.front_v(self.wall_top)))
+        f.add_rects += [(-SIDE_Y1, self.front_v(a), SIDE_Y1, self.front_v(b)) for a, b in self.front_tabs_z]
+        if not self.rake:
+            f.add_rects.append((-TAB / 2, self.wall_top - 1.0, TAB / 2, self.cab["z1"]))
         f.etch_faces = ("far",)
         return f
 
     def cab_roof(self) -> Flat:
         f = self.flat("cab_roof", "ROOF")
-        x0, x1, hy = self.cab["x0"] - min(1.0, self.roof_ov), self.cab["x1"] + self.roof_ov, SIDE_Y1 + self.roof_ov
+        x0, x1, hy = self.cab["x0"] - min(1.0, self.roof_ov), self.front_x(self.wall_top) + self.roof_ov, SIDE_Y1 + self.roof_ov
         f.add_rects.append((x0, -hy, x1, hy))
         f.cut_rects += [A._slot(x - TOP_TAB / 2, y, x + TOP_TAB / 2, y + T) for x in self.roof_tabs_x for y in (SIDE_Y0, -SIDE_Y1)]
-        f.cut_rects.append(A._slot(self.front_x0, -TAB / 2, self.cab["x1"], TAB / 2))
+        if not self.rake:
+            f.cut_rects.append(A._slot(self.cab["x1"] - T, -TAB / 2, self.cab["x1"], TAB / 2))
         f.holes.append((self.beacon[0], self.beacon[1], P.V05_BODY_PEG_HOLE))
         f.etch.append(E.frame(x0 + 1.5, 1.5 - hy, x1 - 1.5, hy - 1.5, 0.6))
         f.etch_faces = ("far",)
@@ -234,7 +252,7 @@ class Tipper:
         self.drive.emit_housing(s, g)
         for sd, fr in A.pair_frames_xz(SIDE_Y0, SIDE_Y1):
             emit_flat(s, side, fr, f"{side.name}_{_tag(sd)}", T, A.WOOD, g, copy=0 if sd > 0 else 1)
-        emit_flat(s, front, frame_yz(self.front_x0), front.name, T, A.WOOD, g)
+        emit_flat(s, front, self.front_frame(), front.name, T, A.WOOD, g)
         emit_flat(s, roof, frame_xy(self.wall_top), roof.name, T, A.WOOD_DARK, g)
         B.emit_beacon(s, f"{n}_beacon", self.beacon[0], self.beacon[1], self.cab["z1"], g)
         A.pivot_pins(s, n, "hinge", (HX, HZ), SIDE_Y1, P.V05_DUMP_LEG_Y[0], g)

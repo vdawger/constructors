@@ -133,7 +133,7 @@ BASE_STEPS = [
     GuideStep(("side_wall_left", "side_wall_right"), LEFT, 50.0, "Glue the side walls into both end walls, hooks up. That closes the box round the board", mirror=True),
     GuideStep(("hubs_left", "hubs_right"), LEFT, 50.0, "Glue a drive hub onto each drive motor's shaft, through the rear holes", mirror=True),
     GuideStep(("front_axle_left", "front_axle_right"), LEFT, 50.0, "Slide the front axles through the walls into their blocks", mirror=True),
-    GuideStep(("wheels_left", "wheels_right"), LEFT, 60.0, "Push the four wheels on until they snap", mirror=True),
+    GuideStep(("wheels_left", "wheels_right"), LEFT, 60.0, "Push the four wheels on, flat side out, until they snap", mirror=True),
 ]
 TRACK_STEP = GuideStep(("track_left", "track_right"), LEFT, 60.0, "Stretch a track over the wheels on each side", mirror=True)
 CLOSE_STEPS = [
@@ -261,9 +261,12 @@ CB_LEG_VIEW, CB_LEG_NOTES = push_view("combo")
 CB_PEG_AT = (kin.dump_carriage_x(0.0) + P.V05_DOCK_SLIDE, P.V05_COMBO_ARM_Y[1], P.V05_COMBO_PEG_Z + P.V05_LIFT + DOCK_HOLD)
 CB_PEG_VIEW = View((CB_PEG_AT[0] + 8.0, CB_PEG_AT[1], CB_PEG_AT[2] + 3.0), 20.0, (0.2, 1.0, 0.3), ghost=("combo_bed",))
 
+CB_RAKE = math.radians(P.V05_COMBO_CAB_RAKE_DEG)
+CB_FRONT_IN = (math.cos(CB_RAKE), 0.0, math.sin(CB_RAKE))
+
 COMBO_STEPS = drive_steps("combo", "combo_frame", 75.0, BARS) + [
     GuideStep(("combo_frame/combo_body_side_",), LEFT, 50.0, "Glue the two sides into the saddle, lettering outward. Slide each one in from its side, so the drive's round peg comes out through the long window", mirror=True),
-    GuideStep(("combo_frame/combo_cab_front",), FRONT, 40.0, "Glue the cab front into both sides, its arch over the end of the drive"),
+    GuideStep(("combo_frame/combo_cab_front",), CB_FRONT_IN, 40.0, "Glue the cab front into both sides, leaning back, its arch over the end of the drive"),
     GuideStep(("combo_frame/combo_cab_roof", "combo_frame/combo_beacon"), UP, 40.0, "Glue on the roof, then the beacon", fan=15.0),
 ] + bed_steps("combo") + [
     GuideStep(("combo_scoop/combo_scoop_side_",), LEFT, 40.0, "Scoop: glue the sides onto the back and floor, lettering outward", hold=("combo_scoop/combo_scoop_back", "combo_scoop/combo_scoop_floor"), mirror=True),

@@ -123,10 +123,19 @@ def _width(keys: np.ndarray) -> float:
 
 
 class PathCheck:
-    def __init__(self, glb: str):
-        self.mesh = load_meshes(glb)
+    def __init__(self, mesh: Dict[str, Mesh]):
+        self.mesh = mesh
         self.box = {n: (v.min(axis=0), v.max(axis=0)) for n, (v, _) in self.mesh.items()}
         self.rays: Dict[Tuple[str, int], Rays] = {}
+        self.turned: Dict[Vec3, Tuple[np.ndarray, "PathCheck"]] = {}
+
+    def turn_to(self, way: Vec3) -> Tuple[np.ndarray, "PathCheck"]:
+        if way not in self.turned:
+            side = np.cross(np.eye(3)[int(np.argmin(np.abs(way)))], way)
+            side /= np.linalg.norm(side)
+            turn = np.array([way, side, np.cross(way, side)])
+            self.turned[way] = turn, PathCheck({n: (v @ turn.T, tris) for n, (v, tris) in self.mesh.items()})
+        return self.turned[way]
 
     def rays_of(self, name: str, axis: int) -> Rays:
         k = (name, axis)
@@ -136,6 +145,9 @@ class PathCheck:
 
     def blocked(self, mover: str, at: np.ndarray, still: str, off: np.ndarray, way: Vec3, run: float) -> Tuple[float, float]:
         axis = int(np.argmax(np.abs(way)))
+        if abs(way[axis]) < 0.9999:
+            turn, tilted = self.turn_to(way)
+            return tilted.blocked(mover, turn @ at, still, turn @ off, (1.0, 0.0, 0.0), run)
         sign = 1.0 if way[axis] > 0 else -1.0
         rel = off - at
         (alo, ahi), (blo, bhi) = self.box[mover], self.box[still]

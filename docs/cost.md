@@ -21,8 +21,8 @@ Status 2026-12-10: desk estimates in USD, not quotes. Nothing has been ordered. 
 
 | Block | MOQ 1 | Per board, 2 built | What drives it |
 | --- | ---: | ---: | --- |
-| Skateboard, wheeled, with assembled PCB | **$169** | $98 | JLCPCB order $142 (2 boards), three N20s $21 |
-| Track set | about $0.60 | | Two printed TPU bands. They slip over the standard wheels, so any skateboard becomes tracked with no other parts |
+| Skateboard, wheeled, with assembled PCB | **$171** | $100 | JLCPCB order $142 (2 boards), three N20s $21 |
+| Track set | about $1.40 | | Two printed TPU bands. They slip over the standard wheels, so any skateboard becomes tracked with no other parts |
 | Remote, with assembled PCB | **$110** | $57 | JLCPCB order $106 (2 boards) |
 | Loader | **$5** | | 1 sheet, one M3 × 60 screw, two M3 nuts, 623 bearing, printed snap pins |
 | Dump truck | **$9** | | 1 sheet, one M3 screw, 2 nuts, bearing |
@@ -71,7 +71,7 @@ Most hardware is sold in packs, so a first build pays for more than it uses. The
 | 623ZZ bearings, 10 | $8 | 10 add-ons |
 | N20 gearmotors: 3× 50:1 (one motor everywhere) | $21 | 1 skateboard (counted in the table above) |
 | 3 mm birch plywood, 20 sheets | $36 | A full set uses about 10 |
-| PLA 1 kg, TPU 1 kg | $25 + $35 | A full set uses about 165 g PLA and 18 g TPU |
+| PLA 1 kg, TPU 1 kg | $25 + $35 | A full set uses about 170 g PLA and 95 g TPU, plus 40 g TPU for a pair of tracks |
 
 ## Lookups still owed
 

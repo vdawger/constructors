@@ -348,7 +348,7 @@ def main(argv: Optional[List[str]] = None) -> None:
                 print(f"[{time.time() - t0:6.1f}s] built {g.design}", flush=True)
             s, meshes, model = built[g.design]
             doc = guide_doc(gid, g, s, meshes, model)
-            pc = paths.PathCheck(os.path.join(a.out, model))
+            pc = paths.PathCheck(paths.load_meshes(os.path.join(a.out, model)))
             check_notes(gid, doc, meshes)
             check_paths(gid, g, pc, doc)
             add_glue(gid, pc, s, doc)

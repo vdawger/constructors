@@ -68,7 +68,7 @@ const POSTERS: readonly PosterSpec[] = [
     (a): PosterSpec => ({
       out: a.id,
       design: `vehicle_${a.id}.sc`,
-      camera: { target: [15, 0, 50], yaw: 140 * deg, pitch: 20 * deg, distance: 330 },
+      camera: { target: [25, 0, 44], yaw: 215 * deg, pitch: 22 * deg, distance: 310 },
     }),
   ),
   {
