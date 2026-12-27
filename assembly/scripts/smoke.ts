@@ -162,7 +162,11 @@ async function openPage(browser: Browser): Promise<Page> {
 async function checkGlue(page: Page, id: string, step: number): Promise<void> {
   const where = `${id} step ${step}`;
   await page.evaluate((h) => window.location.replace(h), `#/${id}/${step}@0.3`);
-  await page.waitForFunction(() => document.body.dataset["ready"] === "", undefined, { timeout: TIMEOUT });
+  await page.waitForFunction(
+    () => document.body.dataset["ready"] === "" && document.body.dataset["camera"] === "still",
+    undefined,
+    { timeout: TIMEOUT },
+  );
   const seen = await page.evaluate(() => {
     const c = document.querySelector("canvas");
     const t = document.createElement("canvas");

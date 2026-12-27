@@ -469,6 +469,8 @@ function Scene(props: SceneProps): ReactElement {
       ready.current = flag;
       document.body.dataset["ready"] = flag;
     }
+    const pace = fly.current ? "moving" : "still";
+    if (document.body.dataset["camera"] !== pace) document.body.dataset["camera"] = pace;
   });
 
   const bodyAt = (e: ThreeEvent<PointerEvent | MouseEvent>): string | null => {
