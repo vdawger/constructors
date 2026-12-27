@@ -26,7 +26,7 @@ Status 2026-12-10: desk estimates in USD, not quotes. Nothing has been ordered. 
 | Track set | about $0.60 | | Two printed TPU bands. They slip over the standard wheels, so any skateboard becomes tracked with no other parts |
 | Remote, with assembled PCB | **$110** | $57 | JLCPCB order $106 (2 boards) |
 | Loader | **$5** | | 1 sheet, one M3 × 60 screw, two M3 nuts, 623 bearing, printed snap pins |
-| Dump truck | **$9** | | 1 sheet, 3 rod lengths (hinge, tailgate, leadscrew), bearing |
+| Dump truck | **$9** | | 1 sheet, one M3 screw, 2 nuts, bearing |
 | Garbage truck | **$8** | | 1 sheet, 2 rod lengths, bearing |
 | Forklift | **$7** | | 1 sheet, 2 rod lengths (upright screw, PTO screw), bearing |
 | Grabber head (on a forklift) | **$4** | | 1 sheet, 4 screws, 2 lock nuts, 2 rubber bands. Bolts to the forklift's carriage |

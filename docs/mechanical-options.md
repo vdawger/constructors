@@ -47,6 +47,8 @@ Unit prices are USD each, from the cited listing. "@100" and "@1000" are the lis
 
 Computed from the prices above at the 100-piece tier. Fasteners use the box-of-100 price, which is the only price shown. Rods are priced at the OneSource US$5.45 per metre (out of stock today; SIM Supply's $13.19 would add about $1–2 per add-on) for 55–100 mm lengths. Counts are from the repo where it states them and assumed where it does not.
 
+The loader and dump truck rows are from before their 2026-12 redesigns (v0.5.md B15, B17). Both now need fewer bought parts: one screw, two nuts and one bearing each.
+
 | Item | Generic bulk N20 ($3.98 each) | With Pololu LP motors ($18.65 each) |
 | --- | ---: | ---: |
 | Wheeled skateboard: 3 motors | **$11.94** | $55.95 |

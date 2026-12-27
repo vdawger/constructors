@@ -1,6 +1,7 @@
-export const FORMAT = "rocking-rigs.guide/2";
+export const FORMAT = "rocking-rigs.guide/3";
 
 export type Vec3 = readonly [number, number, number];
+type Pair = readonly [number, number];
 export type Category = "electronics" | "hardware" | "printed" | "wood" | "tpu";
 export type Kind = "chassis" | "addon";
 
@@ -36,6 +37,15 @@ export type View = {
 };
 export type Note = { readonly text: string; readonly at: Vec3 };
 
+export type GlueKind = "wood" | "epoxy";
+export type Film = { readonly axis: 0 | 1 | 2; readonly at: number; readonly from: Pair; readonly to: Pair };
+export type Glue = {
+  readonly on: string;
+  readonly to: string;
+  readonly kind: GlueKind;
+  readonly films: readonly Film[];
+};
+
 export type Step = {
   readonly caption: string;
   readonly parts: readonly string[];
@@ -44,6 +54,7 @@ export type Step = {
   readonly demo: readonly string[];
   readonly view: View | null;
   readonly notes: readonly Note[];
+  readonly glue: readonly Glue[];
 };
 
 export type Guide = {
@@ -64,6 +75,9 @@ export type Index = { readonly source: string; readonly generated: string; reado
 
 const CATEGORIES: readonly Category[] = ["electronics", "hardware", "printed", "wood", "tpu"];
 const KINDS: readonly Kind[] = ["chassis", "addon"];
+export const GLUES: readonly GlueKind[] = ["wood", "epoxy"];
+
+const LIFT = 0.04;
 
 export class FormatError extends Error {}
 
@@ -144,6 +158,25 @@ function parseView(v: unknown, at: string): View | null {
   };
 }
 
+function parseFilm(v: unknown, at: string): Film {
+  const a = arr(v, at).map((x) => num(x, at));
+  const [axis, sign, level, u0, w0, u1, w1] = a;
+  if (a.length !== 7 || (axis !== 0 && axis !== 1 && axis !== 2)) throw new FormatError(`${at}: not a glue patch`);
+  return { axis, at: (level ?? 0) + (sign ?? 0) * LIFT, from: [u0 ?? 0, w0 ?? 0], to: [u1 ?? 0, w1 ?? 0] };
+}
+
+function parseGlue(v: unknown, at: string): Glue {
+  const e = obj(v, at);
+  const films = arr(e["films"], `${at}.films`).map((f, i) => parseFilm(f, `${at}.films[${i}]`));
+  if (!films.length) throw new FormatError(`${at}: a glued joint needs at least one patch`);
+  return {
+    on: str(e["on"], `${at}.on`),
+    to: str(e["to"], `${at}.to`),
+    kind: oneOf(e["kind"], GLUES, `${at}.kind`),
+    films,
+  };
+}
+
 function parseStep(v: unknown, at: string): Step {
   const e = obj(v, at);
   return {
@@ -157,6 +190,7 @@ function parseStep(v: unknown, at: string): Step {
       const o = obj(n, `${at}.notes[${i}]`);
       return { text: str(o["text"], `${at}.notes[${i}].text`), at: vec3(o["at"], `${at}.notes[${i}].at`) };
     }),
+    glue: arr(e["glue"], `${at}.glue`).map((g, i) => parseGlue(g, `${at}.glue[${i}]`)),
   };
 }
 
@@ -211,6 +245,7 @@ export function parseGuide(raw: unknown): Guide {
     ...s.parts,
     ...s.carry,
     ...s.demo,
+    ...s.glue.flatMap((g) => [g.on, g.to]),
     ...(s.view ? [...s.view.solid, ...s.view.ghost, ...s.view.glow] : []),
   ]);
   for (const n of [...base, ...used, ...partOf.keys()]) {

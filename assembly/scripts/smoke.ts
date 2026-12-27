@@ -24,6 +24,7 @@ const TYPES: Readonly<Record<string, string>> = {
 };
 
 type Entry = { id: string; title: string; steps: number };
+type Steps = { steps: { glue: { kind: string }[] }[] };
 
 const errors: string[] = [];
 
@@ -158,7 +159,30 @@ async function openPage(browser: Browser): Promise<Page> {
   return page;
 }
 
-async function checkGuide(page: Page, base: string, g: Entry): Promise<void> {
+async function checkGlue(page: Page, id: string, step: number): Promise<void> {
+  const where = `${id} step ${step}`;
+  await page.evaluate((h) => window.location.replace(h), `#/${id}/${step}@0.3`);
+  await page.waitForFunction(() => document.body.dataset["ready"] === "", undefined, { timeout: TIMEOUT });
+  const seen = await page.evaluate(() => {
+    const c = document.querySelector("canvas");
+    const t = document.createElement("canvas");
+    t.width = c?.width ?? 1;
+    t.height = c?.height ?? 1;
+    const g = t.getContext("2d");
+    if (c) g?.drawImage(c, 0, 0);
+    const px = g?.getImageData(0, 0, t.width, t.height).data ?? [];
+    let hit = 0;
+    for (let i = 0; i < px.length; i += 4) {
+      const [r = 0, gg = 0, b = 0] = [px[i], px[i + 1], px[i + 2]];
+      if (b - gg > 25 && r - gg > 15) hit++;
+    }
+    return hit;
+  });
+  if (seen < 20) fail(`${where}: the glue spots are not in view (${seen} pixels)`);
+}
+
+async function checkGuide(page: Page, content: string, base: string, g: Entry): Promise<void> {
+  const guide = JSON.parse(readFileSync(join(content, `${g.id}.json`), "utf8")) as Steps;
   const t0 = Date.now();
   await page.goto(`${base}#/${g.id}/1`);
   await waitReady(page, `${g.id}/1`);
@@ -175,8 +199,12 @@ async function checkGuide(page: Page, base: string, g: Entry): Promise<void> {
     await waitReady(page, `${g.id}/${k}`);
     const caption = (await page.locator(".caption").textContent()) ?? "";
     if (!caption.trim()) fail(`${g.id} step ${k} has no caption`);
+    const glues = new Set(guide.steps[k - 1]?.glue.map((j) => j.kind));
+    const keys = await page.locator(".glue").count();
+    if (keys !== glues.size) fail(`${g.id} step ${k}: ${keys} glue labels, expected ${glues.size}`);
     const drawn = await drawnFraction(page);
     if (drawn < 0.005) fail(`${g.id} step ${k}: the 3D view looks empty (${(drawn * 100).toFixed(2)} % drawn)`);
+    if (glues.size) await checkGlue(page, g.id, k);
     if (SHOTS && (k === 1 || k === g.steps || k === Math.ceil(g.steps / 2))) {
       await page.evaluate((h) => window.location.replace(h), `#/${g.id}/${k}@0.45`);
       await page.waitForTimeout(400);
@@ -221,7 +249,7 @@ async function run(content: string): Promise<void> {
   const queue = [...index.guides];
   const worker = async (): Promise<void> => {
     const own = await openPage(browser);
-    for (let g = queue.shift(); g; g = queue.shift()) await checkGuide(own, base, g);
+    for (let g = queue.shift(); g; g = queue.shift()) await checkGuide(own, content, base, g);
     await own.close();
   };
   await Promise.all(Array.from({ length: WORKERS }, worker));

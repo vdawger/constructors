@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = resolve(HERE, "..", "fixture", "guides");
-const FORMAT = "rocking-rigs.guide/2";
+const FORMAT = "rocking-rigs.guide/3";
 
 type Box = { name: string; min: [number, number, number]; max: [number, number, number]; color: string };
 
@@ -124,6 +124,7 @@ type StepSpec = {
   demo?: string[];
   view?: { at: Vec; r: number; look: Vec; solid: string[]; ghost: string[]; glow: string[] };
   notes?: { text: string; at: Vec }[];
+  glue?: { on: string; to: string; kind: "wood" | "epoxy"; films: number[][] }[];
 };
 
 function sizeOf(b: Box): number[] {
@@ -189,6 +190,7 @@ function guide(id: string, title: string, kind: string, base: string[], steps: S
       demo: s.demo ?? [],
       view: s.view ?? null,
       notes: s.notes ?? [],
+      glue: s.glue ?? [],
     })),
   };
 }
@@ -222,7 +224,16 @@ const GUIDES = [
     [
       { caption: "Left wall", approach: [0, 1, 0], dist: 50, parts: ["side_wall_left"] },
       { caption: "Right wall", approach: [0, -1, 0], dist: 50, parts: ["side_wall_right"] },
-      { caption: "Deck", approach: UP, dist: 50, parts: ["deck"] },
+      {
+        caption: "Glue the deck to both walls",
+        approach: UP,
+        dist: 50,
+        parts: ["deck"],
+        glue: [
+          { on: "side_wall_left", to: "deck", kind: "wood", films: [[2, 1, 30, -62, 35, 62, 38]] },
+          { on: "side_wall_right", to: "deck", kind: "epoxy", films: [[2, 1, 30, -62, -38, 62, -35]] },
+        ],
+      },
     ],
   ),
   guide(

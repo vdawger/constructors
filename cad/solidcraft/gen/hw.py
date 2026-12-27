@@ -134,14 +134,6 @@ def bushings(s: Script, name: str, c: Pt, spans: Sequence[Tuple[Span, str]]) -> 
         USED["printed pivot bushing, 6 mm OD, 3 mm long"] += 1
 
 
-def side_pivot(s: Script, name: str, c: Pt, plates: Sequence[Tuple[Span, str, bool]], group: str) -> None:
-    inner = min(min(p[0]) for p in plates)
-    outer = max(max(p[0]) for p in plates)
-    for sg, tag in ((1, "left"), (-1, "right")):
-        bolt(s, f"{name}_{tag}", "y", c, sg * inner, sg * outer, group)
-        bushings(s, f"{name}_{tag}", c, [((sg * p[0][0], sg * p[0][1]), p[1]) for p in plates if p[2]])
-
-
 def reset() -> None:
     USED.clear()
 

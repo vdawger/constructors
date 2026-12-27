@@ -1,5 +1,5 @@
 import math
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from typing import Dict, List, Tuple
 
 import addons as A
@@ -20,7 +20,7 @@ C = P.SLOT_CLR
 OUT = A.OUT
 SZ0, SZ1 = P.V05_SADDLE_Z0, P.V05_SADDLE_Z1
 ZP = kin.ZP
-H = kin.DUMP_H
+H = (P.DUMP_H[0], P.DUMP_H[1] + P.V05_DZ + P.V05_COMBO_HINGE_LIFT)
 O = P.V05_COMBO_O
 TH = math.radians(P.V05_COMBO_SCOOP_DEG)
 R_PIN = P.V05_COMBO_PIN_R
@@ -42,7 +42,7 @@ BY0, BY1 = P.V05_COMBO_BED_SIDE_Y
 RAIL_Y1 = P.V05_COMBO_RAIL_Y[1]
 EAR_Y0 = P.V05_COMBO_EAR_Y[0]
 LUG = P.V05_COMBO_LUG
-FLOOR_Z0 = A.FLOOR_Z0
+FLOOR_Z0 = H[1] + P.DUMP_FLOOR_ABOVE_H
 FLOOR_Z1 = FLOOR_Z0 + T
 BED_X1 = P.V05_COMBO_BED_FRONT_X1
 FRONT_X0 = BED_X1 - T
@@ -51,7 +51,11 @@ FRONT_TABS_Y = (-15.0, 15.0)
 FRONT_SIDE_TAB_V = (6.0, 14.0)
 SCOOP_FLOOR_TABS_X = (CX + 8.0, CX + LS - 8.0)
 SCOOP_BACK_TABS_Z = (CZ + 6.0, CZ + HB - 5.0)
-REAR_PLATE_Z = A.REAR_PLATE_Z
+REAR_X1 = -P.END_X1
+REAR_X0 = REAR_X1 - T
+REAR_PLATE_Z = (P.V05_COMBO_REAR_PLATE_Z0, P.DUMP_REAR_PLATE["z1"] + P.V05_DZ)
+EAR_TAB_Z = (49.0 + P.V05_DZ, 57.0 + P.V05_DZ)
+STRIP_TAB_HALF_Y = 6.0
 
 
 def _chute_points() -> List[L.Pt]:
@@ -174,7 +178,7 @@ def cb_saddle() -> Flat:
     f = Flat("combo_saddle", "CB-SADDLE", kit="combo")
     hy, ny, nx = P.V05_COMBO_SADDLE_HALF_Y, P.V05_COMBO_NOSE_HALF_Y, P.V05_COMBO_NOSE_X0
     f.add_rects += [(-P.END_X1, -hy, nx, hy), (nx - 1, -ny, P.V05_COMBO_SADDLE_FRONT_X, ny),
-                    (P.DUMP_STRIP_X[0], -A.STRIP_TAB_HALF_Y, -P.END_X1 + 1, A.STRIP_TAB_HALF_Y)]
+                    (P.DUMP_STRIP_X[0], -STRIP_TAB_HALF_Y, -P.END_X1 + 1, STRIP_TAB_HALF_Y)]
     for s in (1, -1):
         a, b = sorted((s * P.V05_COMBO_RAIL_Y[0], s * P.V05_COMBO_RAIL_Y[1]))
         f.cut_rects += [_slot(x - P.TAB_LEN / 2, a, x + P.TAB_LEN / 2, b) for x in P.V05_COMBO_RAIL_TABS_X]
@@ -199,14 +203,14 @@ def cb_rail() -> Flat:
 
 
 def cb_rear_plate() -> Flat:
-    hy = P.V05_DUMP_REAR_PLATE_HALF_Y
+    hy = P.V05_COMBO_REAR_PLATE_HALF_Y
     z0, z1 = REAR_PLATE_Z
     f = Flat("combo_rear_plate", "CB-REAR", kit="combo")
     f.add_rects.append((-hy, z0, hy, z1))
     for s in (1, -1):
         a, b = sorted((s * P.DUMP_EAR_Y[0], s * P.DUMP_EAR_Y[1]))
-        f.cut_rects.append((a - C / 2, A.EAR_TAB_Z[0] - C / 2, b + C / 2, z1 + OUT))
-    f.cut_rects.append(_slot(-A.STRIP_TAB_HALF_Y, SZ0, A.STRIP_TAB_HALF_Y, SZ1))
+        f.cut_rects.append((a - C / 2, EAR_TAB_Z[0] - C / 2, b + C / 2, z1 + OUT))
+    f.cut_rects.append(_slot(-STRIP_TAB_HALF_Y, SZ0, STRIP_TAB_HALF_Y, SZ1))
     f.cut_rects += [skate.hitch_plate_notch(z0), skate.finger_plate_notch(z0)]
     f.etch.append(E.stripes(2.0 - hy, 15.8, hy - 2.0, 23.8, 3.0))
     f.etch_faces = ("near",)
@@ -214,11 +218,20 @@ def cb_rear_plate() -> Flat:
 
 
 def cb_ear() -> Flat:
-    return replace(A.db_ear(), name="combo_hinge_ear", label="CB-EAR", kit="combo")
+    z1 = REAR_PLATE_Z[1]
+    f = Flat("combo_hinge_ear", "CB-EAR", qty=2, kit="combo")
+    f.add_hulls.append(([(H[0], H[1], 5.5)], [(REAR_X0, z1), (-74.0, z1)]))
+    f.add_rects += [(REAR_X0 - 1.0, EAR_TAB_Z[0], REAR_X1, EAR_TAB_Z[1]), (-74.0, 46.0 + P.V05_DZ, REAR_X0, z1)]
+    f.holes.append((H[0], H[1], P.BUSHING_HOLE))
+    return f
 
 
 def cb_hinge_lug() -> Flat:
-    return replace(A.db_hinge_lug(), name="combo_hinge_lug", label="CB-HLUG", kit="combo")
+    f = Flat("combo_hinge_lug", "CB-HLUG", qty=2, kit="combo")
+    f.add_hulls.append(([(H[0], H[1], 5.5)], [(H[0] - 5.5, FLOOR_Z0 - 3.0), (H[0] + 10.0, FLOOR_Z0 - 3.0), (H[0] + 10.0, FLOOR_Z0), (H[0] - 5.5, FLOOR_Z0)]))
+    f.add_rects.append((H[0] + 2.0, FLOOR_Z0 - 1.0, H[0] + 8.0, FLOOR_Z1))
+    f.holes.append((H[0], H[1], P.BUSHING_HOLE))
+    return f
 
 
 def cb_floor() -> Flat:
@@ -356,7 +369,7 @@ def emit(s: Script) -> Dict[str, List[str]]:
     rl = cb_rail()
     for side, fr in _pair(*P.V05_COMBO_RAIL_Y):
         emit_flat(s, rl, fr, f"combo_rail_{_tag(side)}", T, W, g, copy=0 if side > 0 else 1)
-    emit_flat(s, cb_rear_plate(), frame_yz(A.REAR_X0), "combo_rear_plate", T, W, g)
+    emit_flat(s, cb_rear_plate(), frame_yz(REAR_X0), "combo_rear_plate", T, W, g)
     er = cb_ear()
     for side, fr in _pair(*P.DUMP_EAR_Y):
         emit_flat(s, er, fr, f"combo_hinge_ear_{_tag(side)}", T, W, g, copy=0 if side > 0 else 1)
@@ -398,7 +411,9 @@ def emit(s: Script) -> Dict[str, List[str]]:
     for side, fr in _pair(*P.V05_COMBO_EAR_Y):
         emit_flat(s, ce, fr, f"combo_cam_ear_{_tag(side)}", T, W, g, copy=0 if side > 0 else 1)
     DRIVE.emit_carriage(s, REAR0, "combo_rear_carriage")
-    A.link_bolt(s, "combo_link_root", LINK_C0, "combo_bed_links", "combo_rear_carriage", DRIVE.link_y)
+    for side in (1, -1):
+        hw.boss_screw(s, f"combo_link_root_{_tag(side)}", LINK_C0, side * DRIVE.link_y[1], T, "combo_rear_carriage")
+    hw.bushings(s, "combo_link_root", LINK_C0, [((side * DRIVE.link_y[0], side * DRIVE.link_y[1]), "combo_bed_links") for side in (1, -1)])
     return s.groups
 
 

@@ -533,6 +533,7 @@ button {
 
 .step-icons {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin-bottom: 4px;
@@ -565,6 +566,23 @@ button {
 .act {
   background: #eef2f8;
   color: #2a3440;
+}
+
+.glue {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 11px 0 8px;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.glue path {
+  fill: currentColor;
 }
 
 .caption {

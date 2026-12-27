@@ -40,8 +40,10 @@ The stages are:
 | `gen/flats.py` | Flat plywood part description; emits a part in place or flat, nominal or kerf-compensated |
 | `gen/skate.py` | Skateboard: PCB floor, plywood walls and deck, direct-drive rear wheels, free front wheels, optional TPU track bands, PTO, printed blocks and clips, AAA cells, rear controls behind a finger opening |
 | `gen/kin.py` | v0.5 loader and dump poses and gear phasing, shared by the parts, joints and loads |
-| `gen/addons.py`, `gen/sc_actuator.py` | Front loader and dump bed parts, and the shared motorless leadscrew actuator driven from the PTO gear |
-| `gen/cartridge.py` | The simpler drive: one spindle (screw, bearing, gear), one carriage and one housing glued to the saddle. Only the loader uses it so far |
+| `gen/addons.py`, `gen/sc_actuator.py` | Front loader parts and shared add-on helpers, and the older motorless leadscrew actuator driven from the PTO gear |
+| `gen/cartridge.py` | The simpler drive: one spindle (screw, bearing, gear), one carriage and one housing glued to the saddle. The loader and the dump truck use it |
+| `gen/dump.py` | Dump truck: the push drive, frame and cab, bed and hinge bracket |
+| `gen/glue.py` | Finds the faces where glued parts meet, for the glue marks in the guides |
 | `gen/snap.py` | Printed snap pins and the add-on lock pin |
 | `gen/lumps.py` | Counts the separate solids in each exported body, so a part that would print in loose pieces fails the checks |
 | `gen/combo.py` | Garbage truck: scoop on a cam slot, bed on slotted lift lugs, both from one screw with two carriages |

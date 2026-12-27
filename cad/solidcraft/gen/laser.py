@@ -4,6 +4,7 @@ from typing import Dict, List
 
 import addons
 import combo
+import dump
 import etch
 import fork
 import grab
@@ -20,7 +21,7 @@ TOP = {"target": [0, 0, 0], "yaw": 0.0, "pitch": math.pi / 2, "distance": 800.0,
 
 
 def kits() -> Dict[str, List[Flat]]:
-    raw = {"skateboard": skate.flats(), "loader": addons.loader_flats(), "dump": addons.dump_flats(), "combo": combo.flats(), "forklift": fork.flats(), "grabber": grab.flats(),
+    raw = {"skateboard": skate.flats(), "loader": addons.loader_flats(), "dump": dump.flats(), "combo": combo.flats(), "forklift": fork.flats(), "grabber": grab.flats(),
            "wood_wheels": skate.wood_wheel_flats(), "remote": remote.flats(), "playground": playground.kit()}
     return {k: [p for f in fl for p in f.laser_parts()] for k, fl in raw.items()}
 

@@ -128,7 +128,7 @@ class PathCheck:
         self.box = {n: (v.min(axis=0), v.max(axis=0)) for n, (v, _) in self.mesh.items()}
         self.rays: Dict[Tuple[str, int], Rays] = {}
 
-    def _cast(self, name: str, axis: int) -> Rays:
+    def rays_of(self, name: str, axis: int) -> Rays:
         k = (name, axis)
         if k not in self.rays:
             self.rays[k] = cast(self.mesh[name], axis)
@@ -146,7 +146,7 @@ class PathCheck:
             alo[axis] -= run
         if (alo + CONTACT >= bhi + rel).any() or (blo + rel + CONTACT >= ahi).any():
             return 0.0, 0.0
-        a, b = self._cast(mover, axis), self._cast(still, axis)
+        a, b = self.rays_of(mover, axis), self.rays_of(still, axis)
         if not len(a.key) or not len(b.key):
             return 0.0, 0.0
         u, w = [k for k in range(3) if k != axis]
@@ -163,8 +163,7 @@ class PathCheck:
         return _width(np.unique(key[hit])), float((depth - near[known])[hit].max())
 
 
-def check_guide(glb: str, doc: dict, fits: Sequence[Tuple[str, str, float]] = ()) -> List[Clash]:
-    pc = PathCheck(glb)
+def check_guide(pc: PathCheck, doc: dict, fits: Sequence[Tuple[str, str, float]] = ()) -> List[Clash]:
     moves = {b: {m[0]: np.array(m[1:], float) for m in v["moves"]} for b, v in doc["bodies"].items()}
 
     def designed(part: str, other: str, width: float) -> bool:
@@ -194,8 +193,7 @@ def check_guide(glb: str, doc: dict, fits: Sequence[Tuple[str, str, float]] = ()
     return out
 
 
-def check_lock(glb: str, doc: dict, pin: str, slide: float) -> List[str]:
-    pc = PathCheck(glb)
+def check_lock(pc: PathCheck, doc: dict, pin: str, slide: float) -> List[str]:
     home = np.zeros(3)
     base = list(doc["base"])
     addon = [b for b in doc["bodies"] if b not in base and b != pin]

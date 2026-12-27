@@ -6,7 +6,6 @@ import params as P
 
 Pt = L.Pt
 ZP = P.V05_ACT_PIN_Z
-DUMP_H = (P.DUMP_H[0], P.DUMP_H[1] + P.V05_DZ + P.V05_DUMP_LIFT)
 
 
 @dataclass
@@ -51,26 +50,40 @@ def peg_radius(t: float) -> float:
 
 
 def peg_efficiency(t: float) -> float:
-    a = abs(peg_pressure(t))
+    return slide_efficiency(peg_pressure(t))
+
+
+def slide_efficiency(pressure: float) -> float:
+    a = abs(pressure)
     mu = P.V05_SLIDE_MU
     return math.cos(a) / (math.cos(a) + mu * math.sin(a) + mu * (math.sin(a) + mu * math.cos(a)))
 
 
-@dataclass
-class DumpPose:
-    beta: float
-    b: Pt
-    carriage_x: float
+HINGE = P.V05_DUMP_HINGE
 
 
-def bed_point(u: float, v: float, beta: float) -> Pt:
-    return L.rot_about((DUMP_H[0] + u, DUMP_H[1] + v), DUMP_H, beta)
+def nose_pressure(t: float) -> float:
+    return math.radians(P.V05_DUMP_LEAN_DEG - P.DUMP_BETA_UP_DEG * t)
 
 
-def dump_pose(t: float) -> DumpPose:
-    beta = math.radians(P.DUMP_BETA_UP_DEG) * t
-    b = bed_point(P.DUMP_B_ALONG, -P.DUMP_B_BELOW, beta)
-    return DumpPose(beta, b, L.slider_x(b, P.DUMP_LINK_L, ZP, True))
+def nose_x(t: float) -> float:
+    return HINGE[0] + P.V05_DUMP_NOSE_UP * math.tan(nose_pressure(t))
+
+
+def nose_undercut() -> float:
+    return abs(nose_x(1.0) - HINGE[0])
+
+
+def nose_lever(t: float) -> float:
+    return P.V05_DUMP_NOSE_UP / math.cos(nose_pressure(t)) ** 2
+
+
+def nose_efficiency(t: float) -> float:
+    return slide_efficiency(nose_pressure(t))
+
+
+def dump_carriage_x(t: float) -> float:
+    return P.V05_DUMP_RAISED_X + nose_x(t) - nose_x(1.0)
 
 
 def addon_rot() -> float:

@@ -53,7 +53,8 @@ def _nut(s: Script, body: str, x0: float, group: str) -> None:
 
 class Cartridge:
     def __init__(self, prefix: str, x_lo: float, x_hi: float, peg_z: float, peg_d: float, bar: Tuple[float, float, float],
-                 reach: Tuple[float, float], pins: Tuple[Tuple[float, float], ...]):
+                 reach: Tuple[float, float], pins: Tuple[Tuple[float, float], ...], screw_l: float = P.V05_SPINDLE_SCREW_L,
+                 foot_y: float = P.V05_DRIVE_FOOT_Y[1]):
         self.p = prefix
         self.x_lo = x_lo
         self.x_hi = x_hi
@@ -62,7 +63,9 @@ class Cartridge:
         self.bar = bar
         self.reach = reach
         self.pins = pins
-        self.tail = (x_hi + CAR_HL + TAIL_GAP, BRG_X[0] + P.V05_SPINDLE_SCREW_L + 0.4)
+        self.screw_l = screw_l
+        self.foot_y = foot_y
+        self.tail = (x_hi + CAR_HL + TAIL_GAP, BRG_X[0] + screw_l + 0.4)
 
     def check(self) -> None:
         gap = self.x_lo - CAR_HL - GEAR_X[1]
@@ -93,7 +96,7 @@ class Cartridge:
         _nut(s, f"{p}_gear_nut", GEAR_X[1] - P.NUT_M3_H - 0.1, group)
         b = f"{p}_screw_m3"
         s.cyl_x(b, 0, Z, HEAD_D, BRG_X[0] - HEAD_H, BRG_X[0], color=STEEL, group=group)
-        s.cyl_x(b, 0, Z, 2.9, BRG_X[0] - 0.01, BRG_X[0] + P.V05_SPINDLE_SCREW_L, op="join")
+        s.cyl_x(b, 0, Z, 2.9, BRG_X[0] - 0.01, BRG_X[0] + self.screw_l, op="join")
 
     def emit_carriage(self, s: Script, xc: float, group: str) -> None:
         b = f"{self.p}_carriage"
@@ -102,16 +105,19 @@ class Cartridge:
         nx, ny = CAR_NOTCH
         s.box(b, xc - CAR_HL, -hw, z0, xc + nx, hw, CAR_TOP, color=ACCENT, group=group)
         s.box(b, xc + nx - 0.01, -ny, z0, xc + CAR_HL, ny, CAR_TOP, op="join")
-        w, bz0, bz1 = self.bar
-        y0, y1 = self.reach
-        s.box(b, xc - w / 2, -y0, bz0, xc + w / 2, y0, bz1, op="join")
-        s.cyl_y(b, xc, self.peg_z, self.peg_d, -y1, y1, op="join")
+        self._reach(s, b, xc)
         s.cyl_x(b, 0, Z, SCREW_BORE, xc - CAR_HL - 0.1, xc + CAR_HL + 0.1, op="cut")
         t = P.NUT_M3_H + 0.2
         s.cut_prism(b, _yz(xc - t / 2), [_nut_yz(NUT_AF)], t=t)
         half = NUT_AF / math.sqrt(3)
         s.box(b, xc - t / 2, -half, Z0 - 0.1, xc + t / 2, half, Z, op="cut")
         _nut(s, f"{self.p}_carriage_nut", xc - P.NUT_M3_H / 2, group)
+
+    def _reach(self, s: Script, b: str, xc: float) -> None:
+        w, bz0, bz1 = self.bar
+        y0, y1 = self.reach
+        s.box(b, xc - w / 2, -y0, bz0, xc + w / 2, y0, bz1, op="join")
+        s.cyl_y(b, xc, self.peg_z, self.peg_d, -y1, y1, op="join")
 
     def emit_housing(self, s: Script, group: str) -> None:
         b = f"{self.p}_housing"
@@ -133,7 +139,7 @@ class Cartridge:
         half = math.sqrt(P.V05_PTO_TIP_R ** 2 - Y0 ** 2)
         gh = P.V05_GEAR_T / 2 + P.V05_COVER_CLR
         s.box(b, G - gh, -Y1 - 0.1, Z0 - 0.1, G + gh, Y1 + 0.1, P.V05_PTO_Z + half + P.V05_COVER_CLR, op="cut")
-        self._feet(s, b, BLOCK_X[0], G - P.V05_GEAR_T / 2 - 1.7, P.V05_DRIVE_FOOT_Y[1])
+        self._feet(s, b, BLOCK_X[0], G - P.V05_GEAR_T / 2 - 1.7, self.foot_y)
         self._feet(s, b, tx0, tx1, P.V05_DRIVE_TAIL_FOOT_Y)
         s.cyl_x(b, 0, P.V05_PTO_Z, 2 * (P.V05_PTO_TIP_R + P.V05_COVER_CLR), BLOCK_X[0] - 0.1, G - gh + 0.01, op="cut")
         for x, y in self.pins:

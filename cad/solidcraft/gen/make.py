@@ -12,6 +12,7 @@ sys.path.insert(0, CAD)
 import addons  # noqa: E402
 import asm  # noqa: E402
 import combo  # noqa: E402
+import dump  # noqa: E402
 import fork  # noqa: E402
 import grab  # noqa: E402
 import kin  # noqa: E402
@@ -40,15 +41,16 @@ def skateboard_script(sliders: bool = True, tracked: bool = False, awd: bool = F
     return s
 
 
-EMIT = {"loader": addons.emit_loader, "dump": addons.emit_dump, "combo": combo.emit, "forklift": fork.emit, "grabber": grab.emit}
+EMIT = {"loader": addons.emit_loader, "dump": dump.emit, "combo": combo.emit, "forklift": fork.emit, "grabber": grab.emit}
 PREFIXES = {"loader": ("loader_",), "dump": ("dump_",), "combo": ("combo_",), "forklift": ("fork_",), "grabber": ("fork_", "grab_")}
-DOCKED = ("loader",)
+DOCKED = ("loader", "dump")
 JOINTS = {"loader": asm.loader_joints, "dump": asm.dump_joints, "combo": asm.combo_joints, "forklift": asm.forklift_joints,
           "grabber": asm.grabber_joints}
 
 
 def vehicle_script(which: str, tracked: bool = False, cargo: Optional[Callable[[Script], None]] = None) -> Script:
     addons.check_layout()
+    dump.check_layout()
     combo.check_layout(set(skate.lego_holes()))
     fork.check_layout()
     grab.check_layout()
@@ -79,7 +81,8 @@ def bridge_site_script() -> Script:
 
 
 BUCKET_FLOOR_Z, BUCKET_BLOCK_X = 4.0, 111.0
-BED_FLOOR_Z, BED_X0, BED_PITCH = 68.5, -51.8, 29.0
+BED_FLOOR_Z = round(dump.FLOOR_Z1 + P.V05_LIFT, 1) + 0.1
+BED_X0, BED_PITCH = dump.BED_X0 + playground.BLOCK_HW + 0.3, 29.0
 BLOCK_Y = 15.5
 
 

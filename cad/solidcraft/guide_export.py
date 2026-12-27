@@ -15,6 +15,7 @@ sys.path.insert(0, os.path.join(HERE, "gen"))
 sys.path.insert(0, CAD)
 
 import asm  # noqa: E402
+import glue  # noqa: E402
 import hw  # noqa: E402
 import kit  # noqa: E402
 import laser  # noqa: E402
@@ -23,7 +24,7 @@ import paths  # noqa: E402
 import scx  # noqa: E402
 from sc import Script  # noqa: E402
 
-FORMAT = "rocking-rigs.guide/2"
+FORMAT = "rocking-rigs.guide/3"
 OUT = os.path.join(ROOT, "assembly", "public", "guides")
 CHORD = 0.05
 
@@ -53,8 +54,14 @@ NAMED: List[Tuple[str, str, str]] = [
     (r"^loader_bucket_floor$", "Scoop floor", "wood"),
     (r"^loader_bucket_back$", "Scoop back", "wood"),
     (r"_lock_pin$", "Lock pin", "printed"),
-    (r"^loader_act_carriage$", "Carriage", "printed"),
-    (r"^loader_act_housing$", "Drive housing", "printed"),
+    (r"^(loader|dump)_act_carriage$", "Carriage", "printed"),
+    (r"^(loader|dump)_act_housing$", "Drive housing", "printed"),
+    (r"^dump_body_side_", "Frame and cab side", "wood"),
+    (r"^dump_cab_front$", "Cab front", "wood"),
+    (r"^dump_floor$", "Bed floor", "wood"),
+    (r"^dump_side_", "Bed side", "wood"),
+    (r"^dump_front_wall$", "Bed front wall", "wood"),
+    (r"^dump_hinge_bracket$", "Hinge bracket", "printed"),
     (r"_act_gear13$", "Small gear", "printed"),
     (r"^pto_gear30$", "Big gear", "printed"),
     (r"^pto_clutch_hub$", "Clutch hub", "printed"),
@@ -201,12 +208,40 @@ def guide_doc(gid: str, g: asm.Guide, s: Script, meshes: Dict[str, paths.Mesh], 
             "bodies": bodies, "steps": steps}
 
 
-def check_paths(gid: str, g: asm.Guide, glb: str, doc: dict) -> None:
-    clashes = paths.check_guide(glb, doc, asm.SNAP_FITS)
+def glue_step(a: str, b: str, bodies: Dict[str, dict], steps: int) -> int:
+    def at(body: str, step: int) -> List[float]:
+        return [sum(m[k] for m in bodies[body]["moves"] if m[0] > step) for k in (1, 2, 3)]
+    first = max(bodies[n]["moves"][0][0] for n in (a, b))
+    return next(i for i in range(first, steps) if all(abs(p - q) < 1e-6 for p, q in zip(at(a, i), at(b, i))))
+
+
+def add_glue(gid: str, pc: paths.PathCheck, s: Script, doc: dict) -> None:
+    wood = {b for b, c in s.colors.items() if c in WOOD}
+    placed = {b for b, v in doc["bodies"].items() if v["moves"]}
+    rigid = {b: g for g, names in groups_of(s).items() for b in names if b in placed}
+    spots: List[List[dict]] = [[] for _ in doc["steps"]]
+    for j in glue.joints(pc, rigid, wood, asm.GLUED):
+        i = glue_step(j.a, j.b, doc["bodies"], len(doc["steps"]))
+        body, films = min(((j.a, j.on_a), (j.b, j.on_b)), key=lambda side: glue.buried(pc, *side))
+        spots[i].append({"on": body, "to": j.b if body == j.a else j.a, "kind": glue.kind(j, wood), "films": [list(f) for f in films]})
+    wrong = []
+    for i, (st, here) in enumerate(zip(doc["steps"], spots)):
+        says = bool(re.search(r"\bglue", re.sub(r"(no|keep) glue", "", st["caption"].lower())))
+        if says and not here:
+            wrong.append(f"step {i + 1}: the caption says glue, but no parts in it touch. See asm.GLUED")
+        if here and not says:
+            wrong.append(f"step {i + 1}: the caption does not say to glue " + ", ".join(f"{g['on']} to {g['to']}" for g in here))
+        st["glue"] = here
+    if wrong:
+        raise SystemExit(f"{gid}: glue spots and captions in asm.py do not match:\n" + "\n".join(f"  {w}" for w in wrong))
+
+
+def check_paths(gid: str, g: asm.Guide, pc: paths.PathCheck, doc: dict) -> None:
+    clashes = paths.check_guide(pc, doc, asm.SNAP_FITS)
     if clashes and g.proven:
         raise SystemExit(f"{gid}: {len(clashes)} parts cannot get to their place. Change the step order or approach in asm.py:\n"
                          + "\n".join(f"  {c.text()}" for c in clashes))
-    loose = paths.check_lock(glb, doc, g.lock_pin, asm.P.V05_DOCK_SLIDE) if g.lock_pin else []
+    loose = paths.check_lock(pc, doc, g.lock_pin, asm.P.V05_DOCK_SLIDE) if g.lock_pin else []
     if loose:
         raise SystemExit(f"{gid}: the mount does not lock: " + "; ".join(loose))
     print(f"{gid}: " + (f"{len(clashes)} blocked motions, not proven yet" if clashes else "every part has a clear way in"), flush=True)
@@ -248,7 +283,9 @@ def main(argv: Optional[List[str]] = None) -> None:
                 print(f"[{time.time() - t0:6.1f}s] built {g.design}", flush=True)
             s, meshes, model = built[g.design]
             doc = guide_doc(gid, g, s, meshes, model)
-            check_paths(gid, g, os.path.join(a.out, model), doc)
+            pc = paths.PathCheck(os.path.join(a.out, model))
+            check_paths(gid, g, pc, doc)
+            add_glue(gid, pc, s, doc)
             with open(os.path.join(a.out, f"{gid}.json"), "w") as fh:
                 json.dump(doc, fh, separators=(",", ":"))
             index.append({"id": gid, "title": g.title, "kind": g.kind, "steps": len(doc["steps"])})

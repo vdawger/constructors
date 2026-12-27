@@ -3,11 +3,15 @@ import { type ReactElement, type RefObject, useMemo, useRef } from "react";
 import {
   ArrowHelper,
   Box3,
+  BufferGeometry,
   Color,
+  DoubleSide,
+  Float32BufferAttribute,
   GridHelper,
   type Group,
   type LineSegments,
   Mesh,
+  MeshBasicMaterial,
   MeshStandardMaterial,
   type Object3D,
   type PerspectiveCamera,
@@ -15,7 +19,8 @@ import {
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { activeAt, ease, explodedOffsets, meanWay, offsetAt, STEP_SECONDS, visibleAt, waysAt } from "../anim.ts";
-import type { Body, Guide, Part as KitPart, Step, Vec3 } from "../format.ts";
+import { GLUE } from "../actions.ts";
+import type { Body, Glue, Guide, Part as KitPart, Step, Vec3 } from "../format.ts";
 import { useDisposable } from "../lib/events.ts";
 import { cornersOf, type Fly, fitPoints, outline, pointsOf, studioColor } from "../lib/frame.ts";
 import { lookAtPart } from "../parts.ts";
@@ -32,11 +37,14 @@ type Part = {
   opacity: number;
 };
 
+type Spot = { readonly step: number; readonly on: string; readonly meshes: readonly Mesh[] };
+
 type Rig = {
   readonly root: Group;
   readonly cad: Object3D;
   readonly parts: ReadonlyMap<string, Part>;
   readonly arrows: readonly ArrowHelper[];
+  readonly spots: readonly Spot[];
   readonly exploded: ReadonlyMap<string, Vec3>;
 };
 
@@ -48,6 +56,37 @@ const GHOST = 0.15;
 const FAINT = 0.05;
 
 export class ModelError extends Error {}
+
+function glueMaterials(color: string): readonly MeshBasicMaterial[] {
+  const look = { color, side: DoubleSide, transparent: true, depthWrite: false };
+  return [
+    new MeshBasicMaterial({ ...look, opacity: 0.45, depthTest: false }),
+    new MeshBasicMaterial({ ...look, opacity: 0.9 }),
+  ];
+}
+
+const GLUE_LOOK = { wood: glueMaterials(GLUE.wood.color), epoxy: glueMaterials(GLUE.epoxy.color) } as const;
+
+function glueMeshes(g: Glue): readonly Mesh[] {
+  const points = g.films.flatMap((f) => {
+    const spot = (u: number, w: number): Vec3 =>
+      f.axis === 0 ? [f.at, u, w] : f.axis === 1 ? [u, f.at, w] : [u, w, f.at];
+    const [a, b, c, d] = [
+      spot(f.from[0], f.from[1]),
+      spot(f.to[0], f.from[1]),
+      spot(f.to[0], f.to[1]),
+      spot(f.from[0], f.to[1]),
+    ];
+    return [a, b, c, a, c, d].flat();
+  });
+  const shape = new BufferGeometry().setAttribute("position", new Float32BufferAttribute(points, 3));
+  return GLUE_LOOK[g.kind].map((mat, i) => {
+    const mesh = new Mesh(shape, mat);
+    mesh.renderOrder = 10 + i;
+    mesh.visible = false;
+    return mesh;
+  });
+}
 
 function buildRig(guide: Guide, model: Group): Rig {
   const root = model.clone(true);
@@ -84,13 +123,15 @@ function buildRig(guide: Guide, model: Group): Rig {
     cad.add(arrow);
     return arrow;
   });
+  const spots = guide.steps.flatMap((s, step) => s.glue.map((g) => ({ step, on: g.on, meshes: glueMeshes(g) })));
+  for (const s of spots) cad.add(...s.meshes);
   const extents = new Map(
     [...parts].map(([name, p]) => {
       const b = p.box.clone().translate(p.home);
       return [name, { min: b.min.toArray(), max: b.max.toArray() }] as const;
     }),
   );
-  return { root, cad, parts, arrows, exploded: explodedOffsets(guide, extents) };
+  return { root, cad, parts, arrows, spots, exploded: explodedOffsets(guide, extents) };
 }
 
 function worldBox(p: Part, off: Vec3): Box3 {
@@ -401,6 +442,13 @@ function Scene(props: SceneProps): ReactElement {
         }
       }
       p.opacity = opacity;
+    }
+    for (const s of rig.spots) {
+      const p = rig.parts.get(s.on);
+      for (const m of s.meshes) {
+        m.visible = !exploded && !alone && s.step === step && (p?.obj.visible ?? false);
+        if (p) m.position.copy(p.obj.position).sub(p.home);
+      }
     }
     grid.visible = !exploded && !alone && guide.base.every((n) => rig.parts.get(n)?.obj.visible);
     if (exploded || alone) for (const arrow of rig.arrows) arrow.visible = false;

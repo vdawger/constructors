@@ -44,7 +44,7 @@ FFMPEG = "/opt/homebrew/bin/ffmpeg"
 
 SKATE_COMPS = list(asm.skate_groups(make.skateboard_script(False)).keys())
 MOVING = {"loader": ["loader_rotor", "loader_bucket", "loader_level_links", "loader_carriage"],
-          "dump": ["dump_bed", "dump_tailgate", "dump_act_links", "dump_carriage"],
+          "dump": ["dump_bed", "dump_carriage"],
           "combo": ["combo_scoop", "combo_bed", "combo_bed_links", "combo_front_carriage", "combo_rear_carriage"],
           "forklift": ["fork_carriage"],
           "grabber": [grab.CARRIAGE, "grab_rod", "grab_claw_left", "grab_claw_right"]}
@@ -315,6 +315,7 @@ def checks(t0):
     log(t0, f"pair: {res['pair']}")
     pto = f"pto_gear{P.V05_PTO_TEETH}"
     ldt = os.path.join(DESIGNS, "vehicle_loader_tracked.sc")
+    dbt = os.path.join(DESIGNS, "vehicle_dump_tracked.sc")
     near_specs = {
         "drive hub and front axle vs block, wall and PCB": (sk, ["drive_hub_left", "axle_front_left"], ["axle_block_front_left", "side_wall_left", "pcb", "motor_clip_left"]),
         "wheel hubs vs side wall": (sk, ["wheel_rear_left", "wheel_front_left"], ["side_wall_left"]),
@@ -337,14 +338,21 @@ def checks(t0):
                                                                                           "loader_snap_level_left"]),
         "loader upper arm vs scoop, tower and pins (raised)": (ld_up, ["loader_level_link_left"], ["loader_bucket_back", "loader_bucket_ear_left", "loader_tower_left", "loader_snap_apex_left",
                                                                                                 "loader_snap_scoop_left"]),
-        "dump gear cover vs gears, carriage, links and floor": (db, ["dump_act_cover"], [pto, f"dump_act_gear{P.V05_ADDON_GEAR_T}", "dump_act_carriage", "dump_act_link_left", "dump_act_link_right", "dump_floor"]),
+        "dump housing vs gears, carriage and floor (stowed)": (db, ["dump_act_housing"], [pto, f"dump_act_gear{P.V05_ADDON_GEAR_T}", "dump_act_carriage", "dump_floor"]),
+        "dump housing vs carriage (tipped)": (db_up, ["dump_act_housing"], ["dump_act_carriage"]),
+        "dump push bars vs bracket, sides and saddle (stowed)": (db, ["dump_act_carriage"], ["dump_hinge_bracket", "dump_body_side_left", "dump_body_side_right", "dump_saddle", "dump_floor"]),
+        "dump push bars vs bracket, sides and floor (tipped)": (db_up, ["dump_act_carriage"], ["dump_hinge_bracket", "dump_body_side_left", "dump_body_side_right", "dump_floor", "dump_snap_hinge_left"]),
+        "dump bracket and floor vs lock pin, tongue and deck (tipped)": (db_up, ["dump_hinge_bracket", "dump_floor"], ["dump_lock_pin", "dump_saddle", "deck"]),
         "combo gear cover vs gears, carriages, links and floor": (cb, ["combo_act_cover"], [pto, f"combo_act_gear{P.V05_ADDON_GEAR_T}", "combo_act_carriage", "combo_front_carriage",
                                                                                           "combo_bed_link_left", "combo_bed_link_right", "combo_floor"]),
         "loader body vs wheels, arms and links": (ld, ["loader_body_side_left", "loader_brace", "loader_cab_roof"],
                                                  ["wheel_rear_left", "wheel_front_left", "loader_arm_left", "loader_level_link_left", "loader_act_carriage", "loader_act_housing"]),
         "loader body vs tracks (tracked build)": (ldt, ["loader_body_side_left", "loader_saddle"], ["track_band_left", "wheel_front_left", "wheel_rear_left"]),
-        "dump cab and deck vs bed and wheels (stowed)": (db, ["dump_cab_rear", "dump_cab_roof", "dump_deck"],
-                                                       ["dump_front_wall", "dump_side_left", "dump_floor", "wheel_front_left", "wheel_rear_left"]),
+        "dump sides and cab vs bed and wheels (stowed)": (db, ["dump_body_side_left", "dump_cab_roof"],
+                                                        ["dump_front_wall", "dump_side_left", "dump_floor", "wheel_front_left", "wheel_rear_left"]),
+        "dump body vs tracks (tracked build)": (dbt, ["dump_body_side_left", "dump_saddle", "dump_side_left"], ["track_band_left", "wheel_front_left", "wheel_rear_left"]),
+        "dump saddle and sides vs side hooks": (db, ["dump_saddle", "dump_body_side_left", "dump_body_side_right"], ["side_wall_left", "side_wall_right"]),
+        "dump lock pin vs saddle and deck": (db, ["dump_lock_pin"], ["dump_saddle", "deck"]),
         "garbage truck cab vs scoop, arms, carriage and bed (stowed)": (cb, ["combo_cab_front", "combo_cab_side_left", "combo_cab_roof", "combo_beacon"],
                                                                          ["combo_scoop_back", "combo_arm_left", "combo_front_carriage", "combo_front_wall"]),
         "garbage truck cab vs scoop and arms (scoop up)": (cb_scoop, ["combo_cab_front", "combo_cab_side_left", "combo_cab_roof", "combo_beacon"],
@@ -357,8 +365,7 @@ def checks(t0):
         "loader saddle and tower vs side hooks": (ld, ["loader_saddle", "loader_tower_left", "loader_tower_right", "loader_level_link_left"], ["side_wall_left", "side_wall_right"]),
         "loader lock pin vs saddle and deck": (ld, ["loader_lock_pin"], ["loader_saddle", "deck", "loader_hood_rear"]),
         "PTO gear vs deck and saddles (loader)": (ld, [pto], ["deck", "loader_saddle", "loader_act_housing"]),
-        "PTO gear vs deck and strip (dump)": (db, [pto], ["deck", "dump_strip", "dump_act_gear_block"]),
-        "dump bed floor vs add-on gear (stowed)": (db, ["dump_floor", "dump_act_link_left"], [f"dump_act_gear{P.V05_ADDON_GEAR_T}", "dump_act_gear_block"]),
+        "PTO gear vs deck and saddles (dump)": (db, [pto], ["deck", "dump_saddle", "dump_act_housing"]),
         "drivetrain vs deck underside": (sk, ["deck"], ["drive_hub_left", "drive_hub_right", "aux_motor_cradle", pto, "n20_left", "n20_aux", "cell_0", "motor_clip_left"]),
         "drive motors side by side, aux motor": (sk, ["n20_left", "n20_right"], ["n20_right", "n20_aux", "aux_motor_cradle", pto]),
         "drive motors vs rear wall and controls": (sk, ["n20_left", "n20_right", "motor_clip_left", "motor_clip_right"], ["end_wall_rear", "ch_button", "power_switch", "led_1"]),
@@ -452,7 +459,7 @@ def lasers(t0):
 PRINTED_UNIQUE = ["motor_clip_left", "aux_motor_cradle", "axle_block_front_left", "wheel_rear_left",
                   "drive_hub_left", "axle_front_left", f"pto_gear{P.V05_PTO_TEETH}", "pto_clutch_hub", "pto_clutch_cap"]
 LOADER_PRINTED = ["loader_act_housing", f"loader_act_gear{P.V05_ADDON_GEAR_T}", "loader_act_carriage", "loader_snap_apex_left", "loader_lock_pin", "loader_beacon"]
-DUMP_PRINTED = ["dump_tailgate_clip_left", f"dump_act_gear{P.V05_ADDON_GEAR_T}", "dump_act_carriage", "dump_act_gear_block", "dump_act_tail_block", "dump_act_cover", "dump_exhaust"]
+DUMP_PRINTED = ["dump_act_housing", f"dump_act_gear{P.V05_ADDON_GEAR_T}", "dump_act_carriage", "dump_hinge_bracket", "dump_snap_hinge_left", "dump_lock_pin", "dump_beacon"]
 FORK_PRINTED = ["fork_pinion16", "fork_crown", "fork_gearbox", "fork_top_bushing", "fork_carriage_block", "fork_act_cover", "fork_act_gear_block", "fork_peg_0", "fork_exhaust"]
 COMBO_PRINTED = ["combo_front_carriage", "combo_act_tail_block_front", "combo_act_cover"]
 REMOTE_PRINTED = ["remote_standoff_0"]
@@ -759,7 +766,7 @@ def loads(t0):
     out = {}
     for which, study_comp, payload_comp, pt, g, slide_eff in (
             ("loader", "loader_carriage", "loader_bucket", load05.loader_payload_point(), P.LOADER_PAYLOAD_G, kin.peg_efficiency),
-            ("dump", "dump_carriage", "dump_bed", load05.dump_payload_point(), P.DUMP_PAYLOAD_G, lambda t: 1.0)):
+            ("dump", "dump_carriage", "dump_bed", load05.dump_payload_point(), P.DUMP_PAYLOAD_G, kin.nose_efficiency)):
         s = make.vehicle_script(which)
         design = os.path.join(DESIGNS, f"vehicle_{which}.sc")
         out[which] = {}

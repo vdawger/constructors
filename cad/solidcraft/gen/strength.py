@@ -218,6 +218,41 @@ def loader_rows(add: Callable, slip_nm: float) -> None:
     add("loader arm", "pivot pin pressing on its hole", "stall", BIRCH.name, apex / (d * P.PLY_T), BIRCH.comp, True, note)
 
 
+def dump_rows(add: Callable, slip_nm: float) -> None:
+    jam = carriage_jam_n(slip_nm)
+    poses = [i / 100 for i in range(101)]
+    push = max(jam / math.cos(kin.nose_pressure(t)) for t in poses)
+    side = max(jam * abs(math.tan(kin.nose_pressure(t))) for t in poses)
+    up = max(jam * math.tan(-kin.nose_pressure(t)) for t in poses)
+    torque = max(jam * kin.nose_lever(t) for t in poses)
+    note = f"{jam:.0f} N on the carriage: the PTO clutch slipping at its highest torque against a jammed bed, one side carrying it all"
+    y0, y1 = P.V05_DUMP_BAR_Y
+    low, top = P.V05_SADDLE_Z1 + P.V05_SPINDLE_RIDE, P.V05_DUMP_BAR_TOP
+    nose_z = P.V05_DUMP_HINGE[1] + P.V05_DUMP_NOSE_UP
+    w, h, post = y1 - y0, top - low, (P.V05_DUMP_POST_L + 2 * P.V05_DUMP_NOSE_R - kin.nose_undercut()) / math.sqrt(2)
+    reach = kin.dump_carriage_x(0.0) - P.ACT_CAR_HALF_L - kin.nose_x(0.0)
+    beam = jam * (nose_z - (low + top) / 2) + up * reach
+    cross, yaw = P.ACT_CAR_HALF_L + 3.0, jam * (y0 + y1) / 2
+    leg_t, plate = P.V05_DUMP_LEG_Y[1] - P.V05_DUMP_LEG_Y[0], P.V05_DUMP_PLATE_T
+    leg_w = 2 * P.V05_DUMP_HUB_R
+    d, slot = P.V05_PIVOT_D, P.V05_PIVOT_SLOT
+    area = math.pi * d * d / 4 - slot * d
+    glued = P.V05_DUMP_LEG_Y[1] - P.V05_DUMP_PLATE_NOTCH[1]
+    long = P.V05_DUMP_PLATE_X1 - P.V05_DUMP_BED_X[0]
+    hip = push + torque / (P.V05_DUMP_BED_Z[0] - P.V05_DUMP_HINGE[1])
+    for m in PRINTED:
+        req = m is PLA
+        add("dump carriage", "push bar bending", "stall", m.name, 6 * beam / (w * h * h) + jam / (w * h), m.xy, req, note)
+        add("dump carriage", "nose post bending", "stall", m.name, 6 * (jam * (nose_z - top) + side * 4.0) / (w * post ** 2), m.z, req, note + "; printed flat, so across the layers")
+        add("dump carriage", "crossbar bending sideways", "stall", m.name, 6 * yaw / (h * cross * cross), m.xy, req, note)
+        add("dump hinge bracket", "leg bending", "stall", m.name, 6 * torque / (leg_t * leg_w ** 2), m.z, req, note + "; printed plate down, so across the layers")
+        add("dump hinge bracket", "plate bending beside the leg", "stall", m.name, 6 * torque / (2 * plate ** 2 * long) , m.xy, req, note)
+        add("dump snap pin", "shear at the hinge", "stall", m.name, hip / area, SHEAR * m.xy, req, note + "; printed lying down")
+    add("dump hinge bracket", "epoxy under the bed floor, peel at the edge", "stall", "epoxy", 6 * torque / (glued * long ** 2), EPOXY_BOND_SHEAR, True, note)
+    add("dump side plate", "hinge pin pressing on its hole", "stall", BIRCH.name, hip / (d * P.PLY_T), BIRCH.comp, True, note)
+    add("dump side plate", "wood beside the hinge hole", "stall", BIRCH.name, hip / (2 * (P.V05_DUMP_HUB_R - P.BUSHING_HOLE / 2) * P.PLY_T), BIRCH.xy, True, note)
+
+
 def dock_rows(add: Callable) -> None:
     neck, over = P.V05_DOCK_NECK, P.TAB_LEN - P.V05_DOCK_NECK
     head = P.V05_DOCK_HEAD_H - P.V05_DOCK_GAP[1]
@@ -342,6 +377,7 @@ def run(mass_g: float) -> Dict:
         add("motor clip latch barb", "root shear", "stall", m.name, leg_n / 2 / (ln["barb_h"] * P.V05_CLIP_LEG), SHEAR * m.z, req,
             f"square shoulder catching {ln['overlap']:.2f} mm of PCB")
     loader_rows(add, clutch_numbers(PLA)["hi_nm"])
+    dump_rows(add, clutch_numbers(PLA)["hi_nm"])
     dock_rows(add)
     for m in PRINTED:
         c = clutch_numbers(m)

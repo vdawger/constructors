@@ -1,5 +1,5 @@
 import { type ReactElement, use, useRef, useState } from "react";
-import { CATEGORY, stepActions } from "../actions.ts";
+import { CATEGORY, GLUE, stepActions, stepGlue } from "../actions.ts";
 import { waysAt } from "../anim.ts";
 import type { Part } from "../format.ts";
 import { useWindowEvent } from "../lib/events.ts";
@@ -249,6 +249,11 @@ export function GuidePage(props: {
               {(exploded ? [] : actions).map((a) => (
                 <span key={a.icon} className="act" title={a.label}>
                   <Icon name={a.icon} size={22} title={a.label} />
+                </span>
+              ))}
+              {(exploded ? [] : stepGlue(guide, step)).map((k) => (
+                <span key={k} className="glue" title={GLUE[k].hint} style={{ background: GLUE[k].color }}>
+                  <Icon name="glue" size={18} /> {GLUE[k].label}
                 </span>
               ))}
             </div>

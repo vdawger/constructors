@@ -4,14 +4,13 @@ import os
 import subprocess
 from typing import Callable, Dict, List, Tuple
 
-import kin
 import params as P
 import scx
 
 GRAV = 9.81
 KGCM = 0.0980665
 PRINTED_KEYS = ("hub", "horn", "spacer", "carriage", "clip", "gear_block", "tail_block", "peg", "axle", "pinion", "gear",
-                "snap", "stud", "shaft", "housing")
+                "snap", "stud", "shaft", "housing", "bracket")
 STEEL_KEYS = ("screw", "rod", "pin_m3", "bearing", "nut")
 
 
@@ -52,7 +51,7 @@ def screw_eta() -> float:
 
 
 def curve(design: str, study: str, groups: Dict[str, List[str]], moving: List[str], carriage: str, payload_comp: str,
-          payload_pt: Tuple[float, float, float], payload_g: float, build: str, slide_eff: Callable[[float], float] = lambda t: 1.0, samples: int = 21) -> dict:
+          payload_pt: Tuple[float, float, float], payload_g: float, build: str, slide_eff: Callable[[float], float], samples: int = 21) -> dict:
     bodies = evaluate(design, os.path.join(build, "load_eval.json"))
     comp_of = {b: c for c, bs in groups.items() for b in bs}
     exp = scx.exec_cmd(design, "motion.export", {"study": study, "samples": samples})
@@ -102,5 +101,4 @@ def loader_payload_point() -> Tuple[float, float, float]:
 
 
 def dump_payload_point() -> Tuple[float, float, float]:
-    p = kin.bed_point(P.DUMP_BED_LEN / 2, P.DUMP_FLOOR_ABOVE_H + P.PLY_T + 10.0, 0.0)
-    return (p[0], 0.0, p[1] + P.V05_LIFT)
+    return (sum(P.V05_DUMP_BED_X) / 2, 0.0, P.V05_DUMP_BED_Z[0] + P.PLY_T + 10.0 + P.V05_LIFT)

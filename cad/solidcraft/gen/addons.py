@@ -1,16 +1,14 @@
-from typing import Dict, List, Tuple
+from typing import Dict, List
 
 import body as B
 import etch as E
 import g2
-import hw
 import kin
 import linkage as L
 import params as P
 import skate
 import snap
 from cartridge import Cartridge
-from sc_actuator import Drive
 from flats import Flat, emit_flat
 from sc import PRINTED, Script, frame_xy, frame_xz, frame_yz
 from shapely.geometry import Point, box
@@ -25,8 +23,6 @@ ACCENT = "#f2b705"
 STEEL = "#9aa1ab"
 
 SZ0, SZ1 = P.V05_SADDLE_Z0, P.V05_SADDLE_Z1
-DZ = P.V05_DZ
-ZP = kin.ZP
 O1, O2 = kin.O1, kin.O2
 P0, Q0 = kin.P0, kin.Q0
 LD_DOWN = kin.loader_pose(0.0)
@@ -47,13 +43,10 @@ def _slot(x0, y0, x1, y1):
 
 def check_layout() -> None:
     holes = set(skate.lego_holes())
-    for name, pins in (("forklift", P.V05_FORK_DECK_PINS), ("dump", P.V05_DUMP_DECK_PINS)):
-        missing = [p for p in pins if p not in holes]
-        if missing:
-            raise SystemExit(f"{name} pegs not on a usable deck hole: {missing}")
+    missing = [p for p in P.V05_FORK_DECK_PINS if p not in holes]
+    if missing:
+        raise SystemExit(f"forklift pegs not on a usable deck hole: {missing}")
     LD_DRIVE.check()
-    if DB_DRIVE.gear_gap() < 0.3:
-        raise SystemExit(f"{DB_DRIVE.p} carriage reaches the gear: gap {DB_DRIVE.gear_gap():.2f} mm")
     tr = kin.loader_transmission_deg()
     if tr < P.V05_LOADER_MIN_TRANSMISSION_DEG:
         raise SystemExit(f"loader level link nears toggle: worst transmission angle {tr:.1f} deg")
@@ -281,130 +274,6 @@ def loader_flats() -> List[Flat]:
             ld_body_side(), ld_hood_rear(), ld_hood_roof(), ld_cab_roof()]
 
 
-H = kin.DUMP_H
-FLOOR_Z0 = H[1] + P.DUMP_FLOOR_ABOVE_H
-FLOOR_Z1 = FLOOR_Z0 + T
-REAR_X1 = -P.END_X1
-REAR_X0 = REAR_X1 - T
-BED_X1 = H[0] + P.DUMP_BED_LEN
-FRONT_X0 = BED_X1 - T
-HWB = P.DUMP_BED_HALF_W
-SIDE_Y0 = HWB - T
-SIDE_TOP = FLOOR_Z1 + P.DUMP_SIDE_H
-FLOOR_SIDE_TABS_U = (15.0, 60.0, 100.0)
-FRONT_SIDE_TAB_V = (14.0, 24.0)
-FRONT_FLOOR_TABS_Y = (-25.0, 25.0)
-RAIL_REAR_TAB_Z = (54.0 + DZ, 57.0 + DZ)
-RAIL_FRONT_TAB_Z = (60.0 + DZ, 66.0 + DZ)
-STRIP_TAB_HALF_Y = 6.0
-FRONT_BOTTOM_TABS = P.V05_DUMP_FRONT_BOTTOM_TABS
-EAR_TAB_Z = (49.0 + DZ, 57.0 + DZ)
-REAR_PLATE_Z = (P.V05_DUMP_REAR_PLATE_Z0, P.DUMP_REAR_PLATE["z1"] + DZ)
-FRONT_PLATE_TOP = P.DUMP_FRONT_PLATE_TOP + DZ
-TG_PIVOT = (H[0] + P.DUMP_TAILGATE_PIVOT_UV[0], H[1] + P.DUMP_TAILGATE_PIVOT_UV[1])
-TG_HALF_Y = SIDE_Y0 - 0.2
-TG_Z = (FLOOR_Z1 + 0.2, TG_PIVOT[1] - 4.0)
-CLIP_Y = (30.0, 38.0)
-DB_DOWN = kin.dump_pose(0.0)
-DB_UP = kin.dump_pose(1.0)
-DB_X_LO = min(DB_DOWN.carriage_x, DB_UP.carriage_x)
-DB_X_HI = max(DB_DOWN.carriage_x, DB_UP.carriage_x)
-DB_DRIVE = Drive(-1, DB_X_LO, DB_X_HI, "dump_act")
-B0 = DB_DOWN.b
-
-
-def db_strip() -> Flat:
-    f = Flat("dump_strip", "DB-STRIP", kit="dump")
-    hy = P.V05_DUMP_STRIP_HALF_Y
-    x0, x1 = P.DUMP_STRIP_X
-    f.add_rects += [(REAR_X1, -hy, x1, hy), (x0, -STRIP_TAB_HALF_Y, REAR_X1 + 1, STRIP_TAB_HALF_Y), (-56.0, -19.5, -48.0, 19.5)]
-    f.cut_rects += [_slot(P.DUMP_FRONT_PLATE_X, a, P.DUMP_FRONT_PLATE_X + T, b) for a, b in FRONT_BOTTOM_TABS]
-    f.cut_rects += [DB_DRIVE.slot(), DB_DRIVE.gear_slot()]
-    f.holes += [(x, y, P.DECK_PIN_D) for x, y in P.V05_DUMP_DECK_PINS]
-    f.holes += DB_DRIVE.saddle_holes()
-    return f
-
-
-def db_rail() -> Flat:
-    f = Flat("dump_rail", "DB-RAIL", qty=2, kit="dump")
-    x0, x1 = -P.END_X1, P.DUMP_RAIL_X[1]
-    f.add_rects += [(x0, SZ0, x1, FLOOR_Z0), (REAR_X0, RAIL_REAR_TAB_Z[0], x0 + 1, RAIL_REAR_TAB_Z[1])]
-    f.cut_rects.append((P.DUMP_FRONT_PLATE_X - C / 2, RAIL_FRONT_TAB_Z[0] - C / 2, x1 + OUT, RAIL_FRONT_TAB_Z[1] + C / 2))
-    f.cut_rects.append((-36.0, SZ1 + 6.0, 24.0, FLOOR_Z0 - 6.0))
-    f.etch.append(E.bolts([(x, FLOOR_Z0 - 3.0) for x in range(-58, 54, 8)], 1.2))
-    f.etch_text.append(("D2", -49.0, 44.5, 6.0))
-    f.etch_faces = ("near", "far")
-    return f
-
-
-def db_front_plate() -> Flat:
-    f = Flat("dump_front_plate", "DB-FRONT", kit="dump")
-    y0 = P.DUMP_RAIL_Y[0]
-    f.add_rects += [(-y0, SZ1, y0, FRONT_PLATE_TOP), (-P.DUMP_RAIL_Y[1], RAIL_FRONT_TAB_Z[0], P.DUMP_RAIL_Y[1], RAIL_FRONT_TAB_Z[1])]
-    f.add_rects += [(a, SZ0, b, SZ1 + 1) for a, b in FRONT_BOTTOM_TABS]
-    f.cut_rects.append((-16.0, SZ1 + 4.0, 16.0, FRONT_PLATE_TOP - 4.0))
-    f.cut_rects += [_slot(y - 3.0, SZ1, y + 3.0, SZ1 + T) for y in DB_DECK_FRONT_TABS_Y]
-    return f
-
-
-def db_rear_plate() -> Flat:
-    hy = P.V05_DUMP_REAR_PLATE_HALF_Y
-    z0, z1 = REAR_PLATE_Z
-    f = Flat("dump_rear_plate", "DB-REAR", kit="dump")
-    f.add_rects.append((-hy, z0, hy, z1))
-    for s in (1, -1):
-        a, b = sorted((s * P.DUMP_RAIL_Y[0], s * P.DUMP_RAIL_Y[1]))
-        f.cut_rects.append(_slot(a, RAIL_REAR_TAB_Z[0], b, RAIL_REAR_TAB_Z[1]))
-        a, b = sorted((s * P.DUMP_EAR_Y[0], s * P.DUMP_EAR_Y[1]))
-        f.cut_rects.append((a - C / 2, EAR_TAB_Z[0] - C / 2, b + C / 2, z1 + OUT))
-    f.cut_rects.append(_slot(-STRIP_TAB_HALF_Y, SZ0, STRIP_TAB_HALF_Y, SZ1))
-    f.cut_rects += [skate.hitch_plate_notch(z0), skate.finger_plate_notch(z0)]
-    f.etch.append(E.stripes(2.0 - hy, 15.8, hy - 2.0, 23.8, 3.0))
-    f.etch_faces = ("near",)
-    return f
-
-
-def db_ear() -> Flat:
-    z1 = REAR_PLATE_Z[1]
-    f = Flat("dump_hinge_ear", "DB-EAR", qty=2, kit="dump")
-    f.add_hulls.append(([(H[0], H[1], 5.5)], [(REAR_X0, z1), (-74.0, z1)]))
-    f.add_rects += [(REAR_X0 - 1.0, EAR_TAB_Z[0], REAR_X1, EAR_TAB_Z[1]), (-74.0, 46.0 + DZ, REAR_X0, z1)]
-    f.holes.append((H[0], H[1], P.BUSHING_HOLE))
-    return f
-
-
-def db_floor() -> Flat:
-    f = Flat("dump_floor", "DB-FLOOR", kit="dump")
-    yi = SIDE_Y0
-    f.add_rects.append((H[0], -yi + C, FRONT_X0, yi - C))
-    for s in (1, -1):
-        a, b = sorted((s * (yi - 1.0), s * HWB))
-        f.add_rects += [(H[0] + u - 5.0, a, H[0] + u + 5.0, b) for u in FLOOR_SIDE_TABS_U]
-    f.add_rects += [(FRONT_X0 - 1, y - 5.0, BED_X1, y + 5.0) for y in FRONT_FLOOR_TABS_Y]
-    for s in (1, -1):
-        a, b = sorted((s * P.DUMP_HINGE_LUG_Y[0], s * P.DUMP_HINGE_LUG_Y[1]))
-        f.cut_rects.append(_slot(H[0] + 2.0, a, H[0] + 8.0, b))
-        a, b = sorted((s * P.V05_CHEEK_Y[0], s * P.V05_CHEEK_Y[1]))
-        f.cut_rects.append(_slot(H[0] + 106.0, a, H[0] + 114.0, b))
-    return f
-
-
-def db_side() -> Flat:
-    pu, pv = TG_PIVOT
-    f = Flat("dump_side", "DB-SIDE", qty=2, kit="dump")
-    f.add_rects.append((H[0], FLOOR_Z0, BED_X1, SIDE_TOP))
-    f.add_hulls.append(([(pu, pv, 4.5)], [(H[0] - 6.0, SIDE_TOP - 9.0), (H[0] + 4.0, SIDE_TOP - 9.0), (H[0] + 4.0, SIDE_TOP), (H[0] - 6.0, SIDE_TOP)]))
-    for u in FLOOR_SIDE_TABS_U:
-        f.cut_polys.append(g2.rect_pts(*_slot(H[0] + u - 5.0, FLOOR_Z0, H[0] + u + 5.0, FLOOR_Z1)))
-    v0, v1 = FRONT_SIDE_TAB_V
-    f.cut_polys.append(g2.rect_pts(FRONT_X0 - C / 2, H[1] + v0 - C / 2, BED_X1 + OUT, H[1] + v1 + C / 2))
-    f.holes.append((pu, pv, P.HOLE_M3))
-    f.etch += body_side_etch(H[0] + 6.0, FRONT_X0 - 4.0, FLOOR_Z1 + 2.5, SIDE_TOP - 3.0)
-    f.etch_text.append((E.BRAND, -6.0, 0.5 * (FLOOR_Z1 + SIDE_TOP) - 0.5, 7.0))
-    f.etch_faces = ("near", "far")
-    return f
-
-
 def body_side_etch(x0: float, x1: float, z0: float, z1: float) -> List:
     r0 = [x0 + 7.0 * i for i in range(3)]
     r1 = [x1 - 7.0 * i for i in range(3)]
@@ -412,100 +281,13 @@ def body_side_etch(x0: float, x1: float, z0: float, z1: float) -> List:
             unary_union([box(x - 0.6, z0 + 2.0, x + 0.6, z1 - 2.0) for x in r0 + r1])]
 
 
-def db_front_wall() -> Flat:
-    top = FLOOR_Z0 + P.DUMP_FRONT_H + 4.0
-    f = Flat("dump_front_wall", "DB-HEAD", kit="dump")
-    v0, v1 = FRONT_SIDE_TAB_V
-    f.add_rects += [(-SIDE_Y0 + C, FLOOR_Z0, SIDE_Y0 - C, top), (-HWB, H[1] + v0, HWB, H[1] + v1)]
-    f.cut_rects += [_slot(y - 5.0, FLOOR_Z0, y + 5.0, FLOOR_Z1) for y in FRONT_FLOOR_TABS_Y]
-    f.etch.append(E.grille(-36.0, FLOOR_Z1 + 5.0, 36.0, top - 5.0, 6, 1.4))
-    f.etch_faces = ("far",)
-    return f
-
-
-def db_hinge_lug() -> Flat:
-    f = Flat("dump_hinge_lug", "DB-HLUG", qty=2, kit="dump")
-    f.add_hulls.append(([(H[0], H[1], 5.5)], [(H[0] - 5.5, FLOOR_Z0 - 3.0), (H[0] + 10.0, FLOOR_Z0 - 3.0), (H[0] + 10.0, FLOOR_Z0), (H[0] - 5.5, FLOOR_Z0)]))
-    f.add_rects.append((H[0] + 2.0, FLOOR_Z0 - 1.0, H[0] + 8.0, FLOOR_Z1))
-    f.holes.append((H[0], H[1], P.BUSHING_HOLE))
-    return f
-
-
-def db_lift_lug() -> Flat:
-    f = Flat("dump_lift_lug", "DB-LLUG", qty=2, kit="dump")
-    f.add_hulls.append(([(B0[0], B0[1], 5.5)], [(H[0] + 104.0, FLOOR_Z0 - 3.0), (FRONT_X0 - 0.5, FLOOR_Z0 - 3.0), (FRONT_X0 - 0.5, FLOOR_Z0), (H[0] + 104.0, FLOOR_Z0)]))
-    f.add_rects.append((H[0] + 106.0, FLOOR_Z0 - 1.0, H[0] + 114.0, FLOOR_Z1))
-    f.holes.append((B0[0], B0[1], P.BUSHING_HOLE))
-    return f
-
-
-def db_link() -> Flat:
-    c = (DB_DOWN.carriage_x, ZP)
-    f = Flat("dump_act_link", "DB-LINK", qty=2, kit="dump")
-    f.add_hulls.append(([(c[0], c[1], P.ACT_LINK_W / 2), (B0[0], B0[1], P.ACT_LINK_W / 2)], ()))
-    f.holes += [(c[0], c[1], P.BUSHING_HOLE), (B0[0], B0[1], P.BUSHING_HOLE)]
-    return f
-
-
-def db_tailgate() -> Flat:
-    f = Flat("dump_tailgate", "DB-GATE", kit="dump")
-    f.add_rects.append((-TG_HALF_Y, TG_Z[0], TG_HALF_Y, TG_Z[1]))
-    f.etch.append(E.chevrons(-TG_HALF_Y + 2.5, TG_Z[0] + 2.5, TG_HALF_Y - 2.5, TG_Z[1] - 2.5, 4.0))
-    f.etch_faces = ("near",)
-    return f
-
-
-DB_DECK_FRONT_TABS_Y = (-21.0, 21.0)
-DB_DECK_X1 = 88.0
-DB_HY = P.V05_DUMP_CAB_HALF_Y
-DB_CAB = B.Shell("dump_cab", "DB-CAB", "dump", 58.0, 84.0, DB_HY, SZ1 + T, 84.0, roof_ov=1.5, end_tab_y=DB_HY - 18.0,
-                 windows={"side": [(63.0, 61.0, 79.0, 79.0)], "front": [(7.0 - DB_HY, 61.0, DB_HY - 7.0, 79.0)]})
-DB_BEACON = (71.0, 0.0)
-DB_STACK = (64.0, 6.0 - DB_HY)
-
-
-def db_deck() -> Flat:
-    f = Flat("dump_deck", "DB-DECK", kit="dump")
-    xf = P.DUMP_FRONT_PLATE_X + T
-    yo = DB_CAB.hy + 2.0
-    f.add_rects.append((xf, -yo, DB_DECK_X1, yo))
-    f.add_rects += [(P.DUMP_FRONT_PLATE_X, y - 3.0, xf + 1.0, y + 3.0) for y in DB_DECK_FRONT_TABS_Y]
-    f.cut_rects += DB_CAB.base_slots()
-    f.etch.append(E.stripes(84.4, -yo + 2.0, DB_DECK_X1 - 0.4, yo - 2.0, 2.2))
-    f.etch_faces = ("far",)
-    return f
-
-
-def db_body() -> Dict[str, Flat]:
-    cab = DB_CAB.flats()
-    cab["side"].etch += [E.frame(61.5, 38.5, 80.5, 80.0, 0.6), E.line((74.0, 56.0), (78.0, 56.0), 0.9), E.stripes(62.0, 39.5, 80.0, 43.5, 2.0)]
-    cab["side"].etch_text.append(("D2", 71.0, 49.0, 5.0))
-    cab["front"].etch += [E.grille(-18.0, 41.0, 18.0, 56.0, 5, 1.4), E.bolts([(11.0 - DB_HY, 48.5), (DB_HY - 11.0, 48.5)], 6.0),
-                          E.stripes(5.0 - DB_HY, 37.5, DB_HY - 5.0, 39.8, 1.6)]
-    cab["roof"].etch.append(E.frame(57.0, 0.5 - DB_HY, 85.0, DB_HY - 0.5, 0.6))
-    cab["roof"].holes += [(DB_BEACON[0], DB_BEACON[1], P.V05_BODY_PEG_HOLE), (DB_STACK[0], DB_STACK[1], P.V05_BODY_PEG_HOLE)]
-    return cab
-
-
-def emit_dump_body(s: Script, g: str) -> None:
-    emit_flat(s, db_deck(), frame_xy(SZ1), "dump_deck", T, WOOD_DARK, g)
-    DB_CAB.emit(s, db_body(), g)
-    B.emit_beacon(s, "dump_beacon", DB_BEACON[0], DB_BEACON[1], DB_CAB.z1, g)
-    B.emit_stack(s, "dump_exhaust", DB_STACK[0], DB_STACK[1], DB_CAB.z1, 14.0, g)
-
-
-def dump_flats() -> List[Flat]:
-    return [db_strip(), db_rail(), db_front_plate(), db_rear_plate(), db_ear(), db_floor(), db_side(), db_front_wall(),
-            db_hinge_lug(), db_lift_lug(), db_link(), db_tailgate(), db_deck(), *db_body().values()]
-
-
 def pair_frames_xz(y_left0: float, y_left1: float):
     return [(1, frame_xz(y_left0, T)), (-1, frame_xz(-y_left1, T))]
 
 
-def pivot_pins(s: Script, name: str, c: L.Pt, head_y: float, far_y: float, g: str) -> None:
+def pivot_pins(s: Script, prefix: str, name: str, c: L.Pt, head_y: float, far_y: float, g: str) -> None:
     for sg, tag in ((1, "left"), (-1, "right")):
-        snap.pin(s, f"loader_snap_{name}_{tag}", c, sg * head_y, sg * far_y, g)
+        snap.pin(s, f"{prefix}_snap_{name}_{tag}", c, sg * head_y, sg * far_y, g)
 
 
 def emit_loader_frame(s: Script) -> None:
@@ -520,8 +302,8 @@ def emit_loader_frame(s: Script) -> None:
     LD_DRIVE.emit_spindle(s, g)
     LD_DRIVE.emit_housing(s, g)
     emit_loader_body(s, g)
-    pivot_pins(s, "apex", O1, P.V05_LOADER_TOWER_Y[1], P.V05_LOADER_ARM_Y[0], g)
-    pivot_pins(s, "upper", O2, P.V05_LEVEL_Y[1], P.V05_LOADER_TOWER_Y[0], g)
+    pivot_pins(s, "loader", "apex", O1, P.V05_LOADER_TOWER_Y[1], P.V05_LOADER_ARM_Y[0], g)
+    pivot_pins(s, "loader", "upper", O2, P.V05_LEVEL_Y[1], P.V05_LOADER_TOWER_Y[0], g)
 
 
 def emit_loader_rotor(s: Script) -> None:
@@ -529,12 +311,6 @@ def emit_loader_rotor(s: Script) -> None:
     arm = ld_arm()
     for side, fr in pair_frames_xz(*P.V05_LOADER_ARM_Y):
         emit_flat(s, arm, fr, f"loader_arm_{'left' if side > 0 else 'right'}", T, WOOD, g, copy=0 if side > 0 else 1)
-
-
-def link_bolt(s: Script, name: str, c, links: str, carriage: str, ly: Tuple[float, float]) -> None:
-    for sg, tag in ((1, "left"), (-1, "right")):
-        hw.boss_screw(s, f"{name}_{tag}", c, sg * ly[1], P.PLY_T, carriage)
-    hw.bushings(s, name, c, [((sg * ly[0], sg * ly[1]), links) for sg in (1, -1)])
 
 
 def emit_loader(s: Script) -> Dict[str, List[str]]:
@@ -554,53 +330,6 @@ def emit_loader(s: Script) -> Dict[str, List[str]]:
         emit_flat(s, ear, fr, f"loader_bucket_ear_{'left' if side > 0 else 'right'}", T, W, g)
     emit_flat(s, ld_bucket_floor(), frame_xy(LD_BUCKET_Z[0]), "loader_bucket_floor", T, WD, g)
     emit_flat(s, ld_bucket_back(), frame_yz(LD_BUCKET_X0), "loader_bucket_back", T, WD, g)
-    pivot_pins(s, "scoop", P0, P.V05_LOADER_TOWER_Y[1], P.V05_LOADER_ARM_Y[0], g)
-    pivot_pins(s, "level", Q0, P.V05_LEVEL_Y[1], P.V05_LOADER_TOWER_Y[0], g)
-    return s.groups
-
-
-def emit_dump(s: Script) -> Dict[str, List[str]]:
-    W, WD = WOOD, WOOD_DARK
-    g = "dump_frame"
-    emit_flat(s, db_strip(), frame_xy(SZ0), "dump_strip", T, WD, g)
-    rl = db_rail()
-    for side, fr in pair_frames_xz(*P.DUMP_RAIL_Y):
-        emit_flat(s, rl, fr, f"dump_rail_{'left' if side > 0 else 'right'}", T, W, g, copy=0 if side > 0 else 1)
-    emit_flat(s, db_front_plate(), frame_yz(P.DUMP_FRONT_PLATE_X), "dump_front_plate", T, W, g)
-    emit_flat(s, db_rear_plate(), frame_yz(REAR_X0), "dump_rear_plate", T, W, g)
-    er = db_ear()
-    for side, fr in pair_frames_xz(*P.DUMP_EAR_Y):
-        emit_flat(s, er, fr, f"dump_hinge_ear_{'left' if side > 0 else 'right'}", T, W, g, copy=0 if side > 0 else 1)
-    hw.rod_nuts(s, "dump_hinge", "y", H, -P.DUMP_EAR_Y[1], P.DUMP_EAR_Y[1], g)
-    hw.bushings(s, "dump_hinge", H, [((sg * P.DUMP_HINGE_LUG_Y[0], sg * P.DUMP_HINGE_LUG_Y[1]), "dump_bed") for sg in (1, -1)])
-    DB_DRIVE.emit_fixed(s, g)
-    DB_DRIVE.emit_cover(s, g)
-    emit_dump_body(s, g)
-    emit_pegs(s, "dump", P.V05_DUMP_DECK_PINS, g)
-    g = "dump_bed"
-    emit_flat(s, db_floor(), frame_xy(FLOOR_Z0), "dump_floor", T, WD, g)
-    sd = db_side()
-    for side, fr in ((1, frame_xz(SIDE_Y0, T)), (-1, frame_xz(-HWB, T))):
-        emit_flat(s, sd, fr, f"dump_side_{'left' if side > 0 else 'right'}", T, WD, g, copy=0 if side > 0 else 1)
-    emit_flat(s, db_front_wall(), frame_yz(FRONT_X0), "dump_front_wall", T, WD, g)
-    for fl, yr in ((db_hinge_lug(), P.DUMP_HINGE_LUG_Y), (db_lift_lug(), P.V05_CHEEK_Y)):
-        for side, fr in pair_frames_xz(*yr):
-            emit_flat(s, fl, fr, f"{fl.name}_{'left' if side > 0 else 'right'}", T, WD, g, copy=0 if side > 0 else 1)
-    g = "dump_tailgate"
-    emit_flat(s, db_tailgate(), frame_yz(TG_PIVOT[0] - T / 2), "dump_tailgate", T, W, g)
-    px, pz = TG_PIVOT
-    for side in (1, -1):
-        b = f"dump_tailgate_clip_{'left' if side > 0 else 'right'}"
-        y0, y1 = sorted((side * CLIP_Y[0], side * CLIP_Y[1]))
-        s.box(b, px - 3.5, y0, TG_Z[1] - 3.5, px + 3.5, y1, pz + 3.5, color=PRINTED, group=g)
-        s.box(b, px - T / 2 - 0.05, y0 - 0.1, TG_Z[1] - 3.6, px + T / 2 + 0.05, y1 + 0.1, TG_Z[1] + 0.1, op="cut")
-        s.cyl_y(b, px, pz, P.HOLE_M3, y0 - 0.1, y1 + 0.1, op="cut")
-    hw.rod_nuts(s, "dump_tailgate", "y", TG_PIVOT, -HWB, HWB, g)
-    g = "dump_act_links"
-    lk = db_link()
-    for side, fr in pair_frames_xz(*P.V05_LINK_Y):
-        emit_flat(s, lk, fr, f"dump_act_link_{'left' if side > 0 else 'right'}", T, W, g, copy=0 if side > 0 else 1)
-    DB_DRIVE.emit_carriage(s, DB_DOWN.carriage_x, "dump_carriage")
-    link_bolt(s, "dump_link_root", (DB_DOWN.carriage_x, ZP), g, "dump_carriage", DB_DRIVE.link_y)
-    hw.side_pivot(s, "dump_link_tip", B0, [(P.V05_LINK_Y, g, True), (P.V05_CHEEK_Y, "dump_bed", True)], g)
+    pivot_pins(s, "loader", "scoop", P0, P.V05_LOADER_TOWER_Y[1], P.V05_LOADER_ARM_Y[0], g)
+    pivot_pins(s, "loader", "level", Q0, P.V05_LEVEL_Y[1], P.V05_LOADER_TOWER_Y[0], g)
     return s.groups

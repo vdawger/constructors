@@ -1,4 +1,4 @@
-import type { Category, Guide } from "./format.ts";
+import { type Category, GLUES, type GlueKind, type Guide } from "./format.ts";
 import type { IconName } from "./ui/icons.tsx";
 
 export type Action = { readonly icon: IconName; readonly label: string };
@@ -6,10 +6,18 @@ export type Action = { readonly icon: IconName; readonly label: string };
 const RULES: readonly [RegExp, Action][] = [
   [/\bsnaps?\b|\bclicks?\b/i, { icon: "snap", label: "Snaps in" }],
   [/\bpeg/i, { icon: "peg", label: "Pegs locate it" }],
-  [/\bglue/i, { icon: "glue", label: "Glue" }],
   [/\bscrew|\bbolt|lock nut/i, { icon: "screw", label: "Screw and lock nut" }],
   [/\bslide|\bslip|\bthread/i, { icon: "slide", label: "Slide on" }],
 ];
+
+export const GLUE: Readonly<Record<GlueKind, { color: string; label: string; hint: string }>> = {
+  wood: { color: "#e5127d", label: "Wood glue", hint: "Wood glue on wood. Super glue if you printed these parts" },
+  epoxy: { color: "#b14bff", label: "Epoxy", hint: "Epoxy: one side is printed or metal, so wood glue will not hold" },
+};
+
+export function stepGlue(g: Guide, step: number): GlueKind[] {
+  return GLUES.filter((k) => g.steps[step]?.glue.some((j) => j.kind === k));
+}
 
 export function stepActions(g: Guide, step: number): Action[] {
   const s = g.steps[step];
