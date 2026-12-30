@@ -55,11 +55,16 @@ function Tile({ row, thumbs, href, current, onHover }: TileProps & { readonly ro
       onPointerEnter={() => onHover(part.pieces.flat())}
       onPointerLeave={() => onHover([])}
     >
-      <span className="tile-pic">
-        <img src={thumbs.get(part.n)} alt="" draggable={false} />
-        <b className="tile-n">{part.n}</b>
-        <b className="qty">×{count}</b>
-      </span>
+      {(() => {
+        const src = thumbs.get(part.n);
+        return (
+          <span className={src ? "tile-pic" : "tile-pic drawn"}>
+            {src ? <img src={src} alt="" draggable={false} /> : <Icon name={CATEGORY[part.category].icon} size={36} />}
+            <b className="tile-n">{part.n}</b>
+            <b className="qty">×{count}</b>
+          </span>
+        );
+      })()}
       <span className="tile-label">{part.label}</span>
       <span className="tile-size">{sizeText(part)}</span>
     </a>

@@ -41,6 +41,28 @@ class InMemoryD1 implements D1DatabaseLike {
   readonly orders = new Map<string, OrderRecord>();
   readonly checkoutSessions = new Map<string, CheckoutSessionRow>();
   failCheckoutSessionWrites = false;
+  failOrderWrites = false;
+
+  async batch(statements: readonly D1PreparedStatementLike[]): Promise<D1RunResult[]> {
+    const eventsSnap = new Map(this.events);
+    const ordersSnap = new Map(this.orders);
+    const sessionsSnap = new Map(this.checkoutSessions);
+    try {
+      const results: D1RunResult[] = [];
+      for (const s of statements) {
+        results.push(await s.run());
+      }
+      return results;
+    } catch (err) {
+      this.events.clear();
+      for (const [k, v] of eventsSnap) this.events.set(k, v);
+      this.orders.clear();
+      for (const [k, v] of ordersSnap) this.orders.set(k, v);
+      this.checkoutSessions.clear();
+      for (const [k, v] of sessionsSnap) this.checkoutSessions.set(k, v);
+      throw err;
+    }
+  }
 
   prepare(query: string): D1PreparedStatementLike {
     const db = this;
@@ -62,7 +84,17 @@ class InMemoryD1 implements D1DatabaseLike {
           return { success: true, meta: { changes: 1 } };
         }
 
+        if (normalized.startsWith("INSERT INTO stripe_events")) {
+          const [id, type, createdAt] = bindings as [string, string, string];
+          if (db.events.has(id)) {
+            throw new Error("D1_ERROR: UNIQUE constraint failed: stripe_events.id");
+          }
+          db.events.set(id, { id, type, created_at: createdAt });
+          return { success: true, meta: { changes: 1 } };
+        }
+
         if (normalized.startsWith("INSERT INTO orders")) {
+          if (db.failOrderWrites) throw new Error("D1 orders write failed");
           const [
             id,
             stripeSessionId,
@@ -225,6 +257,11 @@ class InMemoryD1 implements D1DatabaseLike {
         throw new Error(`Unhandled mock D1 run query: ${normalized}`);
       },
       async all<T = Record<string, unknown>>(): Promise<D1AllResult<T>> {
+        if (normalized.startsWith("SELECT id FROM stripe_events")) {
+          const [id] = bindings as [string];
+          const found = db.events.get(id);
+          return { results: (found ? [{ id: found.id }] : []) as unknown as T[], success: true };
+        }
         if (normalized.startsWith("SELECT id, stripe_session_id")) {
           const rows = [...db.orders.values()].sort((a, b) =>
             b.created_at.localeCompare(a.created_at),
@@ -1150,5 +1187,157 @@ describe("charge-saved admin script", () => {
       urls.some((u) => u.includes("type=card")),
       false,
     );
+  });
+});
+
+describe("outage and partial-failure resilience", () => {
+  it("rolls back stripe_events when orders write fails and succeeds on Stripe retry", async () => {
+    const db = new InMemoryD1();
+    db.failOrderWrites = true;
+    const nowMs = 1_700_000_000_000;
+    const nowSec = Math.floor(nowMs / 1000);
+    const worker = createStoreWorker({ nowMs: () => nowMs, generateId: () => "ord_retry_1" });
+    const env = makeEnv(db);
+
+    const eventPayload = JSON.stringify({
+      id: "evt_partial_fail_1",
+      type: "checkout.session.completed",
+      data: {
+        object: {
+          id: "cs_retry_1",
+          mode: "payment",
+          payment_status: "paid",
+          customer: "cus_retry_1",
+          amount_total: 15900,
+          currency: "usd",
+          customer_details: { email: "buyer@example.com", name: "Retry Buyer" },
+          metadata: {
+            cart: "RR-KIT-STARTER:1",
+            charge_mode: "now",
+            checkout_ref: "ref_retry_1",
+            amount_total_cents: "15900",
+          },
+        },
+      },
+    });
+    const sig = await computeStripeHmacHex("whsec_test_secret", `${nowSec}.${eventPayload}`);
+
+    const makeReq = () =>
+      new Request("https://rockingrigs.com/api/stripe-webhook", {
+        method: "POST",
+        headers: { "Stripe-Signature": `t=${nowSec},v1=${sig}` },
+        body: eventPayload,
+      });
+
+    // First delivery fails on orders write -> 500 JSON, and stripe_events + checkout_sessions rolled back.
+    const first = await worker.fetch(makeReq(), env);
+    assert.equal(first.status, 500);
+    const firstBody = (await first.json()) as { error?: string };
+    assert.ok(typeof firstBody.error === "string" && firstBody.error.length > 0);
+    assert.equal(db.events.has("evt_partial_fail_1"), false);
+    assert.equal(db.orders.has("cs_retry_1"), false);
+    assert.equal(db.checkoutSessions.has("cs_retry_1"), false);
+
+    // D1 recovers -> Stripe retries the same event and the order is saved.
+    db.failOrderWrites = false;
+    const second = await worker.fetch(makeReq(), env);
+    assert.equal(second.status, 200);
+    const secondBody = (await second.json()) as { received: boolean; duplicate?: boolean };
+    assert.equal(secondBody.received, true);
+    assert.equal(secondBody.duplicate, undefined);
+    assert.equal(db.events.has("evt_partial_fail_1"), true);
+    assert.equal(db.orders.get("cs_retry_1")?.status, "paid");
+    assert.equal(db.checkoutSessions.get("cs_retry_1")?.status, "completed");
+
+    // Third delivery is deduplicated cleanly.
+    const third = await worker.fetch(makeReq(), env);
+    assert.equal(third.status, 200);
+    const thirdBody = (await third.json()) as { received: boolean; duplicate?: boolean };
+    assert.equal(thirdBody.duplicate, true);
+  });
+
+  it("forwards client idempotency_key separately from checkout_ref and rejects invalid keys", async () => {
+    const db = new InMemoryD1();
+    const seenHeaders: { idem: string | null }[] = [];
+    const mockFetch: FetchLike = async (_input, init) => {
+      const headers = new Headers(init?.headers);
+      seenHeaders.push({ idem: headers.get("Idempotency-Key") });
+      return new Response(JSON.stringify({ id: "cs_idem_1", url: "https://checkout.stripe.com/c/pay/cs_idem_1" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    };
+    const worker = createStoreWorker({ fetchImpl: mockFetch });
+    const env = makeEnv(db);
+
+    const bad = await worker.fetch(
+      new Request("https://rockingrigs.com/api/checkout", {
+        method: "POST",
+        headers: { Origin: "https://rockingrigs.com", "Content-Type": "application/json" },
+        body: JSON.stringify({ items: [{ sku: "RR-KIT-STARTER", qty: 1 }], idempotency_key: "short" }),
+      }),
+      env,
+    );
+    assert.equal(bad.status, 400);
+
+    const ok = await worker.fetch(
+      new Request("https://rockingrigs.com/api/checkout", {
+        method: "POST",
+        headers: { Origin: "https://rockingrigs.com", "Content-Type": "application/json" },
+        body: JSON.stringify({
+          items: [{ sku: "RR-KIT-STARTER", qty: 1 }],
+          checkout_ref: "funnel_ref_1",
+          idempotency_key: "attempt-uuid-12345678",
+        }),
+      }),
+      env,
+    );
+    assert.equal(ok.status, 200);
+    assert.equal(seenHeaders[0]?.idem, "attempt-uuid-12345678");
+  });
+
+  it("returns structured JSON 503 on Stripe timeout and 502 on Stripe network failure", async () => {
+    const db = new InMemoryD1();
+    const env = makeEnv(db);
+
+    const timeoutWorker = createStoreWorker({
+      stripeTimeoutMs: 20,
+      fetchImpl: (_input, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => {
+            const err = new Error("aborted");
+            err.name = "AbortError";
+            reject(err);
+          });
+        }),
+    });
+    const timeoutRes = await timeoutWorker.fetch(
+      new Request("https://rockingrigs.com/api/checkout", {
+        method: "POST",
+        headers: { Origin: "https://rockingrigs.com", "Content-Type": "application/json" },
+        body: JSON.stringify({ items: [{ sku: "RR-KIT-STARTER", qty: 1 }] }),
+      }),
+      env,
+    );
+    assert.equal(timeoutRes.status, 503);
+    const timeoutBody = (await timeoutRes.json()) as { error?: string };
+    assert.match(timeoutBody.error ?? "", /timed out/i);
+
+    const netWorker = createStoreWorker({
+      fetchImpl: async () => {
+        throw new TypeError("fetch failed");
+      },
+    });
+    const netRes = await netWorker.fetch(
+      new Request("https://rockingrigs.com/api/checkout", {
+        method: "POST",
+        headers: { Origin: "https://rockingrigs.com", "Content-Type": "application/json" },
+        body: JSON.stringify({ items: [{ sku: "RR-KIT-STARTER", qty: 1 }] }),
+      }),
+      env,
+    );
+    assert.equal(netRes.status, 502);
+    const netBody = (await netRes.json()) as { error?: string };
+    assert.match(netBody.error ?? "", /checkout provider/i);
   });
 });

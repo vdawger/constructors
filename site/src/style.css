@@ -407,7 +407,43 @@ h2 {
   transition-duration: 0.25s;
 }
 
-.viewer:not(.ready)::after {
+.viewer.failed canvas,
+.hero-media.failed canvas {
+  display: none;
+}
+
+.viewer-error {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 24px);
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(35, 38, 43, 0.9);
+  color: #f8f6f1;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+  pointer-events: auto;
+}
+
+.viewer-retry {
+  border: 0;
+  border-radius: 7px;
+  padding: 4px 10px;
+  background: var(--yellow);
+  color: #1a1c20;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.viewer:not(.ready):not(.failed)::after {
   content: "";
   position: absolute;
   left: 50%;

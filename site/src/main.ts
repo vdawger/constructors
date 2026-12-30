@@ -13,13 +13,59 @@ const views: Record<string, () => Promise<{ mount: Mount }>> = {
   build: () => import("./sections/build"),
 };
 
+function cleanupFailedViewer(host: HTMLElement): void {
+  for (const canvas of host.querySelectorAll("canvas")) canvas.remove();
+  for (const errEl of host.querySelectorAll(".viewer-error")) errEl.remove();
+}
+
+function showViewerError(
+  host: HTMLElement,
+  load: () => Promise<{ mount: Mount }>,
+  chunkFailed: boolean,
+): void {
+  cleanupFailedViewer(host);
+  host.classList.remove("ready");
+  host.classList.add("failed");
+
+  const box = document.createElement("div");
+  box.className = "viewer-error";
+  box.setAttribute("role", "status");
+
+  const msg = document.createElement("span");
+  msg.textContent = "3D preview couldn't load right now.";
+
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "viewer-retry";
+  btn.textContent = "Retry";
+  btn.addEventListener("click", () => {
+    if (chunkFailed) {
+      window.location.reload();
+      return;
+    }
+    cleanupFailedViewer(host);
+    host.classList.remove("failed");
+    void start(host, load);
+  });
+
+  box.append(msg, btn);
+  host.append(box);
+}
+
 async function start(host: HTMLElement, load: () => Promise<{ mount: Mount }>): Promise<void> {
+  let mod: { mount: Mount };
   try {
-    const { mount } = await load();
-    await mount(host);
+    mod = await load();
   } catch (e) {
-    host.classList.add("ready", "failed");
     console.error(e);
+    showViewerError(host, load, true);
+    return;
+  }
+  try {
+    await mod.mount(host);
+  } catch (e) {
+    console.error(e);
+    showViewerError(host, load, false);
   }
 }
 

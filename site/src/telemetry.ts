@@ -1,3 +1,5 @@
+import { initConnectivity, onConnectivityEvent, sanitizeResource } from "./connectivity.ts";
+
 // First-party, cookie-free usage beacon for rockingrigs.com and /assembly/.
 // Sends small batched events to /m/e (same origin). No cookies, no fingerprinting.
 // Honours Do Not Track / Global Privacy Control and skips bots and local dev.
@@ -24,7 +26,15 @@ const SID_KEY = "rr-sid";
 const SEQ_KEY = "rr-seq";
 const UTM_KEY = "rr-utm";
 const REF_KEY = "rr-checkout-ref";
+const QUEUE_KEY = "rr-telemetry-queue-v1";
+const MAX_QUEUE_EVENTS = 200;
+const MAX_QUEUE_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+const MAX_BATCH_EVENTS = 20;
+const MAX_BATCH_BYTES = 48_000;
+const FLUSH_TIMEOUT_MS = 10_000;
 const ACTIVE_WINDOW = 5000;
+
+type StoredEv = { ev: Ev; ts: number };
 
 const nav = navigator as Navigator & { globalPrivacyControl?: boolean; webdriver?: boolean };
 const host = location.hostname;
@@ -64,9 +74,73 @@ function rid(): string {
 
 let sid = "";
 let seq = 0;
-let queue: Ev[] = [];
+let queue: StoredEv[] = [];
 let timer = 0;
+let retryTimer = 0;
+let retryAttempts = 0;
+let flushing = false;
 const started = performance.now();
+
+function lsGet(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function lsSet(key: string, value: string): void {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+function clearPersistedQueue(): void {
+  try {
+    window.localStorage.removeItem(QUEUE_KEY);
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+function pruneQueue(items: StoredEv[]): StoredEv[] {
+  const cutoff = Date.now() - MAX_QUEUE_AGE_MS;
+  const valid = items.filter(
+    (item) =>
+      item &&
+      typeof item === "object" &&
+      typeof item.ts === "number" &&
+      item.ts >= cutoff &&
+      item.ev &&
+      typeof item.ev.sid === "string" &&
+      typeof item.ev.seq === "number" &&
+      typeof item.ev.e === "string",
+  );
+  return valid.length > MAX_QUEUE_EVENTS ? valid.slice(valid.length - MAX_QUEUE_EVENTS) : valid;
+}
+
+function loadPersistedQueue(): StoredEv[] {
+  const raw = lsGet(QUEUE_KEY);
+  if (!raw) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return pruneQueue(parsed as StoredEv[]);
+  } catch {
+    return [];
+  }
+}
+
+function savePersistedQueue(): void {
+  queue = pruneQueue(queue);
+  if (!queue.length) {
+    clearPersistedQueue();
+    return;
+  }
+  lsSet(QUEUE_KEY, JSON.stringify(queue));
+}
 
 function pagePath(): string {
   let search = location.search;
@@ -86,44 +160,107 @@ function nextSeq(): number {
   return seq;
 }
 
+function enqueue(ev: Ev): void {
+  queue.push({ ev, ts: Date.now() });
+  savePersistedQueue();
+}
+
 function track(e: string, p?: Props, ms?: number, path?: string): void {
   if (optedOut || !sid) return;
   const ev: Ev = { sid, seq: nextSeq(), e, path: path ?? pagePath() };
   if (p && Object.keys(p).length) ev.p = p;
   if (ms !== undefined) ev.ms = Math.round(ms);
-  queue.push(ev);
-  if (queue.length >= 20) flush(false);
-  else if (!timer) timer = window.setTimeout(() => flush(false), 4000);
+  enqueue(ev);
+  if (queue.length >= MAX_BATCH_EVENTS) void flush(false);
+  else if (!timer) timer = window.setTimeout(() => void flush(false), 4000);
 }
 
-function flush(final: boolean): void {
+function selectBatch(): { items: StoredEv[]; body: string } | null {
+  if (!queue.length) return null;
+  const items: StoredEv[] = [];
+  for (const entry of queue) {
+    if (items.length >= MAX_BATCH_EVENTS) break;
+    const candidate = [...items, entry];
+    const body = JSON.stringify({ events: candidate.map((c) => c.ev) });
+    if (items.length > 0 && body.length > MAX_BATCH_BYTES) break;
+    items.push(entry);
+  }
+  return { items, body: JSON.stringify({ events: items.map((c) => c.ev) }) };
+}
+
+function removeBatch(sent: readonly StoredEv[]): void {
+  const keys = new Set(sent.map((item) => `${item.ev.sid}:${item.ev.seq}`));
+  queue = queue.filter((item) => !keys.has(`${item.ev.sid}:${item.ev.seq}`));
+  savePersistedQueue();
+}
+
+function scheduleRetry(): void {
+  if (retryTimer || !queue.length) return;
+  retryAttempts += 1;
+  const baseMs = Math.min(300_000, 5_000 * 2 ** Math.min(retryAttempts - 1, 6));
+  const jitter = 0.8 + Math.random() * 0.4;
+  retryTimer = window.setTimeout(
+    () => {
+      retryTimer = 0;
+      void flush(false);
+    },
+    Math.round(baseMs * jitter),
+  );
+}
+
+async function flush(final: boolean): Promise<void> {
   if (timer) {
     clearTimeout(timer);
     timer = 0;
   }
   if (!queue.length) return;
-  const batch = queue;
-  queue = [];
-  const body = JSON.stringify({ events: batch });
-  let sent = false;
-  if (final && nav.sendBeacon) {
-    try {
-      sent = nav.sendBeacon(ENDPOINT, new Blob([body], { type: "text/plain" }));
-    } catch {
-      sent = false;
+
+  const selected = selectBatch();
+  if (!selected) return;
+
+  if (final) {
+    // Best-effort exit beacon; keep events persisted until confirmed by a later fetch (server dedupes by sid+seq).
+    if (nav.sendBeacon) {
+      try {
+        nav.sendBeacon(ENDPOINT, new Blob([selected.body], { type: "text/plain" }));
+      } catch {
+        /* ignore */
+      }
     }
+    return;
   }
-  if (!sent) {
-    try {
-      void fetch(ENDPOINT, {
-        method: "POST",
-        body,
-        keepalive: true,
-        headers: { "Content-Type": "text/plain" },
-      }).catch(() => undefined);
-    } catch {
-      /* ignore */
+
+  if (flushing || navigator.onLine === false) return;
+  flushing = true;
+
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), FLUSH_TIMEOUT_MS);
+  try {
+    const res = await fetch(ENDPOINT, {
+      method: "POST",
+      body: selected.body,
+      keepalive: true,
+      headers: { "Content-Type": "text/plain" },
+      signal: controller.signal,
+    });
+    if (res.ok) {
+      removeBatch(selected.items);
+      retryAttempts = 0;
+      if (queue.length > 0) {
+        timer = window.setTimeout(() => void flush(false), 150);
+      }
+    } else if (res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429) {
+      // Permanent client error: drop this batch so it cannot wedge the queue.
+      removeBatch(selected.items);
+      retryAttempts = 0;
+    } else {
+      scheduleRetry();
     }
+  } catch {
+    scheduleRetry();
+  } finally {
+    clearTimeout(timeoutId);
+    flushing = false;
   }
 }
 
@@ -613,9 +750,47 @@ function watchGuides(): void {
   });
 }
 
+// ---------- connectivity + outage telemetry ----------
+function watchConnectivity(): void {
+  const recent = new Map<string, number>();
+  onConnectivityEvent((ev) => {
+    const resource = ev.resource ? sanitizeResource(ev.resource) : undefined;
+    const dedupeKey = `${ev.type}|${resource ?? ""}|${ev.kind ?? ""}|${ev.status ?? ""}`;
+    const now = Date.now();
+    const windowMs =
+      ev.type === "network_offline" || ev.type === "network_online" || ev.type === "endpoint_recovered"
+        ? 5_000
+        : 30_000;
+    const prev = recent.get(dedupeKey) ?? 0;
+    if (now - prev >= windowMs) {
+      recent.set(dedupeKey, now);
+      const props: Props = { occurred_at: ev.occurredAt };
+      if (resource) props["resource"] = resource;
+      if (ev.kind) props["kind"] = ev.kind;
+      if (ev.status !== undefined) props["status"] = ev.status;
+      if (ev.fallback !== undefined) props["fallback"] = ev.fallback;
+      track(ev.type, props);
+    }
+    if (ev.type === "network_online") {
+      retryAttempts = 0;
+      if (retryTimer) {
+        clearTimeout(retryTimer);
+        retryTimer = 0;
+      }
+      void flush(false);
+    }
+  });
+}
+
 // ---------- boot ----------
 function initTelemetry(): void {
-  if (optedOut) return;
+  // Always initialize offline notice & service worker before opt-out check.
+  initConnectivity();
+
+  if (optedOut) {
+    clearPersistedQueue();
+    return;
+  }
   sid = ssGet(SID_KEY) ?? "";
   if (!sid) {
     sid = rid();
@@ -623,9 +798,14 @@ function initTelemetry(): void {
   }
   seq = Number(ssGet(SEQ_KEY) ?? "0") || 0;
 
+  queue = loadPersistedQueue();
   const pv: Ev = { sid, seq: nextSeq(), e: "page_view", path: pagePath(), vw: innerWidth, ...attribution() };
-  queue.push(pv);
+  enqueue(pv);
+  if (queue.length > 0) {
+    timer = window.setTimeout(() => void flush(false), 1500);
+  }
 
+  watchConnectivity();
   watchSections();
   watchDemos();
   watchClicks();
@@ -637,14 +817,15 @@ function initTelemetry(): void {
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") {
       reportDemos();
-      flush(true);
+      void flush(true);
     } else {
       lastTick = performance.now();
+      if (queue.length > 0) void flush(false);
     }
   });
   addEventListener("pagehide", () => {
     reportDemos();
-    flush(true);
+    void flush(true);
   });
 }
 

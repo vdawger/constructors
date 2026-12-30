@@ -1,3 +1,4 @@
+import { reportEndpointError } from "../connectivity.ts";
 import { Pulse } from "../three/effects";
 import { isAddon } from "../three/models";
 import { Stage } from "../three/stage";
@@ -28,9 +29,17 @@ export async function mount(host: HTMLElement): Promise<void> {
   stage.ready();
 
   addons.onChange((v) => {
-    if (isAddon(v) && v !== vehicle.addon) void vehicle.mount(v);
+    if (isAddon(v) && v !== vehicle.addon) {
+      void vehicle.mount(v).catch((err) => {
+        console.error(err);
+        reportEndpointError(`/models/${v}.glb`, "model_swap", undefined, false);
+      });
+    }
   });
   drive.onChange((v) => {
-    void vehicle.setTracks(v === "tracks");
+    void vehicle.setTracks(v === "tracks").catch((err) => {
+      console.error(err);
+      reportEndpointError("/models/tracks.glb", "model_swap", undefined, false);
+    });
   });
 }

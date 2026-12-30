@@ -87,12 +87,22 @@ export function writeCartToStorage(storage: StorageLike, cart: Cart): void {
   }
 }
 
+function safeLocalStorage(): StorageLike | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
 export function readStoredCart(): Cart {
-  return readCartFromStorage(window.localStorage);
+  const storage = safeLocalStorage();
+  return storage ? readCartFromStorage(storage) : {};
 }
 
 export function writeStoredCart(cart: Cart): void {
-  writeCartToStorage(window.localStorage, cart);
+  const storage = safeLocalStorage();
+  if (storage) writeCartToStorage(storage, cart);
   syncHeaderCartBadges(cart);
 }
 

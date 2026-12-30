@@ -1,6 +1,6 @@
 import { parseCompactCart } from "./checkout.ts";
 import { verifyStripeSignature } from "./crypto.ts";
-import type { ChargeMode, Env, OrderStatus, WorkerDeps } from "./types.ts";
+import type { ChargeMode, D1PreparedStatementLike, Env, OrderStatus, WorkerDeps } from "./types.ts";
 
 type StripeEvent = {
   id: string;
@@ -109,14 +109,14 @@ type CheckoutSessionStatus = "completed" | "expired";
  * existed (or without a checkout_ref) fall back to using the Stripe session id as the ref.
  * A 'completed' row is never downgraded to 'expired' by a late or out-of-order event.
  */
-async function recordCheckoutSession(
+function buildCheckoutSessionStatement(
   env: Env,
   session: Record<string, unknown>,
   status: CheckoutSessionStatus,
   nowIso: string,
-): Promise<void> {
+): D1PreparedStatementLike | null {
   const stripeSessionId = readString(session, "id");
-  if (!stripeSessionId) return;
+  if (!stripeSessionId) return null;
 
   const metadata = readRecord(session, "metadata") ?? {};
   const metaRef = readString(metadata, "checkout_ref") ?? readString(session, "client_reference_id");
@@ -135,7 +135,7 @@ async function recordCheckoutSession(
   const completedAt = status === "completed" ? nowIso : null;
   const expiredAt = status === "expired" ? nowIso : null;
 
-  await env.DB.prepare(
+  return env.DB.prepare(
     `INSERT INTO checkout_sessions (
       stripe_session_id, checkout_ref, status, payment_status, items,
       amount_total_cents, currency, charge_mode, created_at, updated_at, completed_at, expired_at
@@ -167,8 +167,12 @@ async function recordCheckoutSession(
       nowIso,
       completedAt,
       expiredAt,
-    )
-    .run();
+    );
+}
+
+function isStripeEventUniqueError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err);
+  return /UNIQUE constraint failed.*stripe_events|SQLITE_CONSTRAINT_PRIMARYKEY/i.test(msg);
 }
 
 export async function handleStripeWebhook(
@@ -208,39 +212,45 @@ export async function handleStripeWebhook(
     return jsonResponse({ error: "Malformed JSON webhook payload." }, 400);
   }
 
-  const nowIso = new Date(deps.nowMs()).toISOString();
-  const eventInsert = await env.DB.prepare(
-    "INSERT OR IGNORE INTO stripe_events (id, type, created_at) VALUES (?, ?, ?)",
-  )
-    .bind(event.id, event.type, nowIso)
-    .run();
-
-  if ((eventInsert.meta.changes ?? 0) === 0) {
+  const existingEvent = await env.DB.prepare("SELECT id FROM stripe_events WHERE id = ?")
+    .bind(event.id)
+    .first();
+  if (existingEvent) {
     return jsonResponse({ received: true, duplicate: true }, 200);
   }
 
+  const nowIso = new Date(deps.nowMs()).toISOString();
+  const statements: D1PreparedStatementLike[] = [
+    env.DB.prepare("INSERT INTO stripe_events (id, type, created_at) VALUES (?, ?, ?)").bind(
+      event.id,
+      event.type,
+      nowIso,
+    ),
+  ];
+
   if (event.type === "checkout.session.completed") {
+    const sessionStmt = buildCheckoutSessionStatement(env, event.data.object, "completed", nowIso);
+    if (sessionStmt) statements.push(sessionStmt);
     const fields = resolveSessionOrderFields(event.data.object);
-    await recordCheckoutSession(env, event.data.object, "completed", nowIso);
     if (fields) {
-      await env.DB.prepare(
-        `INSERT INTO orders (
-          id, stripe_session_id, stripe_customer_id, email, name, shipping,
-          items, amount_total_cents, currency, charge_mode, status, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        ON CONFLICT(stripe_session_id) DO UPDATE SET
-          stripe_customer_id = excluded.stripe_customer_id,
-          email = excluded.email,
-          name = excluded.name,
-          shipping = excluded.shipping,
-          items = excluded.items,
-          amount_total_cents = excluded.amount_total_cents,
-          currency = excluded.currency,
-          charge_mode = excluded.charge_mode,
-          status = excluded.status,
-          updated_at = excluded.updated_at`,
-      )
-        .bind(
+      statements.push(
+        env.DB.prepare(
+          `INSERT INTO orders (
+            id, stripe_session_id, stripe_customer_id, email, name, shipping,
+            items, amount_total_cents, currency, charge_mode, status, created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT(stripe_session_id) DO UPDATE SET
+            stripe_customer_id = excluded.stripe_customer_id,
+            email = excluded.email,
+            name = excluded.name,
+            shipping = excluded.shipping,
+            items = excluded.items,
+            amount_total_cents = excluded.amount_total_cents,
+            currency = excluded.currency,
+            charge_mode = excluded.charge_mode,
+            status = excluded.status,
+            updated_at = excluded.updated_at`,
+        ).bind(
           deps.generateId(),
           fields.stripeSessionId,
           fields.stripeCustomerId,
@@ -254,27 +264,45 @@ export async function handleStripeWebhook(
           fields.status,
           nowIso,
           nowIso,
-        )
-        .run();
+        ),
+      );
     }
   } else if (event.type === "checkout.session.async_payment_succeeded") {
     const stripeSessionId = readString(event.data.object, "id");
     if (stripeSessionId) {
-      await env.DB.prepare("UPDATE orders SET status = ?, updated_at = ? WHERE stripe_session_id = ?")
-        .bind("paid", nowIso, stripeSessionId)
-        .run();
+      statements.push(
+        env.DB.prepare("UPDATE orders SET status = ?, updated_at = ? WHERE stripe_session_id = ?").bind(
+          "paid",
+          nowIso,
+          stripeSessionId,
+        ),
+      );
     }
   } else if (event.type === "checkout.session.async_payment_failed") {
     const stripeSessionId = readString(event.data.object, "id");
     if (stripeSessionId) {
-      await env.DB.prepare("UPDATE orders SET status = ?, updated_at = ? WHERE stripe_session_id = ?")
-        .bind("canceled", nowIso, stripeSessionId)
-        .run();
+      statements.push(
+        env.DB.prepare("UPDATE orders SET status = ?, updated_at = ? WHERE stripe_session_id = ?").bind(
+          "canceled",
+          nowIso,
+          stripeSessionId,
+        ),
+      );
     }
   } else if (event.type === "checkout.session.expired") {
     // Abandoned checkout: no orders row exists yet, so record it in checkout_sessions instead.
     // orders is left untouched so a paid order can never be flipped to canceled by this event.
-    await recordCheckoutSession(env, event.data.object, "expired", nowIso);
+    const sessionStmt = buildCheckoutSessionStatement(env, event.data.object, "expired", nowIso);
+    if (sessionStmt) statements.push(sessionStmt);
+  }
+
+  try {
+    await env.DB.batch(statements);
+  } catch (err) {
+    if (isStripeEventUniqueError(err)) {
+      return jsonResponse({ received: true, duplicate: true }, 200);
+    }
+    throw err;
   }
 
   return jsonResponse({ received: true }, 200);

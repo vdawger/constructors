@@ -1,5 +1,6 @@
 import { Box3, Group, Vector3 } from "three";
 import { HERO_VIDEO } from "../config";
+import { reportEndpointError } from "../connectivity.ts";
 import { reducedMotion } from "../frame";
 import { type AddonId, loadModel } from "../three/models";
 import { Stage } from "../three/stage";
@@ -35,8 +36,19 @@ function mountVideo(host: HTMLElement, src: string, fallback: () => void): void 
 }
 
 export async function mount(host: HTMLElement): Promise<void> {
-  if (HERO_VIDEO) mountVideo(host, HERO_VIDEO, () => void mountScene(host));
-  else await mountScene(host);
+  if (HERO_VIDEO) {
+    mountVideo(host, HERO_VIDEO, () => {
+      void mountScene(host).catch((err) => {
+        console.error(err);
+        for (const canvas of host.querySelectorAll("canvas")) canvas.remove();
+        host.classList.remove("ready");
+        host.classList.add("failed");
+        reportEndpointError("/models/hero", "scene_fallback", undefined, true);
+      });
+    });
+  } else {
+    await mountScene(host);
+  }
 }
 
 async function mountScene(host: HTMLElement): Promise<void> {

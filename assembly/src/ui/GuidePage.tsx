@@ -1,16 +1,47 @@
-import { type ReactElement, use, useRef, useState } from "react";
+import { type ReactElement, Suspense, use, useRef, useState } from "react";
 import { CATEGORY, GLUE, stepActions, stepGlue } from "../actions.ts";
 import { waysAt } from "../anim.ts";
-import type { Part } from "../format.ts";
+import type { Guide, Part } from "../format.ts";
 import { useWindowEvent } from "../lib/events.ts";
-import { loadGuide, loadModel, loadThumbs } from "../lib/load.ts";
+import { clearThumbsSafe, loadGuide, loadModel, loadThumbsSafe } from "../lib/load.ts";
+import type { Thumbs } from "../lib/thumbs.ts";
 import { allExtras, allParts, sizeText, stepParts, stepsUsing } from "../parts.ts";
 import { explodedHref, guideHref, partHref, SITE } from "../route.ts";
+import { Boundary } from "./Boundary.tsx";
 import { Arrow, Icon } from "./icons.tsx";
 import { ModeButtons, PartBox, PartStrip } from "./Parts.tsx";
 import { type Mode, Viewer } from "./Viewer.tsx";
 
 type Tab = "step" | "all";
+
+const EMPTY_THUMBS: Thumbs = new Map();
+
+function WithThumbs(props: {
+  readonly guideId: string;
+  readonly render: (thumbs: Thumbs) => ReactElement | null;
+}): ReactElement | null {
+  const thumbs = use(loadThumbsSafe(props.guideId));
+  return props.render(thumbs);
+}
+
+function ViewerSlot(props: {
+  readonly guide: Guide;
+  readonly step: number;
+  readonly at: number | null;
+  readonly exploded: boolean;
+  readonly replay: number;
+  readonly modes: ReadonlyMap<string, Mode>;
+  readonly selected: string | null;
+  readonly hovered: ReadonlySet<string>;
+  readonly focus: Part | null;
+  readonly wide: boolean;
+  readonly onPick: (name: string | null) => void;
+  readonly onHover: (name: string | null) => void;
+  readonly onPart: (n: number) => void;
+}): ReactElement {
+  const model = use(loadModel(props.guide.model));
+  return <Viewer {...props} model={model} />;
+}
 
 export function GuidePage(props: {
   readonly id: string;
@@ -20,8 +51,7 @@ export function GuidePage(props: {
   readonly part: number | null;
 }): ReactElement {
   const guide = use(loadGuide(props.id));
-  const model = use(loadModel(guide.model));
-  const thumbs = use(loadThumbs(props.id));
+  const [modelRetry, setModelRetry] = useState(0);
   const n = guide.steps.length;
   const { exploded } = props;
   const lastStep = useRef(0);
@@ -105,7 +135,12 @@ export function GuidePage(props: {
   const hovered = new Set<string>([...hoverRows, ...(hoverPick ? [hoverPick] : [])]);
   const card = focus ?? (selected ? (guide.partOf.get(selected) ?? null) : null);
   const onBase = selected !== null && guide.base.includes(selected);
-  const tiles = { thumbs, href: (p: Part) => partHref(guide.id, step + 1, p.n), current: card, onHover: setHoverRows };
+  const makeTiles = (thumbs: Thumbs) => ({
+    thumbs,
+    href: (p: Part) => partHref(guide.id, step + 1, p.n),
+    current: card,
+    onHover: setHoverRows,
+  });
   const last = !exploded && step === n - 1;
 
   return (
@@ -155,22 +190,38 @@ export function GuidePage(props: {
       </header>
 
       <div className={`stage${hoverPick ? " pointing" : ""}`}>
-        <Viewer
-          guide={guide}
-          model={model}
-          step={step}
-          at={props.at}
-          exploded={exploded}
-          replay={replay}
-          modes={modes}
-          selected={selected}
-          hovered={hovered}
-          focus={focus}
-          wide={wide}
-          onPick={setSelected}
-          onHover={setHoverPick}
-          onPart={openPart}
-        />
+        <Boundary
+          key={`viewer-${guide.id}-${modelRetry}`}
+          variant="slot"
+          onRetry={() => {
+            clearThumbsSafe(guide.id);
+            setModelRetry((r) => r + 1);
+          }}
+        >
+          <Suspense
+            fallback={
+              <div className="loading" role="status" aria-label="Loading 3D model">
+                <span className="spinner" />
+              </div>
+            }
+          >
+            <ViewerSlot
+              guide={guide}
+              step={step}
+              at={props.at}
+              exploded={exploded}
+              replay={replay}
+              modes={modes}
+              selected={selected}
+              hovered={hovered}
+              focus={focus}
+              wide={wide}
+              onPick={setSelected}
+              onHover={setHoverPick}
+              onPart={openPart}
+            />
+          </Suspense>
+        </Boundary>
         {exploded || focus ? null : (
           <button
             type="button"
@@ -183,16 +234,37 @@ export function GuidePage(props: {
           </button>
         )}
         {card ? (
-          <PartCard
-            part={card}
-            picture={thumbs.get(card.n)}
-            view={exploded ? "kit" : focus ? "alone" : "step"}
-            guideId={guide.id}
-            step={step}
-            uses={stepsUsing(guide, card)}
-            modes={<ModeButtons names={card.pieces.flat()} modes={modes} set={setModes} />}
-            onClose={closePart}
-          />
+          <Suspense
+            fallback={
+              <PartCard
+                part={card}
+                picture={undefined}
+                view={exploded ? "kit" : focus ? "alone" : "step"}
+                guideId={guide.id}
+                step={step}
+                uses={stepsUsing(guide, card)}
+                modes={<ModeButtons names={card.pieces.flat()} modes={modes} set={setModes} />}
+                onClose={closePart}
+              />
+            }
+          >
+            <WithThumbs
+              key={`card-${guide.id}-${modelRetry}`}
+              guideId={guide.id}
+              render={(thumbs) => (
+                <PartCard
+                  part={card}
+                  picture={thumbs.get(card.n)}
+                  view={exploded ? "kit" : focus ? "alone" : "step"}
+                  guideId={guide.id}
+                  step={step}
+                  uses={stepsUsing(guide, card)}
+                  modes={<ModeButtons names={card.pieces.flat()} modes={modes} set={setModes} />}
+                  onClose={closePart}
+                />
+              )}
+            />
+          </Suspense>
         ) : onBase ? (
           <div className="info" role="dialog" aria-label="Controllable base">
             <div className="info-head">
@@ -226,12 +298,30 @@ export function GuidePage(props: {
               All parts
             </button>
           </div>
-          <PartBox {...tiles} rows={rows} extras={extras} />
+          <Suspense fallback={<PartBox {...makeTiles(EMPTY_THUMBS)} rows={rows} extras={extras} />}>
+            <WithThumbs
+              key={`box-${guide.id}-${modelRetry}`}
+              guideId={guide.id}
+              render={(thumbs) => <PartBox {...makeTiles(thumbs)} rows={rows} extras={extras} />}
+            />
+          </Suspense>
         </aside>
       ) : null}
 
       <footer className="stepbar">
-        {panel || exploded ? null : <PartStrip {...tiles} rows={stepParts(guide, step)} extras={stepExtras} />}
+        {panel || exploded ? null : (
+          <Suspense
+            fallback={<PartStrip {...makeTiles(EMPTY_THUMBS)} rows={stepParts(guide, step)} extras={stepExtras} />}
+          >
+            <WithThumbs
+              key={`strip-${guide.id}-${modelRetry}`}
+              guideId={guide.id}
+              render={(thumbs) => (
+                <PartStrip {...makeTiles(thumbs)} rows={stepParts(guide, step)} extras={stepExtras} />
+              )}
+            />
+          </Suspense>
+        )}
         <div className="step-main">
           <button
             type="button"

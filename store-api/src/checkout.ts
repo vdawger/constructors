@@ -291,6 +291,7 @@ export function isAllowedOrigin(originHeader: string | null, siteUrl: string): b
 }
 
 export const CHECKOUT_REF_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+export const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9_-]{8,128}$/;
 
 export type CheckoutRefResult =
   | { readonly ok: true; readonly ref: string | null }
@@ -308,6 +309,24 @@ export function parseCheckoutRef(raw: unknown): CheckoutRefResult {
     };
   }
   return { ok: true, ref: raw };
+}
+
+export type IdempotencyKeyResult =
+  | { readonly ok: true; readonly key: string | null }
+  | { readonly ok: false; readonly error: string };
+
+/** Optional client-supplied checkout attempt idempotency key (independent of telemetry). */
+export function parseIdempotencyKey(raw: unknown): IdempotencyKeyResult {
+  if (raw === undefined || raw === null) {
+    return { ok: true, key: null };
+  }
+  if (typeof raw !== "string" || !IDEMPOTENCY_KEY_PATTERN.test(raw)) {
+    return {
+      ok: false,
+      error: "idempotency_key must be 8-128 characters of letters, digits, hyphens, or underscores.",
+    };
+  }
+  return { ok: true, key: raw };
 }
 
 export async function handleCheckout(
@@ -358,6 +377,12 @@ export async function handleCheckout(
   }
   const checkoutRef = refResult.ref ?? deps.generateId();
 
+  const idemResult = parseIdempotencyKey((parsedBody as Record<string, unknown>)["idempotency_key"]);
+  if (!idemResult.ok) {
+    return jsonResponse({ error: idemResult.error }, 400);
+  }
+  const idempotencyKey = idemResult.key;
+
   const chargeMode = parseChargeMode(env.PREORDER_CHARGE_MODE);
   const shippingCountries = parseShippingCountries(env.SHIPPING_COUNTRIES);
   const automaticTax = env.AUTOMATIC_TAX.trim().toLowerCase() === "true";
@@ -371,14 +396,39 @@ export async function handleCheckout(
     checkoutRef,
   });
 
-  const stripeRes = await deps.fetchImpl(`${deps.stripeApiBase}/v1/checkout/sessions`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${secretKey}`,
-      "Content-Type": "application/x-www-form-urlencoded",
-    },
-    body: params.toString(),
-  });
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${secretKey}`,
+    "Content-Type": "application/x-www-form-urlencoded",
+  };
+  if (idempotencyKey) {
+    headers["Idempotency-Key"] = idempotencyKey;
+  }
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), deps.stripeTimeoutMs);
+  let stripeRes: Response;
+  try {
+    stripeRes = await deps.fetchImpl(`${deps.stripeApiBase}/v1/checkout/sessions`, {
+      method: "POST",
+      headers,
+      body: params.toString(),
+      signal: controller.signal,
+    });
+  } catch (err) {
+    const isAbort =
+      controller.signal.aborted ||
+      (err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError"));
+    return jsonResponse(
+      {
+        error: isAbort
+          ? "Checkout provider timed out. Your cart is saved — please try again."
+          : "Unable to reach checkout provider. Your cart is saved — please try again.",
+      },
+      isAbort ? 503 : 502,
+    );
+  } finally {
+    clearTimeout(timeoutId);
+  }
 
   let stripeData: unknown = null;
   try {

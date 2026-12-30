@@ -1,4 +1,5 @@
 import "../telemetry.ts";
+import { reportEndpointError, reportEndpointRecovered } from "../connectivity.ts";
 import "../style.css";
 import {
   cartToCheckoutItems,
@@ -144,6 +145,7 @@ class BuildPage {
   private sceneHoverTarget: HitTarget | null = null;
   private isCheckingOut = false;
   private checkoutError: string | null = null;
+  private checkoutAttemptKey: string | null = null;
 
   private readonly pickerHost = $("[data-picker]");
   private readonly cartHost = $("[data-cart-list]");
@@ -174,6 +176,12 @@ class BuildPage {
     });
     this.checkoutBtn.addEventListener("click", () => {
       void this.startCheckout();
+    });
+    window.addEventListener("pageshow", () => {
+      if (this.isCheckingOut) {
+        this.isCheckingOut = false;
+        this.renderCheckoutState();
+      }
     });
     this.render();
   }
@@ -256,9 +264,20 @@ class BuildPage {
 
   private commit(): void {
     this.cart = sanitizeCart(this.cart);
+    this.checkoutAttemptKey = null;
     writeStoredCart(this.cart);
     this.plan = planScene(this.cart);
     this.render();
+  }
+
+  private nextCheckoutAttemptKey(): string {
+    if (!this.checkoutAttemptKey) {
+      this.checkoutAttemptKey =
+        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : `rr-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+    }
+    return this.checkoutAttemptKey;
   }
 
   private async startCheckout(): Promise<void> {
@@ -270,11 +289,15 @@ class BuildPage {
     this.checkoutError = null;
     this.renderCheckoutState();
 
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 15_000);
+
     try {
       const response = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items }),
+        body: JSON.stringify({ items, idempotency_key: this.nextCheckoutAttemptKey() }),
+        signal: controller.signal,
       });
 
       let payload: unknown = null;
@@ -285,10 +308,13 @@ class BuildPage {
       }
 
       if (!response.ok) {
+        if (response.status >= 500 || response.status === 408 || response.status === 429) {
+          reportEndpointError("/api/checkout", `http_${response.status}`, response.status, false);
+        }
         const apiError = parseCheckoutError(payload);
         this.checkoutError =
           apiError ??
-          `Pre-order checkout is temporarily unavailable (${response.status}). Please try again shortly or email ${SUPPORT_EMAIL}.`;
+          `Pre-order checkout is temporarily unavailable (${response.status}). Your cart is saved — please try again shortly or email ${SUPPORT_EMAIL}.`;
         this.isCheckingOut = false;
         this.renderCheckoutState();
         return;
@@ -296,17 +322,28 @@ class BuildPage {
 
       const checkoutUrl = parseCheckoutUrl(payload);
       if (!checkoutUrl) {
-        this.checkoutError = `Checkout could not be started. Please try again or email ${SUPPORT_EMAIL}.`;
+        reportEndpointError("/api/checkout", "invalid_response", response.status, false);
+        this.checkoutError = `Checkout could not be started. Your cart is saved — please try again or email ${SUPPORT_EMAIL}.`;
         this.isCheckingOut = false;
         this.renderCheckoutState();
         return;
       }
 
+      reportEndpointRecovered("/api/checkout");
+      this.checkoutAttemptKey = null;
       window.location.assign(checkoutUrl);
-    } catch {
-      this.checkoutError = `Pre-order checkout is currently unavailable. Please check your connection or email ${SUPPORT_EMAIL}.`;
+    } catch (err) {
+      const isAbort =
+        controller.signal.aborted ||
+        (err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError"));
+      reportEndpointError("/api/checkout", isAbort ? "timeout" : "network", undefined, false);
+      this.checkoutError = isAbort
+        ? `Checkout timed out. Your cart is saved — please try again or email ${SUPPORT_EMAIL}.`
+        : `Pre-order checkout is currently unavailable. Your cart is saved — check your connection and try again, or email ${SUPPORT_EMAIL}.`;
       this.isCheckingOut = false;
       this.renderCheckoutState();
+    } finally {
+      clearTimeout(timeoutId);
     }
   }
 
@@ -401,7 +438,7 @@ class BuildPage {
     this.renderMissing();
     this.applyDomHighlights();
     if (this.room) {
-      void this.room.sync(this.plan);
+      this.syncRoomPreview();
     }
   }
 
@@ -702,6 +739,32 @@ class BuildPage {
     }
 
     this.cartHost.replaceChildren(list);
+  }
+
+  private syncRoomPreview(): void {
+    if (!this.room) return;
+    const room = this.room;
+    void room
+      .sync(this.plan)
+      .then(() => {
+        for (const el of this.stageHost.querySelectorAll(".viewer-error")) el.remove();
+      })
+      .catch((err) => {
+        console.error(err);
+        reportEndpointError("/models/build-room", "scene_sync", undefined, false);
+        for (const el of this.stageHost.querySelectorAll(".viewer-error")) el.remove();
+        const box = el("div", "viewer-error");
+        box.setAttribute("role", "status");
+        const msg = el("span", undefined, "3D preview couldn't load — your picker and cart still work.");
+        const btn = el("button", "viewer-retry", "Retry") as HTMLButtonElement;
+        btn.type = "button";
+        btn.addEventListener("click", () => {
+          box.remove();
+          this.syncRoomPreview();
+        });
+        box.append(msg, btn);
+        this.stageHost.append(box);
+      });
   }
 
   private renderMissing(): void {

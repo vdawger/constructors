@@ -25,6 +25,7 @@ export type D1PreparedStatementLike = {
 
 export type D1DatabaseLike = {
   prepare(query: string): D1PreparedStatementLike;
+  batch(statements: readonly D1PreparedStatementLike[]): Promise<D1RunResult[]>;
 };
 
 export type Env = {
@@ -70,4 +71,5 @@ export type WorkerDeps = {
   generateId: () => string;
   stripeApiBase: string;
   rateLimitMaxPerMinute: number;
+  stripeTimeoutMs: number;
 };
