@@ -194,7 +194,7 @@ export async function chargeSavedOrders(options: ChargeSavedOptions): Promise<Ch
         off_session: "true",
         "metadata[order_id]": order.id,
         "metadata[stripe_session_id]": order.stripe_session_id,
-        "metadata[preorder]": "spring-2027",
+        "metadata[preorder]": "fall-2027",
       }),
     });
 

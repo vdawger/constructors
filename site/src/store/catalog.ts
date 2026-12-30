@@ -29,7 +29,7 @@ export type Sku =
   | "RR-PLAYGROUND-PLATEAU";
 
 export type PreorderInfo = {
-  readonly ships: "Spring 2027";
+  readonly ships: "Fall 2027";
 };
 
 export type CatalogItem = {
@@ -50,9 +50,9 @@ export type CatalogItem = {
 
 export const SITE_ORIGIN = "https://rockingrigs.com";
 export const SUPPORT_EMAIL = "support@rockingrigs.com";
-export const PREORDER_SHIPS: PreorderInfo["ships"] = "Spring 2027";
-export const PREORDER_SHORT_LABEL = "Pre-order · ships Spring 2027";
-export const PREORDER_NOTICE = "Pre-order · estimated delivery Spring 2027";
+export const PREORDER_SHIPS: PreorderInfo["ships"] = "Fall 2027";
+export const PREORDER_SHORT_LABEL = "Pre-order · ships Fall 2027";
+export const PREORDER_NOTICE = "Pre-order · estimated delivery Fall 2027";
 export const DEFAULT_MAX_QTY_PER_ORDER = 20;
 export const MAX_DISTINCT_LINES = 20;
 export const MAX_TOTAL_QTY = 50;

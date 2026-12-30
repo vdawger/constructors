@@ -44,7 +44,7 @@ describe("catalog", () => {
       assert.equal(seenIds.has(item.id), false);
       seenSkus.add(item.sku);
       seenIds.add(item.id);
-      assert.equal(item.preorder.ships, "Spring 2027");
+      assert.equal(item.preorder.ships, "Fall 2027");
       assert.equal(item.currency, "usd");
       assert.ok(item.priceCents > 0);
       assert.equal(item.maxQtyPerOrder, 20);

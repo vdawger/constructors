@@ -225,7 +225,7 @@ export function buildCheckoutSessionParams(options: {
   });
 
   params.set("metadata[cart]", compactCart);
-  params.set("metadata[preorder]", "spring-2027");
+  params.set("metadata[preorder]", "fall-2027");
   params.set("metadata[charge_mode]", chargeMode);
   params.set("metadata[amount_total_cents]", String(pricing.subtotalCents));
   if (options.checkoutRef) {
@@ -236,7 +236,7 @@ export function buildCheckoutSessionParams(options: {
   if (chargeMode === "now") {
     params.set("automatic_tax[enabled]", automaticTax ? "true" : "false");
     params.set("payment_intent_data[metadata][cart]", compactCart);
-    params.set("payment_intent_data[metadata][preorder]", "spring-2027");
+    params.set("payment_intent_data[metadata][preorder]", "fall-2027");
 
     pricing.lines.forEach((line, idx) => {
       const prefix = `line_items[${idx}]`;
@@ -259,12 +259,12 @@ export function buildCheckoutSessionParams(options: {
   } else {
     params.set("currency", pricing.currency);
     params.set("setup_intent_data[metadata][cart]", compactCart);
-    params.set("setup_intent_data[metadata][preorder]", "spring-2027");
+    params.set("setup_intent_data[metadata][preorder]", "fall-2027");
     params.set("setup_intent_data[metadata][amount_total_cents]", String(pricing.subtotalCents));
     const dollars = (pricing.subtotalCents / 100).toFixed(pricing.subtotalCents % 100 === 0 ? 0 : 2);
     params.set(
       "custom_text[submit][message]",
-      `Pre-order total $${dollars} USD (estimated delivery Spring 2027). Your payment method will be saved and charged before shipment.`,
+      `Pre-order total $${dollars} USD (estimated delivery Fall 2027). Your payment method will be saved and charged before shipment.`,
     );
   }
 

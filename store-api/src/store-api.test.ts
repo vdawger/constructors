@@ -535,7 +535,7 @@ describe("POST /api/checkout", () => {
     assert.equal(createdRow.checkout_ref, generated.checkout_ref);
     assert.equal(createdRow.items, "RR-KIT-STARTER:1,RR-ADDON-LOADER:2");
     assert.equal(sent.body.get("metadata[cart]"), "RR-KIT-STARTER:1,RR-ADDON-LOADER:2");
-    assert.equal(sent.body.get("metadata[preorder]"), "spring-2027");
+    assert.equal(sent.body.get("metadata[preorder]"), "fall-2027");
     assert.equal(sent.body.get("metadata[amount_total_cents]"), String(19900 + 5800));
     assert.equal(
       [...sent.body.keys()].some((k) => k.startsWith("payment_method_types")),
@@ -647,7 +647,7 @@ describe("webhook signature verification and idempotent D1 persistence", () => {
           },
           metadata: {
             cart: "RR-KIT-STARTER:1",
-            preorder: "spring-2027",
+            preorder: "fall-2027",
             charge_mode: "now",
             amount_total_cents: "19900",
           },
@@ -699,7 +699,7 @@ describe("webhook signature verification and idempotent D1 persistence", () => {
           customer_details: { email: "later@example.com", name: "Grace Hopper" },
           metadata: {
             cart: "RR-KIT-REMOTE:1",
-            preorder: "spring-2027",
+            preorder: "fall-2027",
             charge_mode: "later",
             amount_total_cents: "5500",
           },
