@@ -1,16 +1,7 @@
 name: assembly
 
 on:
-  push:
-    paths:
-      - "assembly/**"
-      - "site/src/assetVersion.ts"
-      - ".github/workflows/assembly.yml"
-  pull_request:
-    paths:
-      - "assembly/**"
-      - "site/src/assetVersion.ts"
-      - ".github/workflows/assembly.yml"
+  workflow_dispatch:
 
 jobs:
   ci:
