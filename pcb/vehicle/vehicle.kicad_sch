@@ -15974,7 +15974,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "N20 gearmotor 50:1 with bare lugs (no wires), clipped down onto the pogo contacts"
+		(property "MPN" "N20 gearmotor 50:1 with bare lugs (no wires), held down on the pogo contacts by the motor bridge"
 			(at 318.77 107.95 0)
 			(effects
 				(font
@@ -16282,7 +16282,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "N20 gearmotor 50:1 with bare lugs (no wires), clipped down onto the pogo contacts"
+		(property "MPN" "N20 gearmotor 50:1 with bare lugs (no wires), held down on the pogo contacts by the motor bridge"
 			(at 365.76 107.95 0)
 			(effects
 				(font
@@ -16590,7 +16590,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "N20 gearmotor 50:1 with bare lugs (no wires), clipped down onto the pogo contacts"
+		(property "MPN" "N20 gearmotor 50:1 with bare lugs (no wires), held down on the pogo contacts by the motor bridge"
 			(at 318.77 156.21 0)
 			(effects
 				(font
@@ -16898,7 +16898,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "N20 gearmotor 50:1 with bare lugs (no wires), clipped down onto the pogo contacts"
+		(property "MPN" "N20 gearmotor 50:1 with bare lugs (no wires), held down on the pogo contacts by the motor bridge"
 			(at 365.76 156.21 0)
 			(effects
 				(font
@@ -17873,7 +17873,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "N20 gearmotor 50:1 with bare lugs (no wires), clipped down onto the pogo contacts"
+		(property "MPN" "N20 gearmotor 50:1 with bare lugs (no wires), held down on the pogo contacts by the motor bridge"
 			(at 181.61 234.95 0)
 			(effects
 				(font

@@ -1,6 +1,6 @@
 # Constructors
 
-Constructors is an open-source, modular RC construction-vehicle system inspired by Rokenbok: a shared “skateboard” base, a matching handheld remote, and snap-on tools such as a front loader, dump bed, garbage truck or forklift. Vehicles are matched to a remote by channel (up to eight), with no pairing. The default mechanical build is laser-cut 3 mm birch plywood with tab-and-slot glued joints so it can be cut on a home 300 × 300 mm laser; motor clips, drive hubs, axles and gears stay 3D-printed. Electronics are a u-blox NORA-B226 in the vehicle and a Raytac AN54LQ-P05 in the remote, talking over BLE non-connectable advertising.
+Constructors is an open-source, modular RC construction-vehicle system inspired by Rokenbok: a shared “skateboard” base, a matching handheld remote, and snap-on tools such as a front loader, dump bed, garbage truck or forklift. Vehicles are matched to a remote by channel (up to eight), with no pairing. The default mechanical build is laser-cut 3 mm birch plywood with tab-and-slot glued joints so it can be cut on a home 300 × 300 mm laser; the motor bridge, wheel hubs, bearings and gears stay 3D-printed. Electronics are a u-blox NORA-B226 in the vehicle and a Raytac AN54LQ-P05 in the remote, talking over BLE non-connectable advertising.
 
 ## Folders
 

@@ -13,21 +13,27 @@ NY = (0, -1, 0)
 
 BUILD_ORDER: List[Tuple[str, Tuple[float, float, float], float, str]] = [
     ("pcb_parts", (0, 0, 1), 50, "The PCB is the floor: switch, button, LEDs and cell clips come soldered on"),
-    ("aux_drive", (0, 0, 1), 60, "PTO motor, with its clutch gear already glued on, drops into its cradle; the gear passes through the PCB slot and the cradle pegs into the PCB"),
-    ("drive_left", (0, 0, 1), 60, "Left drive motor and clip peg into the PCB"),
-    ("drive_right", (0, 0, 1), 60, "Right drive motor and clip"),
-    ("axle_blocks_left", (0, 0, 1), 50, "Front axle blocks peg in"),
-    ("axle_blocks_right", (0, 0, 1), 50, "Front axle blocks peg in"),
+    ("aux_mount", (0, 0, 1), 60, "The add-on motor's cradle stands on the PCB"),
+    ("board_screws", (0, 0, -1), 40, "Two screws come up through the PCB into the cradle"),
+    ("aux_drive", (0, 0, 1), 60, "PTO motor, with its clutch gear already glued on, drops into its cradle; the gear passes through the PCB slot"),
+    ("drive_left", (0, 0, 1), 60, "Left drive motor"),
+    ("drive_right", (0, 0, 1), 60, "Right drive motor"),
+    ("motor_bridge_rear", (0, 0, 1), 60, "One bridge drops over both drive motors"),
+    ("front_beam", (0, 0, 1), 60, "The front beam carries the front axles' lock nuts"),
     ("end_wall_front", (1, 0, 0), 60, "End walls: the PCB tabs lock into their slots"),
     ("end_wall_rear", (-1, 0, 0), 60, "Rear wall: the finger opening lines up with the switch, button and LEDs"),
-    ("side_wall_left", (0, 1, 0), 60, "Side walls close the box"),
-    ("side_wall_right", (0, -1, 0), 60, "Side walls close the box"),
-    ("hubs_left", (0, 1, 0), 60, "Drive hub goes through the wall onto the motor shaft (glued)"),
-    ("hubs_right", (0, -1, 0), 60, "Drive hub goes through the wall onto the motor shaft (glued)"),
-    ("front_axle_left", (0, 1, 0), 60, "Front axles slide through the wall into their blocks"),
-    ("front_axle_right", (0, -1, 0), 60, "Front axles slide through the wall into their blocks"),
-    ("wheels_left", (0, 1, 0), 70, "TPU wheels snap onto the hex ends"),
-    ("wheels_right", (0, -1, 0), 70, "TPU wheels snap onto the hex ends"),
+    ("hubs_left", (0, 1, 0), 40, "Drive hub slips onto the motor shaft, no glue"),
+    ("hubs_right", (0, -1, 0), 40, "Drive hub slips onto the motor shaft, no glue"),
+    ("side_wall_left", (0, 1, 0), 80, "Side walls close the box; the hubs' collars sit inside them"),
+    ("side_wall_right", (0, -1, 0), 80, "Side walls close the box; the hubs' collars sit inside them"),
+    ("bearings_left", (0, 1, 0), 120, "Bearing tube and axle post, bolted through the wall into the bridge and the beam"),
+    ("bearings_right", (0, -1, 0), 120, "Bearing tube and axle post, bolted through the wall into the bridge and the beam"),
+    ("front_axle_left", (0, 1, 0), 130, "Front hub"),
+    ("front_axle_right", (0, -1, 0), 130, "Front hub"),
+    ("wheels_left", (0, 1, 0), 170, "Wheels slide onto the hubs' hex ends"),
+    ("wheels_right", (0, -1, 0), 170, "Wheels slide onto the hubs' hex ends"),
+    ("axle_screws_left", (0, 1, 0), 210, "One washer and one M4 screw hold each wheel; the front ones turn on theirs"),
+    ("axle_screws_right", (0, -1, 0), 210, "One washer and one M4 screw hold each wheel; the front ones turn on theirs"),
     ("battery", (0, 0, 1), 60, "Three AAA cells press into the clips"),
     ("deck", (0, 0, 1), 60, "The deck goes down over the four side hooks and tabs in; add-ons slide under the hooks"),
 ]
@@ -116,26 +122,45 @@ BOARD_STEPS = [
     GuideStep((), UP, 40.0, "Switch it off and take the cells out again. No light? Turn every cell to match its marks and try once more", demo=("battery",), demo_out=True),
 ]
 
+REAR_AXLE = (P.V05_X_REAR, P.V05_BODY_HALF_W + P.V05_CORNER_FLANGE_T, P.AXLE_Z + P.V05_LIFT)
+FRONT_AXLE = (P.V05_X_FRONT, P.V05_CORNER_Y0, P.AXLE_Z + P.V05_LIFT)
+AXLE_LOOK = (-0.5, 1.0, 0.5)
+
 BASE_STEPS = [
-    GuideStep(("drive_left/n20_left", "drive_left/motor_clip_left"), UP, 40.0,
-              "Left drive motor: rest its two metal tabs on the contacts, then push the clip down over it until both legs click through the board", fan=18.0),
-    GuideStep(("drive_right/n20_right", "drive_right/motor_clip_right"), UP, 40.0, "Right drive motor and clip, the same way", fan=18.0),
-    GuideStep(("aux_drive/aux_motor_cradle",), UP, 40.0, "Press the pegs of the add-on motor's cradle into the board"),
+    GuideStep(("aux_mount",), UP, 40.0, "Stand the add-on motor's cradle on the board, its slotted end toward the batteries"),
+    GuideStep(("board_screws",), BELOW, 40.0, "Turn the board over and drive two M3 × 6 screws up into the cradle"),
     GuideStep(("aux_drive/pto_gear30",), CLUTCH_IN, 25.0, "Drop the big gear over the clutch hub, with its grooves toward the hub's three spring arms", hold=("aux_drive/pto_clutch_hub",)),
     GuideStep(("aux_drive/pto_clutch_cap",), CLUTCH_IN, 20.0, "Glue the cap onto the hub's thin end. Keep glue off the gear: it has to slip",
               view=View((CLUTCH_AT[0] - 5.0, 0.0, CLUTCH_AT[2]), 9.0, (-1.0, -0.6, 0.5))),
-    GuideStep(("aux_drive/n20_aux",), SHAFT_IN, 30.0, "Glue the hub onto the last motor's shaft", view=View((CLUTCH_AT[0] + 13.0, 0.0, CLUTCH_AT[2]), 23.0, (0.9, -1.0, 0.7))),
+    GuideStep(("aux_drive/n20_aux",), SHAFT_IN, 30.0, "Glue the hub onto one motor's shaft", view=View((CLUTCH_AT[0] + 13.0, 0.0, CLUTCH_AT[2]), 23.0, (0.9, -1.0, 0.7))),
     GuideStep((), UP, CLUTCH_LIFT, "Lower the motor and gear into the cradle together. The gear goes down through the slot and the motor's tabs land on the two tall contacts",
               ("aux_drive/n20_aux", "aux_drive/pto_clutch_hub", "aux_drive/pto_gear30", "aux_drive/pto_clutch_cap"), view=PTO_BAY),
-    GuideStep(("axle_blocks_left", "axle_blocks_right"), UP, 40.0, "Press the two front axle blocks into the board"),
+    GuideStep(("drive_left/n20_left", "drive_right/n20_right"), UP, 40.0, "Lay the two drive motors on the board, back to back, with their metal tabs on the contacts"),
+    GuideStep(("motor_bridge_rear",), UP, 40.0, "Drop the bridge over both motors, its long legs toward the back of the car"),
+    GuideStep(("front_beam/axle_nut_left", "front_beam/axle_nut_right"), RIGHT, 25.0, "Press an M4 lock nut into the pocket at each end of the front beam", hold=("front_beam/front_beam",), mirror=True,
+              view=View((FRONT_AXLE[0], 0.0, FRONT_AXLE[2]), 34.0, (0.8, -0.7, 0.7))),
+    GuideStep((), UP, 40.0, "Stand the beam on the front of the board", ("front_beam",)),
     GuideStep(("end_wall_front",), FRONT, 50.0, "Front end wall: the board's tabs go into its slots"),
     GuideStep(("end_wall_rear",), REAR, 50.0, "Rear end wall, the one with the big opening: the switch, button and lights show through it"),
-    GuideStep(("side_wall_left", "side_wall_right"), LEFT, 50.0, "Glue the side walls into both end walls, hooks up. That closes the box round the board", mirror=True),
-    GuideStep(("hubs_left", "hubs_right"), LEFT, 50.0, "Glue a drive hub onto each drive motor's shaft, through the rear holes", mirror=True),
-    GuideStep(("front_axle_left", "front_axle_right"), LEFT, 50.0, "Slide the front axles through the walls into their blocks", mirror=True),
-    GuideStep(("wheels_left", "wheels_right"), LEFT, 60.0, "Push the four wheels on, flat side out, until they snap", mirror=True),
+    GuideStep(("hubs_left", "hubs_right"), LEFT, 50.0, "Slip a drive hub onto each drive motor's shaft, wide end first. No glue: the wall will hold it in", mirror=True),
+    GuideStep(("side_wall_left", "side_wall_right"), LEFT, 80.0, "Glue the side walls into both end walls, hooks up. That closes the box round the board", mirror=True),
+    GuideStep(("bearings_left/wheel_bearing", "bearings_right/wheel_bearing", "bearings_left/axle_post", "bearings_right/axle_post"), LEFT, 50.0,
+              "Slide the bearing tubes over the drive hubs, and set the solid posts in the front holes", mirror=True),
+    GuideStep(("bearings_left/wall_screw", "bearings_right/wall_screw"), LEFT, 40.0, "Bolt all four on with two M3 × 16 screws each. They pass through the wall into the bridge and the beam", mirror=True),
 ]
-TRACK_STEP = GuideStep(("track_left", "track_right"), LEFT, 60.0, "Stretch a track over the wheels on each side", mirror=True)
+WHEEL_STEPS = [
+    GuideStep(("front_axle_left", "front_axle_right"), LEFT, 40.0, "Hold a front hub against each front post", mirror=True),
+    GuideStep(("wheels_left", "wheels_right"), LEFT, 60.0, "Slide the four wheels onto the hubs, flat side out", mirror=True),
+]
+TRACK_STEPS = [
+    GuideStep(("front_axle_left", "front_axle_right"), LEFT, 40.0, "Hold a front hub against each front post", mirror=True),
+    GuideStep(("track_left", "track_right"), UP, 70.0, "Hook 28 links into a loop for each side: hold two links square to each other, drop the peg into the hook, then fold them flat to lock"),
+    GuideStep(("wheels_left/sprocket_rear", "wheels_right/sprocket_rear"), FRONT, 30.0, "Lay a track wheel inside one end of each loop, its teeth in the links"),
+    GuideStep(("wheels_left/sprocket_front", "wheels_right/sprocket_front"), REAR, 30.0, "Lay another in the other end, and pull the two apart until every tooth sits in a link"),
+    GuideStep((), LEFT, 70.0, "Slide each loop on as one piece, both wheels onto their hubs together", ("track_left", "track_right", "wheels_left", "wheels_right"), mirror=True),
+]
+AXLE_STEP = GuideStep(("axle_screws_left", "axle_screws_right"), LEFT, 60.0,
+                      "A wide washer and an M4 screw hold each wheel: the short screws at the back, done up tight, and the long ones at the front. Tighten those until the wheel stops wobbling but still spins freely", mirror=True)
 CLOSE_STEPS = [
     GuideStep(("battery",), UP, 50.0, "Three AAA cells: match the + and − on the board. The middle one faces the other way", notes=CELL_MARKS),
     GuideStep(("deck",), UP, 50.0, "Press the deck down over the four side hooks until its tabs seat. No glue: it comes off again if you ever need to reach the motors"),
@@ -343,8 +368,8 @@ GRABBER_STEPS = mast_steps() + [
 ] + dock_steps("fork", "fork_frame", "grabber", "Grabber gear", "claws", "cab", GB_ALL, HOOK_VIEW)
 
 GUIDES: Dict[str, Guide] = {
-    "base": Guide("Controllable base", "chassis", "skateboard", BOARD_STEPS + BASE_STEPS + CLOSE_STEPS, proven=True),
-    "tracked": Guide("Controllable base with tracks", "chassis", "skateboard_tracked", BOARD_STEPS + BASE_STEPS + [TRACK_STEP] + CLOSE_STEPS, proven=True),
+    "base": Guide("Controllable base", "chassis", "skateboard", BOARD_STEPS + BASE_STEPS + WHEEL_STEPS + [AXLE_STEP] + CLOSE_STEPS, proven=True),
+    "tracked": Guide("Controllable base with tracks", "chassis", "skateboard_tracked", BOARD_STEPS + BASE_STEPS + TRACK_STEPS + [AXLE_STEP] + CLOSE_STEPS, proven=True),
     "loader": Guide("Front loader", "addon", "loader", LOADER_STEPS, SKATE_BASE, proven=True, lock_pin="loader_lock_pin"),
     "dump": Guide("Dump truck", "addon", "dump", DUMP_STEPS, SKATE_BASE, proven=True, lock_pin="dump_lock_pin"),
     "combo": Guide("Garbage truck", "addon", "combo", COMBO_STEPS, SKATE_BASE, proven=True, lock_pin="combo_lock_pin"),
@@ -353,9 +378,8 @@ GUIDES: Dict[str, Guide] = {
 }
 
 SNAP_FITS: Tuple[Tuple[str, str, float], ...] = (
-    (r"^motor_clip_", r"^pcb$", 0.35),
-    (r"^track_band_", r"^wheel_", 3.15),
-    (r"^wheel_", r"^(drive_hub|axle_front)_", 1.15),
+    (r"^sprocket_", r"^track_link_", 10.0),
+    (r"^track_link_", r"^track_link_", 100.0),
     (r"^loader_snap_", r"^loader_(arm|tower|bucket_ear|level_link)_", 0.35),
     (r"^loader_act_housing$", r"^loader_act_bearing623$", 0.35),
     (r"^loader_lock_pin$", r"^(deck|loader_saddle)$", 0.35),
@@ -370,7 +394,6 @@ GLUED: Tuple[Tuple[str, str], ...] = (
     (r"^side_wall_", r"^end_wall_"),
     (r"^pto_clutch_cap$", r"^pto_clutch_hub$"),
     (r"^pto_clutch_hub$", r"^n20_aux$"),
-    (r"^drive_hub_", r"^n20_(left|right)$"),
     (r"_act_housing$", r"_saddle$"),
     (r"_beacon$", r"_roof$"),
     (r"_hinge_bracket$", r"_floor$"),

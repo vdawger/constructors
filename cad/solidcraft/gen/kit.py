@@ -12,6 +12,7 @@ CATEGORIES = ("electronics", "printed", "wood", "tpu", "hardware")
 BURNT = "#5a3a1e"
 SAME = 0.01
 SAME_MM = 0.15
+SAME_SPREAD = 0.02
 ROUND = 1.03
 
 
@@ -22,6 +23,7 @@ class Shape(NamedTuple):
     round: bool
     face: Vec3
     etched: bool
+    spread: Tuple[float, ...] = ()
 
 
 class Kind(NamedTuple):
@@ -83,6 +85,16 @@ def _solid_size(v: np.ndarray) -> Tuple[Tuple[float, ...], bool]:
     return tuple(sorted((float(e) for e in ext), reverse=True)), False
 
 
+def _spread(meshes: Sequence[Mesh]) -> Tuple[float, ...]:
+    """How far the surface reaches along its three main directions, which stays the same however the part is turned."""
+    t = np.concatenate([v[tris] for v, tris in meshes])
+    area = np.linalg.norm(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]), axis=1) / 2
+    t = t - np.einsum("i,ij->j", area, t.mean(axis=1)) / area.sum()
+    total = t.sum(axis=1)
+    second = np.einsum("i,ikj,ikl->jl", area, t, t) + np.einsum("i,ij,il->jl", area, total, total)
+    return tuple(float(v) for v in np.sqrt(np.linalg.eigvalsh(second / 12 / area.sum())))
+
+
 def measure(meshes: Sequence[Mesh], flat: bool, centre: np.ndarray) -> Shape:
     volume = area = 0.0
     for v, tris in meshes:
@@ -91,7 +103,7 @@ def measure(meshes: Sequence[Mesh], flat: bool, centre: np.ndarray) -> Shape:
         area += float(_normals((v, tris))[1].sum())
     if not flat:
         size, is_round = _solid_size(np.concatenate([v for v, _ in meshes]))
-        return Shape(volume, area, size, is_round, (0.0, 0.0, 0.0), False)
+        return Shape(volume, area, size, is_round, (0.0, 0.0, 0.0), False, _spread(meshes))
     mesh = meshes[0]
     n = flat_normal(mesh)
     floor, side = etch_floor(mesh, n)
@@ -103,8 +115,9 @@ def measure(meshes: Sequence[Mesh], flat: bool, centre: np.ndarray) -> Shape:
 
 
 def _same(a: Shape, b: Shape) -> bool:
-    return (abs(a.volume - b.volume) <= SAME * max(a.volume, 1.0) and abs(a.area - b.area) <= SAME * a.area
-            and len(a.size) == len(b.size) and all(abs(p - q) <= SAME_MM for p, q in zip(a.size, b.size)))
+    sized = len(a.size) == len(b.size) and all(abs(p - q) <= SAME_MM for p, q in zip(a.size, b.size))
+    turned = bool(a.spread and b.spread) and all(abs(p - q) <= SAME_SPREAD for p, q in zip(a.spread, b.spread))
+    return abs(a.volume - b.volume) <= SAME * max(a.volume, 1.0) and abs(a.area - b.area) <= SAME * a.area and (sized or turned)
 
 
 def _end(name: str) -> Optional[str]:

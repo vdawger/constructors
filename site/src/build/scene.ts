@@ -412,7 +412,7 @@ function classifySkateMesh(mesh: Mesh): SceneBasePartId | "battery" {
     kind === "pcb" ||
     joined.includes("pcb") ||
     joined.includes("n20_") ||
-    joined.includes("motor_clip_") ||
+    joined.includes("motor_bridge_") ||
     joined.includes("aux_motor_cradle")
   ) {
     return "base-board";
@@ -633,7 +633,7 @@ export class BuildRoomScene {
     skate.root.traverse((obj) => {
       if (!(obj instanceof Mesh) || !(obj.material instanceof MeshStandardMaterial)) return;
       const role = classifySkateMesh(obj);
-      if (role === "battery") {
+      if (role === "battery" || (role === "wheels" && base.tracks)) {
         obj.visible = false;
         return;
       }

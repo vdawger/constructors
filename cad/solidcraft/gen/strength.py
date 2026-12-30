@@ -9,6 +9,7 @@ import fork
 import kin
 import load05
 import params as P
+import skate
 
 GRAV = 9.81
 KGCM = 0.0980665
@@ -21,8 +22,8 @@ N20_MASS_G = 10.0
 AAA_MASS_G = 11.5
 PCB_G_MM3 = 1.85e-3
 TPU_G_MM3 = 1.21e-3
-TRACK_LUGS_SHARING = 2
-TRACK_SKIP_STRAIN = 0.05
+THREAD_HOLD = 0.5
+M4_ROOT_D = 3.14
 LEWIS_Y = {10: 0.201, 12: 0.245, 13: 0.261, 14: 0.277, 15: 0.290, 16: 0.296, 17: 0.303, 18: 0.309, 19: 0.314, 20: 0.322,
            21: 0.328, 22: 0.331, 24: 0.337, 26: 0.346, 28: 0.353, 30: 0.359}
 
@@ -41,6 +42,7 @@ PLA = Material("PLA", 39.0, 25.0, 55.0, 2700.0, "Bambu PLA Basic TDS: XY 39 MPa,
 ABS = Material("ABS", 33.0, 18.0, 45.0, 2000.0, "orientation-split FDM ABS datasheets: XY about 33-45, Z about 18-30 MPa (low ends taken)")
 TPU = Material("TPU 95A", 23.7, 15.0, 10.0, 9.2, "Ultimaker / Bambu TPU 95A TDS: 23.7 MPa at break, modulus 9.2-67 MPa (low end taken for stretch)")
 BIRCH = Material("birch plywood 3 mm", 40.0, 2.0, 20.0, 8000.0, "birch plywood bending about 71 MPa at the proportional limit (taken 40); hole embedment assumed 20")
+SCREW_STEEL = Material("stainless A2-70 screw", 450.0, 450.0, 450.0, 193000.0, "ISO 3506-1 A2-70: 0.2 % proof stress 450 MPa")
 EPOXY_BOND_SHEAR = 4.0
 PRINTED = (PLA, ABS)
 
@@ -81,7 +83,7 @@ def body_mass_g(name: str, volume_mm3: float, group: Optional[str] = None) -> fl
         return AAA_MASS_G
     if name == "pcb":
         return volume_mm3 * PCB_G_MM3
-    if name.startswith(("wheel_rear_", "wheel_front_", "track_band_")):
+    if name.startswith(("wheel_rear_", "wheel_front_")):
         return volume_mm3 * TPU_G_MM3
     return volume_mm3 * load05.density_g_mm3(name, group or "")
 
@@ -130,8 +132,91 @@ def cross_torsion(t_nm: float) -> float:
     return 0.6 * t_nm * 1000 / (CROSS_ALPHA * CROSS_B * CROSS_T ** 2)
 
 
-def round_bending(m_nmm: float, d: float) -> float:
-    return 32 * m_nmm / (math.pi * d ** 3)
+def round_bending(m_nmm: float, d: float, bore: float = 0.0) -> float:
+    return 32 * m_nmm * d / (math.pi * (d ** 4 - bore ** 4))
+
+
+def flat_bending(m_nmm: float, wide: float, thick: float) -> float:
+    return 6 * m_nmm / (wide * thick ** 2)
+
+
+def thread_shear(pull_n: float, d: float, length: float) -> float:
+    """A screw that cuts its own thread in plastic, with THREAD_HOLD of the thread's cylinder taken as real contact."""
+    return pull_n / (math.pi * d * length * THREAD_HOLD)
+
+
+def wheel_rows(add: Callable[..., None], loads: Dict[str, float]) -> None:
+    af, jd, tap = P.V05_HUB_AF, P.V05_HUB_JOURNAL_D, P.V05_HUB_TAP[0]
+    d_len = P.V05_DRIVE_MOTOR_FACE_Y + P.N20_SHAFT - (P.V05_DRIVE_MOTOR_FACE_Y + P.V05_HUB_BOSS_RELIEF[1])
+    boss = P.V05_WHEEL_BOSS_Y[1] - P.V05_WHEEL_BOSS_Y[0]
+    for case, ta in loads.items():
+        for m in PRINTED:
+            req = m is PLA
+            add("drive hub, round the motor shaft", "torsion, interlayer shear", case, m.name, tube_torsion(ta, jd, 2 * N20_SHAFT_R), SHEAR * m.z, req)
+            add("drive hub, hex end round its screw", "torsion, interlayer shear", case, m.name, tube_torsion(ta, af, tap), SHEAR * m.z, req)
+            add("drive hub", "D-shaft flat bearing, slipped on without glue", case, m.name, d_flat_bearing(ta, d_len), m.comp, req)
+            add("LEGO-wheel hub end (printed cross)", "torsion, interlayer shear", case, m.name, cross_torsion(ta), SHEAR * m.z,
+                False, "optional hub for LEGO wheels: under the running target and breaks at stall")
+        add("wheel, printed TPU", "hex socket bearing", case, TPU.name, hex_bearing(ta, af, boss), TPU.comp, True)
+        add("wheel, laser-cut birch discs", "hex socket embedment", case, BIRCH.name, hex_bearing(ta, af, 2 * P.PLY_T), BIRCH.comp, True)
+    seat = P.V05_BODY_HALF_W + P.V05_CORNER_FLANGE_T
+    mid = sum(P.V05_WHEEL_Y) / 2
+    push = P.V05_WHEEL_PRESS_N
+    said = f"{push:g} N on one wheel, up, down or along the track"
+    free = push * (mid - seat)
+    add("front axle screw, M4 plain shank", "bending at the post", "abuse", SCREW_STEEL.name, round_bending(free, P.V05_AXLE_SCREW_D), SCREW_STEEL.xy, True, said)
+    thread_y = P.V05_HUB_END_Y + P.V05_FRONT_AXLE_PLAY + P.V05_AXLE_WASHER[1] - 20.0
+    add("front axle screw, M4 thread inside the post", "bending", "abuse", SCREW_STEEL.name, round_bending(push * (mid - thread_y), M4_ROOT_D), SCREW_STEEL.xy, True, "as if the post gave no support")
+    tip = P.V05_CORNER_SCREW[1] + P.V05_CORNER_FLANGE_R[1]
+    lever = tip - P.V05_CORNER_SCREW[1]
+    root = push * (mid - P.V05_BODY_HALF_W)
+    side = P.V05_WHEEL_SIDE_N * WHEEL_R
+    pull = max(root / lever, side / (P.V05_CORNER_SCREW[1] - P.AXLE_Z + P.V05_CORNER_FLANGE_R[0]))
+    for m in PRINTED:
+        req = m is PLA
+        add("wheel bearing tube, at its flange", "bending across layers", "abuse", m.name, round_bending(root, P.V05_BEARING_D, jd + P.V05_BEARING_CLR), m.z, req, said)
+        add("wheel bearing and axle post flange", "bending at the wall screws", "abuse", m.name, flat_bending(root, 2 * P.V05_CORNER_FLANGE_R[0] - 2 * P.V05_M3_CLEAR, P.V05_CORNER_FLANGE_T), m.xy, req, said)
+        add("motor bridge and front beam", "wall screw threads pull out", "abuse", m.name, thread_shear(pull / 2, 3.0, P.V05_CORNER_SCREW_LEN - P.V05_CORNER_FLANGE_T - P.PLY_T), SHEAR * m.z, req,
+            f"{pull:.0f} N on two M3 screws, prying over {lever:.1f} mm; {P.V05_WHEEL_SIDE_N:g} N sideways on the tread also covered")
+        add("drive hub", "axle screw threads pull out", "abuse", m.name, thread_shear(P.V05_WHEEL_SIDE_N * WHEEL_R / (P.V05_AXLE_WASHER[0] / 2), P.V05_AXLE_SCREW_D, P.V05_AXLE_SCREW_LEN["rear"] - P.V05_AXLE_WASHER[1]), SHEAR * m.z, req,
+            f"{P.V05_WHEEL_SIDE_N:g} N sideways on the tread, prying on the washer's edge")
+
+
+def mount_rows(add: Callable[..., None]) -> None:
+    push = P.V05_MOUNT_PUSH_N
+    leg_w = P.V05_WALL_Y0 - P.V05_WALL_CLR - P.V05_BRIDGE_Y0
+    leg_h = P.N20_H
+    wall_w = P.V05_BRIDGE_CELL_WALL[1] - P.V05_BRIDGE_Y0
+    cradle_l = P.V05_AUX_CRADLE_X[1] - P.V05_AUX_CRADLE_X[0]
+    top = P.V05_PTO_Z + 4.0 - P.V05_PCB_Z1
+    half = P.N20_W / 2 + P.V05_MOTOR_CLR + P.V05_AUX_CRADLE_WALL
+    for m in PRINTED:
+        req = m is PLA
+        said = f"{push:g} N sideways at the free edge"
+        add("motor bridge, leg beside the rear wall", "bending across layers", "abuse", m.name, flat_bending(push * leg_h, leg_w, P.V05_BRIDGE_LEG), m.z, req, said)
+        add("motor bridge, leg beside the cells", "bending across layers", "abuse", m.name, flat_bending(push * (P.V05_MOTOR_AXIS_Z + P.N20_H / 2 - P.V05_BRIDGE_CELL_WALL[2]) / 2, wall_w, P.V05_BRIDGE_CELL_WALL[0]), m.z, req, said + "; its end is tied to the corner post, so half the height bends")
+        add("add-on motor cradle wall", "bending across layers", "abuse", m.name, flat_bending(push * (P.N20_H - 1.0), cradle_l, P.V05_AUX_CRADLE_WALL), m.z, req, said)
+        add("add-on motor cradle", "board screw threads pull out", "abuse", m.name, thread_shear(push * top / half / 2, 3.0, P.V05_AUX_SCREW_LEN - P.V05_PCB_T), SHEAR * m.z, req, said + ", tipping the cradle over its edge")
+
+
+def track_rows(add: Callable[..., None], loads: Dict[str, float], mass_g: float) -> None:
+    hooks = 2 * (P.V05_LINK_HOOK_Y[1] - P.V05_LINK_HOOK_Y[0])
+    span = P.V05_LINK_ZONES[1] - P.V05_LINK_ZONES[0]
+    wall = P.V05_LINK_HOOK_R - P.V05_LINK_BORE_R
+    floor = P.V05_LINK_OUT - P.V05_LINK_BORE_R
+    tooth = 2 * (P.V05_TRACK_PITCH / 2 - P.V05_LINK_PEG_R - P.V05_SPROCKET_GULLET_CLR)
+    reach = skate.link_corner_reach()
+    corner = reach - P.V05_LINK_BORE_R
+    pulls = {"stall": loads["stall"] * 1000 / P.V05_TRACK_PITCH_R, "run": traction_side_n(mass_g), "abuse": P.V05_TRACK_PULL_N}
+    for case, pull in pulls.items():
+        said = f"{pull:.1f} N along the track"
+        for m in PRINTED:
+            req = m is PLA
+            add("track link hook", "bending across layers", case, m.name, flat_bending(pull * P.V05_LINK_BORE_R, hooks, wall), m.z, req, said)
+            add("track link hook, outside corner", "bending and tension", case, m.name, flat_bending(pull * (reach + P.V05_LINK_BORE_R) / 2 * math.sin(math.pi / 4), hooks, corner) + pull * math.cos(math.pi / 4) / (hooks * corner), m.z, req, said)
+            add("track link peg, inside a hook", "bending along the peg", case, m.name, flat_bending(pull / 2 * span / 8, 2 * P.V05_LINK_PEG_FLAT, 2 * P.V05_LINK_PEG_R), m.xy, req, said)
+            add("track link, under its hook's bore", "tension", case, m.name, pull / (hooks * floor), m.xy, req, said)
+            add("track wheel tooth", "root shear, one tooth taking it all", case, m.name, pull / (tooth * 2 * P.V05_SPROCKET_TOOTH_HALF_Y), SHEAR * m.z, req, said)
 
 
 def clutch_arm(m: Material, mu: float, sense: int, n: int = 400) -> Tuple[float, float]:
@@ -356,58 +441,20 @@ def run(mass_g: float) -> Dict:
     ta_stall = drive_stall_nm()
     ta_run = traction_drive_wheel_nm(mass_g)
     loads = {"stall": ta_stall, "run": ta_run}
-    d_len = P.V05_RIM_HUB_Y0 - 0.3 - (P.V05_DRIVE_MOTOR_FACE_Y + 0.3)
-    af = P.V05_AXLE_AF
-    jd = P.V05_DRIVE_HUB_D
     pto_len = abs(P.V05_PTO_HUB_END_X - (P.V05_PTO_X + P.V05_AUX_DIR * P.V05_CLUTCH_U_ARM1))
-    rim_len = P.V05_WHEEL_AXLE_Y1 - P.V05_RIM_HUB_Y0
-    wall_y = P.V05_WALL_Y0 + P.PLY_T / 2
-    overhang = (P.V05_WHEEL_Y[0] + P.V05_WHEEL_Y[1]) / 2 - wall_y
-    track_overhang = sum(P.V05_TRACK_BAND_Y) / 2 - wall_y
-    for case, ta in loads.items():
-        for m in PRINTED:
-            req = m is PLA
-            add("drive hub, 7 mm journal round the motor shaft", "torsion, interlayer shear", case, m.name, tube_torsion(ta, jd, 2 * N20_SHAFT_R), SHEAR * m.z, req)
-            add(f"drive hub and front axle, {af:g} mm hex at the snap groove", "torsion, interlayer shear", case, m.name, tube_torsion(ta, P.V05_SNAP_CORE_D, 0.0), SHEAR * m.z, req)
-            add("drive hub", "D-shaft flat bearing, pressed only", case, m.name, d_flat_bearing(ta, d_len), m.comp, False,
-                "a press fit alone holds while driving but crushes at stall: the hub is glued on, see the epoxy bond row")
-            add("LEGO-wheel axle end (printed cross)", "torsion, interlayer shear", case, m.name, cross_torsion(ta), SHEAR * m.z,
-                False, "optional axle for LEGO wheels: under the running target and breaks at stall")
-        add("wheel, printed TPU", "hex bore bearing", case, TPU.name, hex_bearing(ta, af, rim_len), TPU.comp, True)
-        add("wheel, laser-cut birch discs", "hex bore embedment", case, BIRCH.name,
-            hex_bearing(ta, af, P.V05_WOOD_WHEEL_DISCS * P.PLY_T), BIRCH.comp, True)
-    add("drive hub", "epoxy bond on N20 shaft", "stall", "epoxy",
-        ta_stall * 1000 / N20_SHAFT_R / (math.pi * 2 * N20_SHAFT_R * d_len), EPOXY_BOND_SHEAR, True)
+    wheel_rows(add, loads)
+    mount_rows(add)
+    track_rows(add, loads, mass_g)
     for m in PRINTED:
         req = m is PLA
-        bend = round_bending(P.V05_WHEEL_PRESS_N * overhang, jd)
-        add("drive hub and front axle, 7 mm journal at the wall", "bending, wheel pressed down", "abuse", m.name, bend, m.xy, req, f"{P.V05_WHEEL_PRESS_N:g} N on one wheel, {overhang:.1f} mm overhang")
         t_aux = aux_stall_nm()
         fa = tooth_force(t_aux, P.V05_PTO_TEETH)
         add(f"PTO gear {P.V05_PTO_TEETH}T", "tooth bending (Lewis)", "stall", m.name, lewis(fa, P.V05_PTO_TEETH, P.V05_GEAR_T), m.xy, req)
         add(f"add-on gear {P.V05_ADDON_GEAR_T}T", "tooth bending (Lewis)", "stall", m.name, lewis(fa, P.V05_ADDON_GEAR_T, P.V05_GEAR_T), m.xy, req)
         add("PTO clutch hub", "D-shaft flat bearing, pressed only", "stall", m.name, d_flat_bearing(t_aux, pto_len), m.comp, False,
-            "glued on like the drive hubs, see the epoxy bond row")
+            "glued on, see the epoxy bond row")
     add("PTO clutch hub", "epoxy bond on N20 shaft", "stall", "epoxy",
         aux_stall_nm() * 1000 / N20_SHAFT_R / (math.pi * 2 * N20_SHAFT_R * pto_len), EPOXY_BOND_SHEAR, True)
-    r_t = P.V05_TRACK_PITCH_R
-    window_w = P.V05_TREAD_LUG_W + 2 * P.V05_TRACK_WINDOW_CLR
-    band_a = (P.V05_TRACK_BAND_Y[1] - P.V05_TRACK_BAND_Y[0] - window_w) * P.V05_TRACK_BAND_T
-    lug_base = P.V05_TREAD_LUG_FRAC[0] * 2 * math.pi / P.V05_TREAD_LUGS * (P.V05_WHEEL_D / 2 - P.V05_TREAD_H)
-    track_loads = {"stall": ta_stall * 1000 / r_t, "run": traction_side_n(mass_g)}
-    for case, tension in track_loads.items():
-        ta = tension * r_t / 1000
-        add("track band, printed TPU", "tension", case, TPU.name, tension / band_a, TPU.xy, True)
-        strain = tension / band_a / TPU.e
-        checks.append(Check("track band, printed TPU", f"stretch (lugs ride out above {TRACK_SKIP_STRAIN * 100:g} %)", case, TPU.name,
-                            round(strain * 100, 2), TRACK_SKIP_STRAIN * 100, round(TRACK_SKIP_STRAIN / strain, 2), 1.0, strain <= TRACK_SKIP_STRAIN,
-                            case == "run", "stress column is strain in %; at a jam the lugs may skip, which slips like a clutch"))
-        f_lug = tension / TRACK_LUGS_SHARING
-        add("wheel tread lug driving the band, TPU", "root shear", case, TPU.name, f_lug / (lug_base * P.V05_TREAD_LUG_W), SHEAR * TPU.xy, True)
-        add("track band window edge, TPU", "bearing", case, TPU.name, f_lug / (P.V05_TRACK_BAND_T * window_w), TPU.comp, True)
-    for m in PRINTED:
-        add("drive hub, 7 mm journal at the wall", "bending, track tension at a jam", "stall", m.name, round_bending(track_loads["stall"] * track_overhang, jd), m.xy, m is PLA,
-            f"{track_loads['stall']:.1f} N band pull on the rear wheel, {track_overhang:.1f} mm overhang")
     span = 2 * P.V05_WALL_Y0
     b, t = 60.0, P.PLY_T
     for m in (PLA, ABS, BIRCH):
@@ -416,7 +463,7 @@ def run(mass_g: float) -> Dict:
         add("deck plate", "bending, pressed in the middle", "abuse", m.name, sig, m.xy, m is not ABS,
             f"{P.V05_DECK_PRESS_N:g} N over a {span:.0f} mm span; deflection {defl:.2f} mm")
     # Pogo solder joints: spring push up is carried by the pad in compression; the risk is peel from sideways lug drag
-    # when the motor is pushed into its clip. Drag = 0.5 x spring force, lever = lug bottom above the PCB.
+    # when the motor is pushed into place. Drag = 0.5 x spring force, lever = lug bottom above the PCB.
     lug_bottom_drive = P.V05_MOTOR_AXIS_Z - P.V05_PCB_Z1 - P.V05_LUG[1] / 2
     lug_bottom_aux = P.V05_PTO_Z - P.V05_PCB_Z1 - P.V05_LUG[1] / 2
     dp = P.V05_DRIVE_POGO
@@ -434,17 +481,6 @@ def run(mass_g: float) -> Dict:
         shear = drag / (math.pi * r * r)
         add(part, "peel from sideways lug drag", "abuse", "SAC305 solder / pad", peel, 20.0, True,
             f"motor 0.5 mm low: {comp:.2f} mm compression, {f_spring:.2f} N spring, {drag:.2f} N drag at {lever:.2f} mm; shear {shear:.2f} MPa; 20 MPa assumed solder strength, pull-test first boards")
-    ln = P.v05_latch_numbers()
-    pogo_n = 2 * dp["force_g"] * KGCM / 100
-    leg_n = ta_stall * 1000 / P.N20_W + pogo_n
-    for m in PRINTED:
-        req = m is PLA
-        add("motor clip latch tine", "bending across layers, pushed through the PCB slot", "assembly", m.name, m.e * ln["strain"], m.z, req,
-            f"printed upright; each tine bends {ln['deflect']:.2f} mm over {ln['span']:.1f} mm to pass the slot")
-        add("motor clip latch tines", "tension across layers", "stall", m.name, leg_n / (2 * P.V05_LATCH_TINE * P.V05_CLIP_LEG), m.z, req,
-            f"{leg_n:.1f} N on one leg: stall reaction over the {P.N20_W:g} mm motor width plus {pogo_n:.2f} N from both pogos")
-        add("motor clip latch barb", "root shear", "stall", m.name, leg_n / 2 / (ln["barb_h"] * P.V05_CLIP_LEG), SHEAR * m.z, req,
-            f"square shoulder catching {ln['overlap']:.2f} mm of PCB")
     loader_rows(add, clutch_numbers(PLA)["hi_nm"])
     dump_rows(add, clutch_numbers(PLA)["hi_nm"])
     combo_rows(add, clutch_numbers(PLA)["hi_nm"])
@@ -461,7 +497,7 @@ def run(mass_g: float) -> Dict:
                    "motor_model": f"one N20 {P.V05_MOTOR_RATIO:.0f}:1 everywhere, gearbox efficiency {P.V05_MOTOR_GB_EFF}; drive and aux motor-shaft stall are equal; the add-on screw sees this through the {P.V05_PTO_TEETH}T:{P.V05_ADDON_GEAR_T}T chain ({P.V05_GEAR_CHAIN:.3f}) at {P.V05_GEAR_EFF} mesh efficiency (load05)",
                    "track_stall_tension_n": round(ta_stall * 1000 / P.V05_TRACK_PITCH_R, 2), "track_run_tension_n": round(traction_side_n(mass_g), 2),
                    "pack_v": P.V05_PACK_V, "mu": P.V05_RUN_MU, "sf_stall": P.V05_SF_STALL, "sf_run": P.V05_SF_RUN},
-        "materials": {m.name: asdict(m) for m in (PLA, ABS, TPU, BIRCH)},
+        "materials": {m.name: asdict(m) for m in (PLA, ABS, TPU, BIRCH, SCREW_STEEL)},
         "checks": [asdict(c) for c in checks],
         "failed": [f"{c.part}: {c.mode} ({c.case}, {c.material}, SF {c.sf})" for c in failed],
         "not_required_below_target": [f"{c.part}: {c.mode} ({c.case}, {c.material}, SF {c.sf})" for c in checks if not c.required and not c.ok],

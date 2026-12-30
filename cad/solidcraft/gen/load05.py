@@ -11,8 +11,8 @@ import scx
 GRAV = 9.81
 KGCM = 0.0980665
 PRINTED_KEYS = ("hub", "horn", "spacer", "carriage", "clip", "gear_block", "tail_block", "peg", "axle", "pinion", "gear",
-                "snap", "stud", "shaft", "housing", "bracket")
-STEEL_KEYS = ("screw", "rod", "pin_m3", "bearing", "nut")
+                "snap", "stud", "shaft", "housing", "bracket", "wheel_bearing", "post", "bridge", "beam", "cradle", "sprocket", "track_link", "clutch")
+STEEL_KEYS = ("screw", "rod", "pin_m3", "bearing623", "nut", "washer")
 
 
 def density_g_mm3(name: str, group: str) -> float:

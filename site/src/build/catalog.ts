@@ -215,7 +215,7 @@ export const MISSING_TARGET_META: Readonly<Record<MissingTargetId, MissingTarget
     id: "base-print",
     name: "Base printed parts",
     shortName: "printed parts",
-    description: "PTO gear, drive hubs and front axle blocks · free files on GitHub",
+    description: "PTO gear, wheel hubs, bearings and motor bridge · free files on GitHub",
     makeable: "print",
     buyableId: null,
   },
@@ -231,7 +231,7 @@ export const MISSING_TARGET_META: Readonly<Record<MissingTargetId, MissingTarget
     id: "base-hardware",
     name: "Base hardware",
     shortName: "hardware",
-    description: "M3 screws, lock nuts, front axle rods and wood glue · DIY BOM on GitHub",
+    description: "M3 and M4 screws, washers, lock nuts and wood glue · DIY BOM on GitHub",
     makeable: null,
     buyableId: null,
   },
@@ -506,7 +506,7 @@ export const CATALOG_GROUPS: readonly { id: CatalogGroupId; title: string; subti
     id: "diy",
     title: "DIY bare-bones",
     subtitle:
-      "For makers with a laser cutter or 3D printer: the motorized base board with 3× N20 gearmotors and clips. Cut the birch plywood on your laser, or print the plywood outlines as 3 mm plates, and print the gears, hubs, axle blocks and wheels from the free open-source files on GitHub. Screws, nuts and glue are yours to supply.",
+      "For makers with a laser cutter or 3D printer: the motorized base board with 3× N20 gearmotors and clips. Cut the birch plywood on your laser, or print the plywood outlines as 3 mm plates, and print the gears, hubs, bearings and wheels from the free open-source files on GitHub. Screws, nuts and glue are yours to supply.",
   },
 ];
 

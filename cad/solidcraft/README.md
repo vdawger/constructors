@@ -38,7 +38,7 @@ The stages are:
 | `gen/sc.py` | Command-script builder: sketch frames, prisms, boxes, cylinders, colours |
 | `gen/g2.py` | 2D maths: rectilinear tab-and-slot outlines, convex hulls of discs, involute gear points |
 | `gen/flats.py` | Flat plywood part description; emits a part in place or flat, nominal or kerf-compensated |
-| `gen/skate.py` | Skateboard: PCB floor, plywood walls and deck, direct-drive rear wheels, free front wheels, optional TPU track bands, PTO, printed blocks and clips, AAA cells, rear controls behind a finger opening |
+| `gen/skate.py` | Skateboard: PCB floor, plywood walls and deck, direct-drive rear wheels, screwed-on wheels in printed bearings, optional printed track links, PTO, motor bridge and cradle, AAA cells, rear controls behind a finger opening |
 | `gen/kin.py` | v0.5 loader and dump poses and gear phasing, shared by the parts, joints and loads |
 | `gen/addons.py` | Front loader parts and shared add-on helpers |
 | `gen/cartridge.py` | The drive every add-on uses: one spindle (screw, bearing, gear), one carriage and one housing glued to the saddle |

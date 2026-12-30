@@ -108,7 +108,7 @@ export const CATALOG_ITEMS: readonly CatalogItem[] = [
     priceCents: 5900,
     currency: "usd",
     description:
-      "Controllable base PCB with nRF54L05 radio, 3.0 V LDO, 3× N20 50:1 gearmotors and 3× printed motor clips",
+      "Controllable base PCB with nRF54L05 radio, 3.0 V LDO, 3× N20 50:1 gearmotors and a printed motor bridge",
     imagePath: withAssetVersion("/models/base-board.webp"),
     modelPath: withAssetVersion("/models/skateboard.glb"),
     preorder: PREORDER,
@@ -121,7 +121,7 @@ export const CATALOG_ITEMS: readonly CatalogItem[] = [
     name: "Track set",
     priceCents: 1500,
     currency: "usd",
-    description: "TPU tracks that slip over the standard wheels",
+    description: "Click-together printed track links and four track wheels",
     imagePath: withAssetVersion("/models/tracks.webp"),
     modelPath: withAssetVersion("/models/tracks.glb"),
     preorder: PREORDER,

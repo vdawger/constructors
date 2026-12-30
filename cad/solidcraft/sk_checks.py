@@ -18,7 +18,7 @@ for label, d in (("skateboard", sk), ("tracked skateboard", skt), ("4WD skateboa
     r = interf(d)
     res["static"][label] = {"count": r["count"], "hits": [(i["a"], i["b"], i.get("volume_mm3")) for i in r["interferences"]][:12], "unchecked": len(r.get("unchecked", []))}
     m = measure(d)
-    lows = sorted((b["bbox"]["min"][2], b["name"]) for b in m["bodies"] if not b["name"].startswith(("wheel_", "track_band_")))
+    lows = sorted((b["bbox"]["min"][2], b["name"]) for b in m["bodies"] if not b["name"].startswith(("wheel_", "sprocket_", "track_link_")))
     ys = [b["bbox"]["max"][1] for b in m["bodies"]]; xs = [(b["bbox"]["min"][0], b["bbox"]["max"][0]) for b in m["bodies"]]; zs = [b["bbox"]["max"][2] for b in m["bodies"]]
     res["ground"][label] = {"min_z": lows[0][0], "body": lows[0][1], "max_y": round(max(ys), 2), "x": [round(min(a for a, _ in xs), 2), round(max(b for _, b in xs), 2)], "max_z": round(max(zs), 2)}
     log(t0, f"static {label}: {r['count']} overlaps; {res['ground'][label]}")
@@ -27,23 +27,25 @@ for label, d in (("skateboard", sk), ("tracked skateboard", skt)):
 DRIVE_POGOS_REAR = [f"pogo_{t}_{k}" for t in ("left", "right") for k in "ab"]
 DRIVE_POGOS_FRONT = [f"pogo_front_{t}_{k}" for t in ("left", "right") for k in "ab"]
 near = {
- "drive hub and front axle vs block, wall and PCB": (sk, ["drive_hub_left", "axle_front_left"], ["axle_block_front_left", "side_wall_left", "pcb", "motor_clip_left"]),
+ "axles vs bearings, posts, walls and beam": (sk, ["drive_hub_left", "front_hub_left"], ["wheel_bearing_rear_left", "axle_post_left", "side_wall_left", "pcb", "front_beam", "motor_bridge_rear", "axle_washer_front_left"]),
+ "motor bridge vs PCB and cells": (sk, ["motor_bridge_rear"], ["pcb", "cell_0", "cell_clip_0_left", "cell_clip_0_right", "led_0"]),
+ "add-on motor and clutch hub vs front cell": (sk, ["n20_aux", "pto_clutch_hub", "pto_clutch_cap"], ["cell_2", "cell_clip_2_left", "cell_clip_2_right"]),
  "wheel hubs vs side wall": (sk, ["wheel_rear_left", "wheel_front_left"], ["side_wall_left"]),
- "drivetrain vs deck underside": (sk, ["deck"], ["drive_hub_left", "drive_hub_right", "aux_motor_cradle", "pto_gear%d" % P.V05_PTO_TEETH, "pto_clutch_hub", "pto_clutch_cap", "n20_left", "n20_aux", "cell_0", "motor_clip_left"]),
+ "drivetrain vs deck underside": (sk, ["deck"], ["drive_hub_left", "drive_hub_right", "aux_motor_cradle", "pto_gear%d" % P.V05_PTO_TEETH, "pto_clutch_hub", "pto_clutch_cap", "n20_left", "n20_aux", "cell_0", "motor_bridge_rear", "front_beam"]),
  "drive motors side by side, aux motor": (sk, ["n20_left", "n20_right"], ["n20_right", "n20_aux", "aux_motor_cradle", "pto_gear%d" % P.V05_PTO_TEETH, "pto_clutch_hub"]),
- "drive motors vs rear wall and controls": (sk, ["n20_left", "n20_right", "motor_clip_left", "motor_clip_right"], ["end_wall_rear", "ch_button", "power_switch", "led_1"]),
+ "drive motors vs rear wall and controls": (sk, ["n20_left", "n20_right", "motor_bridge_rear"], ["end_wall_rear", "ch_button", "power_switch", "led_1"]),
  "drive shaft tips vs side walls": (sk, ["n20_left", "n20_right"], ["side_wall_left", "side_wall_right"]),
  "gearbox faces vs side walls": (sk, ["n20_left"], ["side_wall_left"]),
  "drive hub vs gearbox face": (sk, ["drive_hub_left"], ["n20_left"]),
  "cells vs side walls": (sk, ["cell_0", "cell_1", "cell_2"], ["side_wall_left", "side_wall_right"]),
  "aux pogo tips vs lugs, cradle, deck": (sk, ["pogo_aux_a", "pogo_aux_b"], ["n20_aux", "aux_motor_cradle", "deck", "pcb_radio"]),
- "aux pogos vs 4WD front motor and clip": (sk4, ["pogo_aux_a", "pogo_aux_b"], ["n20_front_left", "n20_front_right", "motor_clip_front_left", "motor_clip_front_right"]),
- "drive pogo tips vs lugs, clips, deck": (sk, DRIVE_POGOS_REAR, ["n20_left", "n20_right", "motor_clip_left", "motor_clip_right", "deck", "pcb_radio", "aux_motor_cradle"]),
+ "aux pogos vs 4WD front motor and clip": (sk4, ["pogo_aux_a", "pogo_aux_b"], ["n20_front_left", "n20_front_right", "motor_bridge_front"]),
+ "drive pogo tips vs lugs, clips, deck": (sk, DRIVE_POGOS_REAR, ["n20_left", "n20_right", "motor_bridge_rear", "deck", "pcb_radio", "aux_motor_cradle"]),
  "drive pogos left vs right pair": (sk, ["pogo_left_a", "pogo_left_b", "n20_left"], ["pogo_right_a", "pogo_right_b", "n20_right"]),
  "drive pogos vs cells": (sk, DRIVE_POGOS_REAR, ["cell_0", "cell_1", "cell_2"]),
- "4WD front drive pogo tips vs lugs, clips": (sk4, DRIVE_POGOS_FRONT, ["n20_front_left", "n20_front_right", "motor_clip_front_left", "motor_clip_front_right", "deck", "pogo_aux_a", "pogo_aux_b", "n20_aux"]),
- "wheel lugs vs band windows": (skt, ["track_band_left"], ["wheel_rear_left", "wheel_front_left"]),
- "track vs side wall and end walls": (skt, ["track_band_left", "wheel_rear_left", "wheel_front_left"], ["side_wall_left", "end_wall_rear", "end_wall_front", "deck"]),
+ "4WD front drive pogo tips vs lugs, clips": (sk4, DRIVE_POGOS_FRONT, ["n20_front_left", "n20_front_right", "motor_bridge_front", "deck", "pogo_aux_a", "pogo_aux_b", "n20_aux"]),
+ "track wheel teeth vs links": (skt, LINKS_LEFT, ["sprocket_rear_left", "sprocket_front_left"]),
+ "track vs side wall and end walls": (skt, TRACK_LEFT, ["side_wall_left", "end_wall_rear", "end_wall_front", "deck"]),
 }
 _pg = P.V05_AUX_POGO
 _comp = PZ1_ + _pg["free"] - (P.V05_PTO_Z - P.V05_LUG[1] / 2)

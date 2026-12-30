@@ -22,7 +22,7 @@ Status 2026-12-10: desk estimates in USD, not quotes. Nothing has been ordered. 
 | Block | MOQ 1 | Per board, 2 built | What drives it |
 | --- | ---: | ---: | --- |
 | Skateboard, wheeled, with assembled PCB | **$171** | $100 | JLCPCB order $142 (2 boards), three N20s $21 |
-| Track set | about $1.55 | | Two printed TPU bands. They slip over the standard wheels, so any skateboard becomes tracked with no other parts |
+| Track set | not re-priced | | 56 printed PLA links and four printed track wheels, which replace the TPU wheels |
 | Remote, with assembled PCB | **$110** | $57 | JLCPCB order $106 (2 boards) |
 | Loader | **$5** | | 1 sheet, one M3 × 60 screw, two M3 nuts, 623 bearing, printed snap pins |
 | Dump truck | **$9** | | 1 sheet, one M3 screw, 2 nuts, bearing |
@@ -66,7 +66,8 @@ Most hardware is sold in packs, so a first build pays for more than it uses. The
 
 | Pack | About | Covers |
 | --- | ---: | --- |
-| M3 pan-head screw and lock nut assortment (8–25 mm) | $15 | All screws and nuts for a full set |
+| M3 pan-head screw and lock nut assortment (8–25 mm) | $15 | M3 screws and nuts for a full set. The base takes eight M3 × 16 for the wheel bearings and two M3 × 6 for the add-on motor |
+| M4 socket cap screws (two 40 mm with a plain shank, two 12 mm), four wide M4 washers (DIN 9021), two M4 lock nuts | not priced | Axles and wheel screws of one base |
 | M3 threaded rod, 1 m | $5 | All leadscrews and hinge rods |
 | 623ZZ bearings, 10 | $8 | 10 add-ons |
 | N20 gearmotors: 3× 50:1 (one motor everywhere) | $21 | 1 skateboard (counted in the table above) |

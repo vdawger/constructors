@@ -65,20 +65,23 @@ UP: Dict[str, Vec] = {
     "remote_base": (0, 0, -1), "remote_wall_front": (0, 1, 0), "remote_wall_back": (0, -1, 0), "remote_end_right": (1, 0, 0), "remote_end_left": (-1, 0, 0),
     **{f"remote_standoff_{i}": (0, 0, 1) for i in range(4)}, REMOTE_PCB: (0, 0, 1),
     "deck": (0, 0, 1), "side_wall_left": (0, 1, 0), "side_wall_right": (0, -1, 0), "end_wall_front": (1, 0, 0), "end_wall_rear": (-1, 0, 0),
-    **{f"wheel_{pos}_{tag}": up for pos in ("front", "rear") for tag, up in (("left", (0, -1, 0)), ("right", (0, 1, 0)))}, "track_band_print_left": (0, 0, 1), "track_band_print_right": (0, 0, 1),
-    "drive_hub_left": (0, -1, 0), "drive_hub_right": (0, 1, 0), "axle_front_left": (0, -1, 0), "axle_front_right": (0, 1, 0),
-    "axle_block_front_left": (0, 0, -1), "axle_block_front_right": (0, 0, -1), "motor_clip_left": (0, 0, -1), "motor_clip_right": (0, 0, -1),
+    **{f"wheel_{pos}_{tag}": up for pos in ("front", "rear") for tag, up in (("left", (0, -1, 0)), ("right", (0, 1, 0)))}, 
+    "drive_hub_left": (0, 1, 0), "drive_hub_right": (0, -1, 0), "front_hub_left": (0, 1, 0), "front_hub_right": (0, -1, 0),
+    "wheel_bearing_rear_left": (0, 1, 0), "wheel_bearing_rear_right": (0, -1, 0), "axle_post_left": (0, -1, 0), "axle_post_right": (0, 1, 0),
+    "motor_bridge_rear": (0, 0, -1), "front_beam": (0, 0, -1),
     "aux_motor_cradle": (0, 0, -1), f"pto_gear{P.V05_PTO_TEETH}": (P.V05_AUX_DIR, 0, 0), "pto_clutch_hub": (-P.V05_AUX_DIR, 0, 0), "pto_clutch_cap": (1, 0, 0),
     BASE_PCB: (0, 0, 1), "motor_standin_left": (0, 1, 0), "motor_standin_right": (0, -1, 0), "motor_standin_aux": (-P.V05_AUX_DIR, 0, 0)}
-TPU = [n for n in UP if n.startswith(("wheel_", "track_band_"))]
-SETS: Dict[str, Tuple[List[str], float]] = {"pla": ([n for n in UP if n not in TPU], 2.0), "tpu": (TPU, 2.5)}
+TPU = [n for n in UP if n.startswith(("wheel_front_", "wheel_rear_"))]
+REMOTE = [n for n in UP if n.startswith("remote_")]
+SETS: Dict[str, Tuple[List[str], float]] = {"pla": ([n for n in UP if n not in TPU + REMOTE], 2.0), "remote": (REMOTE, 2.0), "tpu": (TPU, 2.5)}
+TRACK_SETS = {"track_side": (P.V05_TRACK_LINKS, 2), "track_sample": (4, 1)}
+TRACK_GAP, APART = 2.05, 200.0
 ADDONS = {"loader": "loader", "dump": "dump", "garbage": "combo", "forklift": "forklift", "grabber": "grabber"}
 BOUGHT = ("_bearing623", "_nut", "_screw_m3")
 FACE_UP: Dict[str, Vec] = {"_lock_pin": (0, 1, 0), "_act_housing": (0, 0, -1), "_act_carriage": (0, 0, 1), f"_act_gear{P.V05_ADDON_GEAR_T}": (-1, 0, 0), "_beacon": (0, 0, -1),
                            "_hinge_bracket": (0, 0, -1), "grab_snap_claw_": (0, -1, 0), "_snap_": (0, 0, 1)}
 PLATES = (216.0, 246.0)
 SECOND_PLATE = {"garbage": ("combo_floor", "combo_side_", "combo_front_wall", "combo_hinge_bracket", "combo_scoop_", "combo_snap_")}
-INSTALLED = ("track_band_left", "track_band_right")
 TURN: Dict[Vec, Tuple[Vec, Vec, Vec]] = {
     (0, 0, 1): ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0, 0, -1): ((1, 0, 0), (0, -1, 0), (0, 0, -1)), (0, 1, 0): ((1, 0, 0), (0, 0, -1), (0, 1, 0)),
     (0, -1, 0): ((1, 0, 0), (0, 0, 1), (0, -1, 0)), (1, 0, 0): ((0, 0, -1), (0, 1, 0), (1, 0, 0)), (-1, 0, 0): ((0, 0, 1), (0, 1, 0), (-1, 0, 0))}
@@ -185,8 +188,9 @@ def base_board(s: Script) -> List[str]:
     half = P.V05_LUG[3] / 2 + 1.0
     rear = (P.V05_X_REAR - half, -2.35, P.V05_X_REAR + half, 2.35)
     x = P.V05_AUX_FACE_X + P.V05_AUX_DIR * (P.N20_GB + P.N20_CAN + P.V05_POGO_BACK)
-    aux = (x - 0.8, -half, x + 0.8, half)
-    for ref, r, axis_z in (("PG1-PG4", rear, P.V05_MOTOR_AXIS_Z), ("PG5-PG6", aux, P.V05_PTO_Z)):
+    stop = P.V05_AUX_REAR_STOP["half_y"] + 0.3
+    aux = [(x - 0.8, stop, x + 0.8, half), (x - 0.8, -half, x + 0.8, -stop)]
+    for ref, r, axis_z in (("PG1-PG4", rear, P.V05_MOTOR_AXIS_Z), ("PG5", aux[0], P.V05_PTO_Z), ("PG6", aux[1], P.V05_PTO_Z)):
         raised(s, BASE_PCB, r, top, axis_z - lug - top)
         used.append((ref, r))
     return clear_of_openings("controllable base", used, cut, holes)
@@ -268,7 +272,11 @@ def bounds(design: str) -> Dict[str, Bounds]:
 
 
 def turned(name: str, b: Bounds) -> Tuple[Tuple[Vec, Vec, Vec], Bounds]:
-    m = TURN[UP[name]]
+    return turned_by(UP[name], b)
+
+
+def turned_by(up: Vec, b: Bounds) -> Tuple[Tuple[Vec, Vec, Vec], Bounds]:
+    m = TURN[up]
     ends = [sorted(sum(c * v for c, v in zip(row, corner)) for corner in (b[:3], b[3:])) for row in m]
     return m, (ends[0][0], ends[1][0], ends[2][0], ends[0][1], ends[1][1], ends[2][1])
 
@@ -434,8 +442,8 @@ def report(packed: str, material: str) -> None:
 def main() -> None:
     named = sys.argv[1:]
     single = {f"{name}_p{i}": (name, i) for name in SECOND_PLATE for i in (1, 2)}
-    if not named or set(named) - set(SETS) - set(ADDONS) - set(single):
-        raise SystemExit(f"name the sets to write, because their files are replaced: {', '.join([*SETS, *ADDONS, *single])}")
+    if not named or set(named) - set(SETS) - set(TRACK_SETS) - set(ADDONS) - set(single):
+        raise SystemExit(f"name the sets to write, because their files are replaced: {', '.join([*SETS, *TRACK_SETS, *ADDONS, *single])}")
     os.makedirs(WORK, exist_ok=True)
     os.makedirs(OUT, exist_ok=True)
     for name in named:
@@ -443,6 +451,8 @@ def main() -> None:
             addon(name)
         elif name in single:
             addon(single[name][0], (single[name][1],))
+        elif name in TRACK_SETS:
+            track_parts(name)
     if set(named) & set(SETS):
         machine([name for name in named if name in SETS])
 
@@ -503,27 +513,62 @@ def addon(name: str, plates: Sequence[int] = (1, 2)) -> None:
         lay_out(f"pla_{name}_p{i}", flat, {n: v for n, v in laid.items() if n.startswith(SECOND_PLATE[name]) == (i == 2)}, 2.0, PLATES, 2500)
 
 
+def track_parts(name: str) -> None:
+    """Track links tread down in rows, then track wheels outer face down, all on their print faces."""
+    links, wheels = TRACK_SETS[name]
+    s = Script()
+    skate.track_link(s, "link", None)
+    skate.sprocket(s, "wheel", 1, 0.0, "wheels")
+    built, script = os.path.join(WORK, f"{name}_built.sc"), os.path.join(WORK, f"{name}.json")
+    s.dump(script)
+    scx.run_script(script, save=built, results=False)
+    size = bounds(built)
+    y = 0.0
+    move = Script()
+    for body, count, up in (("link", links, (0, 0, -1)), ("wheel", wheels, (0, -1, 0))):
+        m, b = turned_by(up, size[body])
+        wide, deep = b[3] - b[0] + TRACK_GAP, b[4] - b[1] + TRACK_GAP
+        across = int((PLATE + SLACK + TRACK_GAP) // wide)
+        rows = math.ceil(count / across)
+        full = min(across, count)
+        names = [body] + [f"{body}_{i}" for i in range(1, count)]
+        if count > 1:
+            move.cmd("solid.pattern.rectangular", bodies=[body], dir1=[1, 0, 0], count1=count, spacing1=APART, body_names=names[1:])
+        for i, n in enumerate(names):
+            at = (i % full * wide - b[0], y + i // full * deep - b[1], -b[2])
+            home = [-APART * i * row[0] for row in m]
+            move.cmd("solid.move", bodies=[n], matrix=[float(v) for row, h, o in zip(m, home, at) for v in (*row, h + o)])
+        y += rows * deep
+    if y - TRACK_GAP > PLATE + SLACK:
+        raise SystemExit(f"{name}: {y - TRACK_GAP:.1f} mm deep, too much for one plate")
+    packed = os.path.join(WORK, f"packed_{name}.sc")
+    move.cmd("file.export", path=os.path.join(OUT, f"{NAME}_pla_{name}.stl"), chord=0.02)
+    move.cmd("file.export_step", path=os.path.join(OUT, f"{NAME}_pla_{name}.step"))
+    move.dump(script)
+    scx.run_script(script, design_in=built, save=packed, results=False)
+    report(packed, name)
+
+
 def machine(materials: Sequence[str]) -> None:
     s = Script()
-    skate.build(s, tracked=True)
+    skate.build(s, tracked=False)
     remote.emit_shell(s, "remote", "wood")
     s.move([b for b in s.bodies if is_remote(b)], [1, 0, 0, 0, 0, 1, 0, REMOTE_AWAY, 0, 0, 1, 0])
     print("controllable base stand-in:", ", ".join(base_board(s)))
     print("remote stand-in:", ", ".join(remote_board(s)))
     motors(s)
-    for i, n in enumerate(n for n in UP if n.startswith("track_band_print")):
-        skate.track_print_band(s, n)
-        s.move([n], [1, 0, 0, 150.0 * i, 0, 1, 0, -REMOTE_AWAY, 0, 0, 1, 0])
     missing = sorted(set(UP) - set(s.bodies))
     if missing:
         raise SystemExit(f"the CAD no longer makes {', '.join(missing)}: update UP in testfit.py")
-    s.cmd("solid.remove", bodies=[b for b in s.bodies if b not in UP and b not in INSTALLED])
+    s.cmd("solid.remove", bodies=[b for b in s.bodies if b not in UP])
     s.dump(os.path.join(WORK, "assembled.json"))
     assembled = os.path.join(WORK, "assembled.sc")
     scx.run_script(os.path.join(WORK, "assembled.json"), save=assembled, results=False)
-    seated = [[f"{hub}_{t}", f"wheel_{pos}_{t}"] for t in ("left", "right") for hub, pos in (("drive_hub", "rear"), ("axle_front", "front"))]
+    seated = [[f"{hub}_{t}", f"wheel_{pos}_{t}"] for t in ("left", "right") for hub, pos in (("drive_hub", "rear"), ("front_hub", "front"))]
     hits = scx.exec_cmd(assembled, "inspect.interference", {"exclude_pairs": seated})
     print("assembled fit:", hits["count"], "overlaps", [(i["a"], i["b"], i.get("volume_mm3")) for i in hits["interferences"]])
+    if hits["count"]:
+        raise SystemExit("the printed parts do not fit together: fix the parts or the stand-ins above first")
 
     where = bounds(assembled)
     for material in materials:

@@ -29,7 +29,7 @@ CAT = {
     "EVQP7C01P": ("C388883", "EVQP7C01P", True), "MSK12C02": ("C431540", "MSK12C02", True),
     "TACT7": ("C2837533", "KH-6X6X7H-STM", True),
     "MY-AAA-19-J": ("C6937104", "MY-AAA-19-J", True), "MY-AAA-20-J": ("C6937107", "MY-AAA-20-J", True),
-    "N20": ("", "N20 gearmotor 50:1 with bare lugs (no wires), clipped down onto the pogo contacts", True),
+    "N20": ("", "N20 gearmotor 50:1 with bare lugs (no wires), held down on the pogo contacts by the motor bridge", True),
     "YTC1P8535": ("C5221289", "YTC1P-8535-01", True),
     "BWCD": ("C2826549", "BWCD-L5.0W2.0H2.5", True),
     "TC2030": ("", "Tag-Connect TC2030-IDC-NL footprint (no part)", True), "SWD": ("", "SWD contact pads (no part)", True), "TP": ("", "test pad (no part)", True),
@@ -112,13 +112,6 @@ def check_vehicle_outline():
             gap = math.hypot(xa - xb, ya - yb) - POGO_PAD
             if gap < 0.5:
                 bad.append(f"{ra}/{rb} pogo pads {gap:.2f} mm apart (< 0.5)")
-    for x0, y0, x1, y1 in CADP.v05_latch_slots():
-        if max(abs(x0), abs(x1)) > ex - 1.0 or max(abs(y0), abs(y1)) > wy - 1.0:
-            bad.append(f"latch slot at x {x0:.2f}..{x1:.2f}, y {y0:.2f}..{y1:.2f} within 1 mm of the board edge")
-        for r, i, (x, y) in pads:
-            d = math.hypot(max(x0 - x, 0, x - x1), max(y0 - y, 0, y - y1)) - POGO_PAD / 2
-            if d < 1.0:
-                bad.append(f"{r} pad {i} {d:.2f} mm from a latch slot (< 1.0)")
     for p in vehicle()["parts"]:
         half, tall = {"CP": (3.3, 5.4), "DRV": (2.2, 1.2)}.get(p.kind, (0.0, 0.0))
         x, y = p.pos or (0.0, 0.0)
@@ -199,7 +192,7 @@ def vehicle():
             x, y, p.fp_rot = placement.VEHICLE[p.ref]
             p.pos = (x, y)
     return dict(name="vehicle", title="Controllable base board v0.5", parts=P, rev="v0.5", y_up=True, size=(VEH_W, VEH_H),
-                loops=g2.rect_loops(*CADP.v05_pcb_rects()), pegs=[(x, y, CADP.V05_PEG_HOLE) for x, y in CADP.v05_block_pegs()],
+                loops=g2.rect_loops(*CADP.v05_pcb_rects()), pegs=[(x, y, CADP.V05_M3_CLEAR) for x, y in CADP.v05_board_holes()],
                 keepouts=placement.keepouts(), blocked=placement.blocked(), silk=vehicle_silk(), back_text=("ROCKING RIGS BASE BOARD V0.5", 0, 25, 1.5),
                 ground_vias={"U2": EP_VIAS, "U3": EP_VIAS, "U4": RADIO_VIAS})
 EP_VIAS = [(x, sy * 1.8) for x in (-1.0, 0.0, 1.0) for sy in (-1, 1)]

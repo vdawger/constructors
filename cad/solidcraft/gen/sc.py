@@ -55,7 +55,7 @@ class Script:
         self.n += 1
         return f"{base}_{self.n}"
 
-    def _register(self, body: str, color: str, group: Optional[str]) -> None:
+    def adopt(self, body: str, color: str, group: Optional[str]) -> None:
         if body not in self.bodies:
             self.bodies.append(body)
         self.colors[body] = color
@@ -90,7 +90,7 @@ class Script:
     def prism(self, body: str, frame, loops, circles=(), t: float = 3.0, color: str = "#e3c99a", group: Optional[str] = None) -> None:
         s = self.sketch_loops(frame, loops, circles)
         self.extrude(s, t, "new", body=body)
-        self._register(body, color, group)
+        self.adopt(body, color, group)
 
     def join_prism(self, body: str, frame, loops, t: float, circles=()) -> None:
         s = self.sketch_loops(frame, loops, circles)
@@ -111,7 +111,7 @@ class Script:
         p = {"length": r6(b[0] - a[0]), "width": r6(b[1] - a[1]), "height": r6(b[2] - a[2]), "corner": [r6(v) for v in a], "operation": op}
         if op == "new":
             p["body_name"] = body
-            self._register(body, color, group)
+            self.adopt(body, color, group)
         else:
             p["targets"] = [body]
         self.cmds.append({"command": "solid.box", "params": p})
@@ -120,7 +120,7 @@ class Script:
         p = {"radius": r6(d / 2), "height": r6(h), "base": [r6(v) for v in base], "axis": [r6(v) for v in axis], "operation": op}
         if op == "new":
             p["body_name"] = body
-            self._register(body, color, group)
+            self.adopt(body, color, group)
         else:
             p["targets"] = [body]
         self.cmds.append({"command": "solid.cylinder", "params": p})

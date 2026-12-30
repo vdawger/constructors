@@ -50,7 +50,12 @@ const MODELS: readonly ModelSpec[] = [
     keep: "all",
     clips: [{ clip: "build", study: "Build skateboard", seconds: 14 }],
   },
-  { out: "tracks", design: "skateboard_tracked.sc", keep: ["track_left:1", "track_right:1"], clips: [] },
+  {
+    out: "tracks",
+    design: "skateboard_tracked.sc",
+    keep: ["track_left:1", "track_right:1", "wheels_left:1", "wheels_right:1"],
+    clips: [],
+  },
   ...ADDONS.map(
     (a): ModelSpec => ({
       out: a.id,
@@ -385,9 +390,8 @@ const PRODUCT_POSTERS: readonly ProductPosterSpec[] = [
     keepNames: [
       "pcb",
       "n20_left",
-      "motor_clip_left",
       "n20_right",
-      "motor_clip_right",
+      "motor_bridge_rear",
       "n20_aux",
       "aux_motor_cradle",
       "pogo_left_a",
@@ -420,7 +424,7 @@ const PRODUCT_POSTERS: readonly ProductPosterSpec[] = [
     out: "tracks",
     design: join(DESIGNS, "skateboard_tracked.sc"),
     camera: { target: [0, 0, 22], yaw: 140 * deg, pitch: 26 * deg, distance: 250 },
-    keepPrefixes: ["track_band"],
+    keepPrefixes: ["track_link_", "sprocket_"],
   },
 ];
 
