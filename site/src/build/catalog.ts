@@ -369,7 +369,7 @@ const KIT_UI_META: readonly KitUiMeta[] = [
     ],
     icon: "i-gift",
     thumb: withAssetVersion("/models/loader.webp"),
-    badge: "Best value · Save $8",
+    badge: "Best value · Save $10",
   },
   {
     id: "kit-base-wheels",
@@ -495,7 +495,7 @@ export const KIT_BY_ID: Record<KitId, KitDef> = Object.fromEntries(KITS.map((k) 
 >;
 
 export const CATALOG_GROUPS: readonly { id: CatalogGroupId; title: string; subtitle: string }[] = [
-  { id: "kits", title: "Kits", subtitle: "Complete kits · Starter pack saves $8" },
+  { id: "kits", title: "Kits", subtitle: "Complete kits · Starter pack saves $10" },
   { id: "addons", title: "Add-ons", subtitle: "Snap onto any controllable base or slip over the wheels" },
   {
     id: "playground",

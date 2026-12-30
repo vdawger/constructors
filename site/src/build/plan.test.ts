@@ -63,7 +63,7 @@ describe("planScene", () => {
     assert.equal(missingMap.get("wheels")?.buyableId, null);
     assert.equal(missingMap.get("base-hardware")?.qty, 3);
     assert.equal(missingMap.get("base-hardware")?.buyableId, null);
-    assert.equal(plan.totals.estimatedUsd, 177);
+    assert.equal(plan.totals.estimatedUsd, 237);
     assert.equal(plan.totals.aaaBatteries, 9);
     assert.deepEqual(plan.players, {
       basesCount: 0,
@@ -108,7 +108,7 @@ describe("planScene", () => {
 
     const baseLine = plan.cartLines.find((l) => l.itemId === "kit-base-wheels");
     assert.equal(baseLine?.qty, 3);
-    assert.equal(baseLine?.lineTotal, 357);
+    assert.equal(baseLine?.lineTotal, 375);
     assert.deepEqual(plan.players, {
       basesCount: 3,
       remotesCount: 1,
@@ -139,7 +139,7 @@ describe("planScene", () => {
     const plan = planScene({ "kit-starter": 1 });
     assert.equal(plan.cartLines.length, 1);
     assert.equal(plan.cartLines[0]?.lineId, "kit-starter");
-    assert.equal(plan.cartLines[0]?.lineTotal, 189);
+    assert.equal(plan.cartLines[0]?.lineTotal, 199);
     assert.equal(plan.bases.length, 1);
     assert.equal(plan.bases[0]?.complete, true);
     assert.equal(plan.bases[0]?.addon?.addonId, "loader");
@@ -149,7 +149,7 @@ describe("planScene", () => {
     assert.equal(plan.canDrive, true);
     assert.equal(plan.readyVehicles, 1);
     assert.equal(plan.status, "Ready to drive: 1 vehicle");
-    assert.equal(plan.totals.estimatedUsd, 189);
+    assert.equal(plan.totals.estimatedUsd, 199);
     assert.equal(plan.totals.aaaBatteries, 5);
     assert.deepEqual(plan.players, {
       basesCount: 1,
@@ -171,7 +171,7 @@ describe("planScene", () => {
     assert.equal(trackedBase.bases[0]?.tracks?.placement, "base");
     assert.equal(trackedBase.canDrive, true);
     assert.equal(trackedBase.missing.length, 0);
-    assert.equal(trackedBase.totals.estimatedUsd, 183);
+    assert.equal(trackedBase.totals.estimatedUsd, 199);
     assert.equal(trackedBase.totals.aaaBatteries, 5);
 
     const tracksOnly = planScene({ tracks: 1 });
@@ -362,7 +362,7 @@ describe("platform and ramp kits", () => {
       "Multi-level platform kit",
     ]);
     assert.equal(plan.status, "Playground ready · add a controllable base and remote to drive");
-    assert.equal(plan.totals.subtotalCents, 2900 + 2 * 8500);
+    assert.equal(plan.totals.subtotalCents, 3500 + 2 * 8900);
     assert.equal(plan.totals.aaaBatteries, 0);
     assert.deepEqual(
       plan.cartLines.map((l) => l.sku),
