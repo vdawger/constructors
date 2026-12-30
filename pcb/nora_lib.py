@@ -1,4 +1,4 @@
-"""u-blox NORA-B226 (nRF54L05) symbol + footprint, from NORA-B2 data sheet UBXDOC-1023859458-38975 R04 (Fig. 3, Fig. 5, Table 6)."""
+"""u-blox NORA-B206 (nRF54L15) symbol + footprint, from NORA-B2 data sheet UBXDOC-1023859458-38975 R04 (Fig. 3, Fig. 5, Table 6)."""
 import os
 HERE = os.path.dirname(os.path.abspath(__file__))
 COLS = {n: 4.4 - 1.1 * (n - 1) for n in range(1, 10)}
@@ -36,11 +36,11 @@ SIG = {  # pad -> signal name
     "B1": "P2.06", "C4": "P2.07/SWO", "C2": "P2.08/TXD", "C1": "P2.09", "B3": "P2.10"}
 NC = [p for p in PADS if p not in GND + VCC + list(SIG)]
 def footprint_text():
-    L = ['(footprint "NORA-B226"', '\t(version 20240108)', '\t(generator "rokenbox_gen")', '\t(layer "F.Cu")',
-         '\t(descr "u-blox NORA-B226 nRF54L05 module, PCB antenna, 10.4x14.3mm 82-pad LGA, per NORA-B2 data sheet R04 Fig.5. Keep copper out of the area above row K (antenna end) on all layers.")',
-         '\t(tags "nRF54L05 BLE module u-blox NORA-B2")',
+    L = ['(footprint "NORA-B206"', '\t(version 20240108)', '\t(generator "rokenbox_gen")', '\t(layer "F.Cu")',
+         '\t(descr "u-blox NORA-B206 nRF54L15 module, PCB antenna, 10.4x14.3mm 82-pad LGA, per NORA-B2 data sheet R04 Fig.5. Keep copper out of the area above row K (antenna end) on all layers.")',
+         '\t(tags "nRF54L15 BLE module u-blox NORA-B2")',
          '\t(property "Reference" "REF**" (at 0 -9.2 0) (layer "F.SilkS") (effects (font (size 1 1) (thickness 0.15))))',
-         '\t(property "Value" "NORA-B226-00B" (at 0 7.4 0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))',
+         '\t(property "Value" "NORA-B206-00B" (at 0 7.4 0) (layer "F.Fab") (effects (font (size 1 1) (thickness 0.15))))',
          '\t(attr smd)',
          '\t(fp_rect (start -5.2 -8.05) (end 5.2 6.25) (stroke (width 0.1) (type solid)) (fill none) (layer "F.Fab"))',
          '\t(fp_line (start -5.32 -6.6) (end -5.32 6.37) (stroke (width 0.12) (type solid)) (layer "F.SilkS"))',
@@ -53,7 +53,7 @@ def footprint_text():
     for p in PADS:
         x, y = pad_xy(p)
         L.append(f'\t(pad "{p}" smd rect (at {x:.2f} {-y:.2f}) (size 0.6 0.6) (layers "F.Cu" "F.Paste" "F.Mask"))')
-    L.append('\t(model "${KIPRJMOD}/../components/step/NORA-B226-00B.step" (offset (xyz -5.2 -6.25 0.51)) (scale (xyz 1 1 1)) (rotate (xyz 0 0 0)))')
+    L.append('\t(model "${KIPRJMOD}/../components/step/NORA-B2x6.step" (offset (xyz -5.2 -6.25 0.51)) (scale (xyz 1 1 1)) (rotate (xyz 0 0 0)))')
     L.append(")")
     return "\n".join(L) + "\n"
 def _pin(num, name, etype, x, y, ang, hide=False):
@@ -61,7 +61,7 @@ def _pin(num, name, etype, x, y, ang, hide=False):
     return (f'(pin {etype} line (at {x} {y} {ang}) (length 2.54){h} (name "{name}" (effects (font (size 1.27 1.27)))) '
             f'(number "{num}" (effects (font (size 1.27 1.27)))))')
 def symbol_sexpr(libname="rokenbox"):
-    """Returns symbol body text (named 'NORA-B226')."""
+    """Returns symbol body text (named 'NORA-B206')."""
     left = ["P0.00", "P0.01", "P0.02", "P0.03", "P0.04", None, "P1.00/XL1", "P1.01/XL2", "P1.02/NFC1", "P1.03/NFC2",
             "P1.04/AIN0", "P1.05/AIN1", "P1.06/AIN2", "P1.07/AIN3", "P1.08", "P1.09", "P1.10", "P1.11/AIN4", "P1.12/AIN5", "P1.13/AIN6", "P1.14/AIN7"]
     right = ["P2.00", "P2.01", "P2.02", "P2.03", "P2.04", "P2.05", "P2.06", "P2.07/SWO", "P2.08/TXD", "P2.09", "P2.10",
@@ -86,24 +86,24 @@ def symbol_sexpr(libname="rokenbox"):
         pins.append(_pin(pad, "VCC", "power_in" if k == 0 else "passive", 0, 30.48, 270, hide=k > 0))
     for k, pad in enumerate(GND):
         pins.append(_pin(pad, "GND", "power_in" if k == 0 else "passive", 0, -30.48, 90, hide=k > 0))
-    props = [("Reference", "U", 0, 31.75, False), ("Value", "NORA-B226-00B", 0, -33.02, False),
-             ("Footprint", f"{libname}:NORA-B226", 0, -35.56, True),
+    props = [("Reference", "U", 0, 31.75, False), ("Value", "NORA-B206-00B", 0, -33.02, False),
+             ("Footprint", f"{libname}:NORA-B206", 0, -35.56, True),
              ("Datasheet", "https://www.u-blox.com/en/docs/UBXDOC-1023859458-38975", 0, -38.1, True),
-             ("Description", "u-blox NORA-B226 Bluetooth LE module, nRF54L05, PCB antenna, FCC ID XPYNORAB2", 0, -40.64, True),
-             ("LCSC", "", 0, 0, True), ("MPN", "NORA-B226-00B", 0, 0, True)]
+             ("Description", "u-blox NORA-B206 Bluetooth LE module, nRF54L15, PCB antenna, FCC ID XPYNORAB2", 0, -40.64, True),
+             ("LCSC", "", 0, 0, True), ("MPN", "NORA-B206-00B", 0, 0, True)]
     ptxt = " ".join(f'(property "{n}" "{v}" (at {x} {y} 0) (effects (font (size 1.27 1.27)){" (hide yes)" if h else ""}))'
                     for n, v, x, y, h in props)
-    body = (f'(symbol "NORA-B226" (pin_names (offset 1.016)) (exclude_from_sim no) (in_bom yes) (on_board yes) {ptxt} '
-            f'(symbol "NORA-B226_0_1" (rectangle (start -17.78 27.94) (end 17.78 -27.94) (stroke (width 0.254) (type default)) (fill (type background)))) '
-            f'(symbol "NORA-B226_1_1" {" ".join(pins)}))')
+    body = (f'(symbol "NORA-B206" (pin_names (offset 1.016)) (exclude_from_sim no) (in_bom yes) (on_board yes) {ptxt} '
+            f'(symbol "NORA-B206_0_1" (rectangle (start -17.78 27.94) (end 17.78 -27.94) (stroke (width 0.254) (type default)) (fill (type background)))) '
+            f'(symbol "NORA-B206_1_1" {" ".join(pins)}))')
     return body
 def write_libs():
-    with open(os.path.join(HERE, "lib", "rokenbox.pretty", "NORA-B226.kicad_mod"), "w") as f:
+    with open(os.path.join(HERE, "lib", "rokenbox.pretty", "NORA-B206.kicad_mod"), "w") as f:
         f.write(footprint_text())
     with open(os.path.join(HERE, "lib", "rokenbox.kicad_sym"), "w") as f:
-        import raytac_lib
-        raytac_lib.write_footprint()
+        import remote_lib
+        remote_lib.write_footprints()
         import switch_lib
-        f.write('(kicad_symbol_lib (version 20241209) (generator "rokenbox_gen") (generator_version "9.0")\n' + symbol_sexpr() + "\n" + raytac_lib.symbol_sexpr() + "\n" + switch_lib.spdt_shield_sexpr() + "\n)\n")
+        f.write('(kicad_symbol_lib (version 20241209) (generator "rokenbox_gen") (generator_version "9.0")\n' + symbol_sexpr() + "\n" + remote_lib.holder_symbol() + "\n" + switch_lib.spdt_shield_sexpr() + "\n)\n")
 if __name__ == "__main__":
     write_libs(); print(len(PADS), "pads;", len(NC), "NC:", " ".join(NC))

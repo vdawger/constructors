@@ -68,7 +68,7 @@ def grabber_keys() -> Tuple[List[dict], float]:
     a = grab.grip_angle(ob)
     grip = math.degrees(a - grab.open_a())
     lift = [[0, 0.0], [GRAB_SAMPLES, grab.CARRY], [SAMPLES - 1, GRAB_CARRY]]
-    keys = grab.study_keys(lift, SAMPLES - 1)
+    keys = grab.study_keys(lift)
     for k in keys:
         if k["joint"] == "Claw left":
             k["points"] = [[i, grip if abs(v) > abs(grip) else v] for i, v in k["points"]]
@@ -77,12 +77,17 @@ def grabber_keys() -> Tuple[List[dict], float]:
     return keys, grab.grip_drop(a)
 
 
+def combo_keys() -> List[dict]:
+    half = SAMPLES // 2
+    _, keys = combo.keys(half)
+    return [{"joint": k["joint"], "points": [[i - half, v] for i, v in k["points"] if i >= half]} for k in keys]
+
+
 def study_keys() -> Dict[str, List[dict]]:
     travel = math.degrees(kin.TRAVEL)
-    _, ck = combo.keys(SAMPLES - 1)
     gk, _ = grabber_keys()
-    return {"loader": lin_keys("Loader arm", travel), "forklift": lin_keys("Fork lift", fork.LIFT_MAX),
-            "dump": lin_keys("Bed hinge", P.DUMP_BETA_UP_DEG), "combo": ck, "grabber": gk}
+    return {"loader": lin_keys("Loader arm", travel), "forklift": fork.study_keys([[0, 0.0], [SAMPLES - 1, fork.LIFT_MAX]]),
+            "dump": lin_keys("Bed hinge", P.DUMP_BETA_UP_DEG), "combo": combo_keys(), "grabber": gk}
 
 
 def sample_motion(name: str, design: str, keys: List[dict]) -> dict:
@@ -227,7 +232,8 @@ def main() -> None:
     _, drop = grabber_keys()
     meta["grab_drop"] = drop
     meta["grab_closed_u"] = GRAB_SAMPLES / (SAMPLES - 1)
-    meta["combo_tip"] = combo.BED_S0 / combo.STROKE
+    meta["combo_rest"] = 0.5
+    meta["dock_slide"] = P.V05_DOCK_SLIDE
     meta["fork"] = {"crate_x": make.CRATE_X, "edge_x": make.PLATFORM_EDGE_X, "pickup": make.tine_lift(PG.RUNNER_H - P.V05_FORK_TINE_T / 2),
                     "crate_hw": PG.CRATE_HW, "crate_top": PG.CRATE_WALL_Z + PG.CRATE_H}
     meta["levels"] = {"t": T, "top1": TOP1, "top2": TOP2, "grid": PG.GRID, "deck_l": PG.DECK_L, "deck_w": PG.DECK_W,

@@ -8633,12 +8633,12 @@
 			)
 		)
 	)
-	(footprint "rokenbox:NORA-B226"
+	(footprint "rokenbox:NORA-B206"
 		(layer "F.Cu")
 		(uuid "910a2445-9919-4ab1-9ffd-b3dc7e5859cd")
 		(at 167.2 119 180)
-		(descr "u-blox NORA-B226 nRF54L05 module, PCB antenna, 10.4x14.3mm 82-pad LGA, per NORA-B2 data sheet R04 Fig.5. Keep copper out of the area above row K (antenna end) on all layers.")
-		(tags "nRF54L05 BLE module u-blox NORA-B2")
+		(descr "u-blox NORA-B206 nRF54L15 module, PCB antenna, 10.4x14.3mm 82-pad LGA, per NORA-B2 data sheet R04 Fig.5. Keep copper out of the area above row K (antenna end) on all layers.")
+		(tags "nRF54L15 BLE module u-blox NORA-B2")
 		(property "Reference" "U4"
 			(at 0 -9.2 180)
 			(layer "F.Fab")
@@ -8650,7 +8650,7 @@
 				)
 			)
 		)
-		(property "Value" "NORA-B226-00B"
+		(property "Value" "NORA-B206-00B"
 			(at 0 7.4 180)
 			(layer "F.Fab")
 			(uuid "022a3828-569d-4041-903f-04c3d998f771")
@@ -8683,7 +8683,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C48581114"
+		(property "LCSC" "C42859754"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -8695,7 +8695,7 @@
 				)
 			)
 		)
-		(property "MPN" "NORA-B226-00B"
+		(property "MPN" "NORA-B206-00B"
 			(at 0 0 0)
 			(layer "F.SilkS")
 			(hide yes)
@@ -9344,7 +9344,7 @@
 			(uuid "6ebfcff2-6f27-4811-805f-9cd2e67ef1d8")
 		)
 		(embedded_fonts no)
-		(model "${KIPRJMOD}/../components/step/NORA-B226-00B.step"
+		(model "${KIPRJMOD}/../components/step/NORA-B2x6.step"
 			(offset
 				(xyz -5.2 -6.25 0.51)
 			)

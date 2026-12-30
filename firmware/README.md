@@ -2,7 +2,9 @@
 
 Zephyr / nRF Connect SDK firmware for the vehicle and remote.
 
-No firmware sources were recovered onto this Mac. The v0.3 architecture called for a Zephyr skeleton next (BLE non-connectable advertising with the channel ID in manufacturer data; vehicle observer; 300 ms failsafe). The remote firmware must select the RC low-frequency clock because the Raytac AN54LQ-P05 has no 32 kHz crystal.
+No firmware sources were recovered onto this Mac. The v0.3 architecture called for a Zephyr skeleton next (BLE non-connectable advertising with the channel ID in manufacturer data; vehicle observer; 300 ms failsafe). The remote firmware must select the RC low-frequency clock because its NORA-B206 module has no 32 kHz crystal.
+
+**Remote transmit power:** never above -4 dBm. The reason is in [`../pcb/README.md`](../pcb/README.md#remote-transmit-power-and-the-fcc-condition).
 
 ## Motor protection (vehicle)
 

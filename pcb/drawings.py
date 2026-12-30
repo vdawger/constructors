@@ -96,7 +96,7 @@ def vehicle(parts: List[Part]) -> Drawing:
     for y, r, led in ((20, "R9", "D2"), (28, "R10", "D3"), (36, "R11", "D4"), (44, "R12", "D5")):
         led_row(d, 262, y, r, led)
     d.put("SW2", 268, 51, ref_at=(-1.5, -3, "right"), val_at=(1.5, -3, "left"))
-    d.frame("Radio: u-blox NORA-B226 (nRF54L05)", 11, 59, 112, 125)
+    d.frame("Radio: u-blox NORA-B206 (nRF54L15)", 11, 59, 112, 125)
     d.put("U4", 50, 93, ref_at=(-14, -24, "left"), val_at=(3, -24, "left"))
     d.put("C9", 88, 71)
     d.put("C10", 100, 71)
@@ -158,10 +158,12 @@ def vehicle(parts: List[Part]) -> Drawing:
 def remote(parts: List[Part]) -> Drawing:
     d = Drawing("A4", parts)
     d.frame("Power: 2xAAA straight to the module", 11, 11, 112, 49)
-    d.put("BT1", 22, 33)
+    d.put("BT1", 21, 32, ref_at=(0, -7.6, "center"), val_at=(0, 7.6, "center"))
     d.put("SW1", 36, 23, ref_at=(0, -5.8, "center"), val_at=(0, -4.2, "center"))
-    d.wire("BT1.1", (22, 23), "SW1.2")
-    d.label("BAT_IN", 23, 23)
+    d.wire("BT1.1", (27, 23), "SW1.2")
+    d.label("BAT_IN", 27, 23)
+    d.wire("BT1.2", (29, 30), (29, 34), "BT1.3")
+    d.label("CELL_MID", 29, 34)
     d.put("Q1", 58, 23, 90, ref_at=(-2, -7, "center"), val_at=(-2, -5.4, "center"))
     d.wire("SW1.1", "Q1.3")
     d.label("BAT_SW", 44, 21)
@@ -176,16 +178,11 @@ def remote(parts: List[Part]) -> Drawing:
     d.frame("Buttons: internal pull-ups, active low", 116, 11, 222, 49)
     for i, ref in enumerate(("SW2", "SW3", "SW4", "SW5", "SW6", "SW7", "SW8", "SW9")):
         d.put(ref, 142 + 54 * (i // 4), 20 + 8 * (i % 4), ref_at=(-1.5, -3, "right"), val_at=(1.5, -3, "left"))
-    d.frame("Radio: Raytac AN54LQ-P05 (nRF54L05)", 11, 53, 136, 120)
+    d.frame("Radio: u-blox NORA-B206 (nRF54L15)", 11, 53, 136, 120)
     d.put("U4", 48, 88, ref_at=(-14, -24, "left"), val_at=(3, -24, "left"))
-    d.put("TP1", 82, 72, ref_at=(1.5, -2.2, "left"), show_value=False)
-    d.wire("U4.24", "TP1.1")
-    d.label("UART_TX", 67, 72)
-    d.put("L1", 78, 101, 180)
-    d.wire("U4.8", (70, 100), (70, 98), "L1.2")
-    d.wire("U4.9", (70, 102), (70, 104), "L1.1")
-    d.label("DECD", 71, 98)
-    d.label("DCC", 71, 104)
+    d.put("TP1", 82, 84, ref_at=(1.5, -2.2, "left"), show_value=False)
+    d.wire("U4.C2", "TP1.1")
+    d.label("UART_TX", 67, 84)
     d.put("J6", 112, 89, mirror=True, ref_at=(4, -9, "left"), val_at=(4, -7, "left"))
     d.frame("Lights", 140, 53, 222, 92)
     for i in range(4):
@@ -196,9 +193,10 @@ def remote(parts: List[Part]) -> Drawing:
     d.note([
         "Power: runs straight off 2xAAA; the module takes 1.7-3.5 V. Q1 blocks a reversed pack.",
         "Battery voltage is read inside the chip (VDD channel), so there is no divider.",
-        "L1 enables the chip's DC/DC converter. The DECD capacitor is inside the module.",
+        "The holder keeps the cells separate: the board joins cell 1 - to cell 2 + (CELL_MID).",
         "No 32 kHz crystal: firmware must select the internal RC low-frequency clock.",
-        "Label the remote 'Contains FCC ID: SH6AN54LQ'.",
+        "Label the remote 'Contains FCC ID: XPYNORAB2'.",
+        "Firmware must hold the remote's transmit power at -4 dBm or less (see pcb/README.md).",
         "Part positions also shape the shell (cad/solidcraft/gen/remote.py).",
     ], 13, 128)
     return d

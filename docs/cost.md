@@ -22,7 +22,7 @@ Status 2026-12-10: desk estimates in USD, not quotes. Nothing has been ordered. 
 | Block | MOQ 1 | Per board, 2 built | What drives it |
 | --- | ---: | ---: | --- |
 | Skateboard, wheeled, with assembled PCB | **$171** | $100 | JLCPCB order $142 (2 boards), three N20s $21 |
-| Track set | about $1.40 | | Two printed TPU bands. They slip over the standard wheels, so any skateboard becomes tracked with no other parts |
+| Track set | about $1.55 | | Two printed TPU bands. They slip over the standard wheels, so any skateboard becomes tracked with no other parts |
 | Remote, with assembled PCB | **$110** | $57 | JLCPCB order $106 (2 boards) |
 | Loader | **$5** | | 1 sheet, one M3 × 60 screw, two M3 nuts, 623 bearing, printed snap pins |
 | Dump truck | **$9** | | 1 sheet, one M3 screw, 2 nuts, bearing |
@@ -55,8 +55,8 @@ Economic PCBA, top side only, 2 boards. The vehicle board must be regenerated fo
 | Import duty, placeholder | $25 | $15 |
 | **Order total** | **$142** | **$106** |
 
-- **Vehicle parts per board, $18:** NORA-B226 $8, 2× DRV8833 $3, six AAA cell clips $2.40, side-push button and side slide switch $1.50, four side-view LEDs $0.60, LDO, FETs and passives $2.50.
-- **Remote parts per board, $14.50:** Raytac AN54LQ-P05 $7, MPD BC2AAAPC 2×AAA holder $3.50, eight PTS645 tall buttons $2, slide switch $0.50, inductor, LEDs, FET and passives $1.50.
+- **Vehicle parts per board, $20:** NORA-B206 about $10, 2× DRV8833 $3, six AAA cell clips $2.40, side-push button and side slide switch $1.50, four side-view LEDs $0.60, LDO, FETs and passives $2.50.
+- **Remote parts per board, about $13:** NORA-B206 about $10, BH-AAA-B5AA001 2×AAA holder $1.50, eight buttons $0.30, side switch $0.06, LEDs, FET and passives about $1. The order table above still has the earlier parts and one-sided assembly, so quote the remote again.
 - **Both boards in one order:** one shipment and one duty line, about $232 for 2 vehicle and 2 remote boards, instead of $248 ordered apart.
 - **The motors are not on the JLCPCB order.** The three bare-lug N20s clip down onto SMD pogo contacts (BWCD-L5.0W2.0H2.5, LCSC C2826549, 2 per motor, 10 per 4WD board: 8 × C2826549 at about $0.04 and 2 × tall YTC1P-8535-01, C5221289, at about $0.10 for the aux motor; two extended part types) that JLCPCB places, so the builder solders nothing on the motors (decision 2026-12-13).
 
@@ -71,7 +71,7 @@ Most hardware is sold in packs, so a first build pays for more than it uses. The
 | 623ZZ bearings, 10 | $8 | 10 add-ons |
 | N20 gearmotors: 3× 50:1 (one motor everywhere) | $21 | 1 skateboard (counted in the table above) |
 | 3 mm birch plywood, 20 sheets | $36 | A full set uses about 10 |
-| PLA 1 kg, TPU 1 kg | $25 + $35 | A full set uses about 170 g PLA and 95 g TPU, plus 40 g TPU for a pair of tracks |
+| PLA 1 kg, TPU 1 kg | $25 + $35 | A full set uses about 170 g PLA and 95 g TPU, plus about 44 g TPU for a pair of tracks |
 
 ## Lookups still owed
 
@@ -93,14 +93,11 @@ Will to price these, then replace the estimates above.
    - side-actuated slide switch (C&K PCM12SMTR);
    - AAA cell clips (Keystone 92 class, 6 per board, or a 3×AAA holder);
    - 6 × 6 mm tall SMD tact switch (C&K PTS645SL70SMTR92 class);
-   - MPD BC2AAAPC 2×AAA holder;
-   - 4.7 µH 0603 inductor (≥ 300 mA).
-5. Global sourcing price, with JLCPCB's fee, for NORA-B226-00B and AN54LQ-P05, qty 2 each.
+5. NORA-B206-00B (C42859754) price and stock, qty 4 (both boards use it).
 6. Checkout: DHL or cheapest tracked shipping to the US, and the tariff or duty line, for one order holding both boards.
 
 **DigiKey (US):**
 
-1. NORA-B226-00B, qty 1 and 2.
-2. Raytac AN54LQ-P05 (marketplace 3271-AN54LQ-P05-ND), qty 1 and 2.
-3. MPD BC2AAAPC, Keystone 92, LTST-S270KGKT, LTST-S270KSKT, EVQ-P7J01P, PCM12SMTR and PTS645SL70SMTR92 LFS, qty 2 each, as a check on the LCSC prices.
-4. A 6 V N20 gearmotor at 50:1, qty 1, generic and Pololu, to bound the motor line.
+1. NORA-B206-00B, qty 1, 2 and 4.
+2. Keystone 92, LTST-S270KGKT, LTST-S270KSKT, EVQ-P7J01P, PCM12SMTR and PTS645SL70SMTR92 LFS, qty 2 each, as a check on the LCSC prices.
+3. A 6 V N20 gearmotor at 50:1, qty 1, generic and Pololu, to bound the motor line.

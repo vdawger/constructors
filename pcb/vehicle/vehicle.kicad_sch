@@ -3165,7 +3165,7 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "rokenbox:NORA-B226"
+		(symbol "rokenbox:NORA-B206"
 			(pin_names
 				(offset 1.016)
 			)
@@ -3180,7 +3180,7 @@
 					)
 				)
 			)
-			(property "Value" "NORA-B226-00B"
+			(property "Value" "NORA-B206-00B"
 				(at 0 -33.02 0)
 				(effects
 					(font
@@ -3188,7 +3188,7 @@
 					)
 				)
 			)
-			(property "Footprint" "rokenbox:NORA-B226"
+			(property "Footprint" "rokenbox:NORA-B206"
 				(at 0 -35.56 0)
 				(effects
 					(font
@@ -3206,7 +3206,7 @@
 					(hide yes)
 				)
 			)
-			(property "Description" "u-blox NORA-B226 Bluetooth LE module, nRF54L05, PCB antenna, FCC ID XPYNORAB2"
+			(property "Description" "u-blox NORA-B206 Bluetooth LE module, nRF54L15, PCB antenna, FCC ID XPYNORAB2"
 				(at 0 -40.64 0)
 				(effects
 					(font
@@ -3224,7 +3224,7 @@
 					(hide yes)
 				)
 			)
-			(property "MPN" "NORA-B226-00B"
+			(property "MPN" "NORA-B206-00B"
 				(at 0 0 0)
 				(effects
 					(font
@@ -3233,7 +3233,7 @@
 					(hide yes)
 				)
 			)
-			(symbol "NORA-B226_0_1"
+			(symbol "NORA-B206_0_1"
 				(rectangle
 					(start -17.78 27.94)
 					(end 17.78 -27.94)
@@ -3246,7 +3246,7 @@
 					)
 				)
 			)
-			(symbol "NORA-B226_1_1"
+			(symbol "NORA-B206_1_1"
 				(pin bidirectional line
 					(at -20.32 25.4 0)
 					(length 2.54)
@@ -4521,9 +4521,9 @@
 		(fill
 			(type none)
 		)
-		(uuid "4ff1028d-ff8e-5744-97fa-1ffa268061fa")
+		(uuid "6f386167-951c-5bf9-aaf3-113fde95fd92")
 	)
-	(text "Radio: u-blox NORA-B226 (nRF54L05)"
+	(text "Radio: u-blox NORA-B206 (nRF54L15)"
 		(exclude_from_sim no)
 		(at 15.875 78.74 0)
 		(effects
@@ -4533,7 +4533,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "196ecef7-aa58-5c36-b548-87aa7672805a")
+		(uuid "6e7aa056-699b-5730-bee9-3a738a1e1ebe")
 	)
 	(rectangle
 		(start 147.32 74.93)
@@ -14151,7 +14151,7 @@
 		)
 	)
 	(symbol
-		(lib_id "rokenbox:NORA-B226")
+		(lib_id "rokenbox:NORA-B206")
 		(at 63.5 118.11 0)
 		(unit 1)
 		(exclude_from_sim no)
@@ -14168,7 +14168,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "NORA-B226-00B"
+		(property "Value" "NORA-B206-00B"
 			(at 67.31 87.63 0)
 			(effects
 				(font
@@ -14177,7 +14177,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "rokenbox:NORA-B226"
+		(property "Footprint" "rokenbox:NORA-B206"
 			(at 63.5 118.11 0)
 			(effects
 				(font
@@ -14195,7 +14195,7 @@
 				(hide yes)
 			)
 		)
-		(property "LCSC" "C48581114"
+		(property "LCSC" "C42859754"
 			(at 63.5 118.11 0)
 			(effects
 				(font
@@ -14204,7 +14204,7 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "NORA-B226-00B"
+		(property "MPN" "NORA-B206-00B"
 			(at 63.5 118.11 0)
 			(effects
 				(font

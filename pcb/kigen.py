@@ -315,7 +315,7 @@ def _symbol(pl: Placed, uid, project: str, root: str, power: bool = False):
         sym.append([Sym("pin"), num, [Sym("uuid"), uid("pin", p.ref, num)]])
     sym.append([Sym("instances"), [Sym("project"), project, [Sym("path"), "/" + root, [Sym("reference"), p.ref], [Sym("unit"), 1]]]])
     return sym
-BATTERY_NETS = ["BAT_IN", "PSRC", "CELL1P", "CELL2P", "BAT_SW"]
+BATTERY_NETS = ["BAT_IN", "PSRC", "CELL1P", "CELL2P", "CELL_MID", "BAT_SW"]
 HIGH_CURRENT_NETS = ["VBAT", "MOT_L_A", "MOT_L_B", "MOT_R_A", "MOT_R_B", "MOT_AUX_A", "MOT_AUX_B", "ISEN1A", "ISEN1B", "ISEN2A"]
 POWER_NETS = HIGH_CURRENT_NETS + ["VIN_LDO", "+3V0", "VDD"]
 def write_project(d, name):

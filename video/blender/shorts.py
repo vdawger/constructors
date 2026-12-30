@@ -22,6 +22,7 @@ SHOTS = (2.45, 6.65, 7.95, 10.6)
 DRIVE_MM_S = 85.0
 TURN_DEG_S = 80.0
 FRAME = S.FRAMES["portrait"]
+CLOSE_SCALE = 0.8
 WIDE_SCALE = 1.0
 REMOTE_SCALE = 0.65
 WIDE_TILT = 14.0
@@ -337,11 +338,11 @@ class Short:
         for name, s0, s1, r in (("remote_a", 0.0, t0, remote_a), ("remote_b", t1, t2, remote_b)):
             led = r.led
             S.make_shot(sc, name, s0, s1, lambda t, led=led: led, [(s0, r.yaw - 128), (s1, r.yaw - 104)], [(s0, 44), (s1, 36)],
-                        [(s0, 300), (s1, 185)], [(s0, 140), (s1, 82)], 2.8, REMOTE_SCALE)
+                        [(s0, 300), (s1, 185)], [(s0, 140), (s1, 82)], 2.8, REMOTE_SCALE, 0.0)
         for name, s0, s1, (target, az, el, dist, width, fstop) in (("a", t0, t1, a), ("b", t2, t3, b)):
-            S.make_shot(sc, name, s0, s1, target, az, el, dist, width, fstop, FRAME[2])
+            S.make_shot(sc, name, s0, s1, target, az, el, dist, width, fstop, CLOSE_SCALE, 0.0)
         target, az, el, dist, width, fstop = wide
-        S.make_shot(sc, "wide", t3, END, target, az, [(t, e + WIDE_TILT) for t, e in el], dist, width, fstop, WIDE_SCALE)
+        S.make_shot(sc, "wide", t3, END, target, az, [(t, e + WIDE_TILT) for t, e in el], dist, width, fstop, WIDE_SCALE, 0.0)
 
     def finish(self):
         self.props.drop_unused()
@@ -612,7 +613,7 @@ def main():
     redo = set(frame_list(opts["redo"], sh.tl.n)) if opts["redo"] else set()
     os.makedirs(opts["out"], exist_ok=True)
     with open(os.path.join(opts["out"], "short.json"), "w") as fh:
-        json.dump({"music": sh.music, "tagline": sh.tagline, "frames": sh.tl.n, "size": FRAME[:2]}, fh)
+        json.dump({"music": sh.music, "tagline": sh.tagline, "frames": sh.tl.n, "size": FRAME}, fh)
     for f in frames:
         done = os.path.join(opts["out"], f"f_{f:04d}.png")
         if os.path.exists(done) and f not in redo:

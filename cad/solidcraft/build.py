@@ -188,8 +188,9 @@ LED_VIEW_STATES = ("skateboard", "loader lowered", "dump stowed", "combo stowed"
 
 def led_view(design, tag):
     probe = Script()
+    lift = P.V05_TRACK_LIFT if tag.startswith("tracked") else P.V05_LIFT
     for name, (x, y, z), d in skate.led_view_probes():
-        probe.cyl(name, (x, y, z + P.V05_LIFT), d, P.V05_LED_VIEW_D, P.V05_LED_VIEW_LEN)
+        probe.cyl(name, (x, y, z + lift), d, P.V05_LED_VIEW_D, P.V05_LED_VIEW_LEN)
     job = os.path.join(BUILD, f"led_view_{tag}.json")
     probe.dump(job)
     out = os.path.join(BUILD, f"led_view_{tag}.sc")
@@ -197,6 +198,21 @@ def led_view(design, tag):
     r = scx.exec_cmd(out, "inspect.interference", {"exclude_pairs": [], "skip_within": None})
     hits = sorted({(i["a"], i["b"]) for i in r["interferences"] if i["a"].startswith("led_view_") != i["b"].startswith("led_view_")})
     return {"probes": len(skate.led_view_probes()), "blocked": [list(h) for h in hits]}
+
+
+INSIDE_TRACK = ("wheel_", "track_band_", "axle_front_", "drive_hub_", "n20_")
+
+
+def track_gap(design, tag):
+    s = Script()
+    s.n = 900000
+    sweeps = [skate.track_sweep(s, side, P.V05_TRACK_LIFT) for side in (1, -1)]
+    job, out = (os.path.join(BUILD, f"track_sweep_{tag}.{ext}") for ext in ("json", "sc"))
+    s.dump(job)
+    scx.run_script(job, design_in=design, save=out, results=False)
+    others = [b["name"] for b in measure(design)["bodies"] if not b["name"].startswith(INSIDE_TRACK)]
+    r = scx.exec_cmd(out, "inspect.clearance", {"bodies": sweeps, "against": others, "nearest": 1})
+    return min((round(e["distance_mm"], 3), e["body"]) for found in r["nearest"].values() for e in found)
 
 
 def checks(t0):
@@ -251,6 +267,8 @@ def checks(t0):
         if label in LED_VIEW_STATES:
             res["led_view"][label] = led_view(d, label.split(",")[0].replace(" ", "_"))
             log(t0, f"led view {label}: {len(res['led_view'][label]['blocked'])} blocked")
+    res["track_sweep"] = {w: track_gap(os.path.join(DESIGNS, f"{w}_tracked.sc"), w) for w in ["skateboard"] + [f"vehicle_{w}" for w in ADDONS]}
+    log(t0, f"turning tracks, closest part: {res['track_sweep']}")
     for route, design, extra in (("remote", os.path.join(DESIGNS, "remote.sc"), {"exclude_pairs": []}),
                                  ("playground_bridge", os.path.join(DESIGNS, "playground_bridge.sc"), None),
                                  ("playground_plateau", os.path.join(BUILD, "playground_plateau.sc"), {"exclude_pairs": []}),
@@ -419,6 +437,7 @@ def checks(t0):
     bad += [k for k in ("low edge inside dump wall by", "low edge above dump wall by") if res["pair"][k] < 3.0]
     bad += [k for k, v in res["pose"].items() if abs(v["error_deg"]) > 0.5]
     bad += [k for k, v in res["lift"].items() if abs(v["error_mm"]) > 0.5 or abs(v["drift_x_mm"]) > 0.5]
+    bad += [f"turning track is {gap} mm from {part} on {k}" for k, (gap, part) in res["track_sweep"].items() if gap < P.V05_TRACK_SWEEP_CLR]
     if abs(res["track"]["band_min_z"]) > 0.05:
         bad.append("track band does not reach the ground")
     if bad or res["ground"]["skateboard"]["min_z"] < 4.0:
@@ -646,7 +665,12 @@ def renders(t0):
     return [sh[0] for sh in shots]
 
 
+TITLE_W = 1200
+GLYPH_W = 0.5
+
+
 def drawtext(text, y, size, enable=None):
+    size = min(size, int(TITLE_W / (GLYPH_W * len(text))))
     s = ("drawtext=fontfile=/System/Library/Fonts/Helvetica.ttc:text='" + text.replace(":", "\\:").replace("'", "") +
          f"':x=28:y={y}:fontsize={size}:fontcolor=0x1f1f24:box=1:boxcolor=white@0.7:boxborderw=8")
     return s + (f":enable='between(n,{enable[0]},{enable[1]})'" if enable else "")
@@ -729,7 +753,7 @@ def video(t0, width=1280, height=800, fps=20):
     build_caps = [(i * asm.STEPS_PER_PART * 3, text) for i, (_, _, _, text) in enumerate(asm.BUILD_ORDER)]
     plan = [
         ("1_skateboard_assembly", sk, None, "Build skateboard", total * 3 + 1, cam([0, 0, 20], 35, 30, 460),
-         "1 - Skateboard: one PCB with the motors on it; each drive motor turns its rear wheel"),
+         "1 - Controllable base: one PCB with the motors on it; each drive motor turns its rear wheel"),
         ("2_front_loader", ld, ld_study, "Attach and lift", 201, cam([30, 0, 40], 140, 20, 600),
          "2 - Front loader: no motor, its gear drops onto the PTO gear; lifts and auto-dumps"),
         ("3_dump_bed", db, db_study, "Attach and tip", 201, cam([-15, 0, 50], 215, 20, 620),
@@ -739,7 +763,7 @@ def video(t0, width=1280, height=800, fps=20):
         ("5_forklift", fk, fk_study, "Attach and lift", 201, cam([30, 0, 45], 140, 20, 600),
          f"5 - Forklift: the loader's drive swings two arms; pins in the masts keep the forks level as they rise {fork.LIFT_MAX:.0f} mm"),
         ("6_tracked_loader", os.path.join(DESIGNS, "vehicle_loader_tracked.sc"), ld_study, "Attach and lift", 201, cam([30, 0, 40], 140, 20, 600),
-         "6 - Tracked: same skateboard; printed TPU tracks replace the wheels"),
+         "6 - Tracked: same controllable base; printed TPU tracks replace the wheels"),
         ("7_grabber", os.path.join(DESIGNS, "vehicle_grabber.sc"), gb_study, "Attach and grab", 201, cam([92, 0, 10], 150, 35, 300),
          "7 - Grabber: a claw head on the forklift's mast; setting down opens the claws, lifting lets a rubber band pinch them shut"),
     ]

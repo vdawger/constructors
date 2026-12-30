@@ -70,7 +70,7 @@ Also noted: ZX-QC66-7.5TP (C7470157, 7.5 mm, 229k stock, $0.0267 @100) and KH-6X
 
 ## 4. Second source for the 2xAAA holder
 
-The remote now uses the MPD BC2AAAPC 2xAAA holder (DigiKey BC2AAAPC-ND), hand-soldered and not in the JLC BOM (changed 2026-12-24, so every cell in the kit is AAA). No LCSC listing was found for it. The rows below are the earlier 2xAA holder research, kept for reference: LCSC carried only 123 Keystone 2462 (C3029547, $0.997), and the MYOUNG BH-AA-xxx parts at LCSC are **single-cell** holders.
+From 2026-12-24 to 2026-12-28 the remote used the MPD BC2AAAPC 2xAAA holder (DigiKey BC2AAAPC-ND), hand-soldered and not in the JLC BOM (changed 2026-12-24, so every cell in the kit is AAA). No LCSC listing was found for it. The rows below are the earlier 2xAA holder research, kept for reference: LCSC carried only 123 Keystone 2462 (C3029547, $0.997), and the MYOUNG BH-AA-xxx parts at LCSC are **single-cell** holders.
 
 | Option | Source | Stock | Price | Size / footprint | Notes |
 |---|---|---|---|---|---|
@@ -78,7 +78,7 @@ The remote now uses the MPD BC2AAAPC 2xAAA holder (DigiKey BC2AAAPC-ND), hand-so
 | MPD BH2AAPC (Memory Protection Devices) | DigiKey BH2AA-PC-ND; Master Electronics | 2,229 DigiKey, 601 Master | $3.45 @1, about $1.73 at the top break | PCB through-hole, PC pin | Near drop-in per the description, but I did not get a drawing, so confirm pin spacing before relying on it. Also BH2AAPC-4 (DigiKey 8,760 in stock, $3.33 @1). |
 | 2 x BH-AA-A1AJ020 (MYOUNG) single-cell | LCSC C5290181 | 2,255 | 0.268 @100 / 0.232 @1000 each | 56.3 x 13.8 x 16.75 each; pins 51.55 apart; 2.5 mm holes | Needs a new layout (two holders side by side, cells wired in series). Only enough stock for about 1,000 remotes. |
 
-Current choice: MPD BC2AAAPC (DigiKey BC2AAAPC-ND), 51.3 x 24.5 x 12.8 mm, PC pins. Fallback: Keystone 2468 (DigiKey 36-2468-ND), a 2xAAA holder that needs its own footprint. Check DigiKey stock before buying. Mark the holder as a non-JLC (manually fitted) part. The earlier recommendation was to keep the Keystone 2462 and add DigiKey 36-2462-ND as its second source.
+Choice until 2026-12-28 (see the decisions below): MPD BC2AAAPC (DigiKey BC2AAAPC-ND), 51.3 x 24.5 x 12.8 mm, PC pins. Fallback: Keystone 2468 (DigiKey 36-2468-ND), a 2xAAA holder that needs its own footprint. Check DigiKey stock before buying. Mark the holder as a non-JLC (manually fitted) part. The earlier recommendation was to keep the Keystone 2462 and add DigiKey 36-2462-ND as its second source.
 
 ## Unverified items
 
@@ -95,4 +95,5 @@ Current choice: MPD BC2AAAPC (DigiKey BC2AAAPC-ND), 51.3 x 24.5 x 12.8 mm, PC pi
 1. Switch: accept the lower SS-12D00-G3 knob (6.5 mm) and move SW1 clear of the holder (recommended), or go SMD with MSS12C02LS-BB2.0 and a shorter knob?
 2. LED colours: AlInGaP yellow-green plus amber (works down the whole battery range) or true emerald green (dark on a low pack)?
 3. Resistor: 470 ohm (brighter than 1 k, 2.5 mA fresh) or 330 ohm if the pin is set to high drive.
-4. Holder: decided 2026-12-24. MPD BC2AAAPC 2xAAA from DigiKey, with Keystone 2468 as the fallback.
+4. Holder: decided 2026-12-28. MYOUNG BH-AAA-B5AA001 2xAAA (C964881), SMD on the back, placed by JLCPCB. It replaces the MPD BC2AAAPC chosen on 2026-12-24.
+5. Switch: decided 2026-12-28. MSK12C02 (C431540) on the back, reached from the side. It replaces the MSS12C02LS-BB2.0, so only buttons and lights are on the front.

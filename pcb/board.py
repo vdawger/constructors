@@ -9,7 +9,7 @@ from netclasses import setup_classes
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FPDIR = os.path.join(KICAD_SHARE, "footprints")
-HEIGHTS = {"R": 0.6, "C": 1.4, "CP": 5.5, "D": 1.3, "LED": 0.7, "Q": 1.2, "LDO": 1.2, "DRV": 1.2, "U": 2.0, "UR": 2.0, "L": 1.0, "SW": 1.5, "SPDTS": 1.5}
+HEIGHTS = {"R": 0.6, "C": 1.4, "CP": 5.5, "D": 1.3, "LED": 0.7, "Q": 1.2, "LDO": 1.2, "DRV": 1.2, "U": 2.0, "SW": 1.5, "SPDTS": 1.5}
 VIA, DRILL = 0.5, 0.3
 Pt = Tuple[float, float]
 Box = Tuple[float, float, float, float]
@@ -60,7 +60,7 @@ class Board:
             fp.SetOrientationDegrees(p.fp_rot)
             fp.Reference().SetLayer(pcbnew.F_Fab)
             fp.SetLocalClearance(None)
-            if p.kind in ("U", "UR", "DRV"):
+            if p.kind in ("U", "DRV"):
                 fp.SetLocalZoneConnection(pcbnew.ZONE_CONNECTION_FULL)
             if p.side == "B":
                 fp.Flip(fp.GetPosition(), pcbnew.FLIP_DIRECTION_LEFT_RIGHT)
@@ -161,13 +161,23 @@ class Board:
         for ref, spots in self.d["ground_vias"].items():
             fp = self.fps[ref]
             c, a = fp.GetPosition(), math.radians(fp.GetOrientationDegrees())
-            for x, y in spots:
+            for x, y in ((x, -y if fp.IsFlipped() else y) for x, y in spots):
                 v = pcbnew.PCB_VIA(self.b)
                 v.SetPosition(pcbnew.VECTOR2I(c.x + mm(x * math.cos(a) + y * math.sin(a)), c.y + mm(-x * math.sin(a) + y * math.cos(a))))
                 v.SetWidth(mm(VIA))
                 v.SetDrill(mm(DRILL))
                 v.SetNet(self.net("GND"))
                 self.b.Add(v)
+
+        for ref, links in self.d.get("ground_links", {}).items():
+            for a, c in links:
+                t = pcbnew.PCB_TRACK(self.b)
+                t.SetStart(self.fps[ref].FindPadByNumber(a).GetPosition())
+                t.SetEnd(self.fps[ref].FindPadByNumber(c).GetPosition())
+                t.SetWidth(mm(0.2))
+                t.SetLayer(self.fps[ref].GetLayer())
+                t.SetNet(self.net("GND"))
+                self.b.Add(t)
 
     def text(self, s: str, x: float, y: float, h: float, back: bool = False) -> None:
         t = pcbnew.PCB_TEXT(self.b)
@@ -224,6 +234,19 @@ class Board:
             raise SystemExit("placement problems:\n  " + "\n  ".join(bad))
 
 
+def stackup(path: str, mask: str, silk: str, finish: str) -> None:
+    """Store the order's colours and finish in the board file; KiCad's Python cannot set them."""
+    side = lambda s: (f'(layer "{s}.SilkS" (type "{"Top" if s == "F" else "Bottom"} Silk Screen") (color "{silk}"))',
+                      f'(layer "{s}.Mask" (type "{"Top" if s == "F" else "Bottom"} Solder Mask") (color "{mask}") (thickness 0.01))',
+                      f'(layer "{s}.Cu" (type "copper") (thickness 0.035))')
+    core = '(layer "dielectric 1" (type "core") (thickness 1.51) (material "FR4") (epsilon_r 4.5) (loss_tangent 0.02))'
+    text = open(path).read()
+    if text.count("(setup") != 1 or "(stackup" in text:
+        raise SystemExit(f"{path}: cannot place the stackup")
+    with open(path, "w") as f:
+        f.write(text.replace("(setup", "(setup (stackup " + " ".join([*side("F"), core, *reversed(side("B"))]) + f' (copper_finish "{finish}") (dielectric_constraints no))'))
+
+
 def build(d: Dict[str, Any], path: str, origin: Pt, drawn: Dict[Tuple[str, str], str]) -> None:
     k = Board(d, origin, drawn)
     k.b.SetFileName(path)
@@ -236,4 +259,6 @@ def build(d: Dict[str, Any], path: str, origin: Pt, drawn: Dict[Tuple[str, str],
     k.b.GetTitleBlock().SetRevision(d["rev"])
     setup_classes(k.b)
     pcbnew.SaveBoard(path, k.b)
+    if "look" in d:
+        stackup(path, *d["look"])
     k.check()

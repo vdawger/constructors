@@ -4,6 +4,7 @@ from dataclasses import asdict, dataclass
 from typing import Callable, Dict, List, Optional, Tuple
 
 import cartridge
+import combo
 import fork
 import kin
 import load05
@@ -257,9 +258,11 @@ def dump_rows(add: Callable, slip_nm: float) -> None:
 def combo_rows(add: Callable, slip_nm: float) -> None:
     jam = carriage_jam_n(slip_nm)
     poses = [i / 100 for i in range(101)]
-    push = max(jam / math.cos(kin.scoop_pressure(t)) for t in poses)
-    side = max(jam * abs(math.tan(kin.scoop_pressure(t))) for t in poses)
+    tilt = combo.peg_tilt()
+    push = max(jam / math.cos(abs(kin.scoop_pressure(t)) + tilt) for t in poses)
+    side = max(jam * math.tan(abs(kin.scoop_pressure(t)) + tilt) for t in poses)
     radius = P.V05_COMBO_PIVOT_UP / math.cos(kin.COMBO_HALF)
+    edge = min(P.V05_LOADER_PEG_D / 4 + combo.leg_length(combo.PEG_R) - combo.PEG_REACH, P.V05_LOADER_PEG_D / 2)
     torque = push * radius
     note = f"{jam:.0f} N on the carriage: the PTO clutch slipping at its highest torque against a jammed scoop, one side carrying it all"
     d, slot = P.V05_PIVOT_D, P.V05_PIVOT_SLOT
@@ -277,6 +280,9 @@ def combo_rows(add: Callable, slip_nm: float) -> None:
         add("garbage truck snap pin", "shear at the scoop pivot", "stall", m.name, hub / (math.pi * d * d / 4 - slot * d), SHEAR * m.xy, req, note + "; printed lying down")
     add("garbage truck scoop arm", "short leg bending beside the pivot", "stall", BIRCH.name, 6 * push * (radius - 6.0) / (P.PLY_T * P.V05_COMBO_LEG_W ** 2), BIRCH.xy, True, note)
     add("garbage truck scoop arm", "peg pressing on the leg's edge", "stall", BIRCH.name, push / (P.V05_LOADER_PEG_D / 2 * P.PLY_T), BIRCH.comp, True, note)
+    for m, limit, req in ((PLA, PLA.xy, True), (BIRCH, BIRCH.comp, False)):
+        add("garbage truck scoop arm", "peg pressing on the leg's very tip", "stall", m.name, push / (edge * P.PLY_T), limit, req,
+            note + "; only at the two ends of the stroke, where half the peg's width bears")
     add("garbage truck scoop arm", "pivot pin pressing on its hole", "stall", BIRCH.name, hub / (d * P.PLY_T), BIRCH.comp, True, note)
 
 

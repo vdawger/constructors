@@ -59,22 +59,24 @@ L, W, CORNER = B.w - 2 * INSET, B.h - 2 * INSET, B.corner - INSET
 WALL_HX, END_HY = L / 2 - CORNER, W / 2 - CORNER
 WALL_TABS: Tuple[float, float] = B.shell["side_tabs"]
 END_TABS: Tuple[float, float] = B.shell["end_tabs"]
-BATT_L, BATT_W, BATT_H, BATT_GAP = 51.31, 24.51, 12.8, 1.5
-BATT_FLOOR, BATT_CONTACT_Z, BATT_CONTACT_DY = 1.6, 7.1, 5.75
+BATT_L, BATT_W, BATT_H, BATT_GAP = 54.5, 22.4, 11.3, 3.0
+BATT_FLOOR, BATT_WALL, BATT_CONTACT_Z, BATT_CONTACT_DY = 1.0, 4.0, 6.25, 5.5
+TERMINAL_X, TERMINAL_W, TERMINAL_T = 31.1, 5.1, 0.3
 AAA_D, AAA_L = P.V05_CELL_D, P.V05_CELL_L
 PCB_T = 1.6
 TACT, TACT_BODY, TACT_STEM, TACT_H = 6.0, 3.5, 3.5, 7.0
-MODULE = (9.5, 13.7, 1.8)
-SLIDE_BODY = (6.65, 2.75, 1.9)
-SLIDE_ACT, SLIDE_TOP = 1.6, 3.9
-HOLDER_PIN_TO_CENTRE = (-23.205, 5.69)
+MODULE_W, MODULE_OUT, MODULE_IN, MODULE_H = 10.4, 8.05, 6.25, 1.9
+SLIDE_BODY, SLIDE_TABS = (6.7, 2.8, 1.4), (8.0, 2.65, 0.3)
+SLIDE_KNOB, SLIDE_TRAVEL, SLIDE_REACH, SLIDE_KNOB_Z = 1.3, 1.6, 2.85, (0.2, 1.2)
+ANTENNA_NOTCH, SLIDE_NOTCH = (12.5, 3.0), (10.0, 4.0)
+NOTCH_CLR = 0.5
 SCREW_CLR, PILOT = 3.4, 2.5
 STANDOFF_AF, BOLT_D, BOLT_H = 5.5, 5.5, 3.0
 SCREW_L = 8.0
 SILK_T = 0.05
 
-MASK = "#f2b705"
-SILK = "#1d1d1d"
+MASK = "#17181a"
+SILK = "#f4f4f2"
 CAP_DARK = "#2b2b2b"
 IC = "#222831"
 STEEL = "#9aa1ab"
@@ -91,12 +93,32 @@ MATERIALS: Dict[str, Dict[str, str]] = {
 SWITCH_REFS = ("SW2", "SW3", "SW4", "SW5", "SW6", "SW7", "SW8", "SW9")
 LED_REFS = ("D1", "D2", "D3", "D4")
 SLIDE = B.parts["SW1"]
-HOLDER = (B.parts["BT1"][0] + HOLDER_PIN_TO_CENTRE[0], B.parts["BT1"][1] - HOLDER_PIN_TO_CENTRE[1])
+HOLDER = B.parts["BT1"]
+MODULE = B.parts["U4"]
 ZB = T + BATT_H + BATT_GAP
 ZT = ZB + PCB_T
 ZC = 0.5 * (T + ZB)
 if (ZB - T) - (SCREW_L - PCB_T) - (SCREW_L - T) < 1.0:
     raise ValueError("the board bolt and the base screw meet inside the remote standoff: shorten SCREW_L")
+
+
+def notches() -> List[Rect]:
+    """Openings in the top edge of the front wall, for the antenna end of the radio and for the power switch."""
+    return [(x - w / 2, ZB - h, x + w / 2, ZB) for x, (w, h) in ((MODULE[0], ANTENNA_NOTCH), (SLIDE[0], SLIDE_NOTCH))]
+
+
+def check_layout() -> None:
+    bad = []
+    for name, width, tall, (w, h) in (("radio", MODULE_W, MODULE_H, ANTENNA_NOTCH), ("power switch", SLIDE_TABS[0], SLIDE_BODY[2], SLIDE_NOTCH)):
+        if (w - width) / 2 < NOTCH_CLR or h - tall < NOTCH_CLR:
+            bad.append(f"the {name} has less than {NOTCH_CLR} mm round it in its front-wall notch")
+    for x0, _, x1, _ in notches():
+        if x0 < -WALL_HX + T or x1 > WALL_HX - T or any(x0 < t + TAB / 2 + T / 2 and x1 > t - TAB / 2 - T / 2 for t in WALL_TABS):
+            bad.append(f"the front-wall notch at x {x0:.1f}..{x1:.1f} is too close to a tab or the end of the wall")
+    if W / 2 - T - (abs(HOLDER[1]) + BATT_W / 2) < 0.3 or BATT_GAP < 1.0:
+        bad.append("the battery holder has no room between the walls or above the base")
+    if bad:
+        raise ValueError("remote shell: " + "; ".join(bad))
 
 
 def ring(x: float, y: float, r: float, w: float) -> BaseGeometry:
@@ -154,13 +176,16 @@ def wall(name: str, label: str, hw: float, tabs: Tuple[float, float], qty: int =
 
 
 def flats_by_role() -> Dict[str, Flat]:
+    check_layout()
     base = plate("remote_base", "RC-BASE")
     base.cut_rects += wall_slots()
     base.holes += [(x, y, SCREW_CLR) for x, y in B.holes]
     base.etch_text.append((etch.BRAND, 0.0, 0.0, 6.0))
     base.etch_faces = ("near",)
     front = wall("remote_wall_front", "RC-FRONT", WALL_HX, WALL_TABS)
-    front.etch.append(etch.chevrons(-WALL_HX + 4.0, ZC - 5.0, WALL_HX - 4.0, ZC + 5.0, 3.0))
+    front.cut_rects += notches()
+    top = min(z for _, z, _, _ in notches()) - P.V05_ETCH_MARGIN
+    front.etch.append(etch.chevrons(-WALL_HX + 4.0, T + P.V05_ETCH_MARGIN, WALL_HX - 4.0, top, 3.0))
     front.etch_faces = ("near",)
     back = wall("remote_wall_back", "RC-BACK", WALL_HX, WALL_TABS)
     back.etch_text.append(("SITE CONTROL", 0.0, ZC, 5.5))
@@ -221,8 +246,8 @@ def emit_board(s: Script, p: str) -> Dict[str, List[str]]:
         art = silk_art()
         for i, region in enumerate(getattr(art, "geoms", [art])):
             s.prism(f"{p}_silk_{i}", frame_xy(ZT), etch.loops(region), t=SILK_T, color=SILK, group=g)
-        x, y = B.parts["U4"]
-        s.box(f"{p}_module", x - MODULE[0] / 2, y - MODULE[1] / 2, ZT, x + MODULE[0] / 2, y + MODULE[1] / 2, ZT + MODULE[2], color=IC, group=g)
+        x, y = MODULE
+        s.box(f"{p}_module", x - MODULE_W / 2, y - MODULE_IN, ZB - MODULE_H, x + MODULE_W / 2, y + MODULE_OUT, ZB, color=IC, group=g)
         for ref in SWITCH_REFS:
             x, y = B.parts[ref]
             n = f"{p}_switch_{ref.lower()}"
@@ -232,10 +257,11 @@ def emit_board(s: Script, p: str) -> Dict[str, List[str]]:
             x, y = B.parts[ref]
             s.box(f"{p}_led_{ref.lower()}", x - 0.8, y - 0.4, ZT, x + 0.8, y + 0.4, ZT + 0.6, color=LED_R if ref == "D1" else LED_G, group=g)
         x, y = SLIDE
-        s.box(f"{p}_slide", x - SLIDE_BODY[0] / 2, y - SLIDE_BODY[1] / 2, ZT, x + SLIDE_BODY[0] / 2, y + SLIDE_BODY[1] / 2, ZT + SLIDE_BODY[2],
-              color=IC, group=g)
-        s.box(f"{p}_slide", x - SLIDE_ACT / 2, y - SLIDE_ACT / 2, ZT + SLIDE_BODY[2] - 0.01, x + SLIDE_ACT / 2, y + SLIDE_ACT / 2, ZT + SLIDE_TOP,
-              op="join")
+        n = f"{p}_slide"
+        s.box(n, x - SLIDE_BODY[0] / 2, y - SLIDE_BODY[1] / 2, ZB - SLIDE_BODY[2], x + SLIDE_BODY[0] / 2, y + SLIDE_BODY[1] / 2, ZB, color=STEEL, group=g)
+        s.box(n, x - SLIDE_TABS[0] / 2, y - SLIDE_TABS[1] / 2, ZB - SLIDE_TABS[2], x + SLIDE_TABS[0] / 2, y + SLIDE_TABS[1] / 2, ZB, op="join")
+        kx = x - SLIDE_TRAVEL / 2
+        s.box(n, kx - SLIDE_KNOB / 2, y + SLIDE_BODY[1] / 2 - 0.01, ZB - SLIDE_KNOB_Z[1], kx + SLIDE_KNOB / 2, y + SLIDE_REACH, ZB - SLIDE_KNOB_Z[0], op="join")
 
     def battery() -> None:
         cx, cy = HOLDER
@@ -243,7 +269,10 @@ def emit_board(s: Script, p: str) -> Dict[str, List[str]]:
         h = f"{p}_battery_holder"
         s.box(h, cx - hx, cy - hy, ZB - BATT_FLOOR, cx + hx, cy + hy, ZB, color=CAP_DARK, group=g)
         for sx in (-1, 1):
-            s.box(h, cx + sx * hx, cy - hy, ZB - BATT_H, cx + sx * (hx - 2.0), cy + hy, ZB - BATT_FLOOR + 0.01, op="join")
+            s.box(h, cx + sx * hx, cy - hy, ZB - BATT_H, cx + sx * (hx - BATT_WALL), cy + hy, ZB - BATT_FLOOR + 0.01, op="join")
+            for sy in (-1, 1):
+                y = cy + sy * BATT_CONTACT_DY
+                s.box(h, cx + sx * TERMINAL_X, y - TERMINAL_W / 2, ZB - TERMINAL_T, cx + sx * (hx - 0.01), y + TERMINAL_W / 2, ZB, op="join")
         for i, dy in enumerate((-BATT_CONTACT_DY, BATT_CONTACT_DY)):
             s.cyl_x(f"{p}_cell_{i}", cy + dy, ZB - BATT_CONTACT_Z, AAA_D, cx - AAA_L / 2, cx + AAA_L / 2, color=CELL, group=g)
 

@@ -3,12 +3,14 @@ from typing import Dict, List, Tuple
 import params as P
 Place = Tuple[float, float, float]
 Rect = Tuple[float, float, float, float]
+Keepout = Tuple[str, Rect, str, bool, bool, bool]
+RADIO_IN = 8.05
 EDGE_X = -(P.END_X0 - P.V05_PCB_CLR)
 EDGE_Y = P.V05_WALL_Y0 - P.V05_PCB_CLR
 LED_X, SWITCH_X, BUTTON_X = EDGE_X + 0.7, EDGE_X + 1.76, EDGE_X + 1.56
 CLIP_Y = 18.6
 RADIO_X = (P.V05_RADIO_BOX[0] + P.V05_RADIO_BOX[2]) / 2
-RADIO_Y = -EDGE_Y + 8.05
+RADIO_Y = -EDGE_Y + RADIO_IN
 
 
 def _clips() -> Dict[str, Place]:
@@ -65,12 +67,14 @@ def blocked() -> List[Tuple[str, Rect, float]]:
     return out
 
 
-def keepouts() -> List[Tuple[str, Rect, str, bool, bool, bool]]:
+def antenna(x: float, edge: float) -> List[Keepout]:
+    """The NORA-B2x6 antenna area with the module on the board's low-y edge (integration manual R03, figure 6)."""
+    return [("ANTENNA", (x - 4.1, edge + 1.0, x + 4.1, edge + 3.35), "FB", True, True, True), ("ANTENNA", (x - 3.0, edge, x + 3.0, edge + 1.0), "FB", True, True, True)]
+
+
+def keepouts() -> List[Keepout]:
     """(name, area, copper layers, no tracks, no vias, no pour)."""
-    out: List[Tuple[str, Rect, str, bool, bool, bool]] = []
-    top = -EDGE_Y + 0.8
-    out.append(("ANTENNA", (RADIO_X - 4.1, top + 0.2, RADIO_X + 4.1, -EDGE_Y + 3.35), "FB", True, True, True))
-    out.append(("ANTENNA", (RADIO_X - 3.0, -EDGE_Y, RADIO_X + 3.0, top + 0.2), "FB", True, True, True))
+    out = antenna(RADIO_X, -EDGE_Y)
     out += [("LATCH_BARB", (x0 - 0.3, y0 - 0.6, x1 + 0.3, y1 + 0.6), "B", True, True, True) for x0, y0, x1, y1 in P.v05_latch_slots()]
     out.append(("REAR_EDGE", (EDGE_X, -EDGE_Y, EDGE_X + 0.2, EDGE_Y), "FB", True, True, False))
     x0, y0, x1, y1 = P.v05_pto_slot()

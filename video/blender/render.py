@@ -13,12 +13,13 @@ BLENDER = os.environ.get("BLENDER", "/Applications/Blender.app/Contents/MacOS/Bl
 FFMPEG = os.environ.get("FFMPEG", "/opt/homebrew/bin/ffmpeg")
 VENV_PY = os.path.join(ROOT, ".venv", "bin", "python")
 MUSIC = os.path.join(ROOT, "video", "music", "out", "constructors_opening_music.wav")
+PROFILE = os.path.join(CACHE, "blender_profile")
 FPS = 24
 
 
 def run(cmd):
     print("+", " ".join(cmd), flush=True)
-    subprocess.run(cmd, check=True)
+    subprocess.run(cmd, check=True, env={**os.environ, "BLENDER_USER_RESOURCES": PROFILE})
 
 
 def blender(frames, out, engine, samples, pct, aspect="landscape", redo=""):
@@ -43,7 +44,7 @@ def stage_sheet(engine, samples, pct):
     d = os.path.join(OUT, "sheet_frames")
     blender("sheet", d, engine, samples, pct, redo="sheet")
     run([FFMPEG, "-y", "-loglevel", "error", "-pattern_type", "glob", "-i", os.path.join(d, "f_*.png"), "-vf", "scale=640:-1,tile=4x7:padding=4",
-         "-frames:v", "1", os.path.join(OUT, "constructors_sheet.png")])
+         "-frames:v", "1", os.path.join(OUT, "rockingrigs_intro_sheet.png")])
     shutil.rmtree(d)
 
 
@@ -53,7 +54,7 @@ def stage_movie(name, engine, samples, pct, crf, aspect, redo):
     d = os.path.join(OUT, f"{name}_frames")
     blender("main", d, engine, samples, pct, aspect, redo)
     music = ("-i", MUSIC, "-map", "0:v", "-map", "1:a", "-c:a", "aac", "-b:a", "256k", "-shortest")
-    encode(d, os.path.join(OUT, f"constructors_{name}.mp4"), crf, music)
+    encode(d, os.path.join(OUT, f"{name}.mp4"), crf, music)
 
 
 SHORTS = ("layers", "spiral", "bunks", "lotr", "kitchen")
@@ -94,25 +95,26 @@ def stage_loop(engine, samples, pct, redo):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("stages", nargs="*", default=["cad", "sheet", "final", "loop", "clean"])
+    ap.add_argument("stages", nargs="*", default=["cad", "sheet", "final_portrait", "loop", "clean"])
     ap.add_argument("--samples", type=int, default=48)
     ap.add_argument("--redo", default="", help="frames to render again even if their PNG exists, e.g. 1055-1116,1151-1315 or main")
     ap.add_argument("--only", default=",".join(SHORTS), help="shorts to build, e.g. layers,kitchen")
     a = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
+    os.makedirs(PROFILE, exist_ok=True)
     for st in a.stages:
         if st == "cad":
             stage_cad()
         elif st == "sheet":
             stage_sheet("BLENDER_EEVEE", 16, 33)
         elif st == "animatic":
-            stage_movie("animatic", "BLENDER_EEVEE", 8, 50, 26, "landscape", a.redo)
+            stage_movie("rockingrigs_intro_animatic", "BLENDER_EEVEE", 8, 50, 26, "landscape", a.redo)
         elif st == "animatic_portrait":
-            stage_movie("animatic_portrait", "BLENDER_EEVEE", 8, 50, 26, "portrait", a.redo)
+            stage_movie("rockingrigs_intro_portrait_animatic", "BLENDER_EEVEE", 8, 50, 26, "portrait", a.redo)
         elif st == "final":
-            stage_movie("opening", "CYCLES", a.samples, 100, 18, "landscape", a.redo)
+            stage_movie("rockingrigs_intro_landscape", "CYCLES", a.samples, 100, 18, "landscape", a.redo)
         elif st == "final_portrait":
-            stage_movie("opening_portrait", "CYCLES", a.samples, 100, 18, "portrait", a.redo)
+            stage_movie("rockingrigs_intro_portrait", "CYCLES", a.samples, 100, 18, "portrait", a.redo)
         elif st == "loop":
             stage_loop("CYCLES", a.samples, 100, a.redo)
         elif st in ("shorts", "shorts_preview"):

@@ -405,6 +405,32 @@ def track_band(s: Script, body: str, loops: List[List[Pt2]], at: Path2, frame: F
     wm, lw = P.V05_WHEEL_W / 2, P.V05_TREAD_LUG_W / 2 + c
     fr, t = frame(wm - lw, wm + lw)
     s.cut_prism(body, fr, [track_feature(at, k * p, -h - 0.5, h + 0.5, wb + 2 * c, wt + 2 * c) for k in range(P.V05_TRACK_LINKS)], t=t)
+    fr, t = frame(y0, y1)
+    s.join_prism(body, fr, [grouser(at, (k + 0.5) * p) for k in range(P.V05_TRACK_LINKS)], t=t)
+
+
+def grouser(at: Path2, s: float) -> List[Pt2]:
+    """A tapered bar across the outside of the band, its root sunk into the band so the two join as one solid."""
+    top, root = P.V05_TRACK_BAND_T / 2, P.V05_TRACK_GROUSER_ROOT
+    base, tip, high = P.V05_TRACK_GROUSER_BASE_W, P.V05_TRACK_GROUSER_TIP_W, P.V05_TRACK_GROUSER_H
+    return track_feature(at, s, top - root, top + high, base + root * (base - tip) / high, tip)
+
+
+def check_grousers() -> None:
+    inner, outer = lug_widths()
+    half = P.V05_TRACK_BAND_T / 2
+    window = outer + (inner - outer) * 0.5 / (2 * half + 1.0) + 2 * P.V05_TRACK_WINDOW_CLR
+    land = (P.V05_TRACK_PITCH - window - P.V05_TRACK_GROUSER_BASE_W) / 2
+    if land < 0.5:
+        raise SystemExit(f"track grousers leave {land:.2f} mm of the band's outer face beside each window (needs 0.5): narrow V05_TRACK_GROUSER_BASE_W")
+
+
+def track_sweep(s: Script, side: int, lift: float) -> str:
+    """Everything a turning track passes through: the band with its grousers at every position at once."""
+    body, r = f"track_sweep_{tag_of(side)}", P.V05_TRACK_PITCH_R + P.V05_TRACK_BAND_T / 2 + P.V05_TRACK_GROUSER_H
+    fr, t = band_frame(side)(*(y - P.V05_WHEEL_Y0 for y in P.V05_TRACK_BAND_Y))
+    s.prism(body, fr, [g2.hull_shape([(x, AX + lift, r) for x in MOTOR_XS])], t=t, color=TPU)
+    return body
 
 
 def band_frame(side: int) -> Frame2:

@@ -35,8 +35,9 @@ def skateboard_script(sliders: bool = True, tracked: bool = False, awd: bool = F
     skate.check_clutch()
     skate.check_antenna()
     s = Script()
+    skate.check_grousers()
     skate.build(s, tracked, awd)
-    s.lift(P.V05_LIFT)
+    s.lift(P.V05_TRACK_LIFT if tracked else P.V05_LIFT)
     s.finish()
     asm.skate_assembly(s, with_build_sliders=sliders)
     return s
@@ -66,7 +67,7 @@ def vehicle_script(which: str, tracked: bool = False, cargo: Optional[Callable[[
     EMIT[which](s)
     if cargo:
         cargo(s)
-    s.lift(P.V05_LIFT)
+    s.lift(P.V05_TRACK_LIFT if tracked else P.V05_LIFT)
     s.finish()
     asm.skate_assembly(s, with_build_sliders=False)
     asm.addon_components(s, PREFIXES[which])

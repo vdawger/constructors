@@ -403,6 +403,10 @@
       },
       {
         "netclass": "Battery",
+        "pattern": "/CELL_MID"
+      },
+      {
+        "netclass": "Battery",
         "pattern": "/BAT_SW"
       }
     ]

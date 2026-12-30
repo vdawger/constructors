@@ -1,6 +1,9 @@
 import math
 from typing import Dict, List, Tuple
 
+from shapely.affinity import rotate
+from shapely.geometry import LineString
+
 import addons as A
 import etch as E
 import g2
@@ -62,11 +65,28 @@ def leg_face(up: float) -> g2.Pt:
     return (x + PEG_R * math.cos(a + math.pi / 2), z + PEG_R * math.sin(a + math.pi / 2))
 
 
+PEG_REACH = P.V05_COMBO_PIVOT_UP / math.cos(kin.COMBO_HALF)
+TRACK_R = P.V05_TRACK_PITCH_R + P.V05_TRACK_BAND_T / 2 + P.V05_TRACK_GROUSER_H
+LEG_TIP_R = O[1] - P.AXLE_Z - TRACK_R - P.V05_COMBO_TRACK_CLR
+
+
+def leg_length(off: float) -> float:
+    """How far the short leg runs from the pivot, at a distance off its centre line, when its tip is an arc that clears a turning track."""
+    return math.sqrt(LEG_TIP_R ** 2 - off ** 2)
+
+
+def peg_tilt() -> float:
+    """How far the peg's push turns at the ends of the stroke, where the peg's centre passes the end of the leg's face."""
+    return math.asin(max(PEG_REACH - leg_length(PEG_R), 0.0) / PEG_R)
+
+
 def arm_outline() -> List[List[g2.Pt]]:
-    reach = P.V05_COMBO_PIVOT_UP / math.cos(kin.COMBO_HALF) + 0.4
+    a = -math.pi / 2 - kin.COMBO_HALF
     n = (P.V05_COMBO_LEG_W * math.cos(kin.COMBO_HALF), -P.V05_COMBO_LEG_W * math.sin(kin.COMBO_HALF))
-    f0, f1, f2 = (leg_face(r) for r in (0.0, reach, reach - 4.0))
-    leg = [f0, f1, (f1[0] + n[0] / 3, f1[1] + n[1] / 3), (f2[0] + n[0], f2[1] + n[1]), (f0[0] + n[0], f0[1] + n[1])]
+    f0 = leg_face(0.0)
+    a0, a1 = (a + math.asin(off / LEG_TIP_R) for off in (PEG_R, PEG_R + P.V05_COMBO_LEG_W))
+    tip = [(O[0] + LEG_TIP_R * math.cos(a0 + (a1 - a0) * i / 24), O[1] + LEG_TIP_R * math.sin(a0 + (a1 - a0) * i / 24)) for i in range(25)]
+    leg = [f0, *tip, (f0[0] + n[0], f0[1] + n[1])]
     root = back_point(BACK_L - 8.0, 0.0)
     crown = (LIP[0] + 5.0, LIP[1] + 1.0)
     front = (FLOOR_X1, FLOOR_Z[1] + 6.0)
@@ -140,8 +160,20 @@ def scoop_back() -> Flat:
     return f
 
 
+def track_gaps(steps: int = 204) -> List[Tuple[float, float]]:
+    """(scoop angle, gap to the bars of a turning track) through the whole swing, for the scoop side seen from the side."""
+    side_view, track = scoop_side().solid(), LineString([(P.V05_X_REAR, P.AXLE_Z), (P.V05_X_FRONT, P.AXLE_Z)])
+    turns = [math.degrees(UP) * i / steps for i in range(steps + 1)]
+    return [(a, rotate(side_view, a, origin=O).distance(track) - TRACK_R) for a in turns]
+
+
 def check_layout() -> None:
     TRUCK.check()
+    angle, gap = min(track_gaps(), key=lambda g: g[1])
+    if gap < P.V05_COMBO_TRACK_CLR - 0.01:
+        raise SystemExit(f"the garbage truck's scoop passes {gap:.2f} mm from a turning track at {angle:.0f} degrees (needs {P.V05_COMBO_TRACK_CLR}): trim scoop_side there")
+    if math.degrees(peg_tilt()) > 2.0:
+        raise SystemExit("the garbage truck's drive peg hangs past the end of the scoop's short leg: lower V05_COMBO_TRACK_CLR or V05_TRACK_GROUSER_H")
     bar = P.V05_COMBO_PEG_BAR[2]
     if TRUCK.front_point(TRUCK.front_v(bar), 0.0)[0] < kin.COMBO_X1 + max(P.V05_COMBO_PEG_BAR[0] / 2, CAR_HL) + 0.4:
         raise SystemExit("the garbage truck's carriage runs into the cab front: move V05_COMBO_CAB forward")

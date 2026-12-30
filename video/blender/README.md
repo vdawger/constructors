@@ -8,17 +8,17 @@ The marketing site opens with this film. It is rendered headless in Blender 5.3 
 python3 video/blender/render.py
 ```
 
-The stages run in this order: `cad` (SolidCraft `designs` stage, then `cad_export.py`), `sheet` (EEVEE keyframe contact sheet), `final` (Cycles 1080p MP4, about 7 h on an M4 Max), `loop` (web hero loop and poster), `clean` (deletes `cache/`). Name stages to run only some of them, for example `render.py cad animatic`. `animatic` is a fast EEVEE pass for checking timing; `animatic_portrait` and `final_portrait` are the 1080×1920 versions.
+The stages run in this order: `cad` (SolidCraft `designs` stage, then `cad_export.py`), `sheet` (EEVEE keyframe contact sheet), `final_portrait` (Cycles 1080×1920 MP4 with the soundtrack, about 6 h on an M4 Max), `loop` (web hero loop and poster), `clean` (deletes `cache/`). Name stages to run only some of them, for example `render.py cad animatic`. `animatic` is a fast EEVEE pass for checking timing; `animatic_portrait` is its portrait twin, and `final` is the landscape film. Portrait has its own framing per shot (`PORTRAIT` in `scene.py`): closer and looking down more, so the vehicles fill the tall frame.
 
 Every stage renders PNG frames into `out/<name>_frames/` and only then encodes them, and the frames stay. A run skips frames that already exist, so a stopped render resumes where it left off. After a scene change, re-render only the frames it touches and re-encode:
 
 ```bash
-python3 video/blender/render.py final --redo 1055-1116,1151-1315
+python3 video/blender/render.py final_portrait --redo 1055-1116,1151-1315
 ```
 
 `--redo main` renders every frame again. Stale frames are never detected automatically: after a change, either name the frames it affects or redo all of them.
 
-Outputs land in `out/` (gitignored): `constructors_opening.mp4`, `constructors_loop.mp4` / `.webm` (a seamless ping-pong drift for the hero), `constructors_poster.jpg`. After using the outputs, delete the frame folders and the SolidCraft outputs (`bash cad/solidcraft/clean.sh`).
+Outputs land in `out/` (gitignored): `rockingrigs_intro_portrait.mp4`, `constructors_loop.mp4` / `.webm` (a seamless ping-pong drift for the hero), `constructors_poster.jpg`. After using the outputs, delete the frame folders and the SolidCraft outputs (`bash cad/solidcraft/clean.sh`).
 
 ## Build-idea stills
 
@@ -46,6 +46,7 @@ Each short starts on a different vehicle, and its choreography, camera moves, ta
 ## How it is built
 
 - `cad_export.py` runs in the repo `.venv`. It exports every vehicle, the remote, the construction site and the cargo as GLB. It also drives each add-on's joints through a SolidCraft motion study and saves each moving part's pose per step. The site and cargo are made from the `playground.Builder` pieces (platforms, ramps, portals, pylons, blocks, crate). The grabber study clamps the claws at the angle where they meet the pylon, as `grab.grip_angle` computes it.
+- `render.py` gives Blender its own user folder in `cache/`. The scene resets Blender to factory settings, which would otherwise unload the libraries of the user's installed add-ons.
 - `scene.py` runs inside Blender. It builds the room and the floor-to-table climb, rigs each vehicle from the exported poses, drives it over the ramps and the site (height and pitch come from the ramp geometry), and cuts between shots with timeline markers.
 - `physics.py` runs the loose blocks as Bullet rigid bodies against the real vehicle meshes, which move as kinematic colliders. It simulates in a copy of the scene scaled ×10 with gravity scaled to match, because Bullet is unstable at 16 mm. The result is cached in `cache/phys_<hash>.npy`; the hash covers every input, so any change to choreography or settings re-simulates.
 - The remote's CH button steps the channel in Gray code (`docs/architecture.md`). Its three channel LEDs match the selected vehicle's rear light pipes, and a green ring lights up under that vehicle.
@@ -53,12 +54,12 @@ Each short starts on a different vehicle, and its choreography, camera moves, ta
 ## Decisions
 
 - Blocks are never scripted along a path. They are pushed, scooped, poured and tipped by the vehicle geometry under gravity, so how many land where comes from the simulation. Only the crate and the pylon are carried rigidly, lifting once the tines or claws reach them.
-- Each scoop gets an invisible 20 mm cutting lip under its floor edge in the simulation only, standing in for the sharpened edge a real bucket has.
-- The opening starts with a bare skateboard that gets the dump body lowered onto it, to show every vehicle is a top on the same chassis. The dump truck keeps channel 1 and is selected twice.
+- Each scoop gets an invisible, slippery lip under its floor edge in the simulation only, standing in for the sharpened edge a real bucket has. It tucks away as the scoop lifts, or blocks would slide along it and miss the truck.
+- The opening starts with a bare controllable base. The dump body is lowered onto it, slides back under the hooks and gets its lock pin, as in the assembly guide, to show every vehicle is a top on the same base. The dump truck keeps channel 1 and is selected twice.
 - The climb from the floor to the table uses only kit pieces: eight standard ramps, two corner platforms and an entry platform, held up by feet, pylons, portals and platform tiers, with book stacks under the tall towers. `cad_export.py` exports one of each piece and `scene.py` places copies. The table top sits exactly eight levels (320 mm) above the rug so the last ramp meets the site flush.
 - The blocks travel the whole way: the loader scoops them from a floor heap into the dump truck, the truck climbs to the table and tips them onto the yard, and the garbage truck scoops those same blocks.
-- The loader follows the CAD's dump sequence: it carries level at 72 % lift, stops short of the truck, rises to 80 % so the bucket clears the bed wall, creeps in until the tracks touch, then lifts fully. It reverses out of the heap on a wide arc because a tighter turn throws the heaped blocks out of its shallow bucket.
-- Bullet multiplies the two friction values, so the bucket uses 0.7 (0.49 against a block, like plywood) to hold its load, and a separate 0.2 lip wedge lets blocks slide up into it.
-- The garbage truck does not tip its bed in the film. The CAD scoop's chute ends on top of the bed's front wall, and the 16.6 mm gap under the tailgate rod is lower than a 17.5 mm block, so blocks can't leave the bed. Its scoop surface uses 0.2 friction so the blocks slide over the wall.
+- The loader carries level, stops short of the truck, rises so the bucket clears the bed wall, creeps in until the tracks touch, then lifts fully. It reverses out of the heap on a wide arc because a tighter turn throws the heaped blocks out of its shallow bucket.
+- Bullet multiplies the two friction values. The loader's bucket tips only 24°, so its friction has to be low enough for blocks to slide out. The dump truck's bed is open at the back and the ramps are 24° steep, so its friction has to be at the high end for plywood (about 0.6 against a block) or the load slides out on the climb.
+- The garbage truck's one drive lifts the scoop in one direction and tips the bed in the other, so its motion runs from scoop up, through rest, to bed tipped, and the scoop always comes down before the bed tips.
 - The level-1 tile under the upper ramp is exported but not rendered (`collider_only`). The ramp's low landing sits in the same plane, and rendering both made the surface flicker. The tile stays in the export because the physics hash covers the site mesh, and removing it would re-simulate and move every block away from the approved run.
 - Cycles at 48 samples with OpenImageDenoise. EEVEE is only for the sheet and animatic.

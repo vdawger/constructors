@@ -23,7 +23,7 @@ Sourcing rule for this project: JLCPCB/LCSC parts. Pick quality parts at the low
 | LDO input isolation | B5819W SL Schottky | C8598 | **Basic** | 1,729,407 | 0.024 | 0.015 | 1 |
 | Motor drivers | TI DRV8833PWPR ×2 (keep) | C50506 | Ext | 33,951 | 1.076 | 0.987 | 2 |
 | Hall sensor (if fitted) | TI DRV5032FADBZR | C140921 | Ext | 150,655 | 0.133 | 0.097 | 1 |
-| Radio module | u-blox NORA-B226-00B (DigiKey, consign or global sourcing) | C48581114 | Ext | **0** | — | — | 1 |
+| Radio module | u-blox NORA-B206-00B (chosen 2026-12-28; was NORA-B226-00B, C48581114, 0 stock) | C42859754 | Ext | 63 at JLCPCB on 2026-12-27 | — | — | 1 |
 
 Rough per-board cost of these lines, NORA excluded and Hall included: about $3.60 at 100 pcs. The DRV8833s are $2.15 of that.
 
@@ -38,7 +38,7 @@ Rough per-board cost of these lines, NORA excluded and Hall included: about $3.6
 | **A (rec.)** | MY-AAA-19-J (−, spring) + MY-AAA-20-J (+) | C6937104 + C6937107 | 2,951 / 5,604 | 0.154 / 0.116 | 0.114 / 0.091 | Clip 11.0 ±0.8 wide at the arms, 7.0 at the base, 10.46 tall. Base 10 × 5 mm. Pad layout: two pads of at least 9 × 5 mm with a 28 mm gap between them | **SMT**, so JLCPCB places them and nobody hand-solders. Each clip cradles the cell and makes the end contact, and the series links are copper. Spring steel, Ni plated, 3 A |
 | B | MY-AAA-5214 (bridge plate, 2 contacts at 11.5 mm pitch) ×2 + MY-AAA-5203 (− spring plate) + one + plate | C5371791 / C5371792 | 754 / 5,036 | 0.177 / 0.179 | 0.130 / 0.131 | 5214: 21 × 11 mm plate, contact centre about 7–7.5 mm above the board. 5203: 8 × 8 mm plate | Through-hole end plates (Keystone 5203/5214 style). These match the CAD's clip-at-the-cell-end model best, but they need hand soldering, and the bridge's 11.5 mm pitch moves the cells. No matching single + plate was picked yet |
 | C (reject) | Keystone 92 | C2909889 | 681 | 0.487 | 0.363 | — | **Keystone 92 is an AA/CR2 body clip (13.5–16.9 mm cells), not AAA.** \`docs/cost.md\` names "Keystone 92 class" for AAA, which is wrong. The AAA body clip is Keystone 82 (C5921847), which has **0 stock** at LCSC. A body clip also gives no end contacts |
-| D (reject) | MYOUNG BH-AAA-B5AA001 1×AAA SMT holder | C964881 | 7,154 | 0.901 | 0.794 | 62.2 × 11.3 mm | Robust plastic holder, but 62.2 mm long. That is longer than the 61.6 mm board width the cells lie across |
+| D (reject here; used on the remote) | MYOUNG BH-AAA-B5AA001 **2×AAA** SMT holder | C964881 | 7,154 | 0.901 | 0.794 | 62.2 × 22.4 × 11.3 mm | Robust plastic holder for two cells with four separate terminals, but 62.2 mm long. That is longer than the 61.6 mm board width the cells lie across |
 
 **Recommendation: A.** It is the simplest build: machine-placed, no hand soldering, and the clips both hold and connect each cell. Deviations from the CAD:
 - The clip is 11 mm wide, not 9. At 11 mm cell pitch, neighbouring clips would touch, and in a series pack the neighbours are at different potentials. **Widen the pitch to 12–12.5 mm** (for example x 12.5 / 24.5 / 36.5) and check it against the 34 mm hatch opening (x 8.5–42.5), or stagger the clips along y.
@@ -186,5 +186,5 @@ One sensor gives present / absent only. Telling 4 add-ons apart needs either 2 s
 3. **Plunger and knob re-alignment** to the real part heights (button 1.35 mm tall, switch about 1.45 mm tall; actuator centres about 0.7–1.0 mm, not 1.4).
 4. **Hall sensor or choose-on-remote.** If Hall: one sensor (present / absent) or two (ID).
 5. **Rsense 0R33 → 0R47** to cap stall current.
-6. **NORA source:** DigiKey consignment of B226, or the in-stock LCSC NORA-B206/B216 for the first run.
+6. **NORA source:** decided 2026-12-28, NORA-B206-00B (C42859754) on both boards.
 7. **Antenna edge:** front short edge centre (suggested) vs a side edge, once the CAD check is done.

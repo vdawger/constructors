@@ -273,7 +273,9 @@ def mark_char(o):
     normals = normals.reshape(n, 3)
     area = np.zeros(n)
     me.polygons.foreach_get("area", area)
-    d = normals[int(np.argmax(area))]
+    _, side = np.unique(np.round(np.abs(normals), 2), axis=0, return_inverse=True)
+    facing = int(np.argmax(np.bincount(side.ravel(), weights=area)))
+    d = normals[int(np.argmax(np.where(side.ravel() == facing, area, 0.0)))]
     char = (np.abs(normals @ d) < 0.5).astype(np.float32)
     at = me.attributes.new("char", "FLOAT", "FACE")
     at.data.foreach_set("value", char)
@@ -494,12 +496,15 @@ class TrackBand:
         self.obj.data.update()
 
 
+DOCK_SLIDE_S = 0.3
+PIN_RISE, PIN_S = 30.0, 0.35
 SPIN_KEYS = ("wheel_rear", "wheel_front", "drive_hub", "axle_front")
 
 
 class Vehicle:
-    def __init__(self, name, tl, channel, tracked=False):
+    def __init__(self, name, tl, channel, tracked=False, rest_u=0.0):
         self.name = name
+        self.rest_u = rest_u
         self.tl = tl
         self.channel = channel
         self.meshes, self.occ_of = import_glb(name, name)
@@ -546,6 +551,7 @@ class Vehicle:
         self.top = {c for c in set(self.occ_of.values()) if c.startswith(f"{self.name}_")}
         self.mount = empty(f"{self.name}_mount", self.root)
         self.mount_spec = (t0, t1, rise)
+        self.pin = empty(f"{self.name}_pin", self.mount)
         f0 = int(round(t0 * FPS)) + 1
         for occ in self.top:
             if occ in self.occ_empties:
@@ -553,7 +559,7 @@ class Vehicle:
         for bname, o in self.meshes.items():
             if self.occ_of.get(bname) in self.top:
                 if self.occ_of[bname] not in self.occ_empties:
-                    o.parent = self.mount
+                    o.parent = self.pin if bname.endswith("_lock_pin") else self.mount
                 for fr, hide in ((1, True), (f0, False)):
                     o.hide_render = hide
                     o.keyframe_insert("hide_render", frame=fr)
@@ -583,13 +589,16 @@ class Vehicle:
         self.acts.append((t0, t1, u0, u1, ease))
 
     def u_at(self, t):
-        u = 0.0
+        u = self.rest_u
         for t0, t1, u0, u1, ease in sorted(self.acts):
             if t >= t1:
                 u = u1
             elif t >= t0:
                 u = u0 + (u1 - u0) * ease((t - t0) / (t1 - t0))
         return u
+
+    def lift_at(self, i):
+        return (self.rest_u - self.us[i]) / self.rest_u if self.rest_u else self.us[i]
 
     def pose_at(self, t):
         x, y = self.drive[0][3][0]
@@ -637,8 +646,12 @@ class Vehicle:
         bake_matrices(self.root, mats)
         if self.mount_spec:
             t0, t1, rise = self.mount_spec
-            self.mount_mats = [Matrix.Translation((0, 0, rise * MM * (1.0 - smoother((t - t0) / (t1 - t0))))) for t in tl.times]
+            slide = META["dock_slide"]
+            self.mount_mats = [Matrix.Translation((slide * MM * (1.0 - smooth((t - t1 - 0.05) / DOCK_SLIDE_S)), 0, rise * MM * (1.0 - smoother((t - t0) / (t1 - t0)))))
+                               for t in tl.times]
             bake_matrices(self.mount, self.mount_mats)
+            t_pin = t1 + 0.1 + DOCK_SLIDE_S
+            bake_matrices(self.pin, [Matrix.Translation((0, 0, PIN_RISE * MM * (1.0 - smooth((t - t_pin) / PIN_S)))) for t in tl.times])
         if self.motion:
             self.us = [self.u_at(t) for t in tl.times]
             self.occ_mats = {}
@@ -1021,18 +1034,33 @@ PRESSES = [(2.2, 1), (13.0, 2), (25.6, 1), (47.2, 3), (55.5, 4), (65.3, 5)]
 REMOTE_AT = (-800.0, -610.0, 25.0)
 DURATION = 83.5
 LOOP = (84.5, 88.5)
-FRAMES = {"landscape": (1920, 1080, 1.0), "portrait": (1080, 1920, 0.8)}
+FRAMES = {"landscape": (1920, 1080), "portrait": (1080, 1920)}
+CLOSE, ROOMY = (0.66, 13), (0.8, 13)
+PORTRAIT = {"intro": ([(0.9, 0.78), (3.2, 1.05)], 6), "remote": (1.15, 6), "climb_wide": (0.84, 14), "combo": (0.92, 15), "forklift": ROOMY, "grabber": ROOMY,
+            "final": (ROOMY[0], [(74.1, ROOMY[1]), (79.0, 20)])}
+
+
+def reframe(aspect, name):
+    if aspect == "landscape":
+        return 1.0, 0.0
+    return PORTRAIT.get("remote" if name.startswith("remote") else name, CLOSE)
+
+
 PARK = (DECKS[0][0], CLIMB_START + 159.0)
 HEAP = (PARK[0] - 230.0, -50.0)
 LOADER_CARRY = 0.8
-FRICTION = {"combo_scoop:1": 0.2, "loader_bucket:1": 0.7}
-LIP_FRICTION = 0.2
+LOADER_IN = 35.0
+LIP_REACH = 40.0
+COMBO_IN, COMBO_LANE = 62.0, -232.0
+FRICTION = {"combo_scoop:1": 0.2, "loader_bucket:1": 0.45, "dump_bed:1": 0.85}
+LIP_FRICTION = 0.02
 LOADER_LEVEL = 0.72
 TIP_AT = (-440.0, -230.0)
 PHYS_END = 64.0
 FORK = META["fork"]
 FORK_DRIVE_IN = 126.0
-FORK_CARRIAGE = "fork_carriage:1"
+FORK_CARRIAGE = "fork_head:1"
+GRAB_CARRIAGE = "grab_head:1"
 MID = (-450.0, -450.0, -150.0)
 
 
@@ -1110,9 +1138,9 @@ def bezier(p0, p1, p2, p3, n=24):
     return pts
 
 
-def lip_wedge(v, body, reach=20.0):
+def lip_wedge(v, body):
     lo, hi = bbox([v.meshes[body]], Matrix.Identity(4))
-    x0, x1 = hi.x - 2 * MM, hi.x + reach * MM
+    x0, x1 = hi.x - 2 * MM, hi.x + LIP_REACH * MM
     y0, y1 = lo.y + MM, hi.y - MM
     zt, zb = hi.z, -1.5 * MM
     me = bpy.data.meshes.new(f"{body}_wedge")
@@ -1123,6 +1151,7 @@ def lip_wedge(v, body, reach=20.0):
 
 class Show:
     def __init__(self, aspect="landscape"):
+        self.aspect = aspect
         self.frame = FRAMES[aspect]
         self.tl = Timeline(DURATION)
         sc = bpy.context.scene
@@ -1136,12 +1165,11 @@ class Show:
         self.cargo = Cargo()
         self.v = {}
         for name, ch, tracked in (("dump", 1, False), ("loader", 2, True), ("combo", 3, False), ("forklift", 4, False), ("grabber", 5, False)):
-            self.v[name] = Vehicle(name, self.tl, GRAY[ch], tracked)
-        self.v["dump"].mount_top(6.9, 8.7, 230.0)
+            self.v[name] = Vehicle(name, self.tl, GRAY[ch], tracked, META["combo_rest"] if name == "combo" else 0.0)
+        self.v["dump"].mount_top(6.9, 8.4, 230.0)
         self.choreograph()
         for v in self.v.values():
             v.bake(self.tl)
-        self.tailgates()
         self.cargo_motion()
         self.run_tracks()
         self.remote()
@@ -1190,8 +1218,8 @@ class Show:
         ld = v["loader"]
         dump_x, dump_y = self.loader_reach()
         ld.at_rest((HEAP[0], HEAP[1] - 180.0), 90.0)
-        ld.move(13.9, 15.0, [(HEAP[0], HEAP[1] - 86.0)])
-        ld.act(15.0, 15.8, 0.0, 0.3)
+        ld.move(13.9, 15.1, [(HEAP[0], HEAP[1] - LOADER_IN)])
+        ld.act(15.1, 15.8, 0.0, 0.3)
         clear = (HEAP[0], HEAP[1] - 170.0)
         back = (HEAP[0] - 220.0, dump_y)
         ld.move(15.9, 16.6, [clear], reverse=True)
@@ -1214,14 +1242,16 @@ class Show:
         crate = (pick[0] + FORK["crate_x"], pick[1])
         cb = v["combo"]
         dump_y = crate[1] - FORK["crate_hw"] - 1.0 + self.rear_x(cb, FORK["crate_top"] + 2.0)
-        cb.at_rest((crate[0] + 150.0, -240.0), 180.0)
-        cb.move(48.2, 50.0, [(crate[0] - 50.0, -240.0)])
-        cb.act(50.1, 51.1, 0.0, META["combo_tip"])
-        cb.move(51.2, 51.7, [(crate[0], -240.0)], reverse=True)
+        cb.at_rest((crate[0] + 150.0, COMBO_LANE), 180.0)
+        cb.move(48.2, 50.0, [(crate[0] - COMBO_IN, COMBO_LANE)])
+        rest = META["combo_rest"]
+        cb.act(50.1, 51.0, rest, 0.0)
+        cb.act(51.3, 52.4, 0.0, rest)
+        cb.move(51.2, 51.7, [(crate[0], COMBO_LANE)], reverse=True)
         cb.turn(51.8, 52.4, 180.0, 270.0)
         cb.move(52.5, 53.0, [(crate[0], dump_y)], reverse=True)
-        cb.act(53.1, 53.9, META["combo_tip"], 1.0)
-        cb.act(54.2, 55.0, 1.0, 0.0)
+        cb.act(53.1, 53.9, rest, 1.0)
+        cb.act(54.3, 55.0, 1.0, rest)
         cb.move(55.1, 56.4, bezier((crate[0], dump_y), (crate[0], dump_y - 50.0), (crate[0] + 80.0, -255.0), (crate[0] + 190.0, -255.0)))
         pick_h, touch_h = FORK["pickup"], FORK["pickup"] + TOP1 - LV["t"]
         u_lift, u_clear, u_place = (self.u_for_rise(fk, FORK_CARRIAGE, Vector((0.12, 0, 0)), h) for h in (pick_h + 8.0, touch_h + 10.0, touch_h - 3.5))
@@ -1253,22 +1283,6 @@ class Show:
         gb.turn(82.2, 83.5, 0.0, 180.0)
         self.pylon_hold = (67.4, 74.45)
 
-    def tailgates(self):
-        for name, gain, start, limit in (("dump", 1.5, 12.0, 60.0),):
-            v = self.v[name]
-            occ = f"{name}_tailgate:1"
-            bodies = v.bodies_in(occ)
-            rods = [o for o in bodies if "rod" in o.name] or bodies
-            lo, hi = bbox(rods, Matrix.Identity(4))
-            hinge = (lo + hi) / 2 if rods is not bodies else Vector(((lo.x + hi.x) / 2, 0.0, hi.z))
-            mats = []
-            for i, u in enumerate(v.us):
-                th = math.radians(min(limit, max(0.0, gain * (v.motion.joint("Bed hinge", u) - start))))
-                mats.append(v.occ_mats[occ][i] @ Matrix.Translation(hinge) @ Matrix.Rotation(th, 4, "Y") @ Matrix.Translation(-hinge))
-            v.occ_mats[occ] = mats
-            v.occ_empties[occ].animation_data_clear()
-            bake_matrices(v.occ_empties[occ], mats)
-
     def cargo_motion(self):
         c, v, tl = self.cargo, self.v, self.tl
         lb = c.pieces["loose_blocks"]
@@ -1293,8 +1307,8 @@ class Show:
         fk = v["forklift"]
         gb = v["grabber"]
         py = c.pieces["grab_pylon"][0]
-        u_g = self.u_for_rise(gb, "grab_carriage:1", Vector(py["rest"]), META["grab_drop"])
-        bake_matrices(py, carried(gb, "grab_carriage:1", tl, self.pylon_hold, lambda k: rest_of(py), u_g))
+        u_g = self.u_for_rise(gb, GRAB_CARRIAGE, Vector(py["rest"]), META["grab_drop"])
+        bake_matrices(py, carried(gb, GRAB_CARRIAGE, tl, self.pylon_hold, lambda k: rest_of(py), u_g))
 
     def physics(self, heap, crate, crate_mats):
         tl, v = self.tl, self.v
@@ -1316,7 +1330,8 @@ class Show:
             for occ, parts in vv.collider_parts().items():
                 mats = [vv.world_of(occ, i) for i in range(n)]
                 if (name, occ) in wedges:
-                    ph.kinematic(f"{name}_{occ}_lip", [(lip_wedge(vv, wedges[(name, occ)]), Matrix.Identity(4))], mats, friction=LIP_FRICTION)
+                    tucked = [m @ Matrix.Translation((-LIP_REACH * MM * smooth((vv.lift_at(i) - 0.08) / 0.15), 0, 0)) for i, m in enumerate(mats)]
+                    ph.kinematic(f"{name}_{occ}_lip", [(lip_wedge(vv, wedges[(name, occ)]), Matrix.Identity(4))], tucked, friction=LIP_FRICTION)
                 ph.kinematic(f"{name}_{occ}", parts, mats, friction=FRICTION.get(occ, 0.4))
         ph.kinematic("crate", [(crate.data, Matrix.Identity(4))], crate_mats[:n], friction=0.5)
         for o, m in zip(heap, settled):
@@ -1469,7 +1484,7 @@ class Show:
         shots.append(("loop", LOOP[0], LOOP[1], lambda t: center, [(LOOP[0], 218), (LOOP[1], 246)], [(LOOP[0], 25), (LOOP[1], 23)],
                       [(LOOP[0], 2900), (LOOP[1], 2700)], 2300, 8.0))
         for name, t0, t1, target, az, el, dist, width, fstop in shots:
-            make_shot(sc, name, t0, t1, target, az, el, dist, width, fstop, self.frame[2])
+            make_shot(sc, name, t0, t1, target, az, el, dist, width, fstop, *reframe(self.aspect, name))
 
 
 def param(keys, t):
@@ -1483,7 +1498,7 @@ def param(keys, t):
     return keys[-1][1]
 
 
-def make_shot(sc, name, t0, t1, target, az, el, dist, width, fstop, scale):
+def make_shot(sc, name, t0, t1, target, az, el, dist, width, fstop, scale, lift):
     cd = bpy.data.cameras.new(f"cam_{name}")
     cd.sensor_width = 36.0
     cd.sensor_fit = "HORIZONTAL"
@@ -1497,11 +1512,11 @@ def make_shot(sc, name, t0, t1, target, az, el, dist, width, fstop, scale):
     for i in range(i0, i1 + 1):
         t = i / FPS
         tg = target(t)
-        a, e, d = math.radians(param(az, t)), math.radians(param(el, t)), param(dist, t)
+        a, e, d = math.radians(param(az, t)), math.radians(param(el, t) + param(lift, t)), param(dist, t)
         pos = tg + Vector((math.cos(e) * math.cos(a), math.cos(e) * math.sin(a), math.sin(e))) * d * MM
         q = (tg - pos).to_track_quat("-Z", "Y")
         mats.append(Matrix.LocRotScale(pos, q, None))
-        lens.append(max(12.0, min(200.0, 36.0 * d / (param(width, t) * scale))))
+        lens.append(max(12.0, min(200.0, 36.0 * d / (param(width, t) * param(scale, t)))))
         focus.append(d * MM)
     bake_matrices(cam, mats, frame0=i0 + 1)
     bake_channels(cd, [("lens", 0, lens), ("dof.focus_distance", 0, focus)], frame0=i0 + 1)
