@@ -495,8 +495,16 @@ export const KIT_BY_ID: Record<KitId, KitDef> = Object.fromEntries(KITS.map((k) 
 >;
 
 export const CATALOG_GROUPS: readonly { id: CatalogGroupId; title: string; subtitle: string }[] = [
-  { id: "kits", title: "Kits", subtitle: "Complete kits · Starter pack saves $10" },
-  { id: "addons", title: "Add-ons", subtitle: "Snap onto any controllable base or slip over the wheels" },
+  {
+    id: "kits",
+    title: "Kits",
+    subtitle: "Complete Ages 14+ open-source RC maker kits · Starter pack saves $10",
+  },
+  {
+    id: "addons",
+    title: "Add-ons",
+    subtitle: "Snap onto any controllable base, or swap in hook-together tracks",
+  },
   {
     id: "playground",
     title: "Platform & ramp kits",
@@ -506,7 +514,7 @@ export const CATALOG_GROUPS: readonly { id: CatalogGroupId; title: string; subti
     id: "diy",
     title: "DIY bare-bones",
     subtitle:
-      "For makers with a laser cutter or 3D printer: the motorized base board with 3× N20 gearmotors and clips. Cut the birch plywood on your laser, or print the plywood outlines as 3 mm plates, and print the gears, hubs, bearings and wheels from the free open-source files on GitHub. Screws, nuts and glue are yours to supply.",
+      "For makers with a laser cutter or 3D printer: the motorized base board with 3× N20 gearmotors, bolted motor bridge and cradle. Cut the birch plywood on your laser, or print the plywood outlines as 3 mm plates, and print the gears, hubs, bearings and wheels from the free open-source files on GitHub. Screws, nuts and glue are yours to supply.",
   },
 ];
 

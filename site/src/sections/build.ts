@@ -7,10 +7,10 @@ import { $ } from "../ui";
 
 const GROUPS: readonly { label: string; match: RegExp }[] = [
   { label: "Board", match: /^pcb_parts/ },
-  { label: "Motors", match: /^(drive_|aux_drive)/ },
-  { label: "Axles", match: /^(axle_blocks_|hubs_|front_axle_|pto)/ },
-  { label: "Walls", match: /_wall_/ },
-  { label: "Wheels", match: /^wheels_/ },
+  { label: "Motors", match: /^(aux_mount|board_screws|drive_|aux_drive|motor_bridge_)/ },
+  { label: "Walls", match: /(_wall_|^front_beam)/ },
+  { label: "Axles", match: /^(hubs_|bearings_|front_axle_|pto)/ },
+  { label: "Wheels", match: /^(wheels_|axle_screws_)/ },
   { label: "Deck", match: /^(battery|deck)/ },
 ];
 

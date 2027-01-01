@@ -67,7 +67,7 @@ export const CATALOG_ITEMS: readonly CatalogItem[] = [
     name: "Starter pack",
     priceCents: 19900,
     currency: "usd",
-    description: "Controllable base + remote + loader",
+    description: "Controllable base + remote + loader · Ages 14+ open-source RC maker kit",
     imagePath: withAssetVersion("/models/loader.webp"),
     modelPath: withAssetVersion("/models/loader.glb"),
     preorder: PREORDER,
@@ -81,7 +81,7 @@ export const CATALOG_ITEMS: readonly CatalogItem[] = [
     priceCents: 12500,
     currency: "usd",
     description:
-      "Motorized board with 3× N20 gearmotors and clips, birch plywood, hardware, printed parts and wheels",
+      "Motorized board with 3× N20 gearmotors, bolted motor bridge and cradle, birch plywood, M3/M4 hardware, printed parts and wheels",
     imagePath: withAssetVersion("/models/skateboard.webp"),
     modelPath: withAssetVersion("/models/skateboard.glb"),
     preorder: PREORDER,
